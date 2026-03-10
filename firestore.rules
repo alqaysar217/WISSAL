@@ -1,199 +1,232 @@
 /**
- * Core Philosophy: This ruleset enforces a dual security model. It provides public,
- * read-only access to global game content (like survey questions) while implementing a
- * strict user-ownership model for all player-specific data (profiles, game sessions, answers).
- * Every user, including anonymous players, is assigned a unique UID which is used to
- * segregate and protect their personal data.
+ * This ruleset secures the 'Gamers' Night Challenge' game backend.
+ *
+ * Core Philosophy:
+ * This security model is built on a hybrid public/private data architecture.
+ * Game content (questions, options, badges) is publicly readable but locked from client-side writes,
+ * ensuring data integrity. All player-specific data is private and strictly protected using an
+ * ownership model based on Firebase's Anonymous Authentication UID.
  *
  * Data Structure:
- * - /surveyQuestions/{surveyQuestionId}: Publicly readable, static content for the game.
- *   - /questionOptions/{questionOptionId}: Subcollection for answers, also public.
- * - /playerProfiles/{userId}: Private, user-specific data.
- *   - /gameSessions/{gameSessionId}: Records of game playthroughs for a specific user.
- *   - /playerAnswers/{playerAnswerId}: Specific answers within a game session.
+ * - /surveyQuestions/{id}: Public, read-only collection of game questions.
+ * - /surveyOptions/{id}: Public, read-only collection of answer options.
+ * - /badges/{id}: Public, read-only collection of achievable badges.
+ * - /playerProfiles/{userId}/...: All player-specific data is nested under a path
+ *   where {userId} MUST match the authenticated player's UID. This enforces a strict
+ *   data silo for each player, securing their profile, game sessions, and responses.
  *
  * Key Security Decisions:
- * - Public vs. Private: Game content (/surveyQuestions) is structurally segregated from
- *   private user data (/playerProfiles) into different top-level collections. This is a
- *   more secure and performant pattern than filtering a single collection.
- * - No User Enumeration: Listing the top-level /playerProfiles collection is explicitly
- *   disallowed to prevent malicious actors from discovering user IDs.
- * - Client-Side Writes: Client applications are forbidden from writing to the static
- *   /surveyQuestions collection. This data should only be managed by administrators
- *   using the Firebase Console or a trusted server-side Admin SDK.
- * - Authorization Independence: User-specific rules rely on the `{userId}` wildcard in the
- *   path. This allows for simple, fast, and secure authorization checks (`request.auth.uid == userId`)
- *   without needing costly `get()` calls to parent documents.
+ * - Anonymous Auth: The entire player-specific security model relies on Firebase Anonymous
+ *   Authentication. The `request.auth.uid` is treated as the unique, anonymous player identifier.
+ * - Strict Ownership: A player can only ever access data within their own data tree
+ *   (i.e., under `/playerProfiles/{request.auth.uid}`).
+ * - No User Listing: Listing the top-level `/playerProfiles` collection is explicitly disallowed
+ *   to prevent enumeration of all players.
+ * - Write Integrity: On creation, documents must contain denormalized ID fields that link them
+ *   back to their parent path, ensuring relational integrity. These ID fields are immutable.
  *
  * Denormalization for Authorization:
- * Relational integrity is maintained by denormalizing key identifiers. For example, a
- * document in `/gameSessions/{gameSessionId}` contains a `playerProfileId` field that must
- * match the `{userId}` from the path. This allows for validation checks on create and
- * ensures ownership links cannot be changed on update, all without extra database reads.
+ * To ensure fast and secure authorization checks without slow and costly `get()` calls,
+ * player-specific documents like `GameSession` and `PlayerBadge` denormalize the `playerProfileId`
+ * directly within the document. This allows security rules to validate ownership on create and
+ * update operations by inspecting the document's data directly, a more performant and secure pattern.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --------------------------------------------------------------------
+    // -------------------------------------------------------------------------
     // Helper Functions
-    // --------------------------------------------------------------------
+    // -------------------------------------------------------------------------
 
     /**
-     * Checks if the user is signed in (either anonymously or with credentials).
+     * Checks if the user is signed in (including anonymous users).
      */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /**
-     * Checks if the signed-in user's UID matches the requested document's owner ID.
-     * This is the primary function for enforcing the ownership model.
-     * @param userId The UID of the resource owner, typically from the path.
+     * Checks if the currently authenticated user is the owner of a document.
+     * Compares the user's UID with the document ID from the path.
+     * @param userId The user ID from the path wildcard.
      */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     /**
-     * A stricter version of isOwner for update/delete operations.
-     * Ensures the document exists before attempting to modify it.
-     * @param userId The UID of the resource owner.
+     * For update/delete operations, checks ownership and that the document exists.
+     * @param userId The user ID from the path wildcard.
      */
     function isExistingOwner(userId) {
       return isOwner(userId) && resource != null;
     }
 
     /**
-     * Validates relational integrity for a new PlayerProfile document.
-     * Ensures the internal 'id' field matches the document ID in the path.
-     * @param userId The UID of the user from the path.
+     * On create, validates that the playerProfile document's internal `id`
+     * matches the user ID in the path, enforcing data consistency.
+     * @param playerProfileId The user ID from the path wildcard.
      */
-    function hasValidPlayerProfileDataOnCreate(userId) {
-      return request.resource.data.id == userId;
+    function hasValidPlayerProfileDataOnCreate(playerProfileId) {
+      return request.resource.data.id == playerProfileId;
     }
 
     /**
-     * Validates relational integrity for a new GameSession document.
-     * @param userId The UID of the parent PlayerProfile.
-     * @param gameSessionId The ID of the GameSession document.
+     * On update, ensures the playerProfile's internal `id` field is immutable.
      */
-    function hasValidGameSessionDataOnCreate(userId, gameSessionId) {
-      return request.resource.data.id == gameSessionId
-        && request.resource.data.playerProfileId == userId;
+    function isPlayerProfileIdImmutable() {
+      return request.resource.data.id == resource.data.id;
     }
 
     /**
-     * Validates relational integrity for a new PlayerAnswer document.
-     * @param gameSessionId The ID of the parent GameSession.
-     * @param playerAnswerId The ID of the PlayerAnswer document.
+     * On create, validates that a gameSession's denormalized `playerProfileId`
+     * matches the user ID in the path.
+     * @param playerProfileId The user ID from the path wildcard.
      */
-    function hasValidPlayerAnswerDataOnCreate(gameSessionId, playerAnswerId) {
-      return request.resource.data.id == playerAnswerId
-        && request.resource.data.gameSessionId == gameSessionId;
+    function hasValidGameSessionDataOnCreate(playerProfileId) {
+      return request.resource.data.playerProfileId == playerProfileId;
     }
 
     /**
-     * Enforces immutability of key relational fields on update operations.
-     *
-     * IMPORTANT: The `map` and `reduce` functions in Firebase Security Rules have a specific
-     * lambda syntax: `collection.map(variable, expression)` and
-     * `collection.reduce(initialValue, variable1, variable2, expression)`.
-     * The `->` syntax is not supported and caused the reported parsing errors.
-     *
-     * @param fields A list of field names to check for immutability.
+     * On update, ensures a gameSession's denormalized `playerProfileId` is immutable.
      */
-    function areFieldsImmutable(fields) {
-      // Firebase Security Rules functions do not support `if` statements or multiple `return` statements.
-      // The logic for checking immutability, including handling empty `fields` lists,
-      // must be expressed as a single boolean expression.
-      // If `fields` is empty, .map() will return an empty list, and .reduce() with
-      // initial value `true` will correctly return `true`.
-      return fields.map(field, request.resource.data[field] == resource.data[field])
-                   .reduce(true, acc, val, acc && val);
+    function isGameSessionPlayerIdImmutable() {
+      return request.resource.data.playerProfileId == resource.data.playerProfileId;
     }
 
-    // --------------------------------------------------------------------
-    // Public Game Content Rules
-    // --------------------------------------------------------------------
+    /**
+     * On create, validates that a playerResponse's denormalized `gameSessionId`
+     * matches the session ID in the path.
+     * @param gameSessionId The session ID from the path wildcard.
+     */
+    function hasValidPlayerResponseDataOnCreate(gameSessionId) {
+      return request.resource.data.gameSessionId == gameSessionId;
+    }
 
     /**
-     * @description Defines rules for the public, static survey questions.
+     * On update, ensures a playerResponse's denormalized `gameSessionId` is immutable.
+     */
+    function isPlayerResponseGameSessionIdImmutable() {
+      return request.resource.data.gameSessionId == resource.data.gameSessionId;
+    }
+
+    /**
+     * On create, validates that a playerBadge's denormalized `playerProfileId`
+     * matches the user ID in the path.
+     * @param playerProfileId The user ID from the path wildcard.
+     */
+    function hasValidPlayerBadgeDataOnCreate(playerProfileId) {
+      return request.resource.data.playerProfileId == playerProfileId;
+    }
+
+    /**
+     * On update, ensures a playerBadge's denormalized `playerProfileId` is immutable.
+     */
+    function isPlayerBadgePlayerIdImmutable() {
+      return request.resource.data.playerProfileId == resource.data.playerProfileId;
+    }
+
+
+    // -------------------------------------------------------------------------
+    // Public Read-Only Collections
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Defines rules for survey questions, which are public game content.
      * @path /surveyQuestions/{surveyQuestionId}
-     * @allow (get) Any user, signed in or not, can read a specific survey question.
-     * @deny (create) No client is allowed to create, update, or delete questions. This is an admin-only task.
-     * @principle Segregates public read-only data from private user data.
+     * @allow (get) Any client can read a specific survey question.
+     * @deny (create) No client can create, update, or delete questions.
+     * @principle Secures static game assets by making them publicly readable but not writable.
      */
     match /surveyQuestions/{surveyQuestionId} {
-      // Use 'read' to cover both 'get' and 'list' operations.
-      allow read: if true;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-
-      /**
-       * @description Defines rules for the answer options of a survey question.
-       * @path /surveyQuestions/{surveyQuestionId}/questionOptions/{questionOptionId}
-       * @allow (list) Any user, signed in or not, can list the options for a question.
-       * @deny (update) No client is allowed to modify question options.
-       * @principle Inherits public read-only access from its parent collection.
-       */
-      match /questionOptions/{questionOptionId} {
-        // Use 'read' to cover both 'get' and 'list' operations.
-        allow read: if true;
-        allow create: if false;
-        allow update: if false;
-        allow delete: if false;
-      }
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
-    // --------------------------------------------------------------------
-    // Private Player Data Rules
-    // --------------------------------------------------------------------
+    /**
+     * @description Defines rules for survey options, which are public game content.
+     * @path /surveyOptions/{surveyOptionId}
+     * @allow (get) Any client can read a specific survey option.
+     * @deny (create) No client can create, update, or delete options.
+     * @principle Secures static game assets by making them publicly readable but not writable.
+     */
+    match /surveyOptions/{surveyOptionId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
 
     /**
-     * @description Defines rules for private player profiles.
-     * @path /playerProfiles/{userId}
-     * @allow (create) A new (anonymous or signed-in) user can create their own profile document.
-     * @deny (get) A user cannot read another user's profile.
-     * @deny (list) Listing all user profiles is forbidden to prevent user enumeration.
-     * @principle Enforces strict document ownership and self-creation for a user's root document.
+     * @description Defines rules for badges, which are public game content.
+     * @path /badges/{badgeId}
+     * @allow (get) Any client can read a specific badge's definition.
+     * @deny (create) No client can create, update, or delete badges.
+     * @principle Secures static game assets by making them publicly readable but not writable.
      */
-    match /playerProfiles/{userId} {
-      allow get: if isOwner(userId);
+    match /badges/{badgeId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Player-Specific Data
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Secures player profiles. A player can create and manage their own profile.
+     * @path /playerProfiles/{playerProfileId}
+     * @allow (create) An anonymous user can create their own profile document if the document ID matches their UID.
+     * @deny (list) No user can list all player profiles.
+     * @deny (get) A user `user_abc` cannot read the profile of `user_xyz`.
+     * @principle Enforces self-creation and ownership for a user's root document.
+     */
+    match /playerProfiles/{playerProfileId} {
+      allow get: if isOwner(playerProfileId);
       allow list: if false;
-      allow create: if isOwner(userId) && hasValidPlayerProfileDataOnCreate(userId);
-      allow update: if isExistingOwner(userId) && areFieldsImmutable(['id']);
-      allow delete: if isExistingOwner(userId);
+      allow create: if isOwner(playerProfileId) && hasValidPlayerProfileDataOnCreate(playerProfileId);
+      allow update: if isExistingOwner(playerProfileId) && isPlayerProfileIdImmutable();
+      allow delete: if isExistingOwner(playerProfileId);
 
       /**
-       * @description Defines rules for a player's individual game sessions.
-       * @path /playerProfiles/{userId}/gameSessions/{gameSessionId}
-       * @allow (list) A user can list their own past game sessions.
-       * @deny (get) A user cannot read the game sessions of another user.
-       * @principle Restricts access to a user's own data tree via path-based security.
+       * @description Secures a player's game sessions.
+       * @path /playerProfiles/{playerProfileId}/gameSessions/{gameSessionId}
+       * @allow (create) Player `user_abc` can create a new game session in their own profile.
+       * @deny (list) Player `user_abc` cannot list game sessions for `user_xyz`.
+       * @principle Restricts access to a user's own data tree using path-based security.
        */
       match /gameSessions/{gameSessionId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && hasValidGameSessionDataOnCreate(userId, gameSessionId);
-        allow update: if isExistingOwner(userId) && areFieldsImmutable(['id', 'playerProfileId']);
-        allow delete: if isExistingOwner(userId);
+        allow get, list: if isOwner(playerProfileId);
+        allow create: if isOwner(playerProfileId) && hasValidGameSessionDataOnCreate(playerProfileId);
+        allow update: if isExistingOwner(playerProfileId) && isGameSessionPlayerIdImmutable();
+        allow delete: if isExistingOwner(playerProfileId);
 
         /**
-         * @description Defines rules for the answers given during a specific game session.
-         * @path /playerProfiles/{userId}/gameSessions/{gameSessionId}/playerAnswers/{playerAnswerId}
-         * @allow (create) A user can create an answer document within their own game session.
-         * @deny (update) Another user cannot update an answer, even if they know the document ID.
-         * @principle Validates relational integrity to ensure answers are linked to the correct parent session.
+         * @description Secures a player's individual responses within a session.
+         * @path /playerProfiles/{playerProfileId}/gameSessions/{gameSessionId}/playerResponses/{playerResponseId}
+         * @allow (create) Player `user_abc` can create a response within their own game session.
+         * @deny (get) Player `user_abc` cannot get a response from a session belonging to `user_xyz`.
+         * @principle Enforces deep ownership within a nested data structure.
          */
-        match /playerAnswers/{playerAnswerId} {
-          allow get: if isOwner(userId);
-          allow list: if isOwner(userId);
-          allow create: if isOwner(userId) && hasValidPlayerAnswerDataOnCreate(gameSessionId, playerAnswerId);
-          allow update: if isExistingOwner(userId) && areFieldsImmutable(['id', 'gameSessionId']);
-          allow delete: if isExistingOwner(userId);
+        match /playerResponses/{playerResponseId} {
+          allow get, list: if isOwner(playerProfileId);
+          allow create: if isOwner(playerProfileId) && hasValidPlayerResponseDataOnCreate(gameSessionId);
+          allow update: if isExistingOwner(playerProfileId) && isPlayerResponseGameSessionIdImmutable();
+          allow delete: if isExistingOwner(playerProfileId);
         }
+      }
+
+      /**
+       * @description Secures a player's earned badges.
+       * @path /playerProfiles/{playerProfileId}/playerBadges/{playerBadgeId}
+       * @allow (create) Player `user_abc` can add an earned badge document to their own profile.
+       * @deny (update) Player `user_abc` cannot update badges for player `user_xyz`.
+       * @principle Restricts access to a user's own data tree using path-based security.
+       */
+      match /playerBadges/{playerBadgeId} {
+        allow get, list: if isOwner(playerProfileId);
+        allow create: if isOwner(playerProfileId) && hasValidPlayerBadgeDataOnCreate(playerProfileId);
+        allow update: if isExistingOwner(playerProfileId) && isPlayerBadgePlayerIdImmutable();
+        allow delete: if isExistingOwner(playerProfileId);
       }
     }
   }
