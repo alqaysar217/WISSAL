@@ -1,8 +1,11 @@
 'use server';
 
-export async function submitSurvey(data: { answers: { question: string; answer: string }[]; name: string }) {
+// This is a placeholder for a potential server action to submit data to an external service like Google Sheets.
+// It is not currently used in the leaderboard flow but is kept for future reference.
+export async function submitSurvey(data: { answers: { question: string; answer: string }[]; name: string, email?: string }) {
   console.log('Survey Submitted:');
   console.log('Player Name:', data.name);
+  console.log('Player Email:', data.email || 'Not provided');
   console.log('Answers:', JSON.stringify(data.answers, null, 2));
 
   // Here you would typically send data to a Google Sheet using an API.

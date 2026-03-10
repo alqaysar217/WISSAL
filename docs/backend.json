@@ -120,7 +120,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "GameSession",
       "type": "object",
-      "description": "Records a single complete or incomplete play-through of the 'Gamers' Night Challenge' game by a player.",
+      "description": "Records a single complete play-through of the 'Gamers' Night Challenge' game by a player.",
       "properties": {
         "id": {
           "type": "string",
@@ -128,79 +128,28 @@
         },
         "playerProfileId": {
           "type": "string",
-          "description": "Reference to the PlayerProfile associated with this session. (Relationship: PlayerProfile 1:N GameSession)"
+          "description": "Reference to the PlayerProfile associated with this session. Corresponds to the Firebase Auth UID."
         },
-        "startTime": {
+        "playerName": {
           "type": "string",
-          "description": "Timestamp when the game session started.",
-          "format": "date-time"
-        },
-        "endTime": {
-          "type": "string",
-          "description": "Timestamp when the game session ended.",
-          "format": "date-time"
+          "description": "The player's chosen display name for this session."
         },
         "totalPointsEarned": {
           "type": "number",
-          "description": "The total points accumulated by the player during this session across all stages."
+          "description": "The total points accumulated by the player during this session."
         },
-        "isCompleted": {
-          "type": "boolean",
-          "description": "Indicates whether the player successfully completed all stages of the game (all 8 questions answered)."
-        },
-        "googleFormSubmissionStatus": {
+        "createdAt": {
           "type": "string",
-          "description": "Status of the data submission for this session to Google Forms/Sheets (e.g., 'submitted', 'pending', 'failed')."
+          "description": "Timestamp when the game session was completed and recorded.",
+          "format": "date-time"
         }
       },
       "required": [
         "id",
         "playerProfileId",
-        "startTime",
+        "playerName",
         "totalPointsEarned",
-        "isCompleted",
-        "googleFormSubmissionStatus"
-      ]
-    },
-    "PlayerResponse": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PlayerResponse",
-      "type": "object",
-      "description": "Records a player's selected answer for a specific survey question within a game session.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PlayerResponse entity."
-        },
-        "gameSessionId": {
-          "type": "string",
-          "description": "Reference to the GameSession this response belongs to. (Relationship: GameSession 1:N PlayerResponse)"
-        },
-        "surveyQuestionId": {
-          "type": "string",
-          "description": "Reference to the SurveyQuestion that was answered. (Relationship: SurveyQuestion 1:N PlayerResponse)"
-        },
-        "selectedOptionId": {
-          "type": "string",
-          "description": "Reference to the SurveyOption that the player selected. (Relationship: SurveyOption 1:N PlayerResponse)"
-        },
-        "responseTimestamp": {
-          "type": "string",
-          "description": "Timestamp when the player made this selection.",
-          "format": "date-time"
-        },
-        "pointsAwarded": {
-          "type": "number",
-          "description": "Points earned for this specific answer choice."
-        }
-      },
-      "required": [
-        "id",
-        "gameSessionId",
-        "surveyQuestionId",
-        "selectedOptionId",
-        "responseTimestamp",
-        "pointsAwarded"
+        "createdAt"
       ]
     },
     "Badge": {
@@ -237,37 +186,6 @@
         "iconReference",
         "earningCriteriaDescription"
       ]
-    },
-    "PlayerBadge": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PlayerBadge",
-      "type": "object",
-      "description": "Records which badges a specific player has earned and when.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PlayerBadge entity."
-        },
-        "playerProfileId": {
-          "type": "string",
-          "description": "Reference to the PlayerProfile who earned the badge. (Relationship: PlayerProfile N:N Badge)"
-        },
-        "badgeId": {
-          "type": "string",
-          "description": "Reference to the Badge that was earned. (Relationship: PlayerProfile N:N Badge)"
-        },
-        "awardedDate": {
-          "type": "string",
-          "description": "Timestamp when the badge was awarded to the player.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "playerProfileId",
-        "badgeId",
-        "awardedDate"
-      ]
     }
   },
   "auth": {
@@ -300,7 +218,7 @@
           "schema": {
             "$ref": "#/backend/entities/SurveyOption"
           },
-          "description": "Stores the definitions for all answer options for survey questions. This is a globally readable collection, accessible to all players. Includes 'surveyQuestionId' for easy querying and lookup.",
+          "description": "Stores the definitions for all answer options for survey questions. This is a globally readable collection, accessible to all players.",
           "params": [
             {
               "name": "surveyOptionId",
@@ -316,11 +234,27 @@
           "schema": {
             "$ref": "#/backend/entities/Badge"
           },
-          "description": "Stores the definitions for all collectible badges in the game. This is a globally readable collection, accessible to all players.",
+          "description": "Stores the definitions for all collectible badges in the game. This is a globally readable collection.",
           "params": [
             {
               "name": "badgeId",
               "description": "The unique identifier for a specific badge."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/gameSessions/{gameSessionId}",
+        "definition": {
+          "entityName": "GameSession",
+          "schema": {
+            "$ref": "#/backend/entities/GameSession"
+          },
+          "description": "Stores all completed game sessions for the public leaderboard. Readable by everyone, writable only by the session owner.",
+          "params": [
+            {
+              "name": "gameSessionId",
+              "description": "The unique identifier for a specific game session."
             }
           ]
         }
@@ -340,72 +274,8 @@
             }
           ]
         }
-      },
-      {
-        "path": "/playerProfiles/{playerProfileId}/gameSessions/{gameSessionId}",
-        "definition": {
-          "entityName": "GameSession",
-          "schema": {
-            "$ref": "#/backend/entities/GameSession"
-          },
-          "description": "Records individual game sessions for a player. Located within a player's profile path for strict ownership. Includes denormalized 'playerProfileId' for authorization independence. Only the owner can read or write their game sessions.",
-          "params": [
-            {
-              "name": "playerProfileId",
-              "description": "The unique identifier of the player profile this session belongs to."
-            },
-            {
-              "name": "gameSessionId",
-              "description": "The unique identifier for a specific game session."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/playerProfiles/{playerProfileId}/gameSessions/{gameSessionId}/playerResponses/{playerResponseId}",
-        "definition": {
-          "entityName": "PlayerResponse",
-          "schema": {
-            "$ref": "#/backend/entities/PlayerResponse"
-          },
-          "description": "Records a player's selected answer for a specific survey question within a game session. Nested under a player's game session path. Includes 'gameSessionId' as a field, and 'playerProfileId' is available from the path for authorization independence. Only the owner can read or write their responses.",
-          "params": [
-            {
-              "name": "playerProfileId",
-              "description": "The unique identifier of the player profile this response belongs to."
-            },
-            {
-              "name": "gameSessionId",
-              "description": "The unique identifier of the game session this response belongs to."
-            },
-            {
-              "name": "playerResponseId",
-              "description": "The unique identifier for a specific player response."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/playerProfiles/{playerProfileId}/playerBadges/{playerBadgeId}",
-        "definition": {
-          "entityName": "PlayerBadge",
-          "schema": {
-            "$ref": "#/backend/entities/PlayerBadge"
-          },
-          "description": "Records which badges a specific player has earned. Nested under a player's profile path for strict ownership. Includes denormalized 'playerProfileId' for authorization independence. Only the owner can read or write their earned badges.",
-          "params": [
-            {
-              "name": "playerProfileId",
-              "description": "The unique identifier of the player profile who earned this badge."
-            },
-            {
-              "name": "playerBadgeId",
-              "description": "The unique identifier for a specific player-badge achievement."
-            }
-          ]
-        }
       }
     ],
-    "reasoning": "The Firestore structure for the 'Gamers' Night Challenge' game is designed to be secure, scalable, and debuggable, strictly adhering to the core design principles and mandates. The central design choice for player-specific data revolves around leveraging Firebase Anonymous Authentication. When a player starts the game, an anonymous Firebase user is created, and their `request.auth.uid` becomes the `playerProfileId`. This approach allows us to use standard Firebase Security Rules for user-specific data, even though explicit login is not required for the user. \n\n**Authorization Independence (Denormalization Strategy):**\n1.  **Publicly Readable Data:** Collections like `/surveyQuestions`, `/surveyOptions`, and `/badges` are top-level and intended for global, public read access. Their security rules will simply allow all reads without any `get()` operations, as their access is independent of any user or other document's state.\n2.  **Player-Specific Data:** For collections related to a player's progress (`/playerProfiles`, `/playerProfiles/{playerProfileId}/gameSessions`, `/playerProfiles/{playerProfileId}/gameSessions/{gameSessionId}/playerResponses`, `/playerProfiles/{playerProfileId}/playerBadges`), access is strictly controlled by matching the `playerProfileId` in the path with `request.auth.uid`. \n    *   The `PlayerProfile` document's `id` field will directly correspond to `request.auth.uid`.\n    *   `GameSession` documents denormalize the `playerProfileId` as a field (`resource.data.playerProfileId`). While the path already contains `playerProfileId`, this explicit field ensures that security rules can verify ownership directly within the document, eliminating the need to `get()` the parent `PlayerProfile` document for authorization checks. This supports atomic creation of `GameSession` documents.\n    *   `PlayerResponse` documents are nested under `GameSession` and implicitly under `PlayerProfile`. They contain `gameSessionId` as a field. Crucially, the `playerProfileId` is available from the path itself (`/playerProfiles/{playerProfileId}/...`). Therefore, rules can directly check `request.auth.uid == playerProfileId` using the path variable, making a `get()` call to the parent `GameSession` or `PlayerProfile` unnecessary for authorization. This structure enables atomic writes for player responses within a session.\n    *   `PlayerBadge` documents also denormalize `playerProfileId` as a field (`resource.data.playerProfileId`) for the same reasons as `GameSession`.\nThis robust denormalization strategy ensures that security rules can always determine authorization for any document in player-specific branches without relying on expensive and complex `get()` calls to parent documents.\n\n**QAPs (Queries Are Not Filters):**\n1.  **Public Data:** Since `/surveyQuestions`, `/surveyOptions`, and `/badges` are globally readable, any `list` operation on these collections will retrieve all documents, which is the intended behavior. Rules do not need to filter these lists, satisfying the QAP principle.\n2.  **Player-Specific Data:** The hierarchical path structure for player data (`/playerProfiles/{playerProfileId}/...`) is inherently QAP-compliant. A client attempting to list `GameSession` documents, for example, would query `/playerProfiles/<current_uid>/gameSessions`. Firebase Security Rules would enforce that `<current_uid>` matches `request.auth.uid`. Any `list` operation is automatically scoped to the currently authenticated (anonymous) user's data, preventing unauthorized access to other players' information. This ensures that `list` queries do not return data that the user is not authorized to see, making the rules clear and predictable for clients."
+    "reasoning": "The Firestore structure has been updated to support a public leaderboard. The primary change is the introduction of a top-level `/gameSessions` collection. This collection is publicly readable, allowing any client to query it to build the leaderboard display. Writes to this collection are restricted: a user can only create a game session document where the `playerProfileId` matches their own authentication UID, ensuring that players can only post their own scores. This flat structure is efficient for querying and sorting all player scores. The previously nested `gameSessions` collection has been removed. Other player-specific data remains under `/playerProfiles/{playerProfileId}` for individual user data that is not part of the public leaderboard."
   }
 }

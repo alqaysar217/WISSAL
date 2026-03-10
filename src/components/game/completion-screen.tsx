@@ -3,21 +3,21 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from '@/components/ui/badge';
-import { Award, Loader2, RotateCw } from 'lucide-react';
+import { Award, RotateCw } from 'lucide-react';
 import { useMemo } from 'react';
+import Leaderboard from "./leaderboard";
 
 type CompletionScreenProps = {
   score: number;
   totalQuestions: number;
-  isSubmitting: boolean;
   onRestart: () => void;
 };
 
-export default function CompletionScreen({ score, totalQuestions, isSubmitting, onRestart }: CompletionScreenProps) {
+export default function CompletionScreen({ score, totalQuestions, onRestart }: CompletionScreenProps) {
   const { badge, description } = useMemo(() => {
-    const averagePointsPerQuestion = 20;
-    const maxScore = totalQuestions * averagePointsPerQuestion;
-    const percentage = (score / maxScore) * 100;
+    const averagePointsPerQuestion = 20; // Assuming max average points
+    const maxScorePossible = totalQuestions * averagePointsPerQuestion;
+    const percentage = (score / maxScorePossible) * 100;
     
     if (percentage > 75) {
       return { badge: 'خبير اللعب الليلي', description: 'أنت تعرف كيف توازن بين اللعب والراحة!' };
@@ -29,7 +29,7 @@ export default function CompletionScreen({ score, totalQuestions, isSubmitting, 
   }, [score, totalQuestions]);
 
   return (
-    <div className="animate-in fade-in-0 zoom-in-95 duration-500">
+    <div className="animate-in fade-in-0 zoom-in-95 duration-500 w-full flex flex-col items-center gap-6">
       <Card className="w-full max-w-lg mx-auto border-primary/20 shadow-lg shadow-primary/10">
         <CardHeader className="text-center items-center">
           <Award className="w-16 h-16 text-accent animate-pulse" />
@@ -43,14 +43,7 @@ export default function CompletionScreen({ score, totalQuestions, isSubmitting, 
           <p className="text-foreground/80 mt-2">{description}</p>
         </CardHeader>
         <CardContent className="text-center">
-          {isSubmitting ? (
-            <div className="flex items-center justify-center text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              جاري إرسال نتائجك...
-            </div>
-          ) : (
-            <p className="text-muted-foreground">تم إرسال نتائجك بنجاح. شكراً لمشاركتك!</p>
-          )}
+          <p className="text-muted-foreground">تم حفظ نتيجتك في قائمة المتصدرين!</p>
         </CardContent>
         <CardFooter className="flex-col gap-4 pt-4">
             <Button variant="outline" onClick={onRestart} className="w-full">
@@ -59,6 +52,10 @@ export default function CompletionScreen({ score, totalQuestions, isSubmitting, 
             </Button>
         </CardFooter>
       </Card>
+
+      <div className="w-full max-w-lg">
+        <Leaderboard />
+      </div>
     </div>
   );
 }
