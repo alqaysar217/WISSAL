@@ -1,9 +1,9 @@
 'use server';
 
-export async function submitSurvey(data: { answers: { question: string; answer: string }[]; email?: string }) {
+export async function submitSurvey(data: { answers: { question: string; answer: string }[]; name: string }) {
   console.log('Survey Submitted:');
+  console.log('Player Name:', data.name);
   console.log('Answers:', JSON.stringify(data.answers, null, 2));
-  console.log('Email:', data.email);
 
   // Here you would typically send data to a Google Sheet using an API.
   // This is a placeholder for that functionality.

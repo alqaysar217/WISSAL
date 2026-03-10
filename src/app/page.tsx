@@ -8,26 +8,43 @@ import QuestionStage from '@/components/game/question-stage';
 import CompletionScreen from '@/components/game/completion-screen';
 import { submitSurvey } from '@/app/actions';
 import { useToast } from "@/hooks/use-toast";
-import { useUser } from '@/firebase';
+import { useUser, useAuth } from '@/firebase';
+import { signInAnonymously } from 'firebase/auth';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type GameState = 'intro' | 'playing' | 'finished';
 export type Answer = { question: string; answer: string; points: number };
 
 export default function Home() {
+  const auth = useAuth();
   const { user, loading: userLoading } = useUser();
   const [gameState, setGameState] = useState<GameState>('intro');
+  const [playerName, setPlayerName] = useState('');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const { toast } = useToast();
 
-  const handleStartGame = useCallback(() => {
-    if (user) {
+  useEffect(() => {
+    if (!user && !userLoading && auth) {
+      signInAnonymously(auth).catch((error) => {
+        console.error("Anonymous sign-in failed", error);
+        toast({
+          variant: "destructive",
+          title: "فشل تسجيل الدخول",
+          description: "لم نتمكن من بدء جلسة لعب. يرجى تحديث الصفحة.",
+        });
+      });
+    }
+  }, [user, userLoading, auth, toast]);
+
+  const handleStartGame = useCallback((name: string) => {
+    if (name.trim()) {
+      setPlayerName(name.trim());
       setGameState('playing');
     }
-  }, [user]);
+  }, []);
 
   const handleAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
     setAnswers(prev => [...prev, { question: question.question, answer: option.text, points: option.points }]);
@@ -48,7 +65,7 @@ export default function Home() {
         toast({
             variant: "destructive",
             title: "خطأ",
-            description: "يجب أن تكون مسجلاً للدخول لإرسال النتائج.",
+            description: "جلسة المستخدم غير صالحة. يرجى إعادة تحميل اللعبة.",
         });
         return;
     }
@@ -57,7 +74,7 @@ export default function Home() {
     setIsSubmitting(true);
     const result = await submitSurvey({ 
       answers: answers.map(({ question, answer }) => ({ question, answer })), 
-      email: user.email || undefined
+      name: playerName
     });
     setIsSubmitting(false);
     setSubmitted(true);
@@ -74,7 +91,7 @@ export default function Home() {
         description: result.message,
       });
     }
-  }, [answers, toast, user, submitted]);
+  }, [answers, toast, user, submitted, playerName]);
 
   useEffect(() => {
     if (gameState === 'finished') {
@@ -88,10 +105,12 @@ export default function Home() {
     setCurrentQuestionIndex(0);
     setAnswers([]);
     setSubmitted(false);
+    setPlayerName('');
   }, []);
   
   const renderContent = () => {
-    if (userLoading) {
+    // Show loader until firebase auth is ready and we have a user (anonymous or not)
+    if (userLoading || !user) {
       return (
         <div className="flex flex-col items-center justify-center text-center w-full max-w-lg">
             <Skeleton className="h-16 w-16 rounded-full mb-4" />
@@ -105,7 +124,7 @@ export default function Home() {
   
     switch (gameState) {
       case 'intro':
-        return <IntroScreen onStart={handleStartGame} user={user} />;
+        return <IntroScreen onStart={handleStartGame} />;
       case 'playing':
         return surveyQuestions[currentQuestionIndex] ? (
           <div className="w-full animate-in fade-in duration-500">
