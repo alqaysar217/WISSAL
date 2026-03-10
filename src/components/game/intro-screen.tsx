@@ -1,14 +1,34 @@
 'use client';
 
+import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Gamepad2 } from "lucide-react";
+import { Gamepad2, Loader2 } from "lucide-react";
+import { useAuth } from '@/firebase';
+import { GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
 
 type IntroScreenProps = {
   onStart: () => void;
+  user: User | null;
 };
 
-export default function IntroScreen({ onStart }: IntroScreenProps) {
+export default function IntroScreen({ onStart, user }: IntroScreenProps) {
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const auth = useAuth();
+
+  const handleSignIn = async () => {
+    if (!auth) return;
+    setIsSigningIn(true);
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      console.error("Error signing in with Google", error);
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
   return (
     <div className="flex flex-col items-center justify-center text-center animate-in fade-in-0 zoom-in-95 duration-500">
       <Card className="w-full max-w-lg border-primary/20 shadow-lg shadow-primary/10">
@@ -22,15 +42,33 @@ export default function IntroScreen({ onStart }: IntroScreenProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button 
-            size="lg" 
-            className="w-full font-bold text-lg animate-pulse-glow"
-            onClick={onStart}
-          >
-            ابدأ التحدي!
-          </Button>
+          {user ? (
+            <Button
+              size="lg"
+              className="w-full font-bold text-lg animate-pulse-glow"
+              onClick={onStart}
+            >
+              ابدأ التحدي!
+            </Button>
+          ) : (
+            <Button
+              size="lg"
+              className="w-full font-bold text-lg"
+              onClick={handleSignIn}
+              disabled={isSigningIn}
+            >
+              {isSigningIn ? (
+                <>
+                  <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+                  جاري تسجيل الدخول...
+                </>
+              ) : (
+                'سجل الدخول عبر جوجل للبدء'
+              )}
+            </Button>
+          )}
           <p className="text-muted-foreground text-sm mt-4">
-            لن يستغرق الأمر أكثر من دقيقتين.
+            {user ? "لن يستغرق الأمر أكثر من دقيقتين." : "لن نشارك بريدك الإلكتروني مع أي شخص."}
           </p>
         </CardContent>
       </Card>
