@@ -3,22 +3,22 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from '@/components/ui/badge';
-import { RotateCw, Camera, Share2, Gamepad2 } from 'lucide-react';
+import { RotateCw, Camera, Share2, Gamepad2, Star } from 'lucide-react';
 import { useMemo, useRef, useCallback } from 'react';
 import Leaderboard from "./leaderboard";
-import { surveyQuestions, SurveyOption } from '@/lib/survey';
-import type { Answer } from '@/app/page';
+import { surveyQuestions } from '@/lib/survey';
+import type { SurveyAnswer } from '@/app/page';
 import { cn } from "@/lib/utils";
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
 
 type CompletionScreenProps = {
-  score: number;
-  answers: Answer[];
+  challengeScore: number;
+  surveyAnswers: SurveyAnswer[];
   onRestart: () => void;
 };
 
-const AnswerSummaryItem = ({ answer }: { answer: Answer & { icon?: React.ElementType } }) => {
+const AnswerSummaryItem = ({ answer }: { answer: SurveyAnswer & { icon?: React.ElementType } }) => {
   const Icon = answer.icon;
   return (
     <div className="flex items-center gap-4 p-3 bg-card rounded-lg border">
@@ -28,33 +28,33 @@ const AnswerSummaryItem = ({ answer }: { answer: Answer & { icon?: React.Element
         <p className="font-bold">{answer.answer}</p>
       </div>
       <div className="mr-auto text-left">
-        <Badge variant="outline" className="text-primary border-primary/50">{answer.points} نقطة</Badge>
+        <Badge variant="outline" className="text-accent border-accent/50">{answer.points} بصيرة</Badge>
       </div>
     </div>
   );
 };
 
-export default function CompletionScreen({ score, answers, onRestart }: CompletionScreenProps) {
+export default function CompletionScreen({ challengeScore, surveyAnswers, onRestart }: CompletionScreenProps) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const fullAnswers = useMemo(() => {
-    return answers.map(answer => {
+    return surveyAnswers.map(answer => {
       const question = surveyQuestions.find(q => q.question === answer.question);
       const option = question?.options.find(o => o.text === answer.answer);
       return { ...answer, icon: option?.icon };
     });
-  }, [answers]);
+  }, [surveyAnswers]);
 
   const { badge, description } = useMemo(() => {
-    if (score > 120) {
-      return { badge: 'خبير اللعب الليلي', description: 'أنت تعرف كيف توازن بين اللعب والراحة!' };
+    if (challengeScore >= 80) {
+        return { badge: 'خبير الألعاب', description: 'معلوماتك قوية في عالم الألعاب!' };
     }
-    if (score > 80) {
-      return { badge: 'اللاعب المتوازن', description: 'أنت في الطريق الصحيح نحو عادات صحية!' };
+    if (challengeScore >= 40) {
+        return { badge: 'لاعب متمكن', description: 'أداء رائع! لديك معرفة جيدة بالألعاب.' };
     }
-    return { badge: 'محارب الليل', description: 'اللعب ممتع، لكن لا تنسى نومك يا بطل!' };
-  }, [score]);
+    return { badge: 'لاعب طموح', description: 'واصل اللعب لتصبح خبيراً!' };
+  }, [challengeScore]);
 
   const handleScreenshot = useCallback(() => {
     if (!summaryCardRef.current) return;
@@ -62,16 +62,16 @@ export default function CompletionScreen({ score, answers, onRestart }: Completi
     toast({ title: '📸 جاري التقاط الصورة...' });
 
     html2canvas(summaryCardRef.current, { 
-      backgroundColor: '#1a1a1c', // Dark background for the canvas
+      backgroundColor: '#1a1a1c',
       useCORS: true,
-      scale: 2 // Higher resolution
+      scale: 2
     }).then(canvas => {
       const link = document.createElement('a');
       link.download = 'gamers-night-challenge-result.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
     });
-  }, []);
+  }, [toast]);
   
   const handleShare = useCallback(async () => {
     const shareData = {
@@ -83,8 +83,7 @@ export default function CompletionScreen({ score, answers, onRestart }: Completi
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
-        // Fallback for browsers that don't support Web Share API
-        await navigator.clipboard.writeText(shareData.text);
+        await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url);
         toast({
           title: "تم نسخ النص!",
           description: "الصق النص لمشاركته مع أصدقائك.",
@@ -103,37 +102,43 @@ export default function CompletionScreen({ score, answers, onRestart }: Completi
 
   return (
     <div className="animate-in fade-in-0 zoom-in-95 duration-500 w-full flex flex-col items-center gap-6 py-8">
-      <div ref={summaryCardRef} className="w-full max-w-lg p-2">
-        <Card className="w-full mx-auto border-primary/20 shadow-lg shadow-primary/10 bg-card">
-           <CardHeader className="text-center items-center pb-4">
+      <div ref={summaryCardRef} className="w-full max-w-lg p-2 bg-card rounded-lg">
+        <div className="w-full mx-auto border-primary/20 bg-card p-4 rounded-lg">
+           <CardHeader className="text-center items-center pb-4 p-0">
             <CardTitle className="font-headline text-3xl sm:text-4xl mt-2">
-              🎮 نتيجة تحدي القيمرز قبل النوم!
+              🎮 نتيجة تحدي القيمرز!
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4 text-center">
+          <CardContent className="flex flex-col gap-4 text-center p-0">
              <div className="my-4 text-center">
-                <p className="text-7xl font-bold text-primary">{score}</p>
-                <p className="text-muted-foreground">نقطة</p>
+                <p className="text-sm text-muted-foreground">نتيجة التحدي</p>
+                <p className="text-7xl font-bold text-primary flex items-center justify-center gap-2">
+                    {challengeScore}
+                    <Star className="w-12 h-12 text-accent fill-accent" />
+                </p>
+                <div className="mt-2">
+                  <Badge className="py-2 px-4 text-md bg-accent text-accent-foreground">{badge}</Badge>
+                  <p className="text-foreground/80 mt-2">{description}</p>
+                </div>
             </div>
             
+            <div className="text-center my-4">
+                <h3 className="font-headline text-xl text-primary mb-2">ملخص عاداتك</h3>
+                <p className="text-muted-foreground text-sm">هذه مجرد رؤى ولا تؤثر على نتيجتك.</p>
+            </div>
+
             <div className="flex flex-col gap-3">
               {fullAnswers.map((answer, index) => (
                 <AnswerSummaryItem key={index} answer={answer} />
               ))}
             </div>
 
-            <div className="mt-6">
-              <Badge className="py-2 px-4 text-md bg-accent text-accent-foreground">{badge}</Badge>
-              <p className="text-foreground/80 mt-2">{description}</p>
-            </div>
-
-            {/* Hidden for screenshot */}
-            <div className="absolute bottom-4 left-4 flex items-center gap-2 text-muted-foreground/50">
+            <div className="absolute bottom-4 left-4 flex items-center gap-2 text-muted-foreground/50 opacity-50">
                <Gamepad2 size={16}/>
                <span className="font-headline text-lg">قيمرز</span>
             </div>
           </CardContent>
-        </Card>
+        </div>
       </div>
 
        <Card className="w-full max-w-lg">

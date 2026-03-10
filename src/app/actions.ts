@@ -2,11 +2,19 @@
 
 // This is a placeholder for a potential server action to submit data to an external service like Google Sheets.
 // It is not currently used in the leaderboard flow but is kept for future reference.
-export async function submitSurvey(data: { answers: { question: string; answer: string }[]; name: string, email?: string }) {
-  console.log('Survey Submitted:');
+export async function submitSurvey(data: {
+  name: string;
+  email?: string;
+  surveyAnswers: { question: string; answer: string }[];
+  challengeAnswers: { question: string; answered: string; isCorrect: boolean }[];
+  finalScore: number;
+}) {
+  console.log('Survey & Challenge Submitted:');
   console.log('Player Name:', data.name);
   console.log('Player Email:', data.email || 'Not provided');
-  console.log('Answers:', JSON.stringify(data.answers, null, 2));
+  console.log('Survey Answers:', JSON.stringify(data.surveyAnswers, null, 2));
+  console.log('Challenge Answers:', JSON.stringify(data.challengeAnswers, null, 2));
+  console.log('Final Score:', data.finalScore);
 
   // Here you would typically send data to a Google Sheet using an API.
   // This is a placeholder for that functionality.

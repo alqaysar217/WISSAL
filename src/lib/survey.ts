@@ -1,6 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Cake,
   User,
   Users,
   Briefcase,
@@ -34,7 +33,7 @@ export type SurveyOption = {
   text: string;
   emoji: string;
   icon: LucideIcon;
-  points: number;
+  points: number; // These points are for visual flair on the summary screen, not for the leaderboard.
 };
 
 export type SurveyQuestion = {
@@ -116,11 +115,11 @@ export const surveyQuestions: SurveyQuestion[] = [
     id: 8,
     question: 'ما الدافع الرئيسي الذي يجعلك تمارس الألعاب قبل النوم؟',
     options: [
-      { text: 'لتخفيف التوتر', emoji: '🧘', icon: Smile, points: 10 },
-      { text: 'لأنه الوقت الوحيد المتاح', emoji: '🗓️', icon: CalendarDays, points: 10 },
-      { text: 'للعب مع الأصدقاء', emoji: '🤝', icon: Users, points: 10 },
-      { text: 'بسبب الشعور بالملل', emoji: '🥱', icon: Coffee, points: 10 },
-      { text: 'لإكمال مهمة باللعبة', emoji: '🏆', icon: Trophy, points: 10 },
+        { text: 'لتخفيف التوتر بعد يوم طويل', emoji: '🧘', icon: Smile, points: 10 },
+        { text: 'لأنه الوقت الوحيد المتاح', emoji: '🗓️', icon: CalendarDays, points: 10 },
+        { text: 'للعب والتواصل مع الأصدقاء', emoji: '🤝', icon: Users, points: 10 },
+        { text: 'بسبب الشعور بالملل', emoji: '🥱', icon: Coffee, points: 10 },
+        { text: 'لرغبتي في إكمال مرحلة أو مهمة داخل اللعبة', emoji: '🏆', icon: Trophy, points: 10 },
     ],
   },
 ];

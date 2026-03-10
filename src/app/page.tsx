@@ -2,9 +2,11 @@
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { surveyQuestions, SurveyOption, SurveyQuestion } from '@/lib/survey';
+import { challengeQuestions, ChallengeQuestion, ChallengeOption } from '@/lib/challenge';
 import IntroScreen from '@/components/game/intro-screen';
 import GameHeader from '@/components/game/game-header';
 import QuestionStage from '@/components/game/question-stage';
+import ChallengeStage from '@/components/game/challenge-stage';
 import CompletionScreen from '@/components/game/completion-screen';
 import Leaderboard from '@/components/game/leaderboard';
 import { useToast } from "@/hooks/use-toast";
@@ -16,17 +18,28 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { submitSurvey } from './actions';
 
-type GameState = 'intro' | 'playing' | 'finished' | 'leaderboard';
-export type Answer = { question: string; answer: string; points: number };
+type GameState = 'intro' | 'playing' | 'challenge' | 'finished' | 'leaderboard';
+export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
+export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
 export default function Home() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, loading: userLoading } = useUser();
+  
   const [gameState, setGameState] = useState<GameState>('intro');
   const [playerName, setPlayerName] = useState('');
+  const [playerEmail, setPlayerEmail] = useState('');
+
+  // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [surveyAnswers, setSurveyAnswers] = useState<SurveyAnswer[]>([]);
+
+  // Challenge state
+  const [currentChallengeIndex, setCurrentChallengeIndex] = useState(0);
+  const [challengeAnswers, setChallengeAnswers] = useState<ChallengeAnswer[]>([]);
+  const [challengeScore, setChallengeScore] = useState(0);
+
   const { toast } = useToast();
 
   useEffect(() => {
@@ -42,34 +55,31 @@ export default function Home() {
     }
   }, [user, userLoading, auth, toast]);
   
-  const score = useMemo(() => answers.reduce((total, ans) => total + ans.points, 0), [answers]);
+  const surveyInsightScore = useMemo(() => surveyAnswers.reduce((total, ans) => total + ans.points, 0), [surveyAnswers]);
 
   const handleFinalSubmit = useCallback(async () => {
     if (!user || !firestore) {
-      toast({
-        variant: "destructive",
-        title: "خطأ",
-        description: "جلسة المستخدم غير صالحة. يرجى إعادة تحميل اللعبة.",
-      });
+      toast({ variant: "destructive", title: "خطأ", description: "جلسة المستخدم غير صالحة." });
       return;
     }
 
     try {
-      // Save score to leaderboard
       const sessionData = {
         playerProfileId: user.uid,
         playerName: playerName,
-        totalPointsEarned: score,
+        totalPointsEarned: challengeScore,
         createdAt: serverTimestamp(),
       };
       await addDoc(collection(firestore, 'gameSessions'), sessionData);
       
-      // Submit survey data to external action
-      const surveyDataForSheet = {
+      const dataForSheet = {
         name: playerName,
-        answers: answers.map(a => ({ question: a.question, answer: a.answer })),
+        email: playerEmail,
+        surveyAnswers: surveyAnswers.map(a => ({ question: a.question, answer: a.answer })),
+        challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
+        finalScore: challengeScore,
       };
-      await submitSurvey(surveyDataForSheet);
+      await submitSurvey(dataForSheet);
 
       toast({
         title: "تم حفظ نتيجتك بنجاح!",
@@ -84,42 +94,62 @@ export default function Home() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [score, playerName, user, firestore, toast, answers]);
+  }, [challengeScore, playerName, playerEmail, user, firestore, toast, surveyAnswers, challengeAnswers]);
 
   useEffect(() => {
-    if (gameState === 'finished' && answers.length === surveyQuestions.length) {
+    if (gameState === 'finished' && surveyAnswers.length > 0) { // check survey answers to prevent running on initial load
       handleFinalSubmit();
     }
-  }, [gameState, handleFinalSubmit, answers]);
+  }, [gameState, handleFinalSubmit, surveyAnswers.length]);
 
-  const handleStartGame = useCallback((name: string) => {
+  const handleStartGame = useCallback((name: string, email?: string) => {
     if (name.trim()) {
       setPlayerName(name.trim());
+      if (email) setPlayerEmail(email);
       setGameState('playing');
     }
   }, []);
 
-  const handleAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
-    setAnswers(prev => [...prev, { question: question.question, answer: option.text, points: option.points }]);
+  const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
+    setSurveyAnswers(prev => [...prev, { question: question.question, answer: option.text, points: option.points }]);
     
     setTimeout(() => {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
-        setGameState('finished');
+        setGameState('challenge');
       }
     }, 300);
   }, [currentQuestionIndex]);
 
+  const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
+    const question = challengeQuestions[currentChallengeIndex];
+    if (option.isCorrect) {
+        setChallengeScore(prev => prev + question.points);
+    }
+    setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
+  }, [currentChallengeIndex]);
+
+  const handleNextChallengeQuestion = useCallback(() => {
+    if (currentChallengeIndex < challengeQuestions.length - 1) {
+        setCurrentChallengeIndex(prev => prev + 1);
+    } else {
+        setGameState('finished');
+    }
+  }, [currentChallengeIndex]);
+
   const handleRestart = useCallback(() => {
     setGameState('intro');
     setCurrentQuestionIndex(0);
-    setAnswers([]);
+    setSurveyAnswers([]);
+    setCurrentChallengeIndex(0);
+    setChallengeAnswers([]);
+    setChallengeScore(0);
     setPlayerName('');
+    setPlayerEmail('');
   }, []);
   
   const renderContent = () => {
-    // Show loader until firebase auth is ready and we have a user
     if (userLoading || !user) {
       return (
         <div className="flex flex-col items-center justify-center text-center w-full max-w-lg">
@@ -150,21 +180,40 @@ export default function Home() {
             <GameHeader 
               current={currentQuestionIndex + 1} 
               total={surveyQuestions.length} 
-              score={score}
+              score={surveyInsightScore}
               playerName={playerName}
             />
             <QuestionStage
-              key={currentQuestionIndex}
+              key={`survey-${currentQuestionIndex}`}
               question={surveyQuestions[currentQuestionIndex]}
-              onAnswer={handleAnswerSelect}
+              onAnswer={handleSurveyAnswerSelect}
             />
+          </div>
+        ) : null;
+      case 'challenge':
+        const question = challengeQuestions[currentChallengeIndex];
+        return question ? (
+          <div className="w-full max-w-3xl animate-in fade-in duration-500">
+              <GameHeader 
+                  current={currentChallengeIndex + 1}
+                  total={challengeQuestions.length}
+                  score={challengeScore}
+                  playerName={playerName}
+              />
+              <ChallengeStage
+                  key={`challenge-${currentChallengeIndex}`}
+                  question={question}
+                  onAnswer={handleChallengeAnswer}
+                  onNext={handleNextChallengeQuestion}
+                  isLastQuestion={currentChallengeIndex === challengeQuestions.length - 1}
+              />
           </div>
         ) : null;
       case 'finished':
         return (
           <CompletionScreen
-            score={score}
-            answers={answers}
+            challengeScore={challengeScore}
+            surveyAnswers={surveyAnswers}
             onRestart={handleRestart}
           />
         );

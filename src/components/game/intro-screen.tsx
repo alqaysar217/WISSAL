@@ -7,16 +7,17 @@ import { Gamepad2, Play, Trophy } from "lucide-react";
 import { Input } from '@/components/ui/input';
 
 type IntroScreenProps = {
-  onStart: (name: string) => void;
+  onStart: (name: string, email?: string) => void;
   onShowLeaderboard: () => void;
 };
 
 export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenProps) {
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
 
   const handleStart = () => {
     if (name.trim()) {
-      onStart(name.trim());
+      onStart(name.trim(), email.trim());
     }
   }
 
@@ -43,6 +44,13 @@ export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenP
             className="text-center text-lg h-12"
             maxLength={20}
             onKeyDown={(e) => e.key === 'Enter' && handleStart()}
+          />
+           <Input 
+            type="email"
+            placeholder="بريدك الإلكتروني (اختياري)"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="text-center text-lg h-12"
           />
           <Button
             size="lg"
