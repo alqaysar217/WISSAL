@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Gamepad2, Loader2 } from "lucide-react";
 import { useAuth } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup, User } from 'firebase/auth';
+import { useToast } from "@/hooks/use-toast";
 
 type IntroScreenProps = {
   onStart: () => void;
@@ -15,6 +16,7 @@ type IntroScreenProps = {
 export default function IntroScreen({ onStart, user }: IntroScreenProps) {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const auth = useAuth();
+  const { toast } = useToast();
 
   const handleSignIn = async () => {
     if (!auth) return;
@@ -22,8 +24,17 @@ export default function IntroScreen({ onStart, user }: IntroScreenProps) {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error signing in with Google", error);
+      let description = "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.";
+      if (error.code === 'auth/operation-not-allowed') {
+        description = "يبدو أن تسجيل الدخول عبر جوجل غير مفعّل في إعدادات المشروع. سأحاول إصلاح ذلك.";
+      }
+      toast({
+        variant: "destructive",
+        title: "خطأ في تسجيل الدخول",
+        description: description,
+      });
     } finally {
       setIsSigningIn(false);
     }
