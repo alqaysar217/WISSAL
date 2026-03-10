@@ -2,19 +2,30 @@
 
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Star } from "lucide-react";
+import { Star, Gamepad2, User } from "lucide-react";
 
 type GameHeaderProps = {
   current: number;
   total: number;
   score: number;
+  playerName: string;
 };
 
-export default function GameHeader({ current, total, score }: GameHeaderProps) {
+export default function GameHeader({ current, total, score, playerName }: GameHeaderProps) {
   const progressValue = (current / total) * 100;
 
   return (
     <div className="mb-8 w-full">
+       <div className="flex justify-between items-center mb-4">
+        <div className="flex items-center gap-2 text-lg font-bold text-primary">
+          <Gamepad2 className="w-6 h-6" />
+          <span className="font-headline">قيمرز</span>
+        </div>
+        <Badge variant="secondary" className="text-md py-1 px-3">
+          <User className="w-4 h-4 ml-2" />
+          {playerName}
+        </Badge>
+      </div>
       <div className="flex justify-between items-center mb-2 text-foreground/80">
         <p className="font-headline">السؤال {current} من {total}</p>
         <Badge variant="outline" className="text-lg py-1 px-4 border-accent text-accent">

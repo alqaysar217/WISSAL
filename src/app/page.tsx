@@ -14,6 +14,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
+import { submitSurvey } from './actions';
 
 type GameState = 'intro' | 'playing' | 'finished' | 'leaderboard';
 export type Answer = { question: string; answer: string; points: number };
@@ -54,6 +55,7 @@ export default function Home() {
     }
 
     try {
+      // Save score to leaderboard
       const sessionData = {
         playerProfileId: user.uid,
         playerName: playerName,
@@ -61,22 +63,31 @@ export default function Home() {
         createdAt: serverTimestamp(),
       };
       await addDoc(collection(firestore, 'gameSessions'), sessionData);
+      
+      // Submit survey data to external action
+      const surveyDataForSheet = {
+        name: playerName,
+        answers: answers.map(a => ({ question: a.question, answer: a.answer })),
+      };
+      await submitSurvey(surveyDataForSheet);
+
       toast({
         title: "تم حفظ نتيجتك بنجاح!",
         description: "أنت الآن في قائمة المتصدرين.",
       });
+
     } catch (error) {
-      console.error("Error saving game session:", error);
+      console.error("Error saving game session or submitting survey:", error);
       toast({
         variant: "destructive",
         title: "حدث خطأ",
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [score, playerName, user, firestore, toast]);
+  }, [score, playerName, user, firestore, toast, answers]);
 
   useEffect(() => {
-    if (gameState === 'finished' && answers.length > 0) {
+    if (gameState === 'finished' && answers.length === surveyQuestions.length) {
       handleFinalSubmit();
     }
   }, [gameState, handleFinalSubmit, answers]);
@@ -135,8 +146,13 @@ export default function Home() {
         );
       case 'playing':
         return surveyQuestions[currentQuestionIndex] ? (
-          <div className="w-full animate-in fade-in duration-500">
-            <GameHeader current={currentQuestionIndex + 1} total={surveyQuestions.length} score={score} />
+          <div className="w-full max-w-3xl animate-in fade-in duration-500">
+            <GameHeader 
+              current={currentQuestionIndex + 1} 
+              total={surveyQuestions.length} 
+              score={score}
+              playerName={playerName}
+            />
             <QuestionStage
               key={currentQuestionIndex}
               question={surveyQuestions[currentQuestionIndex]}
@@ -148,7 +164,7 @@ export default function Home() {
         return (
           <CompletionScreen
             score={score}
-            totalQuestions={surveyQuestions.length}
+            answers={answers}
             onRestart={handleRestart}
           />
         );
