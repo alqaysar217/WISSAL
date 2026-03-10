@@ -29,7 +29,6 @@ export default function Home() {
   
   const [gameState, setGameState] = useState<GameState>('intro');
   const [playerName, setPlayerName] = useState('');
-  const [playerEmail, setPlayerEmail] = useState('');
 
   // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -74,7 +73,6 @@ export default function Home() {
       
       const dataForSheet = {
         name: playerName,
-        email: playerEmail,
         surveyAnswers: surveyAnswers.map(a => ({ question: a.question, answer: a.answer })),
         challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
         finalScore: challengeScore,
@@ -94,7 +92,7 @@ export default function Home() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [challengeScore, playerName, playerEmail, user, firestore, toast, surveyAnswers, challengeAnswers]);
+  }, [challengeScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers]);
 
   useEffect(() => {
     if (gameState === 'finished' && surveyAnswers.length > 0) { // check survey answers to prevent running on initial load
@@ -102,10 +100,9 @@ export default function Home() {
     }
   }, [gameState, handleFinalSubmit, surveyAnswers.length]);
 
-  const handleStartGame = useCallback((name: string, email?: string) => {
+  const handleStartGame = useCallback((name: string) => {
     if (name.trim()) {
       setPlayerName(name.trim());
-      if (email) setPlayerEmail(email);
       setGameState('playing');
     }
   }, []);
@@ -146,7 +143,6 @@ export default function Home() {
     setChallengeAnswers([]);
     setChallengeScore(0);
     setPlayerName('');
-    setPlayerEmail('');
   }, []);
   
   const renderContent = () => {
