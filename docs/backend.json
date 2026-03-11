@@ -161,7 +161,8 @@
         "playerProfileId",
         "playerName",
         "totalPointsEarned",
-        "createdAt"
+        "createdAt",
+        "updatedAt"
       ]
     },
     "Badge": {

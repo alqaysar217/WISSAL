@@ -62,26 +62,28 @@ service cloud.firestore {
     // Leaderboard Collection
     // -------------------------------------------------------------------------
     
-    /**
-     * @description Secures the public leaderboard data.
-     * @path /gameSessions/{gameSessionId}
-     * @allow (get, list) Anyone can read the leaderboard data.
-     * @allow (create) An authenticated user can create their own game session record.
-     * @allow (delete) Signed-in users can delete for admin cleanup.
-     * @allow (update) The owner of the session can update their score.
-     */
     match /gameSessions/{gameSessionId} {
       allow get, list: if true;
+      
+      // Allow creation if the user is signed in, the data is for them, and core fields are valid.
+      // `createdAt` and `updatedAt` must be the server timestamp.
       allow create: if isSignedIn() 
                     && request.resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.playerName is string
                     && request.resource.data.playerName.size() > 0
-                    && request.resource.data.totalPointsEarned is number;
+                    && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time;
       
-      // The owner of the session can update their score.
+      // Allow update if the user owns the session and is only updating the score.
+      // `updatedAt` must be changed to the server timestamp, and other fields must remain the same.
       allow update: if isSignedIn() 
-                    && get(/databases/$(database)/documents/gameSessions/$(gameSessionId)).data.playerProfileId == request.auth.uid
-                    && request.resource.data.totalPointsEarned is number;
+                    && resource.data.playerProfileId == request.auth.uid
+                    && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.updatedAt == request.time
+                    && request.resource.data.playerName == resource.data.playerName
+                    && request.resource.data.playerProfileId == resource.data.playerProfileId
+                    && request.resource.data.createdAt == resource.data.createdAt;
       
       // Allow any signed-in user to delete for the admin dashboard cleanup feature.
       // For a production app, this should be restricted to a more secure admin role.

@@ -14,7 +14,7 @@ import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, increment, serverTimestamp, setDoc, updateDoc, addDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound, RotateCw } from 'lucide-react';
@@ -94,7 +94,7 @@ export default function HomePage() {
 
       // If we are on an initial screen (intro/loading), move to the game menu.
       if (gameState === 'intro' || gameState === 'loading') {
-        setSurveyScore(32); // Restore base survey score for existing player
+        setSurveyScore(playerProfile.highestSessionScore - challengeScore);
         setGameState('game_menu');
       }
     } else {
@@ -140,7 +140,6 @@ export default function HomePage() {
         const newHighestScore = finalScore > (playerProfile?.highestSessionScore ?? 0) ? finalScore : (playerProfile?.highestSessionScore ?? 0);
         await updateDoc(playerProfileRef, {
             lastSessionDate: serverTimestamp(),
-            totalGamesPlayed: increment(1),
             highestSessionScore: newHighestScore
         });
       }
@@ -192,7 +191,7 @@ export default function HomePage() {
     setGameState('challenge');
   };
 
-  const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
+  const handleSurveyAnswerSelect = useCallback(async (option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
     const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
@@ -209,7 +208,7 @@ export default function HomePage() {
                 playerName: playerName,
                 firstSessionDate: serverTimestamp() as any,
                 lastSessionDate: serverTimestamp() as any,
-                totalGamesPlayed: 0,
+                totalGamesPlayed: 1,
                 highestSessionScore: currentTotalScore,
                 completedChallenges: [],
             };
@@ -230,6 +229,7 @@ export default function HomePage() {
               playerName: playerName,
               totalPointsEarned: currentTotalScore,
               createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
             };
             const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
             await setDoc(gameSessionRef, sessionData);
@@ -279,9 +279,8 @@ export default function HomePage() {
     setChallengeScore(0);
     setChallengeQuestions([]);
     setChallengeTitle('');
-    setCompletedChallenges([]);
     
-    const baseSurveyScore = 32;
+    const baseSurveyScore = surveyAnswers.reduce((total, ans) => total + ans.points, 0);
     setSurveyScore(baseSurveyScore); 
 
     // Update Firestore to clear completed challenges & reset score
@@ -303,7 +302,7 @@ export default function HomePage() {
     
     // Always go back to the game menu after restart
     setGameState('game_menu');
-  }, [playerProfileRef, user, firestore]);
+  }, [playerProfileRef, user, firestore, surveyAnswers]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
