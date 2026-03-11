@@ -1,63 +1,88 @@
 'use client';
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from '@/components/ui/badge';
-import { RotateCw, Camera, Share2, Star } from 'lucide-react';
 import { useMemo, useRef, useCallback } from 'react';
-import Leaderboard from "./leaderboard";
-import { surveyQuestions } from '@/lib/survey';
-import type { SurveyAnswer } from '@/app/page';
+import Image from 'next/image';
+import { useCollection, useFirestore, useUser, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import type { GameSession } from '@/lib/types';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { RotateCw, Camera, Share2, Star, Crown, MoreHorizontal } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
 
 type CompletionScreenProps = {
-  challengeScore: number;
-  surveyAnswers: SurveyAnswer[];
+  finalScore: number;
+  playerName: string;
   onRestart: () => void;
 };
 
-const AnswerSummaryItem = ({ answer }: { answer: SurveyAnswer & { icon?: React.ElementType } }) => {
-  const Icon = answer.icon;
-  return (
-    <div className="flex items-center gap-4 p-3 bg-card/80 backdrop-blur-sm rounded-lg border">
-      {Icon && (
-        <div className="p-2 bg-primary/10 rounded-md">
-          <Icon className="w-6 h-6 text-primary shrink-0" />
-        </div>
-      )}
-      <div className="text-right flex-grow">
-        <p className="text-muted-foreground text-sm">{answer.question}</p>
-        <p className="font-bold">{answer.answer}</p>
-      </div>
-      <div className="mr-auto text-left pl-2">
-        <Badge variant="outline" className="text-accent-foreground bg-accent/20 border-accent/50">{answer.points} بصيرة</Badge>
-      </div>
-    </div>
-  );
-};
+function LeaderboardRow({ session, rank }: { session: GameSession, rank: number }) {
+  const rankIcon = useMemo(() => {
+    if (rank === 1) return <Crown className="w-8 h-8 text-yellow-400 fill-yellow-400" />;
+    if (rank === 2) return <Crown className="w-8 h-8 text-slate-400 fill-slate-400" />;
+    if (rank === 3) return <Crown className="w-8 h-8 text-yellow-600 fill-yellow-600" />;
+    return <span className="font-bold text-xl">{rank}</span>;
+  }, [rank]);
 
-export default function CompletionScreen({ challengeScore, surveyAnswers, onRestart }: CompletionScreenProps) {
+  const isCurrentUser = useUser().user?.uid === session.playerProfileId;
+
+  return (
+    <TableRow className={isCurrentUser ? "bg-primary/10" : "hover:bg-primary/5"}>
+      <TableCell className="w-16 text-center">{rankIcon}</TableCell>
+      <TableCell className="font-medium text-lg">{session.playerName}</TableCell>
+      <TableCell className="text-right">
+        <div className="flex items-center justify-end gap-2">
+          <span className="font-bold text-primary text-lg">{session.totalPointsEarned}</span>
+          <Star className="w-4 h-4 text-accent fill-accent" />
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+
+export default function CompletionScreen({ finalScore, playerName, onRestart }: CompletionScreenProps) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
 
-  const fullAnswers = useMemo(() => {
-    return surveyAnswers.map(answer => {
-      const question = surveyQuestions.find(q => q.question === answer.question);
-      const option = question?.options.find(o => o.text === answer.answer);
-      return { ...answer, icon: option?.icon };
-    });
-  }, [surveyAnswers]);
+  const allSessionsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'gameSessions'), orderBy('totalPointsEarned', 'desc'));
+  }, [firestore]);
 
-  const { badge, description } = useMemo(() => {
-    if (challengeScore >= 80) {
-        return { badge: 'خبير الألعاب', description: 'معلوماتك قوية في عالم الألعاب!' };
+  const { data: sessions, isLoading } = useCollection<GameSession>(allSessionsQuery);
+
+  const { rank, topThree, playerInTopThree } = useMemo(() => {
+    if (!sessions || !user) return { rank: 0, topThree: [], playerInTopThree: false };
+
+    const playerRank = sessions.findIndex(s => s.playerProfileId === user.uid) + 1;
+    const top = sessions.slice(0, 3);
+    const playerInTop = top.some(s => s.playerProfileId === user.uid);
+    
+    return { rank: playerRank, topThree: top, playerInTopThree: playerInTop };
+  }, [sessions, user]);
+  
+  const playerSession = useMemo(() => {
+      if (!sessions || !user) return null;
+      return sessions.find(s => s.playerProfileId === user.uid);
+  }, [sessions, user]);
+
+
+  const { badgeText, description } = useMemo(() => {
+    if (finalScore >= 80) {
+        return { badgeText: 'خبير الألعاب', description: 'أداء رائع! معرفتك في عالم الألعاب استثنائية.' };
     }
-    if (challengeScore >= 40) {
-        return { badge: 'لاعب متمكن', description: 'أداء رائع! لديك معرفة جيدة بالألعاب.' };
+    if (finalScore >= 40) {
+        return { badgeText: 'لاعب متمكن', description: 'أحسنت! لديك معرفة جيدة بعادات وتقاليد اللاعبين.' };
     }
-    return { badge: 'لاعب طموح', description: 'واصل اللعب لتصبح خبيراً!' };
-  }, [challengeScore]);
+    return { badgeText: 'لاعب طموح', description: 'بداية موفقة! واصل اللعب لتصبح خبيراً في عالمنا.' };
+  }, [finalScore]);
 
   const handleScreenshot = useCallback(() => {
     if (!summaryCardRef.current) return;
@@ -65,7 +90,7 @@ export default function CompletionScreen({ challengeScore, surveyAnswers, onRest
     toast({ title: '📸 جاري التقاط الصورة...' });
 
     html2canvas(summaryCardRef.current, { 
-      backgroundColor: '#202D3A', // Matches new dark theme bg
+      backgroundColor: null, // Use transparent background
       useCORS: true,
       scale: 2
     }).then(canvas => {
@@ -73,6 +98,7 @@ export default function CompletionScreen({ challengeScore, surveyAnswers, onRest
       link.download = 'gamers-night-challenge-result.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
+      toast({ title: 'تم حفظ الصورة بنجاح!', description: 'يمكنك الآن مشاركتها.' });
     });
   }, [toast]);
   
@@ -105,38 +131,43 @@ export default function CompletionScreen({ challengeScore, surveyAnswers, onRest
 
   return (
     <div className="animate-in fade-in-0 zoom-in-95 duration-500 w-full flex flex-col items-center gap-6 py-8">
-      <div ref={summaryCardRef} className="w-full max-w-lg p-1.5 bg-gradient-to-br from-primary via-fuchsia-500 to-accent rounded-lg shadow-2xl shadow-primary/20">
-        <div className="w-full mx-auto bg-card p-6 rounded-md">
-           <CardHeader className="text-center items-center pb-4 p-0">
-            <CardTitle className="font-headline text-3xl sm:text-4xl font-bold mt-2">
-              🎮 نتيجة تحدي القيمرز!
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4 text-center p-0">
-             <div className="my-6 text-center">
+      <div 
+        ref={summaryCardRef} 
+        className="w-full max-w-lg p-1.5 bg-gradient-to-br from-primary via-fuchsia-500 to-accent rounded-2xl shadow-2xl shadow-primary/20"
+      >
+        <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
+           <CardContent className="flex flex-col gap-4 text-center items-center p-8">
+             <Image 
+                src="https://i.pinimg.com/1200x/8d/1c/39/8d1c391d81e7729a087208e2c2495b32.jpg"
+                alt="Player Avatar"
+                width={120}
+                height={120}
+                className="rounded-full border-4 border-primary/50 shadow-lg -mt-24"
+                priority
+             />
+             <h2 className="font-headline text-3xl sm:text-4xl font-bold mt-2">{playerName}</h2>
+             
+             <div className="my-4 text-center">
                 <p className="text-sm text-muted-foreground font-bold">نتيجة التحدي</p>
                 <p className="text-7xl font-bold text-primary flex items-center justify-center gap-2">
-                    {challengeScore}
+                    {finalScore}
                     <Star className="w-12 h-12 text-accent fill-accent" />
                 </p>
                 <div className="mt-4">
-                  <Badge className="py-2 px-4 text-md bg-accent text-accent-foreground shadow-md">{badge}</Badge>
+                  <Badge className="py-2 px-4 text-md bg-accent text-accent-foreground shadow-md">{badgeText}</Badge>
                   <p className="text-foreground/80 mt-2">{description}</p>
                 </div>
             </div>
             
-            <div className="text-center my-4">
-                <h3 className="font-headline text-xl text-primary font-bold mb-2">ملخص عاداتك</h3>
-                <p className="text-muted-foreground text-sm">هذه مجرد رؤى ولا تؤثر على نتيجتك.</p>
-            </div>
-
-            <div className="flex flex-col gap-3">
-              {fullAnswers.map((answer, index) => (
-                <AnswerSummaryItem key={index} answer={answer} />
-              ))}
+            <div className="text-center mt-4 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                <p className="text-md font-semibold text-primary">شارك نتيجتك!</p>
+                <p className="text-muted-foreground text-sm">
+                    التقط صورة للشاشة وشاركها معنا على انستقرام
+                    <a href="https://www.instagram.com/mahmoud_codes/" target="_blank" rel="noopener noreferrer" className="font-bold text-primary mx-1">@mahmoud_codes</a>
+                </p>
             </div>
           </CardContent>
-        </div>
+        </Card>
       </div>
 
        <Card className="w-full max-w-lg shadow-lg">
@@ -158,9 +189,40 @@ export default function CompletionScreen({ challengeScore, surveyAnswers, onRest
         </CardFooter>
        </Card>
 
-      <div className="w-full max-w-lg">
-        <Leaderboard />
-      </div>
+      <Card className="w-full max-w-lg mx-auto border-primary/20 shadow-xl shadow-primary/10">
+        <CardHeader className="text-center items-center p-6">
+            <CardTitle className="font-headline font-bold text-4xl text-primary">قائمة المتصدرين</CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 pt-0">
+            {isLoading && (
+            <div className="space-y-2">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+            </div>
+            )}
+            {sessions && sessions.length > 0 && (
+            <Table>
+                <TableBody>
+                {topThree.map((session, index) => (
+                    <LeaderboardRow key={session.id} session={session} rank={index + 1} />
+                ))}
+                {!playerInTopThree && rank > 3 && playerSession && (
+                    <>
+                    <TableRow>
+                        <TableCell colSpan={3} className="text-center py-2">
+                            <MoreHorizontal className="w-6 h-6 text-muted-foreground mx-auto" />
+                        </TableCell>
+                    </TableRow>
+                    <LeaderboardRow session={playerSession} rank={rank} />
+                    </>
+                )}
+                </TableBody>
+            </Table>
+            )}
+            {!isLoading && !sessions?.length && (
+            <p className="text-muted-foreground text-center">لا يوجد لاعبون بعد. كن أول المتصدرين!</p>
+            )}
+        </CardContent>
+       </Card>
     </div>
   );
 }

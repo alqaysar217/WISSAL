@@ -230,8 +230,8 @@ export default function Home() {
       case 'finished':
         return (
           <CompletionScreen
-            challengeScore={finalScore}
-            surveyAnswers={surveyAnswers}
+            finalScore={finalScore}
+            playerName={playerName}
             onRestart={handleRestart}
           />
         );
