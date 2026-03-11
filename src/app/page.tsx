@@ -154,21 +154,21 @@ export default function HomePage() {
     }
   }, [gameState, handleFinalSubmit, completedChallenges.length]);
 
-  const handleStartGame = useCallback((name: string) => {
+  const handleStartGame = (name: string) => {
     if (name.trim()) {
       setPlayerName(name.trim());
       setGameState('playing');
     }
-  }, []);
+  };
   
-  const handleSelectGame = useCallback((questions: ChallengeQuestion[], gameTitle: string) => {
+  const handleSelectGame = (questions: ChallengeQuestion[], gameTitle: string) => {
     setChallengeQuestions(questions);
     setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
     setChallengeAnswers([]);
     setChallengeScore(0);
     setGameState('challenge');
-  }, []);
+  };
 
   const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
