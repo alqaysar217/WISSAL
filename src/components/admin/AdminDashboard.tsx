@@ -277,18 +277,18 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       <ScrollArea className="h-full w-full">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
             <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
                 <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
                     <FileDown className="ml-2 h-4 w-4" />
                     تصدير CSV
                 </Button>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
                     <Trash2 className="ml-2 h-4 w-4" />
                     حذف كل البيانات
                 </Button>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start">
                 <Button variant="ghost" size="icon" onClick={onClose}>
                     <XIcon className="h-6 w-6" />
                     <span className="sr-only">إغلاق</span>
