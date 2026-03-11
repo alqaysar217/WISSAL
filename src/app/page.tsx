@@ -13,7 +13,7 @@ import GameHub from '@/components/game/game-hub';
 import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
+import { signInAnonymously, deleteUser } from 'firebase/auth';
 import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -131,6 +131,7 @@ export default function HomePage() {
       updatedAt: serverTimestamp(),
     };
   
+    // Non-blocking update
     updateDoc(gameSessionRef, gameSessionUpdateData).catch((error) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: gameSessionRef.path,
@@ -371,6 +372,32 @@ export default function HomePage() {
     // Always go back to the game menu after restart
     setGameState('game_menu');
   }, [playerProfile, user, firestore, playerProfileRef]);
+
+  const handleHardReset = useCallback(() => {
+    if (user && auth) {
+        const isConfirmed = window.confirm(
+            'هل أنت متأكد؟ سيؤدي هذا إلى حذف حسابك الحالي ونتائجك بشكل دائم والبدء من جديد تمامًا.'
+        );
+        if (isConfirmed) {
+            deleteUser(user).then(() => {
+                // The onAuthStateChanged listener will handle the rest of the reset logic
+                // by signing in a new anonymous user and resetting the game state.
+                toast({
+                    title: 'تم إعادة التعيين بنجاح!',
+                    description: 'يمكنك الآن البدء من جديد باسم جديد.',
+                });
+                // No need to manually set state here, the useEffects will handle it.
+            }).catch((error) => {
+                console.error("Error deleting user:", error);
+                toast({
+                    variant: "destructive",
+                    title: "فشل إعادة التعيين",
+                    description: "لم نتمكن من حذف حسابك. حاول تحديث الصفحة.",
+                });
+            });
+        }
+    }
+  }, [user, auth, toast]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
@@ -463,6 +490,7 @@ export default function HomePage() {
             onSelectGame={handleSelectGame}
             onShowLeaderboard={() => setGameState('leaderboard')}
             onRestart={handleRestart}
+            onHardReset={handleHardReset}
             onLogoClick={handleLogoClick}
         />;
       case 'admin':
@@ -554,6 +582,7 @@ export default function HomePage() {
           <CompletionScreen
             onRestart={handleRestart}
             onGoToHub={() => setGameState('game_menu')}
+            onHardReset={handleHardReset}
           />
         );
       default:
