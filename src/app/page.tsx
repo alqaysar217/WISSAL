@@ -382,10 +382,17 @@ export default function HomePage() {
         );
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
+
+        // If there's no question yet (e.g., state update is pending), don't render anything.
+        // This prevents a crash when trying to access properties of 'undefined'.
+        if (!question) {
+          return null;
+        }
+        
         const answeredData = challengeAnswers.find(a => a.question === question.question);
 
         if (challengeTitle === "رتبها صح!") {
-            return question ? (
+            return (
                 <div className="w-full max-w-3xl animate-in fade-in duration-500">
                     <GameHeader 
                         current={currentChallengeIndex + 1}
@@ -403,12 +410,12 @@ export default function HomePage() {
                         isLastQuestion={currentChallengeIndex === challengeQuestions.length - 1}
                     />
                 </div>
-            ) : null;
+            );
         }
         
         const userAnswer = answeredData ? question.options.find(o => o.text === answeredData.answered) || null : null;
         
-        return question ? (
+        return (
           <div className="w-full max-w-3xl animate-in fade-in duration-500">
               <GameHeader 
                   current={currentChallengeIndex + 1}
@@ -429,7 +436,7 @@ export default function HomePage() {
                   userAnswer={userAnswer}
               />
           </div>
-        ) : null;
+        );
       case 'finished':
         return (
           <CompletionScreen
