@@ -28,8 +28,8 @@ import {
   History,
   Feather,
   Meh,
+  Gamepad2,
 } from 'lucide-react';
-import Logo from '@/components/game/logo';
 
 export type SurveyOption = {
   text: string;
@@ -67,7 +67,7 @@ export const surveyQuestions: SurveyQuestion[] = [
     question: 'كم ساعة تقضي عادة في لعب الألعاب الإلكترونية يومياً؟',
     options: [
       { text: 'أقل من ساعة', icon: Timer, points: 4 },
-      { text: 'من ساعة إلى ساعتين', icon: Logo, points: 4 },
+      { text: 'من ساعة إلى ساعتين', icon: Gamepad2, points: 4 },
       { text: 'من 3 إلى 4 ساعات', icon: Hourglass, points: 4 },
       { text: 'أكثر من 4 ساعات', icon: Clock, points: 4 },
     ],
