@@ -229,9 +229,9 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     if (questionId === 1) {
         return (
             <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
+                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 40 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))' }} />
+                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-30} textAnchor="end" interval={0} height={50} />
                     <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
                     <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}/>
                     <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]}>
@@ -252,7 +252,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
           <YAxis 
             type="category" 
             dataKey="name" 
-            width={150} 
+            width={120} 
             tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} 
             interval={0}
            />
@@ -322,7 +322,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
             
             {!isLoading && !collectionError && aggregatedData && (
               <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
                     {surveyQuestions.map(q => (
                     <Card key={q.id} className="overflow-hidden shadow-md">
                         <CardHeader>
