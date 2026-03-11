@@ -77,45 +77,30 @@ export default function HomePage() {
   }, [user, userLoading, auth, toast]);
 
   useEffect(() => {
-    // This effect is the single source of truth for routing based on auth and profile state.
-
-    // While loading, stay on the loading screen.
+    // While loading auth or profile data, show the loading screen.
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
     }
-
-    // After loading is complete:
-    if (playerProfile) {
-      // If a profile exists, sync local state with it.
-      setPlayerName(playerProfile.playerName);
-      setCompletedChallenges(playerProfile.completedChallenges || []);
-
-      // If we are on an initial screen (intro/loading), move to the game menu.
-      if (gameState === 'intro' || gameState === 'loading') {
-        setSurveyScore(playerProfile.highestSessionScore - challengeScore);
-        setGameState('game_menu');
-      }
-    } else {
-      // If no profile exists (new user or data deleted), we must be on the intro screen.
-      // If we're on any other screen, it's an invalid state, so force a full reset.
-      if (gameState !== 'intro') {
-        setPlayerName('');
-        setCurrentQuestionIndex(0);
-        setSurveyAnswers([]);
-        setSurveyScore(0);
-        setChallengeQuestions([]);
-        setCurrentChallengeIndex(0);
-        setChallengeAnswers([]);
-        setChallengeScore(0);
-        setChallengeTitle('');
-        setCompletedChallenges([]);
-        setPasswordInput('');
-        setShowPasswordPrompt(false);
-        setGameState('intro');
-      }
-    }
-  }, [userLoading, isProfileLoading, playerProfile, gameState]);
+    
+    // As requested, this removes the restriction that prevents restarting the game.
+    // The app will now always start from the beginning.
+    // All local state is reset to ensure a clean start.
+    setPlayerName('');
+    setCurrentQuestionIndex(0);
+    setSurveyAnswers([]);
+    setSurveyScore(0);
+    setChallengeQuestions([]);
+    setCurrentChallengeIndex(0);
+    setChallengeAnswers([]);
+    setChallengeScore(0);
+    setChallengeTitle('');
+    setCompletedChallenges([]);
+    setPasswordInput('');
+    setShowPasswordPrompt(false);
+    setGameState('intro');
+    
+  }, [userLoading, isProfileLoading]); // This effect runs once after loading is complete.
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -376,11 +361,11 @@ export default function HomePage() {
   const handleHardReset = useCallback(() => {
     if (user && firestore && auth) {
         const isConfirmed = window.confirm(
-            'هل أنت متأكد؟ سيؤدي هذا إلى حذف جميع بياناتك (النتائج، الملف الشخصي، الاستبيان) بشكل دائم والبدء من جديد تمامًا.'
+            'هل أنت متأكد؟ سيؤدي هذا إلى حذف جميع بياناتك بشكل دائم (النتائج، الملف الشخصي، ولوحة المتصدرين) والبدء من جديد تمامًا كلاعب جديد.'
         );
         if (isConfirmed) {
             toast({
-                title: 'جاري إعادة التعيين...',
+                title: 'جاري حذف جميع البيانات...',
                 description: 'قد يستغرق هذا بضع لحظات.',
             });
 
@@ -407,9 +392,12 @@ export default function HomePage() {
                     await deleteUser(user);
 
                     toast({
-                        title: 'تم إعادة التعيين بنجاح!',
-                        description: 'يمكنك الآن البدء من جديد باسم جديد.',
+                        title: 'تم الحذف بنجاح!',
+                        description: 'لقد تم تسجيل خروجك. سيتم إنشاء لاعب جديد عند إعادة تحميل الصفحة.',
                     });
+                    
+                    // The onAuthStateChanged listener will handle the rest by creating a new user
+                    // and the main useEffect will reset the game state to 'intro'.
                 } catch (error) {
                     console.error("Error during hard reset:", error);
                     toast({
