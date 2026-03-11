@@ -119,30 +119,26 @@ export default function HomePage() {
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
-  const handleScoreUpdate = useCallback(async (isFinalUpdate: boolean) => {
+  const handleScoreUpdate = useCallback((isFinalUpdate: boolean) => {
     if (!user || !firestore) {
       return;
     }
-
+  
     // 1. Update game session for the leaderboard
     const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
     const gameSessionUpdateData = {
       totalPointsEarned: finalScore,
       updatedAt: serverTimestamp(),
     };
-
-    try {
-      await updateDoc(gameSessionRef, gameSessionUpdateData);
-    } catch (error) {
+  
+    updateDoc(gameSessionRef, gameSessionUpdateData).catch((error) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: gameSessionRef.path,
         operation: 'update',
         requestResourceData: gameSessionUpdateData,
       }));
-      // Don't proceed if this fails
-      return;
-    }
-
+    });
+  
     // 2. Update player's main profile
     if (playerProfileRef) {
       const newHighestScore = Math.max(finalScore, playerProfile?.highestSessionScore ?? -Infinity);
@@ -158,32 +154,38 @@ export default function HomePage() {
         }));
       });
     }
-
+  
     // 3. Submit data to external service if it's the final update
     if (isFinalUpdate) {
-      try {
-        const dataForSheet = {
-          name: playerName,
-          challengeAnswers: challengeAnswers.map(a => ({
-            question: a.question,
-            answered: a.answered,
-            isCorrect: a.isCorrect,
-          })),
-          finalScore: finalScore,
-        };
-        await submitSurvey(dataForSheet);
-        toast({
-          title: "اكتملت جميع التحديات!",
-          description: "تم تسجيل نتيجتك النهائية.",
-        });
-      } catch (error) {
+      submitSurvey({
+        name: playerName,
+        challengeAnswers: challengeAnswers.map(a => ({
+          question: a.question,
+          answered: a.answered,
+          isCorrect: a.isCorrect,
+        })),
+        finalScore: finalScore,
+      }).then(result => {
+        if (result.success) {
+          toast({
+            title: "اكتملت جميع التحديات!",
+            description: "تم تسجيل نتيجتك النهائية.",
+          });
+        } else {
+          toast({
+            variant: "destructive",
+            title: "حدث خطأ في الإرسال",
+            description: result.message,
+          });
+        }
+      }).catch(error => {
         console.error("Error submitting survey:", error);
         toast({
           variant: "destructive",
           title: "حدث خطأ في الإرسال",
           description: "لم نتمكن من إرسال بياناتك. لكن تم حفظ نتيجتك.",
         });
-      }
+      });
     } else {
       toast({
         title: "أحسنت!",
@@ -286,7 +288,7 @@ export default function HomePage() {
     setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
   }, [currentChallengeIndex, challengeQuestions]);
 
-  const handleNextChallengeQuestion = useCallback(async () => {
+  const handleNextChallengeQuestion = useCallback(() => {
     if (currentChallengeIndex < challengeQuestions.length - 1) {
         setCurrentChallengeIndex(prev => prev + 1);
     } else {
@@ -307,7 +309,7 @@ export default function HomePage() {
         
         const allChallengesDone = newCompleted.length >= 4; // Assuming 4 challenges
 
-        await handleScoreUpdate(allChallengesDone); // Await the update
+        handleScoreUpdate(allChallengesDone);
 
         if (allChallengesDone) {
             setGameState('finished');
