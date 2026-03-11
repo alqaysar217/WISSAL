@@ -27,7 +27,7 @@ type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
-export default function Home() {
+export default function HomePage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, loading: userLoading } = useUser();
@@ -196,7 +196,7 @@ export default function Home() {
     } else {
         setChallengeScore(prev => prev - question.points);
     }
-    setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.answered, isCorrect: option.isCorrect }]);
+    setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
   }, [currentChallengeIndex, challengeQuestions]);
 
   const handleNextChallengeQuestion = useCallback(() => {
@@ -215,6 +215,13 @@ export default function Home() {
         }
     }
   }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges]);
+
+  const handlePreviousChallengeQuestion = useCallback(() => {
+    if (currentChallengeIndex > 0) {
+        setCurrentChallengeIndex(prev => prev - 1);
+    }
+  }, [currentChallengeIndex]);
+
 
   const handleRestart = useCallback(() => {
     // This now resets only the challenge progress and returns to the game menu.
@@ -308,6 +315,9 @@ export default function Home() {
         />;
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
+        const answeredData = challengeAnswers.find(a => a.question === question.question);
+        const userAnswer = answeredData ? question.options.find(o => o.text === answeredData.answered) || null : null;
+        
         return question ? (
           <div className="w-full max-w-3xl animate-in fade-in duration-500">
               <GameHeader 
@@ -322,7 +332,10 @@ export default function Home() {
                   question={question}
                   onAnswer={handleChallengeAnswer}
                   onNext={handleNextChallengeQuestion}
+                  onPrevious={handlePreviousChallengeQuestion}
                   isLastQuestion={currentChallengeIndex === challengeQuestions.length - 1}
+                  isFirstQuestion={currentChallengeIndex === 0}
+                  userAnswer={userAnswer}
               />
           </div>
         ) : null;

@@ -5,7 +5,18 @@ import type { ChallengeQuestion, ChallengeOption } from '@/lib/challenge';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+
+type ChallengeStageProps = {
+    question: ChallengeQuestion;
+    onAnswer: (option: ChallengeOption) => void;
+    onNext: () => void;
+    onPrevious: () => void;
+    isLastQuestion: boolean;
+    isFirstQuestion: boolean;
+    userAnswer: ChallengeOption | null;
+};
+
 
 function OptionCard({ option, onClick, isSelected, reveal }: { option: ChallengeOption, onClick: () => void, isSelected: boolean, reveal: boolean }) {
     const isCorrect = option.isCorrect;
@@ -14,7 +25,8 @@ function OptionCard({ option, onClick, isSelected, reveal }: { option: Challenge
       <Card
         onClick={onClick}
         className={cn(
-          "cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-primary/20",
+          "transition-all duration-300 transform",
+          !reveal && "cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-primary/20",
           "bg-card/50 border-2",
           isSelected && !reveal && "border-primary scale-105 bg-primary/20",
           reveal && isCorrect && "border-green-500 bg-green-500/20 text-green-300 shadow-lg shadow-green-500/20",
@@ -29,9 +41,9 @@ function OptionCard({ option, onClick, isSelected, reveal }: { option: Challenge
     );
   }
 
-export default function ChallengeStage({ question, onAnswer, onNext, isLastQuestion }: ChallengeStageProps) {
-  const [selectedOption, setSelectedOption] = useState<ChallengeOption | null>(null);
-  const [isAnswered, setIsAnswered] = useState(false);
+export default function ChallengeStage({ question, onAnswer, onNext, onPrevious, isLastQuestion, isFirstQuestion, userAnswer }: ChallengeStageProps) {
+  const [selectedOption, setSelectedOption] = useState<ChallengeOption | null>(userAnswer);
+  const [isAnswered, setIsAnswered] = useState(!!userAnswer);
 
   const handleSelect = (option: ChallengeOption) => {
     if (isAnswered) return;
@@ -55,10 +67,18 @@ export default function ChallengeStage({ question, onAnswer, onNext, isLastQuest
         ))}
       </div>
       {isAnswered && (
-        <Button onClick={onNext} className="mt-8 animate-in fade-in duration-500 shadow-md hover:shadow-primary/50" size="lg">
-            {isLastQuestion ? 'إنهاء وعرض النتيجة' : 'السؤال التالي'}
-            <ArrowLeft className="mr-2 h-5 w-5" />
-        </Button>
+        <div className="mt-8 flex w-full max-w-md justify-center gap-4 animate-in fade-in duration-500">
+            {!isFirstQuestion && (
+                <Button onClick={onPrevious} variant="outline" size="lg" className="flex-1">
+                    <ArrowRight className="ml-2 h-5 w-5" />
+                    السابق
+                </Button>
+            )}
+            <Button onClick={onNext} size="lg" className="flex-1 shadow-md hover:shadow-primary/50">
+                {isLastQuestion ? 'إنهاء وعرض النتيجة' : 'التالي'}
+                <ArrowLeft className="mr-2 h-5 w-5" />
+            </Button>
+        </div>
       )}
     </div>
   );
