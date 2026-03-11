@@ -78,22 +78,32 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
-    if (gameState === 'admin') return; // Don't change state if we are in admin mode
+    // This effect handles the initial routing of the player based on their
+    // authentication and profile status. It should only run when the user or
+    // profile data is loading or has just loaded. It should NOT interfere
+    // with state changes from user interactions (like starting a game).
+
+    if (gameState === 'admin') return;
 
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
     }
-
-    if (playerProfile) {
-      // Profile exists, user has played before. Skip intro/survey.
-      setPlayerName(playerProfile.playerName);
-      setSurveyScore(32); // User gets 32 points for the completed survey
-      setGameState('game_menu');
-    } else {
-      // New player, start from the beginning.
-      setGameState('intro');
+    
+    // After loading, if we are still on an initial screen, decide where to go.
+    if (gameState === 'intro' || gameState === 'loading') {
+      if (playerProfile) {
+        // An existing player should be sent to the game menu.
+        setPlayerName(playerProfile.playerName);
+        setSurveyScore(32); // User gets 32 points for the completed survey
+        setGameState('game_menu');
+      } else {
+        // A new player should start at the intro screen.
+        setGameState('intro');
+      }
     }
+    // If the gameState is already something else (e.g., 'playing', 'challenge'),
+    // it means the user has navigated there, so we don't interfere.
   }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
