@@ -74,13 +74,13 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      allow update: if isOwner(gameSessionId) 
+      allow update: if isOwner(gameSessionId)
                     && request.resource.data.totalPointsEarned is number
                     && request.resource.data.totalPointsEarned >= 0
                     && request.resource.data.updatedAt == request.time
-                    && !('playerName' in request.resource.data)
-                    && !('playerProfileId' in request.resource.data)
-                    && !('createdAt' in request.resource.data);
+                    && request.resource.data.playerProfileId == resource.data.playerProfileId
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.playerName == resource.data.playerName;
       
       allow delete: if isOwner(gameSessionId);
     }
