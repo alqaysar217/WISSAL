@@ -1,10 +1,9 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ElementType } from 'react';
 import {
   Users,
   Briefcase,
   Hourglass,
   Clock,
-  Gamepad2,
   Sunrise,
   Sun,
   Sunset,
@@ -30,10 +29,11 @@ import {
   Feather,
   Meh,
 } from 'lucide-react';
+import Logo from '@/components/game/logo';
 
 export type SurveyOption = {
   text: string;
-  icon: LucideIcon;
+  icon: ElementType;
   points: number; // These points are for visual flair on the summary screen, not for the leaderboard.
 };
 
@@ -67,7 +67,7 @@ export const surveyQuestions: SurveyQuestion[] = [
     question: 'كم ساعة تقضي عادة في لعب الألعاب الإلكترونية يومياً؟',
     options: [
       { text: 'أقل من ساعة', icon: Timer, points: 20 },
-      { text: 'من ساعة إلى ساعتين', icon: Gamepad2, points: 15 },
+      { text: 'من ساعة إلى ساعتين', icon: Logo, points: 15 },
       { text: 'من 3 إلى 4 ساعات', icon: Hourglass, points: 10 },
       { text: 'أكثر من 4 ساعات', icon: Clock, points: 5 },
     ],

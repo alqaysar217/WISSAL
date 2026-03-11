@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Gamepad2, Play, Trophy } from "lucide-react";
+import { Play, Trophy } from "lucide-react";
 import { Input } from '@/components/ui/input';
+import Logo from '@/components/game/logo';
 
 type IntroScreenProps = {
   onStart: (name: string) => void;
@@ -24,8 +25,8 @@ export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenP
     <div className="flex flex-col items-center justify-center text-center animate-in fade-in-0 zoom-in-95 duration-500">
       <Card className="w-full max-w-lg border-primary/20 shadow-xl shadow-primary/10">
         <CardHeader className="items-center p-8 pb-4">
-          <div className="p-4 bg-primary/20 rounded-full mb-4">
-            <Gamepad2 className="w-10 h-10 text-primary" />
+          <div className="p-2 bg-primary/10 rounded-full mb-4">
+            <Logo className="w-16 h-16 rounded-full" />
           </div>
           <CardTitle className="font-headline text-6xl sm:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-primary via-fuchsia-400 to-accent py-2">
             قيمرز
