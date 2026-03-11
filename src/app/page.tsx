@@ -16,10 +16,12 @@ import { signInAnonymously } from 'firebase/auth';
 import { addDoc, collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { Home as HomeIcon, User } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
 import type { PlayerProfile } from '@/lib/types';
+import Logo from '@/components/game/logo';
+import { Badge } from '@/components/ui/badge';
 
 type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
@@ -194,7 +196,7 @@ export default function Home() {
     } else {
         setChallengeScore(prev => prev - question.points);
     }
-    setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
+    setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.answered, isCorrect: option.isCorrect }]);
   }, [currentChallengeIndex, challengeQuestions]);
 
   const handleNextChallengeQuestion = useCallback(() => {
@@ -250,12 +252,32 @@ export default function Home() {
         return <IntroScreen onStart={handleStartGame} onShowLeaderboard={() => setGameState('leaderboard')} />;
       case 'leaderboard':
         return (
-          <div className="w-full max-w-lg animate-in fade-in duration-500 flex flex-col gap-4">
-            <Leaderboard />
-            <Button onClick={() => setGameState(playerProfile ? 'game_menu' : 'intro')} className="w-full">
-              <ArrowRight className="ml-2 h-4 w-4" />
-              العودة
-            </Button>
+          <div className="w-full h-screen flex flex-col bg-background">
+            <header className="sticky top-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-b">
+                 <div className="max-w-3xl mx-auto flex justify-between items-center">
+                    <div className="flex items-center gap-3 text-lg font-bold text-primary">
+                      <Logo className="w-8 h-8 rounded-full" />
+                      <span className="font-headline font-bold text-2xl">قائمة المتصدرين</span>
+                    </div>
+                    {playerName && (
+                      <Badge variant="secondary" className="text-md py-1 px-3">
+                        <User className="w-4 h-4 ml-2" />
+                        {playerName}
+                      </Badge>
+                    )}
+                  </div>
+            </header>
+            <main className="flex-grow overflow-y-auto p-4 sm:p-6">
+                <Leaderboard />
+            </main>
+            <footer className="sticky bottom-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-t">
+                <div className="max-w-md mx-auto">
+                    <Button onClick={() => setGameState(playerProfile ? 'game_menu' : 'intro')} className="w-full">
+                        <HomeIcon className="h-5 w-5" />
+                        العودة إلى الرئيسية
+                    </Button>
+                </div>
+            </footer>
           </div>
         );
       case 'playing':
@@ -320,11 +342,11 @@ export default function Home() {
   return (
     <main className={cn(
         "flex flex-col items-center justify-center min-h-screen bg-background overflow-y-auto",
-        gameState === 'game_menu' ? "p-0" : "p-4 sm:p-6 md:p-8"
+        (gameState === 'game_menu' || gameState === 'leaderboard') ? "p-0" : "p-4 sm:p-6 md:p-8"
     )}>
       <div className={cn(
           "mx-auto flex items-center justify-center",
-          gameState === 'game_menu' ? "w-full h-full" : "w-full max-w-3xl"
+          (gameState === 'game_menu' || gameState === 'leaderboard') ? "w-full h-full" : "w-full max-w-3xl"
       )}>
         {renderContent()}
       </div>
