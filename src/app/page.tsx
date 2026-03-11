@@ -2,13 +2,14 @@
 
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { surveyQuestions, SurveyOption, SurveyQuestion } from '@/lib/survey';
-import { challengeQuestions, ChallengeQuestion, ChallengeOption } from '@/lib/challenge';
+import { ChallengeQuestion, ChallengeOption } from '@/lib/challenge';
 import IntroScreen from '@/components/game/intro-screen';
 import GameHeader from '@/components/game/game-header';
 import QuestionStage from '@/components/game/question-stage';
 import ChallengeStage from '@/components/game/challenge-stage';
 import CompletionScreen from '@/components/game/completion-screen';
 import Leaderboard from '@/components/game/leaderboard';
+import GameMenu from '@/components/game/game-menu';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { submitSurvey } from './actions';
 
-type GameState = 'intro' | 'playing' | 'challenge' | 'finished' | 'leaderboard';
+type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
@@ -33,11 +34,13 @@ export default function Home() {
   // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<SurveyAnswer[]>([]);
-
+  
   // Challenge state
+  const [challengeQuestions, setChallengeQuestions] = useState<ChallengeQuestion[]>([]);
   const [currentChallengeIndex, setCurrentChallengeIndex] = useState(0);
   const [challengeAnswers, setChallengeAnswers] = useState<ChallengeAnswer[]>([]);
   const [challengeScore, setChallengeScore] = useState(0);
+  const [challengeTitle, setChallengeTitle] = useState('');
 
   const { toast } = useToast();
 
@@ -54,7 +57,8 @@ export default function Home() {
     }
   }, [user, userLoading, auth, toast]);
   
-  const surveyInsightScore = useMemo(() => surveyAnswers.reduce((total, ans) => total + ans.points, 0), [surveyAnswers]);
+  const surveyScore = useMemo(() => surveyAnswers.reduce((total, ans) => total + ans.points, 0), [surveyAnswers]);
+  const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
   const handleFinalSubmit = useCallback(async () => {
     if (!user || !firestore) {
@@ -66,7 +70,7 @@ export default function Home() {
       const sessionData = {
         playerProfileId: user.uid,
         playerName: playerName,
-        totalPointsEarned: challengeScore,
+        totalPointsEarned: finalScore,
         createdAt: serverTimestamp(),
       };
       await addDoc(collection(firestore, 'gameSessions'), sessionData);
@@ -75,7 +79,7 @@ export default function Home() {
         name: playerName,
         surveyAnswers: surveyAnswers.map(a => ({ question: a.question, answer: a.answer })),
         challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
-        finalScore: challengeScore,
+        finalScore: finalScore,
       };
       await submitSurvey(dataForSheet);
 
@@ -92,19 +96,29 @@ export default function Home() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [challengeScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers]);
+  }, [finalScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers]);
 
   useEffect(() => {
-    if (gameState === 'finished' && surveyAnswers.length > 0) { // check survey answers to prevent running on initial load
+    // Submit score only when moving to 'finished' state and having completed a challenge.
+    if (gameState === 'finished' && challengeAnswers.length > 0) {
       handleFinalSubmit();
     }
-  }, [gameState, handleFinalSubmit, surveyAnswers.length]);
+  }, [gameState, handleFinalSubmit, challengeAnswers.length]);
 
   const handleStartGame = useCallback((name: string) => {
     if (name.trim()) {
       setPlayerName(name.trim());
       setGameState('playing');
     }
+  }, []);
+  
+  const handleSelectGame = useCallback((questions: ChallengeQuestion[], gameTitle: string) => {
+    setChallengeQuestions(questions);
+    setChallengeTitle(gameTitle);
+    setCurrentChallengeIndex(0);
+    setChallengeAnswers([]);
+    setChallengeScore(0);
+    setGameState('challenge');
   }, []);
 
   const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
@@ -114,7 +128,7 @@ export default function Home() {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
-        setGameState('challenge');
+        setGameState('game_menu');
       }
     }, 300);
   }, [currentQuestionIndex]);
@@ -123,9 +137,11 @@ export default function Home() {
     const question = challengeQuestions[currentChallengeIndex];
     if (option.isCorrect) {
         setChallengeScore(prev => prev + question.points);
+    } else {
+        setChallengeScore(prev => prev - question.points);
     }
     setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
-  }, [currentChallengeIndex]);
+  }, [currentChallengeIndex, challengeQuestions]);
 
   const handleNextChallengeQuestion = useCallback(() => {
     if (currentChallengeIndex < challengeQuestions.length - 1) {
@@ -133,7 +149,7 @@ export default function Home() {
     } else {
         setGameState('finished');
     }
-  }, [currentChallengeIndex]);
+  }, [currentChallengeIndex, challengeQuestions]);
 
   const handleRestart = useCallback(() => {
     setGameState('intro');
@@ -143,6 +159,8 @@ export default function Home() {
     setChallengeAnswers([]);
     setChallengeScore(0);
     setPlayerName('');
+    setChallengeQuestions([]);
+    setChallengeTitle('');
   }, []);
   
   const renderContent = () => {
@@ -176,8 +194,9 @@ export default function Home() {
             <GameHeader 
               current={currentQuestionIndex + 1} 
               total={surveyQuestions.length} 
-              score={surveyInsightScore}
+              score={surveyScore}
               playerName={playerName}
+              title="الاستبيان"
             />
             <QuestionStage
               key={`survey-${currentQuestionIndex}`}
@@ -186,6 +205,8 @@ export default function Home() {
             />
           </div>
         ) : null;
+      case 'game_menu':
+        return <GameMenu onSelectGame={handleSelectGame} />;
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
         return question ? (
@@ -193,8 +214,9 @@ export default function Home() {
               <GameHeader 
                   current={currentChallengeIndex + 1}
                   total={challengeQuestions.length}
-                  score={challengeScore}
+                  score={finalScore}
                   playerName={playerName}
+                  title={challengeTitle}
               />
               <ChallengeStage
                   key={`challenge-${currentChallengeIndex}`}
@@ -208,7 +230,7 @@ export default function Home() {
       case 'finished':
         return (
           <CompletionScreen
-            challengeScore={challengeScore}
+            challengeScore={finalScore}
             surveyAnswers={surveyAnswers}
             onRestart={handleRestart}
           />
