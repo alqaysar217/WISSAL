@@ -73,8 +73,11 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      // The user updating the document must be the owner.
-      allow update: if isOwner(gameSessionId);
+      allow update: if resource != null && isOwner(gameSessionId)
+                    && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.playerProfileId == resource.data.playerProfileId
+                    && request.resource.data.playerName == resource.data.playerName
+                    && request.resource.data.createdAt.toMillis() == resource.data.createdAt.toMillis();
       
       allow delete: if isOwner(gameSessionId);
     }
