@@ -48,13 +48,28 @@ export default function QuestionStage({ question, onAnswer, playerName }: Questi
     ? 'grid-cols-2 md:grid-cols-3'
     : 'grid-cols-2';
 
-  // Personalize question text
+  // Personalize question text with more variety
   const personalizedQuestionText = () => {
-    // Question ID 2 is "ما جنسك؟", so we don't personalize it.
-    if (question.id === 2) {
-      return question.question;
+    switch (question.id) {
+      case 1:
+        return `أهلاً بك يا ${playerName}! ${question.question}`;
+      case 2:
+        return question.question; // No personalization for gender question
+      case 3:
+        return `جميل. والآن يا ${playerName}، ${question.question}`;
+      case 4:
+        return `تمام يا ${playerName}، ${question.question}`;
+      case 5:
+        return `أجب بصراحة، ${question.question}`;
+      case 6:
+        return `مثير للاهتمام. وماذا عن هذا، ${question.question}`;
+      case 7:
+        return `شارفنا على الانتهاء يا ${playerName}. ${question.question}`;
+      case 8:
+        return `وهذا هو السؤال الأخير: ${question.question}`;
+      default:
+        return `حسنًا يا ${playerName}، ${question.question}`;
     }
-    return `حسنًا يا ${playerName}، ${question.question}`;
   };
 
   return (
