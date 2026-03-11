@@ -6,6 +6,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
+import placeholderImages from '@/lib/placeholder-images.json';
 
 type ChallengeStageProps = {
     question: ChallengeQuestion;
@@ -51,9 +53,24 @@ export default function ChallengeStage({ question, onAnswer, onNext, onPrevious,
     setIsAnswered(true);
     onAnswer(option);
   };
+
+  const questionImage = question.image ? (placeholderImages as Record<string, any>)[question.image] : null;
   
   return (
     <div className="w-full text-center flex flex-col items-center">
+      {questionImage && (
+        <Card className="mb-6 w-full max-w-lg overflow-hidden border-2 border-primary/20 shadow-lg">
+          <Image
+            src={questionImage.src}
+            alt={question.question}
+            width={questionImage.width}
+            height={questionImage.height}
+            className="w-full h-auto object-cover"
+            data-ai-hint={questionImage.hint}
+            priority
+          />
+        </Card>
+      )}
       <h2 className="font-headline font-bold text-3xl sm:text-4xl mb-8">{question.question}</h2>
       <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl")}>
         {question.options.map((option) => (
@@ -68,16 +85,16 @@ export default function ChallengeStage({ question, onAnswer, onNext, onPrevious,
       </div>
       {isAnswered && (
         <div className="mt-8 flex w-full max-w-md justify-center gap-4 animate-in fade-in duration-500">
-            <Button onClick={onNext} size="lg" className="flex-1 shadow-md hover:shadow-primary/50">
-                {isLastQuestion ? 'إنهاء وعرض النتيجة' : 'التالي'}
-                <ArrowLeft className="mr-2 h-5 w-5" />
-            </Button>
             {!isFirstQuestion && (
                 <Button onClick={onPrevious} variant="outline" size="lg" className="flex-1">
                     <ArrowRight className="ml-2 h-5 w-5" />
                     السابق
                 </Button>
             )}
+            <Button onClick={onNext} size="lg" className="flex-1 shadow-md hover:shadow-primary/50">
+                {isLastQuestion ? 'إنهاء وعرض النتيجة' : 'التالي'}
+                <ArrowLeft className="mr-2 h-5 w-5" />
+            </Button>
         </div>
       )}
     </div>
