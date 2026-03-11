@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from '@/components/ui/badge';
-import { RotateCw, Camera, Share2, Gamepad2, Star } from 'lucide-react';
+import { RotateCw, Camera, Share2, Star } from 'lucide-react';
 import { useMemo, useRef, useCallback } from 'react';
 import Leaderboard from "./leaderboard";
 import { surveyQuestions } from '@/lib/survey';
@@ -131,11 +131,6 @@ export default function CompletionScreen({ challengeScore, surveyAnswers, onRest
               {fullAnswers.map((answer, index) => (
                 <AnswerSummaryItem key={index} answer={answer} />
               ))}
-            </div>
-
-            <div className="absolute bottom-4 left-4 flex items-center gap-2 text-muted-foreground/50 opacity-50">
-               <Gamepad2 size={16}/>
-               <span className="font-headline text-lg">قيمرز</span>
             </div>
           </CardContent>
         </div>
