@@ -40,6 +40,7 @@ export type SurveyOption = {
 export type SurveyQuestion = {
   id: number;
   question: string;
+  icon: ElementType;
   options: SurveyOption[];
 };
 
@@ -47,6 +48,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 1,
     question: 'كم عمرك؟',
+    icon: CalendarDays,
     options: [
       { text: 'أقل من 18 سنة', icon: Sparkles, points: 4 },
       { text: 'من 18 إلى 25 سنة', icon: GraduationCap, points: 4 },
@@ -57,6 +59,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 2,
     question: 'ما جنسك؟',
+    icon: Users,
     options: [
       { text: 'ذكر', icon: Mars, points: 4 },
       { text: 'أنثى', icon: Venus, points: 4 },
@@ -65,6 +68,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 3,
     question: 'كم ساعة تقضي عادة في لعب الألعاب الإلكترونية يومياً؟',
+    icon: Clock,
     options: [
       { text: 'أقل من ساعة', icon: Timer, points: 4 },
       { text: 'من ساعة إلى ساعتين', icon: Gamepad2, points: 4 },
@@ -75,6 +79,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 4,
     question: 'في أي وقت غالباً تمارس الألعاب الإلكترونية؟',
+    icon: Gamepad2,
     options: [
       { text: 'في الصباح', icon: Sunrise, points: 4 },
       { text: 'في فترة الظهيرة', icon: Sun, points: 4 },
@@ -85,6 +90,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 5,
     question: 'هل تمارس الألعاب الإلكترونية قبل النوم مباشرة؟',
+    icon: Bed,
     options: [
       { text: 'نعم دائماً', icon: Repeat, points: 4 },
       { text: 'أحياناً', icon: Repeat1, points: 4 },
@@ -95,6 +101,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 6,
     question: 'كم من الوقت تقضي عادة في اللعب قبل النوم؟',
+    icon: Timer,
     options: [
       { text: 'أقل من 30 دقيقة', icon: Timer, points: 4 },
       { text: 'من 30 دقيقة إلى ساعة', icon: Hourglass, points: 4 },
@@ -105,6 +112,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 7,
     question: 'هل تشعر أن اللعب قبل النوم يؤثر على جودة نومك؟',
+    icon: TrendingDown,
     options: [
       { text: 'نعم يؤثر بشكل كبير', icon: TrendingDown, points: 4 },
       { text: 'يؤثر إلى حد ما', icon: Minus, points: 4 },
@@ -115,6 +123,7 @@ export const surveyQuestions: SurveyQuestion[] = [
   {
     id: 8,
     question: 'ما الدافع الرئيسي الذي يجعلك تمارس الألعاب قبل النوم؟',
+    icon: BrainCircuit,
     options: [
         { text: 'لتخفيف التوتر بعد يوم طويل', icon: Feather, points: 4 },
         { text: 'لأنه الوقت الوحيد المتاح', icon: CalendarDays, points: 4 },
