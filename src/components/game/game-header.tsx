@@ -19,7 +19,7 @@ export default function GameHeader({ current, total, score, playerName }: GameHe
        <div className="flex justify-between items-center mb-4">
         <div className="flex items-center gap-2 text-lg font-bold text-primary">
           <Gamepad2 className="w-6 h-6" />
-          <span className="font-headline">قيمرز</span>
+          <span className="font-headline font-bold">قيمرز</span>
         </div>
         <Badge variant="secondary" className="text-md py-1 px-3">
           <User className="w-4 h-4 ml-2" />
@@ -27,7 +27,7 @@ export default function GameHeader({ current, total, score, playerName }: GameHe
         </Badge>
       </div>
       <div className="flex justify-between items-center mb-2 text-foreground/80">
-        <p className="font-headline">السؤال {current} من {total}</p>
+        <p className="font-headline font-bold">السؤال {current} من {total}</p>
         <Badge variant="outline" className="text-lg py-1 px-4 border-accent text-accent">
           <Star className="w-4 h-4 ml-2 fill-accent" />
           {score} نقطة

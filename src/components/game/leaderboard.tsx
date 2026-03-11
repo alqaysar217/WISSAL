@@ -12,7 +12,7 @@ import { Crown, Star } from 'lucide-react';
 function LeaderboardRow({ session, rank }: { session: GameSession, rank: number }) {
   const rankIcon = useMemo(() => {
     if (rank === 1) return <Crown className="w-6 h-6 text-yellow-400 fill-yellow-400" />;
-    if (rank === 2) return <Crown className="w-6 h-6 text-gray-400 fill-gray-400" />;
+    if (rank === 2) return <Crown className="w-6 h-6 text-slate-400 fill-slate-400" />;
     if (rank === 3) return <Crown className="w-6 h-6 text-yellow-600 fill-yellow-600" />;
     return <span className="font-bold text-lg">{rank}</span>;
   }, [rank]);
@@ -47,11 +47,11 @@ export default function Leaderboard() {
   const { data: sessions, isLoading, error } = useCollection<GameSession>(leaderboardQuery);
 
   return (
-    <Card className="w-full max-w-lg mx-auto border-primary/20 shadow-lg shadow-primary/10">
-      <CardHeader className="text-center items-center">
-        <CardTitle className="font-headline text-4xl text-primary">قائمة المتصدرين</CardTitle>
+    <Card className="w-full max-w-lg mx-auto border-primary/20 shadow-xl shadow-primary/10">
+      <CardHeader className="text-center items-center p-6">
+        <CardTitle className="font-headline font-bold text-4xl text-primary">قائمة المتصدرين</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-6 pt-0">
         {isLoading && (
           <div className="space-y-2">
             {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}

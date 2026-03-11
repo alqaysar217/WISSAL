@@ -22,19 +22,19 @@ export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenP
 
   return (
     <div className="flex flex-col items-center justify-center text-center animate-in fade-in-0 zoom-in-95 duration-500">
-      <Card className="w-full max-w-lg border-primary/20 shadow-lg shadow-primary/10">
-        <CardHeader className="items-center pb-4">
-          <div className="p-4 bg-primary/10 rounded-full mb-4">
+      <Card className="w-full max-w-lg border-primary/20 shadow-xl shadow-primary/10">
+        <CardHeader className="items-center p-8 pb-4">
+          <div className="p-4 bg-primary/20 rounded-full mb-4">
             <Gamepad2 className="w-10 h-10 text-primary" />
           </div>
-          <CardTitle className="font-headline text-6xl sm:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent py-2">
+          <CardTitle className="font-headline text-6xl sm:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-primary via-fuchsia-400 to-accent py-2">
             قيمرز
           </CardTitle>
-          <CardDescription className="text-lg text-foreground/80 mt-2">
+          <CardDescription className="text-lg text-foreground/80 mt-2 max-w-sm">
             مغامرة سريعة من 8 أسئلة تكشف عاداتك في اللعب ليلاً. هل أنت مستعد؟
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-4 p-8 pt-4">
           <Input 
             type="text"
             placeholder="اكتب اسمك هنا..."
@@ -46,7 +46,7 @@ export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenP
           />
           <Button
             size="lg"
-            className="w-full font-bold text-lg"
+            className="w-full font-bold text-lg shadow-md hover:shadow-primary/50"
             onClick={handleStart}
             disabled={!name.trim()}
           >

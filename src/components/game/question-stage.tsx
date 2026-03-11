@@ -16,9 +16,9 @@ function OptionCard({ option, onClick, isSelected }: { option: SurveyOption, onC
     <Card
       onClick={onClick}
       className={cn(
-        "cursor-pointer transition-all duration-300 transform hover:scale-105 hover:border-primary",
-        "bg-card/50 border-2 border-transparent",
-        isSelected ? "border-primary scale-105 bg-primary/20" : ""
+        "cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg hover:shadow-primary/30",
+        "bg-card/50 border-2",
+        isSelected ? "border-primary scale-105 bg-primary/20 shadow-lg shadow-primary/30" : "border-transparent hover:border-primary/50"
       )}
     >
       <CardContent className="p-4 flex flex-col items-center justify-center text-center gap-3">
@@ -50,8 +50,8 @@ export default function QuestionStage({ question, onAnswer }: QuestionStageProps
 
   return (
     <div className="w-full text-center">
-      <h2 className="font-headline text-3xl sm:text-4xl mb-8">{question.question}</h2>
-      <div className={cn("grid gap-4", gridCols, question.options.length === 5 && 'lg:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:md:col-span-1')}>
+      <h2 className="font-headline font-bold text-3xl sm:text-4xl mb-8">{question.question}</h2>
+      <div className={cn("grid gap-4 md:gap-6", gridCols, question.options.length === 5 && 'lg:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:md:col-span-1')}>
         {question.options.map((option) => (
           <OptionCard
             key={option.text}
