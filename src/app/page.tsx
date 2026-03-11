@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { surveyQuestions, SurveyOption, SurveyQuestion } from '@/lib/survey';
 import { ChallengeQuestion, ChallengeOption } from '@/lib/challenge';
 import IntroScreen from '@/components/game/intro-screen';
@@ -35,6 +35,7 @@ export default function HomePage() {
   const auth = useAuth();
   const firestore = useFirestore();
   const { user, loading: userLoading } = useUser();
+  const hasSubmitted = useRef(false);
   
   const [gameState, setGameState] = useState<GameState>('loading');
   const [playerName, setPlayerName] = useState('');
@@ -78,31 +79,20 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
-    // This effect handles the initial routing of the player. It determines
-    // if a new player should see the intro, or if an existing player should
-    // be sent to the game menu. It is designed to run only during the app's
-    // initial loading sequence and must not interfere with later game states
-    // like 'playing', 'challenge', or 'finished'.
-
-    // Do not interfere if we're in admin mode or if the user has already passed the initial screens.
-    if (gameState === 'admin' || (gameState !== 'intro' && gameState !== 'loading')) {
+    if (gameState !== 'intro' && gameState !== 'loading') {
       return;
     }
-
-    // While waiting for auth or profile data, ensure we're in the loading state.
+  
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
     }
-    
-    // Once loading is complete, decide the user's starting point.
+  
     if (playerProfile) {
-      // An existing player who has completed the survey is sent to the game menu.
       setPlayerName(playerProfile.playerName);
-      setSurveyScore(32); // Existing players have already completed the survey.
+      setSurveyScore(32);
       setGameState('game_menu');
     } else {
-      // A new player starts at the intro screen to enter their name and take the survey.
       setGameState('intro');
     }
   }, [userLoading, isProfileLoading, playerProfile, gameState]);
@@ -160,7 +150,8 @@ export default function HomePage() {
 
   useEffect(() => {
     // Submit score only when moving to 'finished' state after completing at least one challenge.
-    if (gameState === 'finished' && completedChallenges.length > 0) {
+    if (gameState === 'finished' && completedChallenges.length > 0 && !hasSubmitted.current) {
+      hasSubmitted.current = true;
       handleFinalSubmit();
     }
   }, [gameState, handleFinalSubmit, completedChallenges.length]);
@@ -173,11 +164,11 @@ export default function HomePage() {
   };
   
   const handleSelectGame = (questions: ChallengeQuestion[], gameTitle: string) => {
-    setChallengeQuestions(questions);
-    setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
     setChallengeAnswers([]);
     setChallengeScore(0);
+    setChallengeQuestions(questions);
+    setChallengeTitle(gameTitle);
     setGameState('challenge');
   };
 
@@ -251,8 +242,7 @@ export default function HomePage() {
 
 
   const handleRestart = useCallback(() => {
-    // This now resets only the challenge progress and returns to the game menu.
-    // The survey is not taken again.
+    hasSubmitted.current = false;
     setChallengeAnswers([]);
     setChallengeScore(0);
     setChallengeQuestions([]);
@@ -393,9 +383,6 @@ export default function HomePage() {
         );
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
-
-        // If there's no question yet (e.g., state update is pending), don't render anything.
-        // This prevents a crash when trying to access properties of 'undefined'.
         if (!question) {
           return null;
         }
