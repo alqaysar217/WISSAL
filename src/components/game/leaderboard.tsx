@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { GameSession } from '@/lib/types';
@@ -54,8 +54,7 @@ export default function Leaderboard({ onMyRowClick }: { onMyRowClick?: () => voi
     if (!firestore) return null;
     return query(
       collection(firestore, 'gameSessions'),
-      orderBy('totalPointsEarned', 'desc'),
-      limit(10)
+      orderBy('totalPointsEarned', 'desc')
     );
   }, [firestore]);
 

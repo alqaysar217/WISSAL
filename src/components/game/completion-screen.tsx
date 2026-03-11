@@ -8,7 +8,7 @@ import type { GameSession } from '@/lib/types';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from '@/components/ui/table';
 import { RotateCw, Camera, Star, Crown, MoreHorizontal, Home } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
@@ -57,18 +57,9 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
 
   const { data: sessions, isLoading } = useCollection<GameSession>(allSessionsQuery);
 
-  const { rank, topThree, playerInTopThree, playerSession } = useMemo(() => {
-    if (!sessions || !user) return { rank: 0, topThree: [], playerInTopThree: false, playerSession: null };
-  
-    const session = sessions.find(s => s.playerProfileId === user.uid);
-    // If the user has just finished, their session might not be in the list yet.
-    // The score will be 0 until it appears. This is acceptable.
-  
-    const playerRank = sessions.findIndex(s => s.playerProfileId === user.uid) + 1;
-    const top = sessions.slice(0, 3);
-    const playerInTop = top.some(s => s.playerProfileId === user.uid);
-      
-    return { rank: playerRank, topThree: top, playerInTopThree: playerInTop, playerSession: session };
+  const playerSession = useMemo(() => {
+    if (!sessions || !user) return null;
+    return sessions.find(s => s.playerProfileId === user.uid);
   }, [sessions, user]);
   
   const finalScore = playerSession?.totalPointsEarned ?? 0;
@@ -202,25 +193,22 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
         <CardContent className="p-6 pt-0">
             {isLoading && (
             <div className="space-y-2">
-                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+                {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
             </div>
             )}
             {sessions && sessions.length > 0 && (
             <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead className="text-center">الترتيب</TableHead>
+                        <TableHead>اللاعب</TableHead>
+                        <TableHead className="text-right">النقاط</TableHead>
+                    </TableRow>
+                </TableHeader>
                 <TableBody>
-                {topThree.map((session, index) => (
+                {sessions.map((session, index) => (
                     <LeaderboardRow key={session.id} session={session} rank={index + 1} />
                 ))}
-                {!playerInTopThree && rank > 3 && playerSession && (
-                    <>
-                    <TableRow>
-                        <TableCell colSpan={3} className="text-center py-2">
-                            <MoreHorizontal className="w-6 h-6 text-muted-foreground mx-auto" />
-                        </TableCell>
-                    </TableRow>
-                    <LeaderboardRow session={playerSession} rank={rank} />
-                    </>
-                )}
                 </TableBody>
             </Table>
             )}
