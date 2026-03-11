@@ -77,44 +77,30 @@ export default function HomePage() {
     }
   }, [user, userLoading, auth, toast]);
 
-  // Load persisted completed challenges
   useEffect(() => {
-    if (playerProfile) {
-      setCompletedChallenges(playerProfile.completedChallenges || []);
-    }
-  }, [playerProfile]);
+    // This effect is the single source of truth for routing based on auth and profile state.
 
-
-  // --- Main Routing Logic ---
-  useEffect(() => {
-    // This effect should only run to decide the initial screen.
-    if (gameState !== 'intro' && gameState !== 'loading') {
-      return;
-    }
-  
+    // While loading, stay on the loading screen.
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
     }
 
+    // After loading is complete:
     if (playerProfile) {
+      // If a profile exists, sync local state with it.
       setPlayerName(playerProfile.playerName);
-      setSurveyScore(32); // Base score from the 8 survey questions
       setCompletedChallenges(playerProfile.completedChallenges || []);
-      setGameState('game_menu');
-    } else {
-      setGameState('intro');
-    }
-  }, [userLoading, isProfileLoading, playerProfile, gameState]);
 
-  // Effect to handle profile deletion and force a full reset.
-  // This acts as a watchdog if the user's profile is deleted from another tab/admin dashboard.
-  useEffect(() => {
-    const isProfileRequired = ['playing', 'game_menu', 'challenge', 'finished', 'admin'].includes(gameState);
-    
-    // If the profile is gone but we're in a state that requires it...
-    if (!isProfileLoading && !playerProfile && isProfileRequired) {
-        //...then perform a full reset of the application state.
+      // If we are on an initial screen (intro/loading), move to the game menu.
+      if (gameState === 'intro' || gameState === 'loading') {
+        setSurveyScore(32); // Restore base survey score for existing player
+        setGameState('game_menu');
+      }
+    } else {
+      // If no profile exists (new user or data deleted), we must be on the intro screen.
+      // If we're on any other screen, it's an invalid state, so force a full reset.
+      if (gameState !== 'intro') {
         setPlayerName('');
         setCurrentQuestionIndex(0);
         setSurveyAnswers([]);
@@ -128,11 +114,10 @@ export default function HomePage() {
         hasSubmitted.current = false;
         setPasswordInput('');
         setShowPasswordPrompt(false);
-        
-        // Go back to the start.
         setGameState('intro');
+      }
     }
-  }, [playerProfile, isProfileLoading, gameState]);
+  }, [userLoading, isProfileLoading, playerProfile]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
