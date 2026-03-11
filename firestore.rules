@@ -65,8 +65,6 @@ service cloud.firestore {
     match /gameSessions/{gameSessionId} {
       allow get, list: if true;
       
-      // Allow creation if the user is signed in, the data is for them, and core fields are valid.
-      // `createdAt` and `updatedAt` must be the server timestamp.
       allow create: if isSignedIn() 
                     && request.resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.playerName is string
@@ -75,8 +73,6 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      // Allow update if the user owns the session and is only updating the score.
-      // `updatedAt` must be changed to the server timestamp, and other fields must remain the same.
       allow update: if isSignedIn() 
                     && resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.totalPointsEarned is number
@@ -85,8 +81,6 @@ service cloud.firestore {
                     && request.resource.data.playerProfileId == resource.data.playerProfileId
                     && request.resource.data.createdAt == resource.data.createdAt;
       
-      // Allow any signed-in user to delete for the admin dashboard cleanup feature.
-      // For a production app, this should be restricted to a more secure admin role.
       allow delete: if isSignedIn();
     }
 
@@ -98,9 +92,6 @@ service cloud.firestore {
       allow get, update: if isOwner(playerProfileId);
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
-      // Allow any signed-in user to delete for the admin dashboard cleanup feature.
-      // This is a necessary, albeit broad, permission for the "Delete All Data" button to work.
-      // For a production app, this should be restricted to a more secure admin role.
       allow delete: if isSignedIn();
     }
 
@@ -111,10 +102,8 @@ service cloud.firestore {
       allow create: if isSignedIn() 
                     && request.resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.playerName is string
-                    && request.resource.data.answers is list;
-      // Allow any signed-in user to read/delete for the admin dashboard.
-      // This is safe because the dashboard is protected by a client-side password.
-      // For a production app, this should be restricted to a more secure admin role.
+                    && request.resource.data.answers is list
+                    && request.resource.data.createdAt == request.time;
       allow get, list, delete: if isSignedIn();
       allow update: if false;
     }

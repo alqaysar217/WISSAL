@@ -12,12 +12,12 @@ import Leaderboard from '@/components/game/leaderboard';
 import GameHub from '@/components/game/game-hub';
 import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { collection, doc, increment, serverTimestamp, setDoc, updateDoc, addDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Home as HomeIcon, User, KeyRound, RotateCw } from 'lucide-react';
+import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
 import type { PlayerProfile } from '@/lib/types';
@@ -127,43 +127,56 @@ export default function HomePage() {
     }
     hasSubmitted.current = true;
 
-    try {
-      // 1. Update game session for the leaderboard
-      const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
-      await updateDoc(gameSessionRef, {
+    // 1. Update game session for the leaderboard
+    const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+    const gameSessionUpdateData = {
         totalPointsEarned: finalScore,
         updatedAt: serverTimestamp(),
-      });
+    };
+    updateDoc(gameSessionRef, gameSessionUpdateData).catch(error => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: gameSessionRef.path,
+            operation: 'update',
+            requestResourceData: gameSessionUpdateData,
+        }));
+    });
       
-      // 2. Update player's main profile
-      if (playerProfileRef) {
+    // 2. Update player's main profile
+    if (playerProfileRef) {
         const newHighestScore = finalScore > (playerProfile?.highestSessionScore ?? 0) ? finalScore : (playerProfile?.highestSessionScore ?? 0);
-        await updateDoc(playerProfileRef, {
+        const playerProfileUpdateData = {
             lastSessionDate: serverTimestamp(),
             highestSessionScore: newHighestScore
+        };
+        updateDoc(playerProfileRef, playerProfileUpdateData).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: playerProfileRef.path,
+                operation: 'update',
+                requestResourceData: playerProfileUpdateData,
+            }));
         });
-      }
+    }
       
-      // 3. Submit data to external service (e.g., Google Sheets)
-      const dataForSheet = {
-        name: playerName,
-        challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
-        finalScore: finalScore,
-      };
-      await submitSurvey(dataForSheet);
+    // 3. Submit data to external service (e.g., Google Sheets)
+    try {
+        const dataForSheet = {
+            name: playerName,
+            challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
+            finalScore: finalScore,
+        };
+        await submitSurvey(dataForSheet);
 
-      toast({
-        title: "تم تحديث نتيجتك!",
-        description: "يمكنك التحقق من ترتيبك الجديد في قائمة المتصدرين.",
-      });
-
+        toast({
+            title: "تم تحديث نتيجتك!",
+            description: "يمكنك التحقق من ترتيبك الجديد في قائمة المتصدرين.",
+        });
     } catch (error) {
-      console.error("Error saving game session or submitting survey:", error);
-      toast({
-        variant: "destructive",
-        title: "حدث خطأ",
-        description: "لم نتمكن من تحديث نتيجتك. يرجى المحاولة مرة أخرى.",
-      });
+        console.error("Error submitting survey:", error);
+        toast({
+            variant: "destructive",
+            title: "حدث خطأ في الإرسال",
+            description: "لم نتمكن من إرسال بياناتك. لكن تم حفظ نتيجتك.",
+        });
     }
   }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
 
@@ -191,13 +204,13 @@ export default function HomePage() {
     setGameState('challenge');
   };
 
-  const handleSurveyAnswerSelect = useCallback(async (option: SurveyOption, question: SurveyQuestion) => {
+  const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
     const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
     setSurveyScore(currentTotalScore);
     
-    setTimeout(async () => {
+    setTimeout(() => {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
@@ -212,7 +225,13 @@ export default function HomePage() {
                 highestSessionScore: currentTotalScore,
                 completedChallenges: [],
             };
-            await setDoc(playerProfileRef, profileData);
+            setDoc(playerProfileRef, profileData).catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: playerProfileRef.path,
+                    operation: 'create',
+                    requestResourceData: profileData,
+                }));
+            });
 
             // Save survey response
             const surveyResponseData = {
@@ -221,7 +240,14 @@ export default function HomePage() {
                 answers: newAnswers.map(({ question, answer, points }) => ({ question, answer, points })),
                 createdAt: serverTimestamp(),
             };
-            await addDoc(collection(firestore, 'surveyResponses'), surveyResponseData);
+            const surveyResponsesCol = collection(firestore, 'surveyResponses');
+            addDoc(surveyResponsesCol, surveyResponseData).catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: surveyResponsesCol.path,
+                    operation: 'create',
+                    requestResourceData: surveyResponseData,
+                }));
+            });
 
             // Create initial game session for the leaderboard
             const sessionData = {
@@ -232,7 +258,13 @@ export default function HomePage() {
               updatedAt: serverTimestamp(),
             };
             const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
-            await setDoc(gameSessionRef, sessionData);
+            setDoc(gameSessionRef, sessionData).catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: gameSessionRef.path,
+                    operation: 'create',
+                    requestResourceData: sessionData,
+                }));
+            });
         }
         setGameState('game_menu');
       }
@@ -257,9 +289,14 @@ export default function HomePage() {
         setCompletedChallenges(newCompleted);
         
         if (playerProfileRef) {
-            updateDoc(playerProfileRef, {
-                completedChallenges: newCompleted
-            }).catch(e => console.error("Failed to update completed challenges:", e));
+            const updateData = { completedChallenges: newCompleted };
+            updateDoc(playerProfileRef, updateData).catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: playerProfileRef.path,
+                    operation: 'update',
+                    requestResourceData: updateData,
+                }));
+            });
         }
         setGameState('finished');
     }
@@ -285,18 +322,26 @@ export default function HomePage() {
 
     // Update Firestore to clear completed challenges & reset score
     if (user && firestore && playerProfileRef) {
-        updateDoc(playerProfileRef, {
-            completedChallenges: []
-        }).catch(e => {
-            console.error("Failed to reset challenges in Firestore:", e);
+        const profileUpdateData = { completedChallenges: [] };
+        updateDoc(playerProfileRef, profileUpdateData).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: playerProfileRef.path,
+                operation: 'update',
+                requestResourceData: profileUpdateData,
+            }));
         });
 
         const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
-        updateDoc(gameSessionRef, {
+        const sessionUpdateData = {
             totalPointsEarned: baseSurveyScore,
             updatedAt: serverTimestamp()
-        }).catch(e => {
-             console.error("Failed to reset score in Firestore:", e);
+        };
+        updateDoc(gameSessionRef, sessionUpdateData).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: gameSessionRef.path,
+                operation: 'update',
+                requestResourceData: sessionUpdateData,
+            }));
         });
     }
     
