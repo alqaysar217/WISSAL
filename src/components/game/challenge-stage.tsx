@@ -85,15 +85,17 @@ export default function ChallengeStage({ question, onAnswer, onNext, onPrevious,
       </div>
       {isAnswered && (
         <div className="mt-8 flex w-full max-w-md justify-center gap-4 animate-in fade-in duration-500">
+            {/* Previous Button (renders on the right in RTL) */}
             {!isFirstQuestion && (
                 <Button onClick={onPrevious} variant="outline" size="lg" className="flex-1">
-                    <ArrowRight className="ml-2 h-5 w-5" />
                     السابق
+                    <ArrowRight className="h-5 w-5" />
                 </Button>
             )}
+            {/* Next Button (renders on the left in RTL) */}
             <Button onClick={onNext} size="lg" className="flex-1 shadow-md hover:shadow-primary/50">
+                <ArrowLeft className="h-5 w-5" />
                 {isLastQuestion ? 'إنهاء وعرض النتيجة' : 'التالي'}
-                <ArrowLeft className="mr-2 h-5 w-5" />
             </Button>
         </div>
       )}
