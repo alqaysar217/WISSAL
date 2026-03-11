@@ -56,41 +56,6 @@ type TableData = {
 
 const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-// This component renders the Y-axis ticks for horizontal bar charts and wraps long text.
-const CustomYAxisTick = (props: any) => {
-    const { x, y, payload, isMobile } = props;
-    const labelWidth = isMobile ? 100 : 140;
-    const fontSize = isMobile ? '10px' : '12px';
-  
-    // foreignObject allows using HTML/CSS for text wrapping inside an SVG.
-    // Recharts passes `y` as the center of the tick, so we adjust `y` to position our <p> tag.
-    return (
-      <g transform={`translate(${x},${y})`}>
-        <foreignObject x={-labelWidth} y={-22.5} width={labelWidth} height={45}>
-          <p
-            xmlns="http://www.w3.org/1999/xhtml"
-            style={{
-              fontSize: fontSize,
-              color: 'hsl(var(--foreground))',
-              textAlign: 'right',
-              margin: 0,
-              whiteSpace: 'normal',
-              wordWrap: 'break-word',
-              lineHeight: 1.2,
-              display: 'flex',
-              alignItems: 'center',
-              height: '100%',
-              paddingRight: '5px'
-            }}
-          >
-            {payload.value}
-          </p>
-        </foreignObject>
-      </g>
-    );
-  };
-
-
 export default function AdminDashboard({ onClose }: DashboardProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -237,10 +202,9 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       name,
       value,
     }));
-
-    const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
     
-    if (questionId === 2) { // Gender question - Pie/Donut Chart
+    // Use Pie chart for gender question
+    if (questionId === 2) {
       return (
         <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -266,50 +230,72 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       );
     }
     
-    if (questionId === 1) { // Age question - Vertical Bar Chart
-        return (
-            <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 60 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 9 : 11 }} angle={-45} textAnchor="end" interval={0} height={isMobile ? 60 : 70} />
-                    <YAxis tick={{ fill: 'hsl(var(--foreground))' }} allowDecimals={false}/>
-                    <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                    <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]}>
-                        <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontWeight: 'bold' }} />
-                    </Bar>
-                </BarChart>
-            </ResponsiveContainer>
-        );
-    }
+    // Use Vertical Bar Chart for all other questions
+    const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
+    const barChartHeight = isMobile ? 250 : 300;
+    const xAxisHeight = isMobile ? 80 : 70; // More space on mobile for wrapped text
+    const xAxisFontSize = isMobile ? 10 : 12;
 
-    // Default: Horizontal Bar Chart
-    const barChartData = chartData.map(d => ({ ...d, percentage: questionData.totalResponses > 0 ? ((d.value / questionData.totalResponses) * 100).toFixed(1) + '%' : '0.0%' }));
-    const yAxisTick = <CustomYAxisTick isMobile={isMobile} />;
+    const CustomXAxisTick = (props: any) => {
+        const { x, y, payload } = props;
+        
+        // Mobile: Use foreignObject for text wrapping
+        if (isMobile) {
+            return (
+                <g transform={`translate(${x},${y})`}>
+                    <foreignObject x={-25} y={5} width={50} height={xAxisHeight - 10}>
+                        <p
+                            xmlns="http://www.w3.org/1999/xhtml"
+                            style={{
+                                fontSize: xAxisFontSize,
+                                color: 'hsl(var(--foreground))',
+                                textAlign: 'center',
+                                margin: 0,
+                                whiteSpace: 'normal',
+                                wordWrap: 'break-word',
+                                lineHeight: 1.2,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                height: '100%',
+                            }}
+                        >
+                            {payload.value}
+                        </p>
+                    </foreignObject>
+                </g>
+            );
+        }
+        
+        // Desktop: Use rotated text
+        return (
+             <g transform={`translate(${x},${y})`}>
+                <text x={0} y={0} dy={16} textAnchor="end" fill="hsl(var(--foreground))" transform="rotate(-35)" fontSize={xAxisFontSize}>
+                    {payload.value.length > 15 ? `${payload.value.substring(0, 15)}...` : payload.value}
+                </text>
+            </g>
+        );
+    };
 
     return (
-      <ResponsiveContainer width="100%" height={80 + barChartData.length * 45}>
-        <BarChart data={barChartData} layout="vertical" margin={{ left: 5, right: 40, top: 5, bottom: 5 }} barSize={isMobile ? 15 : 20}>
-          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-          <XAxis type="number" hide />
-          <YAxis 
-            type="category" 
-            dataKey="name" 
-            width={isMobile ? 100 : 140}
-            tickLine={false}
-            axisLine={false}
-            tick={yAxisTick}
-            interval={0}
-           />
-          <Tooltip 
-            cursor={{ fill: `hsl(var(--chart-${(questionId % 5) + 1}) / 0.1)` }}
-            contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}
-            labelStyle={{ color: `hsl(var(--chart-${(questionId % 5) + 1}))`, fontWeight: 'bold' }}
-          />
-          <Bar dataKey="value" fill={chartColor} radius={[0, 4, 4, 0]}>
-             <LabelList dataKey="percentage" position="right" offset={10} style={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 10 : 12, fontWeight: 'bold' }} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+        <ResponsiveContainer width="100%" height={barChartHeight}>
+            <BarChart data={chartData} margin={{ top: 20, right: isMobile ? 5 : 20, left: isMobile ? -20 : 0, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis 
+                    dataKey="name" 
+                    tickLine={false} 
+                    axisLine={true}
+                    tick={<CustomXAxisTick />} 
+                    interval={0} 
+                    height={xAxisHeight}
+                />
+                <YAxis tick={{ fill: 'hsl(var(--foreground))', fontSize: xAxisFontSize }} allowDecimals={false} width={isMobile ? 35 : 40} />
+                <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={isMobile ? 25 : 35}>
+                    <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 11 : 12, fontWeight: 'bold' }} />
+                </Bar>
+            </BarChart>
+        </ResponsiveContainer>
     );
   };
 
