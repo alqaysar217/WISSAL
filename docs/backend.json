@@ -106,6 +106,10 @@
           "type": "number",
           "description": "The highest score achieved by this player in a single completed game session."
         },
+        "initialSurveyScore": {
+          "type": "number",
+          "description": "The score obtained from the initial 8-question survey."
+        },
         "completedChallenges": {
           "type": "array",
           "description": "A list of titles of the challenges the player has completed.",

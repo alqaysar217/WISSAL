@@ -223,6 +223,7 @@ export default function HomePage() {
                 lastSessionDate: serverTimestamp() as any,
                 totalGamesPlayed: 1,
                 highestSessionScore: currentTotalScore,
+                initialSurveyScore: currentTotalScore,
                 completedChallenges: [],
             };
             setDoc(playerProfileRef, profileData).catch(error => {
@@ -316,9 +317,14 @@ export default function HomePage() {
     setChallengeScore(0);
     setChallengeQuestions([]);
     setChallengeTitle('');
+    setCompletedChallenges([]); // Reset local state
     
-    const baseSurveyScore = surveyAnswers.reduce((total, ans) => total + ans.points, 0);
-    setSurveyScore(baseSurveyScore); 
+    // Use the stored initial score.
+    const baseSurveyScore = playerProfile?.initialSurveyScore;
+    
+    if (typeof baseSurveyScore === 'number') {
+      setSurveyScore(baseSurveyScore);
+    }
 
     // Update Firestore to clear completed challenges & reset score
     if (user && firestore && playerProfileRef) {
@@ -331,23 +337,26 @@ export default function HomePage() {
             }));
         });
 
-        const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
-        const sessionUpdateData = {
-            totalPointsEarned: baseSurveyScore,
-            updatedAt: serverTimestamp()
-        };
-        updateDoc(gameSessionRef, sessionUpdateData).catch(error => {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: gameSessionRef.path,
-                operation: 'update',
-                requestResourceData: sessionUpdateData,
-            }));
-        });
+        // Only update the game session score if we have a valid base score.
+        if (typeof baseSurveyScore === 'number') {
+          const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+          const sessionUpdateData = {
+              totalPointsEarned: baseSurveyScore,
+              updatedAt: serverTimestamp()
+          };
+          updateDoc(gameSessionRef, sessionUpdateData).catch(error => {
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                  path: gameSessionRef.path,
+                  operation: 'update',
+                  requestResourceData: sessionUpdateData,
+              }));
+          });
+        }
     }
     
     // Always go back to the game menu after restart
     setGameState('game_menu');
-  }, [playerProfileRef, user, firestore, surveyAnswers]);
+  }, [playerProfile, user, firestore, playerProfileRef]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
