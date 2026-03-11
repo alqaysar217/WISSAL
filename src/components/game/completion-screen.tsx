@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { RotateCw, Camera, Share2, Star, Crown, MoreHorizontal } from 'lucide-react';
+import { RotateCw, Camera, Star, Crown, MoreHorizontal } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
@@ -101,32 +101,6 @@ export default function CompletionScreen({ finalScore, playerName, onRestart }: 
       toast({ title: 'تم حفظ الصورة بنجاح!', description: 'يمكنك الآن مشاركتها.' });
     });
   }, [toast]);
-  
-  const handleShare = useCallback(async () => {
-    const shareData = {
-      title: 'تحدي القيمرز قبل النوم',
-      text: 'تحدي القيمرز قبل النوم! 🎮✨ اكتشف نتيجتي مع @mahmoud_codes',
-      url: window.location.href,
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(shareData.text + ' ' + shareData.url);
-        toast({
-          title: "تم نسخ النص!",
-          description: "الصق النص لمشاركته مع أصدقائك.",
-        });
-      }
-    } catch (error) {
-      console.error('Error sharing:', error);
-      toast({
-        variant: "destructive",
-        title: "خطأ في المشاركة",
-        description: "لم نتمكن من مشاركة نتيجتك.",
-      });
-    }
-  }, [toast]);
 
 
   return (
@@ -175,10 +149,6 @@ export default function CompletionScreen({ finalScore, playerName, onRestart }: 
             <Button onClick={handleScreenshot} className="w-full animate-pulse-glow shadow-lg shadow-primary/30" variant="outline">
                 <Camera className="ml-2 h-4 w-4" />
                 التقط النتيجة
-            </Button>
-            <Button onClick={handleShare} className="w-full shadow-lg shadow-primary/40">
-                <Share2 className="ml-2 h-4 w-4" />
-                شاركها
             </Button>
         </CardFooter>
         <CardFooter className="px-4 pb-4">
