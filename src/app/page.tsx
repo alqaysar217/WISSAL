@@ -9,7 +9,7 @@ import QuestionStage from '@/components/game/question-stage';
 import ChallengeStage from '@/components/game/challenge-stage';
 import CompletionScreen from '@/components/game/completion-screen';
 import Leaderboard from '@/components/game/leaderboard';
-import GameMenu from '@/components/game/game-menu';
+import GameHub from '@/components/game/game-hub';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { submitSurvey } from './actions';
+import { cn } from '@/lib/utils';
 
 type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
@@ -41,6 +42,7 @@ export default function Home() {
   const [challengeAnswers, setChallengeAnswers] = useState<ChallengeAnswer[]>([]);
   const [challengeScore, setChallengeScore] = useState(0);
   const [challengeTitle, setChallengeTitle] = useState('');
+  const [completedChallenges, setCompletedChallenges] = useState<string[]>([]);
 
   const { toast } = useToast();
 
@@ -116,8 +118,6 @@ export default function Home() {
     setChallengeQuestions(questions);
     setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
-    setChallengeAnswers([]);
-    setChallengeScore(0);
     setGameState('challenge');
   }, []);
 
@@ -147,9 +147,16 @@ export default function Home() {
     if (currentChallengeIndex < challengeQuestions.length - 1) {
         setCurrentChallengeIndex(prev => prev + 1);
     } else {
-        setGameState('finished');
+        const newCompleted = [...completedChallenges, challengeTitle];
+        setCompletedChallenges(newCompleted);
+
+        if (newCompleted.length === 4) {
+            setGameState('finished');
+        } else {
+            setGameState('game_menu');
+        }
     }
-  }, [currentChallengeIndex, challengeQuestions]);
+  }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges]);
 
   const handleRestart = useCallback(() => {
     setGameState('intro');
@@ -161,6 +168,7 @@ export default function Home() {
     setPlayerName('');
     setChallengeQuestions([]);
     setChallengeTitle('');
+    setCompletedChallenges([]);
   }, []);
   
   const renderContent = () => {
@@ -206,7 +214,14 @@ export default function Home() {
           </div>
         ) : null;
       case 'game_menu':
-        return <GameMenu onSelectGame={handleSelectGame} />;
+        return <GameHub
+            playerName={playerName}
+            finalScore={finalScore}
+            completedChallenges={completedChallenges}
+            onSelectGame={handleSelectGame}
+            onShowLeaderboard={() => setGameState('leaderboard')}
+            onRestart={handleRestart}
+        />;
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
         return question ? (
@@ -241,8 +256,14 @@ export default function Home() {
   }
 
   return (
-    <main className="flex flex-col items-center justify-center min-h-screen bg-background p-4 sm:p-6 md:p-8 overflow-y-auto">
-      <div className="w-full max-w-3xl mx-auto flex items-center justify-center">
+    <main className={cn(
+        "flex flex-col items-center justify-center min-h-screen bg-background overflow-y-auto",
+        gameState === 'game_menu' ? "p-0" : "p-4 sm:p-6 md:p-8"
+    )}>
+      <div className={cn(
+          "mx-auto flex items-center justify-center",
+          gameState === 'game_menu' ? "w-full h-full" : "w-full max-w-3xl"
+      )}>
         {renderContent()}
       </div>
     </main>

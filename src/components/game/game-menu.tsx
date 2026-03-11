@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ChallengeQuestion } from "@/lib/challenge";
 import { generalKnowledgeChallenge, trueOrFalseChallenge, guessTheGameChallenge, orderingChallenge } from "@/lib/challenge";
-import { BrainCircuit, Check, HelpCircle, ListOrdered, Play } from "lucide-react";
+import { BrainCircuit, Check, HelpCircle, ListOrdered, Play, CheckCircle2 } from "lucide-react";
 
 type GameMenuProps = {
     onSelectGame: (questions: ChallengeQuestion[], gameTitle: string) => void;
+    completedChallenges: string[];
 };
 
 const gameTypes = [
@@ -39,30 +40,50 @@ const gameTypes = [
 ];
 
 
-export default function GameMenu({ onSelectGame }: GameMenuProps) {
+export default function GameMenu({ onSelectGame, completedChallenges }: GameMenuProps) {
 
     return (
-        <div className="w-full max-w-3xl text-center animate-in fade-in duration-500 flex flex-col items-center">
-            <h1 className="font-headline font-bold text-5xl mb-4 text-primary">اختر التحدي</h1>
-            <p className="text-muted-foreground text-lg mb-8">أكملت الاستبيان بنجاح! الآن اختر إحدى الألعاب الممتعة لجمع المزيد من النقاط.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-                {gameTypes.map((game) => (
-                    <Card key={game.title} className="flex flex-col text-center items-center justify-between hover:border-primary hover:shadow-lg transition-all transform hover:-translate-y-1">
-                        <CardHeader className="items-center">
-                            <div className="p-3 bg-primary/10 rounded-full mb-3">
-                                <game.icon className="w-8 h-8 text-primary" />
-                            </div>
-                            <CardTitle>{game.title}</CardTitle>
-                            <CardDescription>{game.description}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                             <Button onClick={() => onSelectGame(game.questions, game.title)} className="w-full">
-                                <Play className="ml-2" />
-                                ابدأ اللعب
-                            </Button>
-                        </CardContent>
-                    </Card>
-                ))}
+        <div className="w-full max-w-lg mx-auto text-center p-4 sm:p-6 flex flex-col items-center">
+            <h1 className="font-headline font-bold text-4xl md:text-5xl mb-2 text-primary">اختر تحدياً</h1>
+            <p className="text-muted-foreground text-md md:text-lg mb-8">أكملت الاستبيان بنجاح! الآن اختر إحدى الألعاب الممتعة لجمع المزيد من النقاط.</p>
+            
+            <div className="grid grid-cols-1 gap-4 w-full">
+                {gameTypes.map((game) => {
+                    const isCompleted = completedChallenges.includes(game.title);
+                    return (
+                        <Card 
+                            key={game.title} 
+                            className={cn(
+                                "text-right transition-all transform",
+                                isCompleted ? "bg-muted/50" : "hover:border-primary hover:shadow-lg hover:-translate-y-1 cursor-pointer"
+                            )}
+                            onClick={() => !isCompleted && onSelectGame(game.questions, game.title)}
+                        >
+                            <CardContent className="p-4 flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-4">
+                                    <div className={cn(
+                                        "p-3 rounded-full",
+                                        isCompleted ? "bg-green-100 dark:bg-green-900/50" : "bg-primary/10"
+                                    )}>
+                                        <game.icon className={cn("w-6 h-6", isCompleted ? "text-green-600 dark:text-green-400" : "text-primary")} />
+                                    </div>
+                                    <div>
+                                        <CardTitle className="text-lg">{game.title}</CardTitle>
+                                        <CardDescription className="text-sm">{game.description}</CardDescription>
+                                    </div>
+                                </div>
+                                {isCompleted ? (
+                                    <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                                        <CheckCircle2 className="w-6 h-6" />
+                                        <span className="font-bold text-sm">مكتمل</span>
+                                    </div>
+                                ) : (
+                                    <Play className="w-6 h-6 text-muted-foreground" />
+                                )}
+                            </CardContent>
+                        </Card>
+                    );
+                })}
             </div>
         </div>
     );
