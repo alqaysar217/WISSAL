@@ -82,25 +82,33 @@ export default function HomePage() {
       setGameState('loading');
       return;
     }
-    
-    // As requested, this removes the restriction that prevents restarting the game.
-    // The app will now always start from the beginning.
-    // All local state is reset to ensure a clean start.
-    setPlayerName('');
-    setCurrentQuestionIndex(0);
-    setSurveyAnswers([]);
-    setSurveyScore(0);
-    setChallengeQuestions([]);
-    setCurrentChallengeIndex(0);
-    setChallengeAnswers([]);
-    setChallengeScore(0);
-    setChallengeTitle('');
-    setCompletedChallenges([]);
-    setPasswordInput('');
-    setShowPasswordPrompt(false);
-    setGameState('intro');
-    
-  }, [userLoading, isProfileLoading]); // This effect runs once after loading is complete.
+
+    if (playerProfile) {
+      // If a profile exists, the user has already completed the survey.
+      // Restore their state and send them to the game menu.
+      setPlayerName(playerProfile.playerName);
+      setCompletedChallenges(playerProfile.completedChallenges || []);
+      setSurveyScore(playerProfile.initialSurveyScore || 0);
+      setChallengeScore(0); // Reset challenge score for a clean slate in the hub
+      setGameState('game_menu');
+    } else {
+      // No profile exists, this is a new player. Start from the beginning.
+      // Reset all state for a clean start.
+      setPlayerName('');
+      setCurrentQuestionIndex(0);
+      setSurveyAnswers([]);
+      setSurveyScore(0);
+      setChallengeQuestions([]);
+      setCurrentChallengeIndex(0);
+      setChallengeAnswers([]);
+      setChallengeScore(0);
+      setChallengeTitle('');
+      setCompletedChallenges([]);
+      setPasswordInput('');
+      setShowPasswordPrompt(false);
+      setGameState('intro');
+    }
+  }, [user, userLoading, isProfileLoading, playerProfile]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
