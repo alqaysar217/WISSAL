@@ -70,12 +70,11 @@ service cloud.firestore {
                     && request.resource.data.playerName is string
                     && request.resource.data.playerName.size() > 0
                     && request.resource.data.totalPointsEarned is number
-                    && request.resource.data.totalPointsEarned >= 0
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
       allow update: if isOwner(gameSessionId)
-                    && request.resource.data.totalPointsEarned >= 0
+                    && request.resource.data.totalPointsEarned is number
                     && request.resource.data.updatedAt == request.time
                     && request.resource.data.playerProfileId == resource.data.playerProfileId
                     && request.resource.data.playerName == resource.data.playerName
