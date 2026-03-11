@@ -203,7 +203,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       value,
     }));
     
-    // Use Pie chart for gender question
+    // Use Pie chart for gender question (id: 2)
     if (questionId === 2) {
       return (
         <ResponsiveContainer width="100%" height={300}>
@@ -214,8 +214,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     cy="50%"
                     labelLine={false}
                     label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                    outerRadius={isMobile ? 80 : 100}
-                    innerRadius={isMobile ? 40 : 60}
+                    outerRadius={isMobile ? 60 : 80}
+                    innerRadius={isMobile ? 30 : 40}
                     paddingAngle={5}
                     dataKey="value"
                 >
@@ -233,8 +233,9 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     // Use Vertical Bar Chart for all other questions
     const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
     const barChartHeight = isMobile ? 250 : 300;
-    const xAxisHeight = isMobile ? 80 : 70; // More space on mobile for wrapped text
-    const xAxisFontSize = isMobile ? 10 : 12;
+    const xAxisHeight = isMobile ? 80 : 70;
+    const yAxisWidth = isMobile ? 30 : 40;
+    const fontSize = isMobile ? 10 : 12;
 
     const CustomXAxisTick = (props: any) => {
         const { x, y, payload } = props;
@@ -247,7 +248,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                         <p
                             xmlns="http://www.w3.org/1999/xhtml"
                             style={{
-                                fontSize: xAxisFontSize,
+                                fontSize: fontSize,
                                 color: 'hsl(var(--foreground))',
                                 textAlign: 'center',
                                 margin: 0,
@@ -270,7 +271,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
         // Desktop: Use rotated text
         return (
              <g transform={`translate(${x},${y})`}>
-                <text x={0} y={0} dy={16} textAnchor="end" fill="hsl(var(--foreground))" transform="rotate(-35)" fontSize={xAxisFontSize}>
+                <text x={0} y={0} dy={16} textAnchor="end" fill="hsl(var(--foreground))" transform="rotate(-35)" fontSize={fontSize}>
                     {payload.value.length > 15 ? `${payload.value.substring(0, 15)}...` : payload.value}
                 </text>
             </g>
@@ -279,7 +280,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
 
     return (
         <ResponsiveContainer width="100%" height={barChartHeight}>
-            <BarChart data={chartData} margin={{ top: 20, right: isMobile ? 5 : 20, left: isMobile ? -20 : 0, bottom: 5 }}>
+            <BarChart data={chartData} margin={{ top: 20, right: isMobile ? 0 : 20, left: isMobile ? -yAxisWidth : 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis 
                     dataKey="name" 
@@ -289,9 +290,9 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     interval={0} 
                     height={xAxisHeight}
                 />
-                <YAxis tick={{ fill: 'hsl(var(--foreground))', fontSize: xAxisFontSize }} allowDecimals={false} width={isMobile ? 35 : 40} />
+                <YAxis tick={{ fill: 'hsl(var(--foreground))', fontSize: fontSize }} allowDecimals={false} width={yAxisWidth} />
                 <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={isMobile ? 25 : 35}>
+                <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={isMobile ? 20 : 35}>
                     <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 11 : 12, fontWeight: 'bold' }} />
                 </Bar>
             </BarChart>
@@ -356,10 +357,12 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                         return (
                             <Card key={q.id} className="overflow-hidden shadow-md flex flex-col">
                                 <CardHeader>
-                                    <CardTitle className="flex items-center gap-3">
-                                        <div className="p-2 bg-primary/10 rounded-lg">
-                                            {Icon && <Icon className="w-6 h-6 text-primary" />}
-                                        </div>
+                                    <CardTitle className="flex items-center gap-3 text-lg">
+                                        {Icon && (
+                                          <div className="p-2 bg-primary/10 rounded-lg">
+                                             <Icon className="w-6 h-6 text-primary" />
+                                          </div>
+                                        )}
                                         <span>{q.id}. {q.question}</span>
                                     </CardTitle>
                                 </CardHeader>
