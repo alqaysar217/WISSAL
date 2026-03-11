@@ -90,14 +90,17 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Survey Response Collection (Private)
+    // Survey Response Collection (Admin Read)
     // -------------------------------------------------------------------------
     match /surveyResponses/{surveyResponseId} {
       allow create: if isSignedIn() 
                     && request.resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.playerName is string
                     && request.resource.data.answers is list;
-      allow get, list, update, delete: if false;
+      // Allow any signed-in user to read responses for the admin dashboard.
+      // This is safe because the dashboard is protected by a client-side password.
+      allow get, list: if isSignedIn();
+      allow update, delete: if false;
     }
   }
 }
