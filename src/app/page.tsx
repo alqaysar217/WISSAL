@@ -10,6 +10,7 @@ import ChallengeStage from '@/components/game/challenge-stage';
 import CompletionScreen from '@/components/game/completion-screen';
 import Leaderboard from '@/components/game/leaderboard';
 import GameHub from '@/components/game/game-hub';
+import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
@@ -316,6 +317,28 @@ export default function HomePage() {
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
         const answeredData = challengeAnswers.find(a => a.question === question.question);
+
+        if (challengeTitle === "رتبها صح!") {
+            return question ? (
+                <div className="w-full max-w-3xl animate-in fade-in duration-500">
+                    <GameHeader 
+                        current={currentChallengeIndex + 1}
+                        total={challengeQuestions.length}
+                        score={finalScore}
+                        playerName={playerName}
+                        title={challengeTitle}
+                    />
+                    <OrderingChallengeStage
+                        key={`challenge-${currentChallengeIndex}`}
+                        question={question}
+                        onAnswer={handleChallengeAnswer}
+                        onNext={handleNextChallengeQuestion}
+                        isLastQuestion={currentChallengeIndex === challengeQuestions.length - 1}
+                    />
+                </div>
+            ) : null;
+        }
+        
         const userAnswer = answeredData ? question.options.find(o => o.text === answeredData.answered) || null : null;
         
         return question ? (

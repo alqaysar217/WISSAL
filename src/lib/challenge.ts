@@ -62,9 +62,9 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
     question: 'أي لعبة متاحة على كل من الكمبيوتر والجوال والكونسول؟',
     options: [
       { text: 'كاندي كراش', isCorrect: false },
+      { text: 'فورتنايت', isCorrect: true },
       { text: 'أمونج أس', isCorrect: false },
       { text: 'صب واي سيرفرس', isCorrect: false },
-      { text: 'فورتنايت', isCorrect: true },
     ],
     points: 20,
   },
@@ -76,8 +76,8 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
     id: 1,
     question: 'في فورتنايت يمكن بناء المباني أثناء القتال.',
     options: [
-      { text: 'صح', isCorrect: true },
       { text: 'خطأ', isCorrect: false },
+      { text: 'صح', isCorrect: true },
     ],
     points: 15,
   },
@@ -103,8 +103,8 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
     id: 4,
     question: 'في جاتا يمكن شراء الأسلحة داخل المتاجر داخل اللعبة.',
     options: [
-      { text: 'صح', isCorrect: true },
       { text: 'خطأ', isCorrect: false },
+      { text: 'صح', isCorrect: true },
     ],
     points: 15,
   },
@@ -127,8 +127,8 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
       image: 'guessFortnite',
       options: [
         { text: 'ببجي', isCorrect: false },
-        { text: 'جاتا', isCorrect: false },
         { text: 'فورتنايت', isCorrect: true },
+        { text: 'جاتا', isCorrect: false },
         { text: 'ماين كرافت', isCorrect: false },
       ],
       points: 25,
@@ -150,10 +150,10 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
         question: 'إلى أي لعبة تنتمي هذه الشخصية؟',
         image: 'guessApex',
         options: [
-          { text: 'أبيكس ليجندز', isCorrect: true },
           { text: 'فالورانت', isCorrect: false },
-          { text: 'فورتنايت', isCorrect: false },
           { text: 'أوفرواتش', isCorrect: false },
+          { text: 'أبيكس ليجندز', isCorrect: true },
+          { text: 'فورتنايت', isCorrect: false },
         ],
         points: 25,
       },
@@ -174,8 +174,8 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
         question: 'ما اسم لعبة كرة القدم الشهيرة هذه؟',
         image: 'guessFifa',
         options: [
-          { text: 'فيفا', isCorrect: true },
           { text: 'بيس', isCorrect: false },
+          { text: 'فيفا', isCorrect: true },
           { text: 'إن بي إيه 2 كي', isCorrect: false },
           { text: 'روكيت ليغ', isCorrect: false },
         ],
@@ -183,15 +183,15 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
       },
 ];
 
+// For this challenge, the `options` array contains ONE correct option.
+// The text of that option is a string of items separated by ' > '.
+// The OrderingChallengeStage component will parse this string to create the interactive game.
 export const orderingChallenge: ChallengeQuestion[] = [
     {
       id: 1,
       question: 'رتب مراحل لعبة ببجي من البداية إلى النهاية:',
       options: [
-        { text: 'البحث عن الأسلحة > الهبوط > القتال > البقاء على قيد الحياة', isCorrect: false },
         { text: 'الهبوط > البحث عن الأسلحة > القتال > البقاء على قيد الحياة', isCorrect: true },
-        { text: 'القتال > الهبوط > البحث عن الأسلحة > البقاء على قيد الحياة', isCorrect: false },
-        { text: 'الهبوط > القتال > البحث عن الأسلحة > البقاء على قيد الحياة', isCorrect: false },
       ],
       points: 30,
     },
@@ -200,9 +200,6 @@ export const orderingChallenge: ChallengeQuestion[] = [
         question: 'رتب مستويات شخصية فورتنايت (الافتراضية):',
         options: [
             { text: 'مبتدئ > محترف > أسطورة', isCorrect: true },
-            { text: 'محترف > مبتدئ > أسطورة', isCorrect: false },
-            { text: 'أسطورة > محترف > مبتدئ', isCorrect: false },
-            { text: 'مبتدئ > أسطورة > محترف', isCorrect: false },
         ],
         points: 30,
     },
@@ -210,10 +207,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
         id: 3,
         question: 'رتب أسلحة جاتا حسب الضرر (من الأقل إلى الأعلى):',
         options: [
-          { text: 'رشاش > مسدس > قناص > RPG', isCorrect: false },
-          { text: 'مسدس > قناص > رشاش > RPG', isCorrect: false },
           { text: 'مسدس > رشاش > قناص > RPG', isCorrect: true },
-          { text: 'RPG > قناص > رشاش > مسدس', isCorrect: false },
         ],
         points: 30,
       },
@@ -222,9 +216,6 @@ export const orderingChallenge: ChallengeQuestion[] = [
         question: 'رتب خطوات إعداد فريق في كول أوف ديوتي:',
         options: [
           { text: 'اختيار اللاعبين > اختيار الخريطة > تجهيز المعدات > بدء المباراة', isCorrect: true },
-          { text: 'اختيار الخريطة > اختيار اللاعبين > تجهيز المعدات > بدء المباراة', isCorrect: false },
-          { text: 'بدء المباراة > اختيار الخريطة > اختيار اللاعبين > تجهيز المعدات', isCorrect: false },
-          { text: 'تجهيز المعدات > اختيار اللاعبين > اختيار الخريطة > بدء المباراة', isCorrect: false },
         ],
         points: 30,
       },
@@ -232,10 +223,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
         id: 5,
         question: 'رتب أحداث مباراة في فيفا:',
         options: [
-          { text: 'الركلة الحرة > الاستعداد > تسجيل الهدف > نهاية المباراة', isCorrect: false },
           { text: 'الاستعداد > الركلة الحرة > تسجيل الهدف > نهاية المباراة', isCorrect: true },
-          { text: 'تسجيل الهدف > الركلة الحرة > الاستعداد > نهاية المباراة', isCorrect: false },
-          { text: 'نهاية المباراة > تسجيل الهدف > الركلة الحرة > الاستعداد', isCorrect: false },
         ],
         points: 30,
       }
