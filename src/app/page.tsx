@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
-type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading';
+type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading' | 'admin';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
@@ -40,7 +40,6 @@ export default function HomePage() {
   const [playerName, setPlayerName] = useState('');
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
-  const [showDashboard, setShowDashboard] = useState(false);
 
   // --- Player Profile Persistence ---
   const playerProfileRef = useMemoFirebase(() => {
@@ -79,6 +78,8 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
+    if (gameState === 'admin') return; // Don't change state if we are in admin mode
+
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
@@ -93,7 +94,7 @@ export default function HomePage() {
       // New player, start from the beginning.
       setGameState('intro');
     }
-  }, [userLoading, isProfileLoading, playerProfile]);
+  }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -264,7 +265,7 @@ export default function HomePage() {
   const handlePasswordCheck = () => {
     if (passwordInput === '775258830') {
       setShowPasswordPrompt(false);
-      setShowDashboard(true);
+      setGameState('admin');
       setPasswordInput('');
     } else {
       toast({
@@ -277,10 +278,6 @@ export default function HomePage() {
   };
 
   const renderContent = () => {
-    if (showDashboard) {
-      return <AdminDashboard onClose={() => setShowDashboard(false)} />;
-    }
-
     if (gameState === 'loading') {
       return (
         <div className="flex flex-col items-center justify-center text-center w-full max-w-lg">
@@ -353,6 +350,36 @@ export default function HomePage() {
             onRestart={handleRestart}
             onLogoClick={handleLogoClick}
         />;
+      case 'admin':
+        return (
+            <div className="w-full h-screen flex flex-col bg-background">
+                <header className="sticky top-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-b">
+                    <div className="max-w-7xl mx-auto flex justify-between items-center">
+                        <div className="flex items-center gap-3 text-lg font-bold text-primary">
+                            <Logo className="w-8 h-8 rounded-full" onClick={handleLogoClick} />
+                            <span className="font-headline font-bold text-2xl">لوحة التحكم</span>
+                        </div>
+                        {playerName && (
+                            <Badge variant="secondary" className="text-md py-1 px-3">
+                                <User className="w-4 h-4 ml-2" />
+                                {playerName || 'Admin'}
+                            </Badge>
+                        )}
+                    </div>
+                </header>
+                <main className="flex-grow overflow-y-auto">
+                    <AdminDashboard />
+                </main>
+                <footer className="sticky bottom-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-t">
+                    <div className="max-w-md mx-auto">
+                        <Button onClick={() => setGameState(playerProfile ? 'game_menu' : 'intro')} className="w-full">
+                            <HomeIcon className="h-5 w-5" />
+                            العودة إلى الرئيسية
+                        </Button>
+                    </div>
+                </footer>
+            </div>
+        );
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
         const answeredData = challengeAnswers.find(a => a.question === question.question);
@@ -419,11 +446,11 @@ export default function HomePage() {
   return (
     <main className={cn(
         "flex flex-col items-center justify-center min-h-screen bg-background overflow-y-auto",
-        (gameState === 'game_menu' || gameState === 'leaderboard' || showDashboard) ? "p-0" : "p-4 sm:p-6 md:p-8"
+        (gameState === 'game_menu' || gameState === 'leaderboard' || gameState === 'admin') ? "p-0" : "p-4 sm:p-6 md:p-8"
     )}>
       <div className={cn(
           "mx-auto flex items-center justify-center",
-          (gameState === 'game_menu' || gameState === 'leaderboard' || showDashboard) ? "w-full h-full" : "w-full max-w-3xl"
+          (gameState === 'game_menu' || gameState === 'leaderboard' || gameState === 'admin') ? "w-full h-full" : "w-full max-w-3xl"
       )}>
         {renderContent()}
       </div>

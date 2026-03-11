@@ -28,16 +28,12 @@ import {
     TableHeader, 
     TableRow 
 } from '@/components/ui/table';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { X as XIcon, FileDown, Trash2 } from 'lucide-react';
+import { FileDown, Trash2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from '@/hooks/use-mobile';
 
-type DashboardProps = {
-  onClose: () => void;
-};
 
 type AggregatedData = {
   [questionId: number]: {
@@ -56,7 +52,7 @@ type TableData = {
 
 const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
-export default function AdminDashboard({ onClose }: DashboardProps) {
+export default function AdminDashboard() {
   const firestore = useFirestore();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -230,53 +226,41 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       );
     }
     
-    // Use Vertical Bar Chart for all other questions
-    const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
-    const barChartHeight = isMobile ? 250 : 300;
-    const xAxisHeight = isMobile ? 80 : 70;
-    const yAxisWidth = isMobile ? 30 : 40;
-    const fontSize = isMobile ? 10 : 12;
-
     const CustomXAxisTick = (props: any) => {
         const { x, y, payload } = props;
-        
-        // Mobile: Use foreignObject for text wrapping
+        const tickValue = payload.value;
+
         if (isMobile) {
+            // Use foreignObject for multi-line text on mobile
             return (
                 <g transform={`translate(${x},${y})`}>
-                    <foreignObject x={-25} y={5} width={50} height={xAxisHeight - 10}>
-                        <p
-                            xmlns="http://www.w3.org/1999/xhtml"
-                            style={{
-                                fontSize: fontSize,
-                                color: 'hsl(var(--foreground))',
-                                textAlign: 'center',
-                                margin: 0,
-                                whiteSpace: 'normal',
-                                wordWrap: 'break-word',
-                                lineHeight: 1.2,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                height: '100%',
-                            }}
-                        >
-                            {payload.value}
+                    <foreignObject x={-30} y={5} width={60} height={70}>
+                        <p xmlns="http://www.w3.org/1999/xhtml" style={{ fontSize: '10px', color: 'hsl(var(--foreground))', textAlign: 'center', margin: 0, whiteSpace: 'normal', wordWrap: 'break-word', lineHeight: 1.2, display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                            {tickValue}
                         </p>
                     </foreignObject>
                 </g>
             );
         }
         
-        // Desktop: Use rotated text
+        // Rotated text for desktop
+        const truncatedValue = tickValue.length > 15 ? `${tickValue.substring(0, 13)}...` : tickValue;
         return (
              <g transform={`translate(${x},${y})`}>
-                <text x={0} y={0} dy={16} textAnchor="end" fill="hsl(var(--foreground))" transform="rotate(-35)" fontSize={fontSize}>
-                    {payload.value.length > 15 ? `${payload.value.substring(0, 15)}...` : payload.value}
+                <text x={0} y={0} dy={16} textAnchor="end" fill="hsl(var(--foreground))" transform="rotate(-35)" fontSize={12}>
+                    {truncatedValue}
                 </text>
             </g>
         );
     };
+
+    const barChartHeight = isMobile ? 250 : 300;
+    const xAxisHeight = isMobile ? 80 : 70;
+    const yAxisWidth = isMobile ? 20 : 40;
+    const fontSize = isMobile ? 10 : 12;
+    const barSize = isMobile ? 20 : 35;
+    const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
+
 
     return (
         <ResponsiveContainer width="100%" height={barChartHeight}>
@@ -292,8 +276,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                 />
                 <YAxis tick={{ fill: 'hsl(var(--foreground))', fontSize: fontSize }} allowDecimals={false} width={yAxisWidth} />
                 <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={isMobile ? 20 : 35}>
-                    <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 11 : 12, fontWeight: 'bold' }} />
+                <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={barSize}>
+                    <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontSize: fontSize, fontWeight: 'bold' }} />
                 </Bar>
             </BarChart>
         </ResponsiveContainer>
@@ -301,121 +285,116 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm animate-in fade-in">
-      <ScrollArea className="h-full w-full">
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
-                <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
-                        <FileDown className="ml-2 h-4 w-4" />
-                        تصدير CSV
-                    </Button>
-                    <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
-                        <Trash2 className="ml-2 h-4 w-4" />
-                        حذف كل البيانات
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={onClose} className="sm:ml-auto">
-                        <XIcon className="h-6 w-6" />
-                        <span className="sr-only">إغلاق</span>
-                    </Button>
-                </div>
-            </header>
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+            <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">إحصائيات الاستبيان</h1>
+                <p className="text-muted-foreground">تحليل لإجابات اللاعبين على الأسئلة الثمانية.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
+                    <FileDown className="ml-2 h-4 w-4" />
+                    تصدير CSV
+                </Button>
+                <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
+                    <Trash2 className="ml-2 h-4 w-4" />
+                    حذف كل البيانات
+                </Button>
+            </div>
+        </header>
 
-            {isLoading && (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-                {[...Array(8)].map((_, i) => (
-                  <Card key={i}>
-                    <CardHeader>
-                       <Skeleton className="h-8 w-3/4" />
-                    </CardHeader>
-                    <CardContent>
-                       <Skeleton className="h-[250px] w-full" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-
-            {!isLoading && collectionError && (
-              <Card className="bg-destructive/10 border-destructive">
+        {isLoading && (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
+            {[...Array(8)].map((_, i) => (
+                <Card key={i}>
                 <CardHeader>
-                  <CardTitle className="text-destructive">خطأ في تحميل البيانات</CardTitle>
+                    <Skeleton className="h-8 w-3/4" />
                 </CardHeader>
                 <CardContent>
-                  <p>تعذر تحميل بيانات الاستبيان. قد يكون هذا بسبب مشكلة في أذونات قاعدة البيانات.</p>
-                  <p className="text-xs text-muted-foreground mt-2">{collectionError.message}</p>
+                    <Skeleton className="h-[250px] w-full" />
                 </CardContent>
-              </Card>
-            )}
-            
-            {!isLoading && !collectionError && aggregatedData && (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
-                    {surveyQuestions.map(q => {
-                        const Icon = q.icon;
-                        return (
-                            <Card key={q.id} className="overflow-hidden shadow-md flex flex-col">
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-3 text-lg">
-                                        {Icon && (
-                                          <div className="p-2 bg-primary/10 rounded-lg">
-                                             <Icon className="w-6 h-6 text-primary" />
-                                          </div>
-                                        )}
-                                        <span>{q.id}. {q.question}</span>
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="flex-grow flex items-center justify-center">
-                                    {renderChart(q.id)}
-                                </CardContent>
-                            </Card>
-                        )
-                    })}
-                </div>
-
-                <Card className="shadow-md">
-                    <CardHeader>
-                        <CardTitle>الاستجابات التفصيلية</CardTitle>
-                        <CardDescription>عرض جميع الإجابات الفردية من اللاعبين.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="w-full overflow-x-auto">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="min-w-[150px]">اسم اللاعب</TableHead>
-                                        {surveyQuestions.map(q => (
-                                            <TableHead key={q.id} className="min-w-[200px]">{`س${q.id}: ${q.question}`}</TableHead>
-                                        ))}
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {tableData && tableData.length > 0 ? (
-                                        tableData.map((row, index) => (
-                                            <TableRow key={index}>
-                                                <TableCell className="font-medium">{row.playerName}</TableCell>
-                                                {surveyQuestions.map(q => (
-                                                    <TableCell key={q.id}>{row[`q${q.id}`]}</TableCell>
-                                                ))}
-                                            </TableRow>
-                                        ))
-                                    ) : (
-                                        <TableRow>
-                                            <TableCell colSpan={surveyQuestions.length + 1} className="text-center">
-                                                لا توجد استجابات لعرضها.
-                                            </TableCell>
-                                        </TableRow>
-                                    )}
-                                </TableBody>
-                            </Table>
-                        </div>
-                    </CardContent>
                 </Card>
-              </>
-            )}
-        </div>
-      </ScrollArea>
+            ))}
+            </div>
+        )}
+
+        {!isLoading && collectionError && (
+            <Card className="bg-destructive/10 border-destructive">
+            <CardHeader>
+                <CardTitle className="text-destructive">خطأ في تحميل البيانات</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <p>تعذر تحميل بيانات الاستبيان. قد يكون هذا بسبب مشكلة في أذونات قاعدة البيانات.</p>
+                <p className="text-xs text-muted-foreground mt-2">{collectionError.message}</p>
+            </CardContent>
+            </Card>
+        )}
+        
+        {!isLoading && !collectionError && aggregatedData && (
+            <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                {surveyQuestions.map(q => {
+                    const Icon = q.icon;
+                    return (
+                        <Card key={q.id} className="overflow-hidden shadow-md flex flex-col">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-3 text-lg">
+                                    {Icon && (
+                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                            <Icon className="w-6 h-6 text-primary" />
+                                        </div>
+                                    )}
+                                    <span>{q.id}. {q.question}</span>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex-grow flex items-center justify-center">
+                                {renderChart(q.id)}
+                            </CardContent>
+                        </Card>
+                    )
+                })}
+            </div>
+
+            <Card className="shadow-md">
+                <CardHeader>
+                    <CardTitle>الاستجابات التفصيلية</CardTitle>
+                    <CardDescription>عرض جميع الإجابات الفردية من اللاعبين.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="w-full overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead className="min-w-[150px]">اسم اللاعب</TableHead>
+                                    {surveyQuestions.map(q => (
+                                        <TableHead key={q.id} className="min-w-[200px]">{`س${q.id}: ${q.question}`}</TableHead>
+                                    ))}
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {tableData && tableData.length > 0 ? (
+                                    tableData.map((row, index) => (
+                                        <TableRow key={index}>
+                                            <TableCell className="font-medium">{row.playerName}</TableCell>
+                                            {surveyQuestions.map(q => (
+                                                <TableCell key={q.id}>{row[`q${q.id}`]}</TableCell>
+                                            ))}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={surveyQuestions.length + 1} className="text-center">
+                                            لا توجد استجابات لعرضها.
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
+            </>
+        )}
     </div>
   );
 }
