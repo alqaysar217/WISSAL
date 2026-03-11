@@ -87,7 +87,7 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
-    // Prevent this from running if we are already in a stable state
+    // This effect should only run to decide the initial screen.
     if (gameState !== 'intro' && gameState !== 'loading') {
       return;
     }
@@ -96,13 +96,7 @@ export default function HomePage() {
       setGameState('loading');
       return;
     }
-  
-    // --- TEMPORARY CHANGE FOR TESTING ---
-    // This will force the app to start from the intro screen on every refresh.
-    // The original logic is commented out below.
-    setGameState('intro');
 
-    /*
     if (playerProfile) {
       setPlayerName(playerProfile.playerName);
       setSurveyScore(32); // Base score from the 8 survey questions
@@ -111,10 +105,7 @@ export default function HomePage() {
     } else {
       setGameState('intro');
     }
-    */
-    
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userLoading, isProfileLoading]); // Removed playerProfile from deps for this test.
+  }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
