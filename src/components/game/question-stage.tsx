@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 type QuestionStageProps = {
   question: SurveyQuestion;
   onAnswer: (option: SurveyOption, question: SurveyQuestion) => void;
+  playerName: string;
 };
 
 function OptionCard({ option, onClick, isSelected }: { option: SurveyOption, onClick: () => void, isSelected: boolean }) {
@@ -32,7 +33,7 @@ function OptionCard({ option, onClick, isSelected }: { option: SurveyOption, onC
 }
 
 
-export default function QuestionStage({ question, onAnswer }: QuestionStageProps) {
+export default function QuestionStage({ question, onAnswer, playerName }: QuestionStageProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
   const handleSelect = (option: SurveyOption) => {
@@ -47,9 +48,18 @@ export default function QuestionStage({ question, onAnswer }: QuestionStageProps
     ? 'grid-cols-2 md:grid-cols-3'
     : 'grid-cols-2';
 
+  // Personalize question text
+  const personalizedQuestionText = () => {
+    // Question ID 2 is "ما جنسك؟", so we don't personalize it.
+    if (question.id === 2) {
+      return question.question;
+    }
+    return `حسنًا يا ${playerName}، ${question.question}`;
+  };
+
   return (
     <div className="w-full text-center">
-      <h2 className="font-headline font-bold text-3xl sm:text-4xl mb-8">{question.question}</h2>
+      <h2 className="font-headline font-bold text-3xl sm:text-4xl mb-8">{personalizedQuestionText()}</h2>
       <div className={cn("grid gap-4 md:gap-6", gridCols, question.options.length === 5 && 'lg:[&>*:last-child]:col-span-2 lg:[&>*:last-child]:md:col-span-1')}>
         {question.options.map((option) => (
           <OptionCard

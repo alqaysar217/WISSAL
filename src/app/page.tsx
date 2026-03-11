@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
-type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading' | 'admin';
+type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'admin';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
@@ -370,6 +370,7 @@ export default function HomePage() {
               key={`survey-${currentQuestionIndex}`}
               question={surveyQuestions[currentQuestionIndex]}
               onAnswer={handleSurveyAnswerSelect}
+              playerName={playerName}
             />
           </div>
         ) : null;
