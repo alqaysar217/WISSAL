@@ -17,7 +17,7 @@ import { signInAnonymously } from 'firebase/auth';
 import { addDoc, collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
+import { Home as HomeIcon, User, KeyRound, RotateCw } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
 import type { PlayerProfile } from '@/lib/types';
@@ -97,15 +97,24 @@ export default function HomePage() {
       return;
     }
   
+    // --- TEMPORARY CHANGE FOR TESTING ---
+    // This will force the app to start from the intro screen on every refresh.
+    // The original logic is commented out below.
+    setGameState('intro');
+
+    /*
     if (playerProfile) {
       setPlayerName(playerProfile.playerName);
       setSurveyScore(32); // Base score from the 8 survey questions
+      setCompletedChallenges(playerProfile.completedChallenges || []);
       setGameState('game_menu');
     } else {
       setGameState('intro');
     }
+    */
+    
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userLoading, isProfileLoading, playerProfile]);
+  }, [userLoading, isProfileLoading]); // Removed playerProfile from deps for this test.
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -160,10 +169,10 @@ export default function HomePage() {
 
   useEffect(() => {
     // Submit score only when moving to 'finished' state after completing at least one challenge.
-    if (gameState === 'finished' && !hasSubmitted.current) {
+    if (gameState === 'finished' && challengeAnswers.length > 0 && !hasSubmitted.current) {
       handleFinalSubmit();
     }
-  }, [gameState, handleFinalSubmit]);
+  }, [gameState, handleFinalSubmit, challengeAnswers]);
 
   const handleStartGame = (name: string) => {
     if (name.trim()) {
@@ -240,13 +249,8 @@ export default function HomePage() {
             }).catch(e => console.error("Failed to update completed challenges:", e));
         }
 
-        const allChallengesDone = newCompleted.length === 4;
-
-        if (allChallengesDone) {
-            setGameState('finished');
-        } else {
-            setGameState('game_menu');
-        }
+        const allChallengesDone = newCompleted.length === 4; // Assuming 4 challenges total
+        setGameState('finished');
     }
   }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges, playerProfileRef]);
 
