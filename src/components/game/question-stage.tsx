@@ -62,7 +62,7 @@ export default function QuestionStage({ question, onAnswer, playerName }: Questi
       case 5:
         return `أجب بصراحة، ${question.question}`;
       case 6:
-        return `مثير للاهتمام. وماذا عن هذا، ${question.question}`;
+        return `مثير للاهتمام، ${question.question}`;
       case 7:
         return `شارفنا على الانتهاء يا ${playerName}. ${question.question}`;
       case 8:
