@@ -70,18 +70,20 @@ service cloud.firestore {
                     && request.resource.data.playerName is string
                     && request.resource.data.playerName.size() > 0
                     && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.totalPointsEarned >= 0
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
       allow update: if isSignedIn() 
                     && resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.totalPointsEarned >= 0
                     && request.resource.data.updatedAt == request.time
                     && !('playerName' in request.resource.data)
                     && !('playerProfileId' in request.resource.data)
                     && !('createdAt' in request.resource.data);
       
-      allow delete: if isSignedIn();
+      allow delete: if isOwner(gameSessionId);
     }
 
     // -------------------------------------------------------------------------
@@ -92,7 +94,7 @@ service cloud.firestore {
       allow get, update: if isOwner(playerProfileId);
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
-      allow delete: if isSignedIn();
+      allow delete: if isOwner(playerProfileId);
     }
 
     // -------------------------------------------------------------------------
@@ -104,7 +106,8 @@ service cloud.firestore {
                     && request.resource.data.playerName is string
                     && request.resource.data.answers is list
                     && request.resource.data.createdAt == request.time;
-      allow get, list, delete: if isSignedIn();
+      allow get, list: if true;
+      allow delete: if isSignedIn();
       allow update: if false;
     }
   }

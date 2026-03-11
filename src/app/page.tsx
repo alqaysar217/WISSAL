@@ -119,7 +119,7 @@ export default function HomePage() {
     }
   }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
-  const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
+  const finalScore = useMemo(() => Math.max(0, surveyScore + challengeScore), [surveyScore, challengeScore]);
 
   const handleFinalSubmit = useCallback(async () => {
     if (!user || !firestore || hasSubmitted.current) {
