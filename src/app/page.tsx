@@ -77,6 +77,14 @@ export default function HomePage() {
     }
   }, [user, userLoading, auth, toast]);
 
+  // Load persisted completed challenges
+  useEffect(() => {
+    if (playerProfile) {
+      setCompletedChallenges(playerProfile.completedChallenges || []);
+    }
+  }, [playerProfile]);
+
+
   // --- Main Routing Logic ---
   useEffect(() => {
     if (gameState !== 'intro' && gameState !== 'loading') {
@@ -100,10 +108,10 @@ export default function HomePage() {
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
   const handleFinalSubmit = useCallback(async () => {
-    if (!user || !firestore) {
-      toast({ variant: "destructive", title: "خطأ", description: "جلسة المستخدم غير صالحة." });
+    if (!user || !firestore || hasSubmitted.current) {
       return;
     }
+    hasSubmitted.current = true;
 
     try {
       // 1. Save game session for the leaderboard
@@ -146,12 +154,11 @@ export default function HomePage() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
+  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef, hasSubmitted]);
 
   useEffect(() => {
     // Submit score only when moving to 'finished' state after completing at least one challenge.
-    if (gameState === 'finished' && completedChallenges.length > 0 && !hasSubmitted.current) {
-      hasSubmitted.current = true;
+    if (gameState === 'finished' && completedChallenges.length > 0) {
       handleFinalSubmit();
     }
   }, [gameState, handleFinalSubmit, completedChallenges.length]);
@@ -164,11 +171,11 @@ export default function HomePage() {
   };
   
   const handleSelectGame = (questions: ChallengeQuestion[], gameTitle: string) => {
+    setChallengeQuestions(questions);
+    setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
     setChallengeAnswers([]);
     setChallengeScore(0);
-    setChallengeQuestions(questions);
-    setChallengeTitle(gameTitle);
     setGameState('challenge');
   };
 
@@ -183,13 +190,14 @@ export default function HomePage() {
       } else {
         // Survey finished, create the player profile and save survey data
         if (user && firestore && playerProfileRef) {
-            const profileData = {
+            const profileData: PlayerProfile = {
                 id: user.uid,
                 playerName: playerName,
-                firstSessionDate: serverTimestamp(),
-                lastSessionDate: serverTimestamp(),
+                firstSessionDate: serverTimestamp() as any,
+                lastSessionDate: serverTimestamp() as any,
                 totalGamesPlayed: 0,
                 highestSessionScore: 0,
+                completedChallenges: [],
             };
             await setDoc(playerProfileRef, profileData);
 
@@ -223,6 +231,12 @@ export default function HomePage() {
     } else {
         const newCompleted = [...new Set([...completedChallenges, challengeTitle])];
         setCompletedChallenges(newCompleted);
+        
+        if (playerProfileRef) {
+            updateDoc(playerProfileRef, {
+                completedChallenges: newCompleted
+            }).catch(e => console.error("Failed to update completed challenges:", e));
+        }
 
         const allChallengesDone = newCompleted.length === 4;
 
@@ -232,7 +246,7 @@ export default function HomePage() {
             setGameState('game_menu');
         }
     }
-  }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges]);
+  }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges, playerProfileRef]);
 
   const handlePreviousChallengeQuestion = useCallback(() => {
     if (currentChallengeIndex > 0) {
@@ -243,21 +257,33 @@ export default function HomePage() {
 
   const handleRestart = useCallback(() => {
     hasSubmitted.current = false;
+    // Reset local state for challenges
     setChallengeAnswers([]);
     setChallengeScore(0);
     setChallengeQuestions([]);
     setChallengeTitle('');
     setCompletedChallenges([]);
-    setSurveyScore(playerProfile ? 32 : 0);
-    if(playerProfile){
-      setGameState('game_menu');
-    } else {
-      setGameState('intro');
-      setCurrentQuestionIndex(0);
-      setSurveyAnswers([]);
-      setPlayerName('');
+    
+    // Reset survey score to its base value (from survey)
+    setSurveyScore(32); 
+
+    // Update Firestore to clear completed challenges
+    if (playerProfileRef) {
+        updateDoc(playerProfileRef, {
+            completedChallenges: []
+        }).catch(e => {
+            console.error("Failed to reset challenges in Firestore:", e);
+            toast({
+              variant: "destructive",
+              title: "خطأ",
+              description: "لم نتمكن من إعادة التحديات. يرجى المحاولة مرة أخرى.",
+            });
+        });
     }
-  }, [playerProfile]);
+    
+    // Always go back to the game menu after restart
+    setGameState('game_menu');
+  }, [playerProfileRef, toast]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
@@ -441,6 +467,7 @@ export default function HomePage() {
             finalScore={finalScore}
             playerName={playerName}
             onRestart={handleRestart}
+            onGoToHub={() => setGameState('game_menu')}
           />
         );
       default:

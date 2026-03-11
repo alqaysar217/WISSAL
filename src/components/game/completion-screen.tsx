@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { RotateCw, Camera, Star, Crown, MoreHorizontal } from 'lucide-react';
+import { RotateCw, Camera, Star, Crown, MoreHorizontal, Home } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,7 @@ type CompletionScreenProps = {
   finalScore: number;
   playerName: string;
   onRestart: () => void;
+  onGoToHub: () => void;
 };
 
 function LeaderboardRow({ session, rank }: { session: GameSession, rank: number }) {
@@ -45,7 +46,7 @@ function LeaderboardRow({ session, rank }: { session: GameSession, rank: number 
 }
 
 
-export default function CompletionScreen({ finalScore, playerName, onRestart }: CompletionScreenProps) {
+export default function CompletionScreen({ finalScore, playerName, onRestart, onGoToHub }: CompletionScreenProps) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -145,16 +146,18 @@ export default function CompletionScreen({ finalScore, playerName, onRestart }: 
       </div>
 
        <Card className="w-full max-w-lg shadow-lg">
-        <CardFooter className="flex flex-col sm:flex-row gap-4 p-4">
-            <Button onClick={handleScreenshot} className="w-full animate-pulse-glow shadow-lg shadow-primary/30" variant="outline">
+        <CardFooter className="flex flex-col gap-2 p-4">
+             <Button onClick={handleScreenshot} className="w-full" variant="outline">
                 <Camera className="ml-2 h-4 w-4" />
                 التقط النتيجة
             </Button>
-        </CardFooter>
-        <CardFooter className="px-4 pb-4">
+            <Button onClick={onGoToHub} className="w-full">
+                <Home className="ml-2 h-4 w-4" />
+                العودة لقائمة التحديات
+            </Button>
             <Button variant="secondary" onClick={onRestart} className="w-full">
                 <RotateCw className="ml-2 h-4 w-4" />
-                إعادة التحدي
+                إعادة اللعب من البداية
             </Button>
         </CardFooter>
        </Card>

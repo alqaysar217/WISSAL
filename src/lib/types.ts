@@ -15,6 +15,7 @@ export type PlayerProfile = {
   lastSessionDate: Timestamp;
   totalGamesPlayed: number;
   highestSessionScore: number;
+  completedChallenges?: string[];
 };
 
 export type SurveyAnswerRecord = {

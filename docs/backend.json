@@ -105,6 +105,13 @@
         "highestSessionScore": {
           "type": "number",
           "description": "The highest score achieved by this player in a single completed game session."
+        },
+        "completedChallenges": {
+          "type": "array",
+          "description": "A list of titles of the challenges the player has completed.",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
