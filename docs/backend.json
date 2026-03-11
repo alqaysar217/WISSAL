@@ -149,6 +149,11 @@
           "type": "string",
           "description": "Timestamp when the game session was completed and recorded.",
           "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the game session score was last updated.",
+          "format": "date-time"
         }
       },
       "required": [

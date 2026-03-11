@@ -14,7 +14,7 @@ import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { addDoc, collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound, RotateCw } from 'lucide-react';
@@ -117,7 +117,7 @@ export default function HomePage() {
         setGameState('intro');
       }
     }
-  }, [userLoading, isProfileLoading, playerProfile]);
+  }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -128,14 +128,12 @@ export default function HomePage() {
     hasSubmitted.current = true;
 
     try {
-      // 1. Save game session for the leaderboard
-      const sessionData = {
-        playerProfileId: user.uid,
-        playerName: playerName,
+      // 1. Update game session for the leaderboard
+      const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+      await updateDoc(gameSessionRef, {
         totalPointsEarned: finalScore,
-        createdAt: serverTimestamp(),
-      };
-      await addDoc(collection(firestore, 'gameSessions'), sessionData);
+        updatedAt: serverTimestamp(),
+      });
       
       // 2. Update player's main profile
       if (playerProfileRef) {
@@ -156,8 +154,8 @@ export default function HomePage() {
       await submitSurvey(dataForSheet);
 
       toast({
-        title: "تم حفظ نتيجتك بنجاح!",
-        description: "أنت الآن في قائمة المتصدرين.",
+        title: "تم تحديث نتيجتك!",
+        description: "يمكنك التحقق من ترتيبك الجديد في قائمة المتصدرين.",
       });
 
     } catch (error) {
@@ -165,7 +163,7 @@ export default function HomePage() {
       toast({
         variant: "destructive",
         title: "حدث خطأ",
-        description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
+        description: "لم نتمكن من تحديث نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
   }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
@@ -185,6 +183,7 @@ export default function HomePage() {
   };
   
   const handleSelectGame = (questions: ChallengeQuestion[], gameTitle: string) => {
+    hasSubmitted.current = false; // Allow submitting score again after a new challenge
     setChallengeQuestions(questions);
     setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
@@ -196,7 +195,8 @@ export default function HomePage() {
   const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
-    setSurveyScore(newAnswers.reduce((total, ans) => total + ans.points, 0));
+    const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
+    setSurveyScore(currentTotalScore);
     
     setTimeout(async () => {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
@@ -210,7 +210,7 @@ export default function HomePage() {
                 firstSessionDate: serverTimestamp() as any,
                 lastSessionDate: serverTimestamp() as any,
                 totalGamesPlayed: 0,
-                highestSessionScore: 0,
+                highestSessionScore: currentTotalScore,
                 completedChallenges: [],
             };
             await setDoc(playerProfileRef, profileData);
@@ -223,6 +223,16 @@ export default function HomePage() {
                 createdAt: serverTimestamp(),
             };
             await addDoc(collection(firestore, 'surveyResponses'), surveyResponseData);
+
+            // Create initial game session for the leaderboard
+            const sessionData = {
+              playerProfileId: user.uid,
+              playerName: playerName,
+              totalPointsEarned: currentTotalScore,
+              createdAt: serverTimestamp(),
+            };
+            const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+            await setDoc(gameSessionRef, sessionData);
         }
         setGameState('game_menu');
       }
@@ -251,8 +261,6 @@ export default function HomePage() {
                 completedChallenges: newCompleted
             }).catch(e => console.error("Failed to update completed challenges:", e));
         }
-
-        const allChallengesDone = newCompleted.length === 4; // Assuming 4 challenges total
         setGameState('finished');
     }
   }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges, playerProfileRef]);
@@ -273,26 +281,29 @@ export default function HomePage() {
     setChallengeTitle('');
     setCompletedChallenges([]);
     
-    // Reset survey score to its base value (from survey)
-    setSurveyScore(32); 
+    const baseSurveyScore = 32;
+    setSurveyScore(baseSurveyScore); 
 
-    // Update Firestore to clear completed challenges
-    if (playerProfileRef) {
+    // Update Firestore to clear completed challenges & reset score
+    if (user && firestore && playerProfileRef) {
         updateDoc(playerProfileRef, {
             completedChallenges: []
         }).catch(e => {
             console.error("Failed to reset challenges in Firestore:", e);
-            toast({
-              variant: "destructive",
-              title: "خطأ",
-              description: "لم نتمكن من إعادة التحديات. يرجى المحاولة مرة أخرى.",
-            });
+        });
+
+        const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+        updateDoc(gameSessionRef, {
+            totalPointsEarned: baseSurveyScore,
+            updatedAt: serverTimestamp()
+        }).catch(e => {
+             console.error("Failed to reset score in Firestore:", e);
         });
     }
     
     // Always go back to the game menu after restart
     setGameState('game_menu');
-  }, [playerProfileRef, toast]);
+  }, [playerProfileRef, user, firestore]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
