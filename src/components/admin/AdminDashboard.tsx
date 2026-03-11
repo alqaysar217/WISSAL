@@ -220,7 +220,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     ))}
                 </Pie>
                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}/>
-                <Legend />
+                <Legend wrapperStyle={{fontSize: "12px"}}/>
             </PieChart>
         </ResponsiveContainer>
       );
@@ -229,9 +229,9 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     if (questionId === 1) {
         return (
             <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 40 }}>
+                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 50 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} angle={-30} textAnchor="end" interval={0} height={50} />
+                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} angle={-45} textAnchor="end" interval={0} height={60} />
                     <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
                     <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}/>
                     <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]}>
@@ -252,8 +252,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
           <YAxis 
             type="category" 
             dataKey="name" 
-            width={120} 
-            tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} 
+            width={100} 
+            tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} 
             interval={0}
            />
           <Tooltip 
@@ -273,15 +273,15 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm animate-in fade-in">
       <ScrollArea className="h-full w-full">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <header className="flex flex-wrap items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
+            <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
               <div className="flex items-center gap-4">
-                <h1 className="text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
+                <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
                 <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
                     <FileDown className="ml-2 h-4 w-4" />
                     تصدير CSV
                 </Button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
                     <Trash2 className="ml-2 h-4 w-4" />
                     حذف كل البيانات
