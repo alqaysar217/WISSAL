@@ -77,9 +77,9 @@ service cloud.firestore {
                     && resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.totalPointsEarned is number
                     && request.resource.data.updatedAt == request.time
-                    && request.resource.data.playerName == resource.data.playerName
-                    && request.resource.data.playerProfileId == resource.data.playerProfileId
-                    && request.resource.data.createdAt == resource.data.createdAt;
+                    && !('playerName' in request.resource.data)
+                    && !('playerProfileId' in request.resource.data)
+                    && !('createdAt' in request.resource.data);
       
       allow delete: if isSignedIn();
     }
