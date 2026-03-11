@@ -148,7 +148,7 @@ export default function AdminDashboard() {
     }
 
     const isConfirmed = window.confirm(
-      'هل أنت متأكد من أنك تريد حذف جميع بيانات المتصدرين والاستبيانات؟ لا يمكن التراجع عن هذا الإجراء.'
+      'هل أنت متأكد من أنك تريد حذف جميع بيانات اللاعبين والمتصدرين والاستبيانات؟ سيؤدي هذا إلى إعادة تعيين اللعبة بالكامل لجميع المستخدمين. لا يمكن التراجع عن هذا الإجراء.'
     );
 
     if (!isConfirmed) {
@@ -158,7 +158,7 @@ export default function AdminDashboard() {
     toast({ title: "جاري حذف البيانات..." });
 
     try {
-      const collectionsToDelete = ['gameSessions', 'surveyResponses'];
+      const collectionsToDelete = ['gameSessions', 'surveyResponses', 'playerProfiles'];
       const deletionPromises: Promise<void>[] = [];
 
       for (const collectionName of collectionsToDelete) {
@@ -173,7 +173,7 @@ export default function AdminDashboard() {
 
       toast({
         title: "تم حذف البيانات بنجاح",
-        description: "تمت إعادة تعيين بيانات اللعبة.",
+        description: "تمت إعادة تعيين بيانات اللعبة. يمكن للاعبين الآن البدء من جديد.",
       });
     } catch (error) {
       console.error("Error deleting data: ", error);

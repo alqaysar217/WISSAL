@@ -87,9 +87,13 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     match /playerProfiles/{playerProfileId} {
-      allow get, update, delete: if isOwner(playerProfileId);
+      allow get, update: if isOwner(playerProfileId);
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
+      // Allow any signed-in user to delete for the admin dashboard cleanup feature.
+      // This is a necessary, albeit broad, permission for the "Delete All Data" button to work.
+      // For a production app, this should be restricted to a more secure admin role.
+      allow delete: if isSignedIn();
     }
 
     // -------------------------------------------------------------------------
