@@ -149,9 +149,9 @@ export default function CompletionScreen({ onRestart, onGoToHub, onHardReset }: 
              
              <div className="my-4 text-center">
                 <p className="text-sm text-muted-foreground font-bold">نتيجة التحدي</p>
-                <p className="text-7xl font-bold text-primary flex items-center justify-center gap-2">
+                <p className="text-6xl font-bold text-primary flex items-center justify-center gap-2">
                     {finalScore}
-                    <Star className="w-12 h-12 text-accent fill-accent" />
+                    <Star className="w-10 h-10 text-accent fill-accent" />
                 </p>
                 <div className="mt-4">
                   <Badge className="py-2 px-4 text-md bg-accent text-accent-foreground shadow-md">{badgeText}</Badge>
