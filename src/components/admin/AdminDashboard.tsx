@@ -56,6 +56,41 @@ type TableData = {
 
 const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
 
+// This component renders the Y-axis ticks for horizontal bar charts and wraps long text.
+const CustomYAxisTick = (props: any) => {
+    const { x, y, payload, isMobile } = props;
+    const labelWidth = isMobile ? 100 : 140;
+    const fontSize = isMobile ? '10px' : '12px';
+  
+    // foreignObject allows using HTML/CSS for text wrapping inside an SVG.
+    // Recharts passes `y` as the center of the tick, so we adjust `y` to position our <p> tag.
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <foreignObject x={-labelWidth} y={-22.5} width={labelWidth} height={45}>
+          <p
+            xmlns="http://www.w3.org/1999/xhtml"
+            style={{
+              fontSize: fontSize,
+              color: 'hsl(var(--foreground))',
+              textAlign: 'right',
+              margin: 0,
+              whiteSpace: 'normal',
+              wordWrap: 'break-word',
+              lineHeight: 1.2,
+              display: 'flex',
+              alignItems: 'center',
+              height: '100%',
+              paddingRight: '5px'
+            }}
+          >
+            {payload.value}
+          </p>
+        </foreignObject>
+      </g>
+    );
+  };
+
+
 export default function AdminDashboard({ onClose }: DashboardProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -205,7 +240,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
 
     const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
     
-    if (questionId === 2) { // Gender question
+    if (questionId === 2) { // Gender question - Pie/Donut Chart
       return (
         <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -231,13 +266,13 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       );
     }
     
-    if (questionId === 1) { // Age question
+    if (questionId === 1) { // Age question - Vertical Bar Chart
         return (
             <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 60 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                     <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 9 : 11 }} angle={-45} textAnchor="end" interval={0} height={isMobile ? 60 : 70} />
-                    <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
+                    <YAxis tick={{ fill: 'hsl(var(--foreground))' }} allowDecimals={false}/>
                     <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
                     <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]}>
                         <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontWeight: 'bold' }} />
@@ -247,18 +282,22 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
         );
     }
 
+    // Default: Horizontal Bar Chart
     const barChartData = chartData.map(d => ({ ...d, percentage: questionData.totalResponses > 0 ? ((d.value / questionData.totalResponses) * 100).toFixed(1) + '%' : '0.0%' }));
+    const yAxisTick = <CustomYAxisTick isMobile={isMobile} />;
 
     return (
-      <ResponsiveContainer width="100%" height={150 + barChartData.length * 20}>
-        <BarChart data={barChartData} layout="vertical" margin={{ left: 10, right: 50, top: 5, bottom: 5 }} barSize={25}>
+      <ResponsiveContainer width="100%" height={80 + barChartData.length * 45}>
+        <BarChart data={barChartData} layout="vertical" margin={{ left: 5, right: 40, top: 5, bottom: 5 }} barSize={isMobile ? 15 : 20}>
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
           <XAxis type="number" hide />
           <YAxis 
             type="category" 
             dataKey="name" 
-            width={isMobile ? 80 : 120}
-            tick={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 10 : 12 }}
+            width={isMobile ? 100 : 140}
+            tickLine={false}
+            axisLine={false}
+            tick={yAxisTick}
             interval={0}
            />
           <Tooltip 
@@ -267,7 +306,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
             labelStyle={{ color: `hsl(var(--chart-${(questionId % 5) + 1}))`, fontWeight: 'bold' }}
           />
           <Bar dataKey="value" fill={chartColor} radius={[0, 4, 4, 0]}>
-             <LabelList dataKey="percentage" position="right" offset={10} style={{ fill: 'hsl(var(--foreground))', fontSize: 12, fontWeight: 'bold' }} />
+             <LabelList dataKey="percentage" position="right" offset={10} style={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 10 : 12, fontWeight: 'bold' }} />
           </Bar>
         </BarChart>
       </ResponsiveContainer>
@@ -279,21 +318,21 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       <ScrollArea className="h-full w-full">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
             <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
-              <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
-              <div className="flex flex-wrap items-center gap-4">
-                <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
-                    <FileDown className="ml-2 h-4 w-4" />
-                    تصدير CSV
-                </Button>
-                <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
-                    <Trash2 className="ml-2 h-4 w-4" />
-                    حذف كل البيانات
-                </Button>
-                <Button variant="ghost" size="icon" onClick={onClose} className="sm:ml-auto">
-                    <XIcon className="h-6 w-6" />
-                    <span className="sr-only">إغلاق</span>
-                </Button>
-              </div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
+                        <FileDown className="ml-2 h-4 w-4" />
+                        تصدير CSV
+                    </Button>
+                    <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
+                        <Trash2 className="ml-2 h-4 w-4" />
+                        حذف كل البيانات
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={onClose} className="sm:ml-auto">
+                        <XIcon className="h-6 w-6" />
+                        <span className="sr-only">إغلاق</span>
+                    </Button>
+                </div>
             </header>
 
             {isLoading && (
@@ -333,7 +372,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                                 <CardHeader>
                                     <CardTitle className="flex items-center gap-3">
                                         <div className="p-2 bg-primary/10 rounded-lg">
-                                            <Icon className="w-6 h-6 text-primary" />
+                                            {Icon && <Icon className="w-6 h-6 text-primary" />}
                                         </div>
                                         <span>{q.id}. {q.question}</span>
                                     </CardTitle>
