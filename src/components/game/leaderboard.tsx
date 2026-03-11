@@ -1,15 +1,19 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { GameSession } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Crown, Star } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-function LeaderboardRow({ session, rank }: { session: GameSession, rank: number }) {
+function LeaderboardRow({ session, rank, onMyRowClick }: { session: GameSession; rank: number; onMyRowClick?: () => void }) {
+  const { user } = useUser();
+  const isCurrentUser = user?.uid === session.playerProfileId;
+
   const rankIcon = useMemo(() => {
     if (rank === 1) return <Crown className="w-6 h-6 text-yellow-400 fill-yellow-400" />;
     if (rank === 2) return <Crown className="w-6 h-6 text-slate-400 fill-slate-400" />;
@@ -18,7 +22,18 @@ function LeaderboardRow({ session, rank }: { session: GameSession, rank: number 
   }, [rank]);
 
   return (
-    <TableRow className="hover:bg-primary/5">
+    <TableRow 
+      className={cn(
+        "hover:bg-primary/5",
+        isCurrentUser && "bg-primary/10",
+        onMyRowClick && isCurrentUser && "cursor-pointer"
+      )}
+      onClick={() => {
+        if (isCurrentUser && onMyRowClick) {
+          onMyRowClick();
+        }
+      }}
+    >
       <TableCell className="w-16 text-center">{rankIcon}</TableCell>
       <TableCell className="font-medium text-lg">{session.playerName}</TableCell>
       <TableCell className="text-right">
@@ -32,7 +47,7 @@ function LeaderboardRow({ session, rank }: { session: GameSession, rank: number 
 }
 
 
-export default function Leaderboard() {
+export default function Leaderboard({ onMyRowClick }: { onMyRowClick?: () => void }) {
   const firestore = useFirestore();
   
   const leaderboardQuery = useMemoFirebase(() => {
@@ -72,7 +87,7 @@ export default function Leaderboard() {
             </TableHeader>
             <TableBody>
               {sessions.map((session, index) => (
-                <LeaderboardRow key={session.id} session={session} rank={index + 1} />
+                <LeaderboardRow key={session.id} session={session} rank={index + 1} onMyRowClick={onMyRowClick} />
               ))}
             </TableBody>
           </Table>

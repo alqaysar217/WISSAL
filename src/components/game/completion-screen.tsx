@@ -15,8 +15,6 @@ import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
 
 type CompletionScreenProps = {
-  finalScore: number;
-  playerName: string;
   onRestart: () => void;
   onGoToHub: () => void;
 };
@@ -46,7 +44,7 @@ function LeaderboardRow({ session, rank }: { session: GameSession, rank: number 
 }
 
 
-export default function CompletionScreen({ finalScore, playerName, onRestart, onGoToHub }: CompletionScreenProps) {
+export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScreenProps) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -59,20 +57,22 @@ export default function CompletionScreen({ finalScore, playerName, onRestart, on
 
   const { data: sessions, isLoading } = useCollection<GameSession>(allSessionsQuery);
 
-  const { rank, topThree, playerInTopThree } = useMemo(() => {
-    if (!sessions || !user) return { rank: 0, topThree: [], playerInTopThree: false };
-
+  const { rank, topThree, playerInTopThree, playerSession } = useMemo(() => {
+    if (!sessions || !user) return { rank: 0, topThree: [], playerInTopThree: false, playerSession: null };
+  
+    const session = sessions.find(s => s.playerProfileId === user.uid);
+    // If the user has just finished, their session might not be in the list yet.
+    // The score will be 0 until it appears. This is acceptable.
+  
     const playerRank = sessions.findIndex(s => s.playerProfileId === user.uid) + 1;
     const top = sessions.slice(0, 3);
     const playerInTop = top.some(s => s.playerProfileId === user.uid);
-    
-    return { rank: playerRank, topThree: top, playerInTopThree: playerInTop };
+      
+    return { rank: playerRank, topThree: top, playerInTopThree: playerInTop, playerSession: session };
   }, [sessions, user]);
   
-  const playerSession = useMemo(() => {
-      if (!sessions || !user) return null;
-      return sessions.find(s => s.playerProfileId === user.uid);
-  }, [sessions, user]);
+  const finalScore = playerSession?.totalPointsEarned ?? 0;
+  const playerName = playerSession?.playerName ?? '...';
 
 
   const { badgeText, description } = useMemo(() => {
@@ -103,6 +103,39 @@ export default function CompletionScreen({ finalScore, playerName, onRestart, on
     });
   }, [toast]);
 
+  if (isLoading || (sessions && !playerSession)) {
+      return (
+        <div className="animate-in fade-in-0 zoom-in-95 duration-500 w-full flex flex-col items-center gap-6 py-8">
+            <div 
+                ref={summaryCardRef} 
+                className="w-full max-w-lg p-1.5"
+            >
+                <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
+                <CardContent className="flex flex-col gap-4 text-center items-center p-8">
+                    <Skeleton className="w-[120px] h-[120px] rounded-full border-4 border-primary/50 shadow-lg -mt-24" />
+                    <Skeleton className="h-10 w-48 mt-2" />
+                    
+                    <div className="my-4 text-center w-full">
+                        <Skeleton className="h-4 w-24 mx-auto" />
+                        <Skeleton className="h-20 w-40 mx-auto mt-2" />
+                        <div className="mt-4">
+                        <Skeleton className="h-8 w-32 mx-auto" />
+                        <Skeleton className="h-4 w-64 mx-auto mt-2" />
+                        </div>
+                    </div>
+                </CardContent>
+                </Card>
+            </div>
+            <Card className="w-full max-w-lg">
+                <CardFooter className="flex flex-col gap-2 p-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                </CardFooter>
+            </Card>
+        </div>
+      );
+  }
 
   return (
     <div className="animate-in fade-in-0 zoom-in-95 duration-500 w-full flex flex-col items-center gap-6 py-8">

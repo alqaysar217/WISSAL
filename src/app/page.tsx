@@ -87,6 +87,7 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
+    // Prevent this from running if we are already in a stable state
     if (gameState !== 'intro' && gameState !== 'loading') {
       return;
     }
@@ -98,12 +99,13 @@ export default function HomePage() {
   
     if (playerProfile) {
       setPlayerName(playerProfile.playerName);
-      setSurveyScore(32);
+      setSurveyScore(32); // Base score from the 8 survey questions
       setGameState('game_menu');
     } else {
       setGameState('intro');
     }
-  }, [userLoading, isProfileLoading, playerProfile, gameState]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userLoading, isProfileLoading, playerProfile]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -154,14 +156,14 @@ export default function HomePage() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef, hasSubmitted]);
+  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
 
   useEffect(() => {
     // Submit score only when moving to 'finished' state after completing at least one challenge.
-    if (gameState === 'finished' && completedChallenges.length > 0) {
+    if (gameState === 'finished' && !hasSubmitted.current) {
       handleFinalSubmit();
     }
-  }, [gameState, handleFinalSubmit, completedChallenges.length]);
+  }, [gameState, handleFinalSubmit]);
 
   const handleStartGame = (name: string) => {
     if (name.trim()) {
@@ -337,7 +339,7 @@ export default function HomePage() {
                   </div>
             </header>
             <main className="flex-grow overflow-y-auto p-4 sm:p-6">
-                <Leaderboard />
+                <Leaderboard onMyRowClick={() => setGameState('finished')} />
             </main>
             <footer className="sticky bottom-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-t">
                 <div className="max-w-md mx-auto">
@@ -464,8 +466,6 @@ export default function HomePage() {
       case 'finished':
         return (
           <CompletionScreen
-            finalScore={finalScore}
-            playerName={playerName}
             onRestart={handleRestart}
             onGoToHub={() => setGameState('game_menu')}
           />
