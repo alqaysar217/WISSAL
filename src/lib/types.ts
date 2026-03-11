@@ -7,3 +7,12 @@ export type GameSession = {
   totalPointsEarned: number;
   createdAt: Timestamp;
 };
+
+export type PlayerProfile = {
+  id: string;
+  playerName: string;
+  firstSessionDate: Timestamp;
+  lastSessionDate: Timestamp;
+  totalGamesPlayed: number;
+  highestSessionScore: number;
+};

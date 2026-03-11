@@ -11,16 +11,17 @@ import CompletionScreen from '@/components/game/completion-screen';
 import Leaderboard from '@/components/game/leaderboard';
 import GameHub from '@/components/game/game-hub';
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useAuth, useFirestore } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
+import type { PlayerProfile } from '@/lib/types';
 
-type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard';
+type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
@@ -29,12 +30,20 @@ export default function Home() {
   const firestore = useFirestore();
   const { user, loading: userLoading } = useUser();
   
-  const [gameState, setGameState] = useState<GameState>('intro');
+  const [gameState, setGameState] = useState<GameState>('loading');
   const [playerName, setPlayerName] = useState('');
 
+  // --- Player Profile Persistence ---
+  const playerProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'playerProfiles', user.uid);
+  }, [firestore, user]);
+  const { data: playerProfile, isLoading: isProfileLoading } = useDoc<PlayerProfile>(playerProfileRef);
+  
   // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<SurveyAnswer[]>([]);
+  const [surveyScore, setSurveyScore] = useState(0);
   
   // Challenge state
   const [challengeQuestions, setChallengeQuestions] = useState<ChallengeQuestion[]>([]);
@@ -58,8 +67,25 @@ export default function Home() {
       });
     }
   }, [user, userLoading, auth, toast]);
+
+  // --- Main Routing Logic ---
+  useEffect(() => {
+    if (userLoading || isProfileLoading) {
+      setGameState('loading');
+      return;
+    }
+
+    if (playerProfile) {
+      // Profile exists, user has played before. Skip intro/survey.
+      setPlayerName(playerProfile.playerName);
+      setSurveyScore(32); // User gets 32 points for the completed survey
+      setGameState('game_menu');
+    } else {
+      // New player, start from the beginning.
+      setGameState('intro');
+    }
+  }, [userLoading, isProfileLoading, playerProfile]);
   
-  const surveyScore = useMemo(() => surveyAnswers.reduce((total, ans) => total + ans.points, 0), [surveyAnswers]);
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
   const handleFinalSubmit = useCallback(async () => {
@@ -69,6 +95,7 @@ export default function Home() {
     }
 
     try {
+      // 1. Save game session for the leaderboard
       const sessionData = {
         playerProfileId: user.uid,
         playerName: playerName,
@@ -77,6 +104,17 @@ export default function Home() {
       };
       await addDoc(collection(firestore, 'gameSessions'), sessionData);
       
+      // 2. Update player's main profile
+      if (playerProfileRef) {
+        const newHighestScore = finalScore > (playerProfile?.highestSessionScore ?? 0) ? finalScore : (playerProfile?.highestSessionScore ?? 0);
+        await updateDoc(playerProfileRef, {
+            lastSessionDate: serverTimestamp(),
+            totalGamesPlayed: increment(1),
+            highestSessionScore: newHighestScore
+        });
+      }
+      
+      // 3. Submit data to external service (e.g., Google Sheets)
       const dataForSheet = {
         name: playerName,
         surveyAnswers: surveyAnswers.map(a => ({ question: a.question, answer: a.answer })),
@@ -98,14 +136,14 @@ export default function Home() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [finalScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers]);
+  }, [finalScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers, playerProfile, playerProfileRef]);
 
   useEffect(() => {
-    // Submit score only when moving to 'finished' state and having completed a challenge.
-    if (gameState === 'finished' && challengeAnswers.length > 0) {
+    // Submit score only when moving to 'finished' state after completing at least one challenge.
+    if (gameState === 'finished' && completedChallenges.length > 0) {
       handleFinalSubmit();
     }
-  }, [gameState, handleFinalSubmit, challengeAnswers.length]);
+  }, [gameState, handleFinalSubmit, completedChallenges.length]);
 
   const handleStartGame = useCallback((name: string) => {
     if (name.trim()) {
@@ -118,20 +156,36 @@ export default function Home() {
     setChallengeQuestions(questions);
     setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
+    setChallengeAnswers([]);
+    setChallengeScore(0);
     setGameState('challenge');
   }, []);
 
   const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
-    setSurveyAnswers(prev => [...prev, { question: question.question, answer: option.text, points: option.points }]);
+    const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
+    setSurveyAnswers(newAnswers);
+    setSurveyScore(newAnswers.reduce((total, ans) => total + ans.points, 0));
     
-    setTimeout(() => {
+    setTimeout(async () => {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
+        // Survey finished, create the player profile
+        if (user && firestore && playerProfileRef) {
+            const profileData = {
+                id: user.uid,
+                playerName: playerName,
+                firstSessionDate: serverTimestamp(),
+                lastSessionDate: serverTimestamp(),
+                totalGamesPlayed: 0,
+                highestSessionScore: 0,
+            };
+            await setDoc(playerProfileRef, profileData);
+        }
         setGameState('game_menu');
       }
     }, 300);
-  }, [currentQuestionIndex]);
+  }, [currentQuestionIndex, surveyAnswers, user, firestore, playerName, playerProfileRef]);
 
   const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
     const question = challengeQuestions[currentChallengeIndex];
@@ -147,10 +201,12 @@ export default function Home() {
     if (currentChallengeIndex < challengeQuestions.length - 1) {
         setCurrentChallengeIndex(prev => prev + 1);
     } else {
-        const newCompleted = [...completedChallenges, challengeTitle];
+        const newCompleted = [...new Set([...completedChallenges, challengeTitle])];
         setCompletedChallenges(newCompleted);
 
-        if (newCompleted.length === 4) {
+        const allChallengesDone = newCompleted.length === 4;
+
+        if (allChallengesDone) {
             setGameState('finished');
         } else {
             setGameState('game_menu');
@@ -159,20 +215,26 @@ export default function Home() {
   }, [currentChallengeIndex, challengeQuestions.length, challengeTitle, completedChallenges]);
 
   const handleRestart = useCallback(() => {
-    setGameState('intro');
-    setCurrentQuestionIndex(0);
-    setSurveyAnswers([]);
-    setCurrentChallengeIndex(0);
+    // This now resets only the challenge progress and returns to the game menu.
+    // The survey is not taken again.
     setChallengeAnswers([]);
     setChallengeScore(0);
-    setPlayerName('');
     setChallengeQuestions([]);
     setChallengeTitle('');
     setCompletedChallenges([]);
-  }, []);
+    setSurveyScore(playerProfile ? 32 : 0);
+    if(playerProfile){
+      setGameState('game_menu');
+    } else {
+      setGameState('intro');
+      setCurrentQuestionIndex(0);
+      setSurveyAnswers([]);
+      setPlayerName('');
+    }
+  }, [playerProfile]);
   
   const renderContent = () => {
-    if (userLoading || !user) {
+    if (gameState === 'loading') {
       return (
         <div className="flex flex-col items-center justify-center text-center w-full max-w-lg">
             <Skeleton className="h-24 w-3/4 mb-4" />
@@ -190,9 +252,9 @@ export default function Home() {
         return (
           <div className="w-full max-w-lg animate-in fade-in duration-500 flex flex-col gap-4">
             <Leaderboard />
-            <Button onClick={() => setGameState('intro')} className="w-full">
+            <Button onClick={() => setGameState(playerProfile ? 'game_menu' : 'intro')} className="w-full">
               <ArrowRight className="ml-2 h-4 w-4" />
-              العودة إلى البداية
+              العودة
             </Button>
           </div>
         );
