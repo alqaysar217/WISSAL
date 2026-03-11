@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button';
 import { X as XIcon, FileDown, Trash2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type DashboardProps = {
   onClose: () => void;
@@ -58,6 +59,7 @@ const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var
 export default function AdminDashboard({ onClose }: DashboardProps) {
   const firestore = useFirestore();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const responsesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -213,8 +215,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     cy="50%"
                     labelLine={false}
                     label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
-                    outerRadius={100}
-                    innerRadius={60}
+                    outerRadius={isMobile ? 80 : 100}
+                    innerRadius={isMobile ? 40 : 60}
                     paddingAngle={5}
                     dataKey="value"
                 >
@@ -223,7 +225,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     ))}
                 </Pie>
                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
-                <Legend iconType="circle" wrapperStyle={{fontSize: "14px"}}/>
+                <Legend iconType="circle" wrapperStyle={{fontSize: isMobile ? "12px" : "14px"}}/>
             </PieChart>
         </ResponsiveContainer>
       );
@@ -234,7 +236,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
             <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 60 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} angle={-45} textAnchor="end" interval={0} height={70} />
+                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 9 : 11 }} angle={-45} textAnchor="end" interval={0} height={isMobile ? 60 : 70} />
                     <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
                     <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
                     <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]}>
@@ -255,8 +257,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
           <YAxis 
             type="category" 
             dataKey="name" 
-            width={120} 
-            tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} 
+            width={isMobile ? 80 : 120}
+            tick={{ fill: 'hsl(var(--foreground))', fontSize: isMobile ? 10 : 12 }}
             interval={0}
            />
           <Tooltip 
@@ -277,8 +279,8 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       <ScrollArea className="h-full w-full">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
             <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
+              <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
               <div className="flex flex-wrap items-center gap-4">
-                <h1 className="text-2xl sm:text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
                 <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
                     <FileDown className="ml-2 h-4 w-4" />
                     تصدير CSV
@@ -287,9 +289,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     <Trash2 className="ml-2 h-4 w-4" />
                     حذف كل البيانات
                 </Button>
-              </div>
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-end sm:justify-start">
-                <Button variant="ghost" size="icon" onClick={onClose}>
+                <Button variant="ghost" size="icon" onClick={onClose} className="sm:ml-auto">
                     <XIcon className="h-6 w-6" />
                     <span className="sr-only">إغلاق</span>
                 </Button>
