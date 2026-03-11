@@ -25,7 +25,6 @@ function OptionCard({ option, onClick, isSelected }: { option: SurveyOption, onC
         <div className="p-3 bg-primary/10 rounded-full">
            <Icon className="w-8 h-8 text-primary" />
         </div>
-        <span className="text-5xl">{option.emoji}</span>
         <p className="font-bold text-foreground text-md sm:text-lg">{option.text}</p>
       </CardContent>
     </Card>
