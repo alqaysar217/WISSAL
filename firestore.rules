@@ -81,7 +81,7 @@ service cloud.firestore {
                     && request.resource.data.playerName == resource.data.playerName
                     && request.resource.data.createdAt == resource.data.createdAt;
       
-      allow delete: if true;
+      allow delete: if isOwner(gameSessionId);
     }
 
     // -------------------------------------------------------------------------
