@@ -14,16 +14,17 @@ type GameHubProps = {
     onSelectGame: (questions: ChallengeQuestion[], gameTitle: string) => void;
     onShowLeaderboard: () => void;
     onRestart: () => void;
+    onLogoClick: () => void;
 };
 
-export default function GameHub({ playerName, finalScore, completedChallenges, onSelectGame, onShowLeaderboard, onRestart }: GameHubProps) {
+export default function GameHub({ playerName, finalScore, completedChallenges, onSelectGame, onShowLeaderboard, onRestart, onLogoClick }: GameHubProps) {
     return (
         <div className="w-full h-screen flex flex-col bg-background">
             {/* Header */}
             <header className="sticky top-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-b">
                  <div className="max-w-3xl mx-auto flex justify-between items-center">
                     <div className="flex items-center gap-3 text-lg font-bold text-primary">
-                      <Logo className="w-8 h-8 rounded-full" />
+                      <Logo className="w-8 h-8 rounded-full" onClick={onLogoClick} />
                       <span className="font-headline font-bold text-2xl">قيمرز</span>
                     </div>
                     <Badge variant="secondary" className="text-md py-1 px-3">

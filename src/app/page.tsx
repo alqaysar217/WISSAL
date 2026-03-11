@@ -17,12 +17,15 @@ import { signInAnonymously } from 'firebase/auth';
 import { addDoc, collection, doc, increment, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
-import { Home as HomeIcon, User } from 'lucide-react';
+import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
 import type { PlayerProfile } from '@/lib/types';
 import Logo from '@/components/game/logo';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import AdminDashboard from '@/components/admin/AdminDashboard';
 
 type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'loading';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
@@ -35,6 +38,9 @@ export default function HomePage() {
   
   const [gameState, setGameState] = useState<GameState>('loading');
   const [playerName, setPlayerName] = useState('');
+  const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showDashboard, setShowDashboard] = useState(false);
 
   // --- Player Profile Persistence ---
   const playerProfileRef = useMemoFirebase(() => {
@@ -188,7 +194,6 @@ export default function HomePage() {
             const surveyResponseData = {
                 playerProfileId: user.uid,
                 playerName: playerName,
-                // Remove the icon component before saving
                 answers: newAnswers.map(({ question, answer, points }) => ({ question, answer, points })),
                 createdAt: serverTimestamp(),
             };
@@ -252,7 +257,30 @@ export default function HomePage() {
     }
   }, [playerProfile]);
   
+  const handleLogoClick = useCallback(() => {
+    setShowPasswordPrompt(true);
+  }, []);
+
+  const handlePasswordCheck = () => {
+    if (passwordInput === '775258830') {
+      setShowPasswordPrompt(false);
+      setShowDashboard(true);
+      setPasswordInput('');
+    } else {
+      toast({
+        variant: "destructive",
+        title: "كلمة المرور خاطئة",
+        description: "الرجاء إدخال كلمة المرور الصحيحة للوصول إلى لوحة التحكم.",
+      });
+      setPasswordInput('');
+    }
+  };
+
   const renderContent = () => {
+    if (showDashboard) {
+      return <AdminDashboard onClose={() => setShowDashboard(false)} />;
+    }
+
     if (gameState === 'loading') {
       return (
         <div className="flex flex-col items-center justify-center text-center w-full max-w-lg">
@@ -266,14 +294,14 @@ export default function HomePage() {
   
     switch (gameState) {
       case 'intro':
-        return <IntroScreen onStart={handleStartGame} onShowLeaderboard={() => setGameState('leaderboard')} />;
+        return <IntroScreen onStart={handleStartGame} onShowLeaderboard={() => setGameState('leaderboard')} onLogoClick={handleLogoClick} />;
       case 'leaderboard':
         return (
           <div className="w-full h-screen flex flex-col bg-background">
             <header className="sticky top-0 z-10 w-full bg-background/95 backdrop-blur-sm p-4 border-b">
                  <div className="max-w-3xl mx-auto flex justify-between items-center">
                     <div className="flex items-center gap-3 text-lg font-bold text-primary">
-                      <Logo className="w-8 h-8 rounded-full" />
+                      <Logo className="w-8 h-8 rounded-full" onClick={handleLogoClick} />
                       <span className="font-headline font-bold text-2xl">قائمة المتصدرين</span>
                     </div>
                     {playerName && (
@@ -306,6 +334,7 @@ export default function HomePage() {
               score={surveyScore}
               playerName={playerName}
               title="الاستبيان"
+              onLogoClick={handleLogoClick}
             />
             <QuestionStage
               key={`survey-${currentQuestionIndex}`}
@@ -322,6 +351,7 @@ export default function HomePage() {
             onSelectGame={handleSelectGame}
             onShowLeaderboard={() => setGameState('leaderboard')}
             onRestart={handleRestart}
+            onLogoClick={handleLogoClick}
         />;
       case 'challenge':
         const question = challengeQuestions[currentChallengeIndex];
@@ -336,6 +366,7 @@ export default function HomePage() {
                         score={finalScore}
                         playerName={playerName}
                         title={challengeTitle}
+                        onLogoClick={handleLogoClick}
                     />
                     <OrderingChallengeStage
                         key={`challenge-${currentChallengeIndex}`}
@@ -358,6 +389,7 @@ export default function HomePage() {
                   score={finalScore}
                   playerName={playerName}
                   title={challengeTitle}
+                  onLogoClick={handleLogoClick}
               />
               <ChallengeStage
                   key={`challenge-${currentChallengeIndex}`}
@@ -387,14 +419,42 @@ export default function HomePage() {
   return (
     <main className={cn(
         "flex flex-col items-center justify-center min-h-screen bg-background overflow-y-auto",
-        (gameState === 'game_menu' || gameState === 'leaderboard') ? "p-0" : "p-4 sm:p-6 md:p-8"
+        (gameState === 'game_menu' || gameState === 'leaderboard' || showDashboard) ? "p-0" : "p-4 sm:p-6 md:p-8"
     )}>
       <div className={cn(
           "mx-auto flex items-center justify-center",
-          (gameState === 'game_menu' || gameState === 'leaderboard') ? "w-full h-full" : "w-full max-w-3xl"
+          (gameState === 'game_menu' || gameState === 'leaderboard' || showDashboard) ? "w-full h-full" : "w-full max-w-3xl"
       )}>
         {renderContent()}
       </div>
+
+      <Dialog open={showPasswordPrompt} onOpenChange={setShowPasswordPrompt}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-primary" />
+                الوصول إلى لوحة التحكم
+            </DialogTitle>
+            <DialogDescription>
+              الرجاء إدخال كلمة المرور لعرض لوحة تحكم الإحصائيات.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <Input
+              id="password"
+              type="password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handlePasswordCheck()}
+              className="col-span-3 text-center"
+              placeholder="********"
+            />
+          </div>
+          <DialogFooter>
+            <Button onClick={handlePasswordCheck} className="w-full">دخول</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

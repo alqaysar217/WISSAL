@@ -10,9 +10,10 @@ import Logo from '@/components/game/logo';
 type IntroScreenProps = {
   onStart: (name: string) => void;
   onShowLeaderboard: () => void;
+  onLogoClick: () => void;
 };
 
-export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenProps) {
+export default function IntroScreen({ onStart, onShowLeaderboard, onLogoClick }: IntroScreenProps) {
   const [name, setName] = useState('');
 
   const handleStart = () => {
@@ -26,7 +27,7 @@ export default function IntroScreen({ onStart, onShowLeaderboard }: IntroScreenP
       <Card className="w-full max-w-lg border-primary/20 shadow-xl shadow-primary/10">
         <CardHeader className="items-center p-8 pb-4">
           <div className="p-2 bg-primary/10 rounded-full mb-4">
-            <Logo className="w-16 h-16 rounded-full" />
+            <Logo className="w-16 h-16 rounded-full" onClick={onLogoClick} />
           </div>
           <CardTitle className="font-headline text-6xl sm:text-7xl font-bold bg-clip-text text-transparent bg-gradient-to-br from-primary via-fuchsia-400 to-accent py-2">
             قيمرز
