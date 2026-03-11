@@ -200,8 +200,10 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       name,
       value,
     }));
+
+    const chartColor = `hsl(var(--chart-${(questionId % 5) + 1}))`;
     
-    if (questionId === 2) {
+    if (questionId === 2) { // Gender question
       return (
         <ResponsiveContainer width="100%" height={300}>
             <PieChart>
@@ -210,39 +212,40 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
+                    label={({ percent }) => `${(percent * 100).toFixed(0)}%`}
+                    outerRadius={100}
+                    innerRadius={60}
+                    paddingAngle={5}
                     dataKey="value"
                 >
                     {chartData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
+                        <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} stroke={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                     ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}/>
-                <Legend wrapperStyle={{fontSize: "12px"}}/>
+                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                <Legend iconType="circle" wrapperStyle={{fontSize: "14px"}}/>
             </PieChart>
         </ResponsiveContainer>
       );
     }
     
-    if (questionId === 1) {
+    if (questionId === 1) { // Age question
         return (
             <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 50 }}>
+                <BarChart data={chartData} margin={{ top: 20, right: 20, left: 0, bottom: 60 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} angle={-45} textAnchor="end" interval={0} height={60} />
+                    <XAxis dataKey="name" tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} angle={-45} textAnchor="end" interval={0} height={70} />
                     <YAxis tick={{ fill: 'hsl(var(--foreground))' }} />
-                    <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}/>
-                    <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]}>
-                        <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))' }} />
+                    <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                    <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]}>
+                        <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontWeight: 'bold' }} />
                     </Bar>
                 </BarChart>
             </ResponsiveContainer>
         );
     }
 
-    const barChartData = chartData.map(d => ({ ...d, percentage: ((d.value / questionData.totalResponses) * 100).toFixed(1) + '%' }));
+    const barChartData = chartData.map(d => ({ ...d, percentage: questionData.totalResponses > 0 ? ((d.value / questionData.totalResponses) * 100).toFixed(1) + '%' : '0.0%' }));
 
     return (
       <ResponsiveContainer width="100%" height={150 + barChartData.length * 20}>
@@ -252,16 +255,16 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
           <YAxis 
             type="category" 
             dataKey="name" 
-            width={100} 
-            tick={{ fill: 'hsl(var(--foreground))', fontSize: 11 }} 
+            width={120} 
+            tick={{ fill: 'hsl(var(--foreground))', fontSize: 12 }} 
             interval={0}
            />
           <Tooltip 
-            cursor={{ fill: 'hsl(var(--primary) / 0.1)' }}
-            contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}
-            labelStyle={{ color: 'hsl(var(--primary))', fontWeight: 'bold' }}
+            cursor={{ fill: `hsl(var(--chart-${(questionId % 5) + 1}) / 0.1)` }}
+            contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}
+            labelStyle={{ color: `hsl(var(--chart-${(questionId % 5) + 1}))`, fontWeight: 'bold' }}
           />
-          <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]}>
+          <Bar dataKey="value" fill={chartColor} radius={[0, 4, 4, 0]}>
              <LabelList dataKey="percentage" position="right" offset={10} style={{ fill: 'hsl(var(--foreground))', fontSize: 12, fontWeight: 'bold' }} />
           </Bar>
         </BarChart>
@@ -295,7 +298,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
 
             {isLoading && (
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
-                {[...Array(4)].map((_, i) => (
+                {[...Array(8)].map((_, i) => (
                   <Card key={i}>
                     <CardHeader>
                        <Skeleton className="h-8 w-3/4" />
@@ -322,17 +325,25 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
             
             {!isLoading && !collectionError && aggregatedData && (
               <>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
-                    {surveyQuestions.map(q => (
-                    <Card key={q.id} className="overflow-hidden shadow-md">
-                        <CardHeader>
-                        <CardTitle>{q.id}. {q.question}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                        {renderChart(q.id)}
-                        </CardContent>
-                    </Card>
-                    ))}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                    {surveyQuestions.map(q => {
+                        const Icon = q.icon;
+                        return (
+                            <Card key={q.id} className="overflow-hidden shadow-md flex flex-col">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-3">
+                                        <div className="p-2 bg-primary/10 rounded-lg">
+                                            <Icon className="w-6 h-6 text-primary" />
+                                        </div>
+                                        <span>{q.id}. {q.question}</span>
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent className="flex-grow flex items-center justify-center">
+                                    {renderChart(q.id)}
+                                </CardContent>
+                            </Card>
+                        )
+                    })}
                 </div>
 
                 <Card className="shadow-md">
