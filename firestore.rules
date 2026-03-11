@@ -74,8 +74,7 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      allow update: if isSignedIn() 
-                    && resource.data.playerProfileId == request.auth.uid
+      allow update: if isOwner(gameSessionId) 
                     && request.resource.data.totalPointsEarned is number
                     && request.resource.data.totalPointsEarned >= 0
                     && request.resource.data.updatedAt == request.time
@@ -106,8 +105,7 @@ service cloud.firestore {
                     && request.resource.data.playerName is string
                     && request.resource.data.answers is list
                     && request.resource.data.createdAt == request.time;
-      allow get, list: if true;
-      allow delete: if isSignedIn();
+      allow get, list, delete: if true;
       allow update: if false;
     }
   }
