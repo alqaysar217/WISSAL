@@ -13,8 +13,8 @@ import GameHub from '@/components/game/game-hub';
 import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { signInAnonymously, deleteUser } from 'firebase/auth';
-import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc, deleteDoc, query, where, getDocs } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
+import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc, query } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
@@ -357,61 +357,6 @@ export default function HomePage() {
     // Always go back to the game menu after restart
     setGameState('game_menu');
   }, [playerProfile, user, firestore, playerProfileRef]);
-
-  const handleHardReset = useCallback(() => {
-    if (user && firestore && auth) {
-        const isConfirmed = window.confirm(
-            'هل أنت متأكد؟ سيؤدي هذا إلى حذف جميع بياناتك بشكل دائم (النتائج، الملف الشخصي، ولوحة المتصدرين) والبدء من جديد تمامًا كلاعب جديد.'
-        );
-        if (isConfirmed) {
-            toast({
-                title: 'جاري حذف جميع البيانات...',
-                description: 'قد يستغرق هذا بضع لحظات.',
-            });
-
-            const deleteAllUserData = async () => {
-                const uid = user.uid;
-                
-                const playerProfileDocRef = doc(firestore, 'playerProfiles', uid);
-                const gameSessionDocRef = doc(firestore, 'gameSessions', uid);
-                const surveyResponsesQuery = query(collection(firestore, 'surveyResponses'), where('playerProfileId', '==', uid));
-
-                try {
-                    const surveySnapshot = await getDocs(surveyResponsesQuery);
-                    const deletionPromises: Promise<void>[] = [];
-                    
-                    surveySnapshot.forEach(docSnapshot => {
-                        deletionPromises.push(deleteDoc(docSnapshot.ref));
-                    });
-                    
-                    deletionPromises.push(deleteDoc(playerProfileDocRef));
-                    deletionPromises.push(deleteDoc(gameSessionDocRef));
-
-                    await Promise.all(deletionPromises);
-
-                    await deleteUser(user);
-
-                    toast({
-                        title: 'تم الحذف بنجاح!',
-                        description: 'لقد تم تسجيل خروجك. سيتم إنشاء لاعب جديد عند إعادة تحميل الصفحة.',
-                    });
-                    
-                    // The onAuthStateChanged listener will handle the rest by creating a new user
-                    // and the main useEffect will reset the game state to 'intro'.
-                } catch (error) {
-                    console.error("Error during hard reset:", error);
-                    toast({
-                        variant: "destructive",
-                        title: "فشل إعادة التعيين الكامل",
-                        description: "لم نتمكن من حذف جميع بياناتك. حاول تحديث الصفحة والمحاولة مرة أخرى.",
-                    });
-                }
-            };
-            
-            deleteAllUserData();
-        }
-    }
-  }, [user, auth, firestore, toast]);
   
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
@@ -504,7 +449,6 @@ export default function HomePage() {
             onSelectGame={handleSelectGame}
             onShowLeaderboard={() => setGameState('leaderboard')}
             onRestart={handleRestart}
-            onHardReset={handleHardReset}
             onLogoClick={handleLogoClick}
         />;
       case 'admin':
@@ -596,7 +540,6 @@ export default function HomePage() {
           <CompletionScreen
             onRestart={handleRestart}
             onGoToHub={() => setGameState('game_menu')}
-            onHardReset={handleHardReset}
           />
         );
       default:

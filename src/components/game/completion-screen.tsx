@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableRow, TableHeader, TableHead } from '@/components/ui/table';
-import { RotateCw, Camera, Star, Crown, MoreHorizontal, Home, LogOut } from 'lucide-react';
+import { RotateCw, Camera, Star, Crown, MoreHorizontal, Home } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
@@ -17,7 +17,6 @@ import { useToast } from "@/hooks/use-toast";
 type CompletionScreenProps = {
   onRestart: () => void;
   onGoToHub: () => void;
-  onHardReset: () => void;
 };
 
 function LeaderboardRow({ session, rank }: { session: GameSession, rank: number }) {
@@ -45,7 +44,7 @@ function LeaderboardRow({ session, rank }: { session: GameSession, rank: number 
 }
 
 
-export default function CompletionScreen({ onRestart, onGoToHub, onHardReset }: CompletionScreenProps) {
+export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScreenProps) {
   const summaryCardRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -183,10 +182,6 @@ export default function CompletionScreen({ onRestart, onGoToHub, onHardReset }: 
             <Button variant="secondary" onClick={onRestart} className="w-full">
                 <RotateCw className="ml-2 h-4 w-4" />
                 إعادة اللعب من البداية
-            </Button>
-            <Button variant="destructive" onClick={onHardReset} className="w-full">
-                <LogOut className="ml-2 h-4 w-4" />
-                ابدأ كلاعب جديد
             </Button>
         </CardFooter>
        </Card>

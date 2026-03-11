@@ -3,7 +3,7 @@
 import type { ChallengeQuestion } from "@/lib/challenge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Trophy, RotateCw, LogOut } from "lucide-react";
+import { User, Trophy, RotateCw } from "lucide-react";
 import Logo from '@/components/game/logo';
 import GameMenu from "@/components/game/game-menu";
 
@@ -14,11 +14,10 @@ type GameHubProps = {
     onSelectGame: (questions: ChallengeQuestion[], gameTitle: string) => void;
     onShowLeaderboard: () => void;
     onRestart: () => void;
-    onHardReset: () => void;
     onLogoClick: () => void;
 };
 
-export default function GameHub({ playerName, finalScore, completedChallenges, onSelectGame, onShowLeaderboard, onRestart, onHardReset, onLogoClick }: GameHubProps) {
+export default function GameHub({ playerName, finalScore, completedChallenges, onSelectGame, onShowLeaderboard, onRestart, onLogoClick }: GameHubProps) {
     return (
         <div className="w-full h-screen flex flex-col bg-background">
             {/* Header */}
@@ -45,7 +44,7 @@ export default function GameHub({ playerName, finalScore, completedChallenges, o
 
             {/* Footer */}
             <footer className="sticky bottom-0 z-10 w-full bg-background/95 backdrop-blur-sm p-2 border-t">
-                <div className="max-w-md mx-auto grid grid-cols-5 items-center text-center">
+                <div className="max-w-md mx-auto grid grid-cols-4 items-center text-center">
                      <div className="flex flex-col items-center">
                         <p className="font-bold text-lg text-primary">{finalScore}</p>
                         <p className="text-xs text-muted-foreground">النقاط</p>
@@ -61,10 +60,6 @@ export default function GameHub({ playerName, finalScore, completedChallenges, o
                      <Button variant="ghost" onClick={onRestart} className="flex flex-col h-auto p-1">
                         <RotateCw className="h-6 w-6" />
                         <span className="text-xs">إعادة اللعب</span>
-                    </Button>
-                    <Button variant="ghost" onClick={onHardReset} className="flex flex-col h-auto p-1 text-destructive hover:text-destructive hover:bg-destructive/10">
-                        <LogOut className="h-6 w-6" />
-                        <span className="text-xs">لاعب جديد</span>
                     </Button>
                 </div>
             </footer>
