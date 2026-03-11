@@ -37,6 +37,11 @@ export default function IntroScreen({ onStart, onShowLeaderboard, onLogoClick }:
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 p-8 pt-4">
+          <div className="p-3 bg-primary/10 rounded-lg border-r-4 border-primary text-right">
+            <p className="text-sm text-foreground/90 font-semibold">
+              يرجى الإجابة على الأسئلة التالية لبناء ملفك الشخصي. إجاباتك ضرورية قبل البدء في التحديات.
+            </p>
+          </div>
           <Input 
             type="text"
             placeholder="اكتب اسمك هنا..."
