@@ -120,7 +120,6 @@ export default function HomePage() {
       // 3. Submit data to external service (e.g., Google Sheets)
       const dataForSheet = {
         name: playerName,
-        surveyAnswers: surveyAnswers.map(a => ({ question: a.question, answer: a.answer })),
         challengeAnswers: challengeAnswers.map(a => ({ question: a.question, answered: a.answered, isCorrect: a.isCorrect })),
         finalScore: finalScore,
       };
@@ -139,7 +138,7 @@ export default function HomePage() {
         description: "لم نتمكن من حفظ نتيجتك. يرجى المحاولة مرة أخرى.",
       });
     }
-  }, [finalScore, playerName, user, firestore, toast, surveyAnswers, challengeAnswers, playerProfile, playerProfileRef]);
+  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
 
   useEffect(() => {
     // Submit score only when moving to 'finished' state after completing at least one challenge.
@@ -173,7 +172,7 @@ export default function HomePage() {
       if (currentQuestionIndex < surveyQuestions.length - 1) {
         setCurrentQuestionIndex(prev => prev + 1);
       } else {
-        // Survey finished, create the player profile
+        // Survey finished, create the player profile and save survey data
         if (user && firestore && playerProfileRef) {
             const profileData = {
                 id: user.uid,
@@ -184,6 +183,16 @@ export default function HomePage() {
                 highestSessionScore: 0,
             };
             await setDoc(playerProfileRef, profileData);
+
+            // Save survey response
+            const surveyResponseData = {
+                playerProfileId: user.uid,
+                playerName: playerName,
+                // Remove the icon component before saving
+                answers: newAnswers.map(({ question, answer, points }) => ({ question, answer, points })),
+                createdAt: serverTimestamp(),
+            };
+            await addDoc(collection(firestore, 'surveyResponses'), surveyResponseData);
         }
         setGameState('game_menu');
       }

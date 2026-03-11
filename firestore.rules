@@ -88,5 +88,16 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
     }
+
+    // -------------------------------------------------------------------------
+    // Survey Response Collection (Private)
+    // -------------------------------------------------------------------------
+    match /surveyResponses/{surveyResponseId} {
+      allow create: if isSignedIn() 
+                    && request.resource.data.playerProfileId == request.auth.uid
+                    && request.resource.data.playerName is string
+                    && request.resource.data.answers is list;
+      allow get, list, update, delete: if false;
+    }
   }
 }

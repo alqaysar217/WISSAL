@@ -186,6 +186,61 @@
         "iconReference",
         "earningCriteriaDescription"
       ]
+    },
+    "SurveyResponse": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SurveyResponse",
+      "type": "object",
+      "description": "Stores a player's complete set of answers to the initial 8-question survey.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SurveyResponse entity."
+        },
+        "playerProfileId": {
+          "type": "string",
+          "description": "The UID of the player who submitted the survey. (Corresponds to PlayerProfile ID)."
+        },
+        "playerName": {
+          "type": "string",
+          "description": "The player's name at the time of submission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the survey was submitted."
+        },
+        "answers": {
+          "type": "array",
+          "description": "The list of answers provided by the player.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              },
+              "points": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "question",
+              "answer",
+              "points"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "playerProfileId",
+        "playerName",
+        "createdAt",
+        "answers"
+      ]
     }
   },
   "auth": {
@@ -271,6 +326,22 @@
             {
               "name": "playerProfileId",
               "description": "The unique, anonymized identifier for the player profile, corresponding to Firebase's request.auth.uid."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/surveyResponses/{surveyResponseId}",
+        "definition": {
+          "entityName": "SurveyResponse",
+          "schema": {
+            "$ref": "#/backend/entities/SurveyResponse"
+          },
+          "description": "Stores individual survey submissions. Writable only by the survey owner, not publicly readable.",
+          "params": [
+            {
+              "name": "surveyResponseId",
+              "description": "The unique identifier for a specific survey response document."
             }
           ]
         }

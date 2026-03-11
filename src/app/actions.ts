@@ -5,14 +5,12 @@
 export async function submitSurvey(data: {
   name: string;
   email?: string;
-  surveyAnswers: { question: string; answer: string }[];
   challengeAnswers: { question: string; answered: string; isCorrect: boolean }[];
   finalScore: number;
 }) {
-  console.log('Survey & Challenge Submitted:');
+  console.log('Challenge Data Submitted:');
   console.log('Player Name:', data.name);
   console.log('Player Email:', data.email || 'Not provided');
-  console.log('Survey Answers:', JSON.stringify(data.surveyAnswers, null, 2));
   console.log('Challenge Answers:', JSON.stringify(data.challengeAnswers, null, 2));
   console.log('Final Score:', data.finalScore);
 

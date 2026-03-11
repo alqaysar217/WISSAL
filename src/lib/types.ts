@@ -16,3 +16,17 @@ export type PlayerProfile = {
   totalGamesPlayed: number;
   highestSessionScore: number;
 };
+
+export type SurveyAnswerRecord = {
+  question: string;
+  answer: string;
+  points: number;
+};
+
+export type SurveyResponse = {
+  id: string;
+  playerProfileId: string;
+  playerName: string;
+  createdAt: Timestamp;
+  answers: SurveyAnswerRecord[];
+};
