@@ -27,7 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
-type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'admin';
+type GameState = 'intro' | 'playing' | 'game_menu' | 'challenge' | 'finished' | 'leaderboard' | 'admin' | 'loading';
 export type SurveyAnswer = { question: string; answer: string; points: number, icon?: React.ElementType };
 export type ChallengeAnswer = { question: string; answered: string; isCorrect: boolean };
 
@@ -106,6 +106,33 @@ export default function HomePage() {
       setGameState('intro');
     }
   }, [userLoading, isProfileLoading, playerProfile, gameState]);
+
+  // Effect to handle profile deletion and force a full reset.
+  // This acts as a watchdog if the user's profile is deleted from another tab/admin dashboard.
+  useEffect(() => {
+    const isProfileRequired = ['playing', 'game_menu', 'challenge', 'finished', 'admin'].includes(gameState);
+    
+    // If the profile is gone but we're in a state that requires it...
+    if (!isProfileLoading && !playerProfile && isProfileRequired) {
+        //...then perform a full reset of the application state.
+        setPlayerName('');
+        setCurrentQuestionIndex(0);
+        setSurveyAnswers([]);
+        setSurveyScore(0);
+        setChallengeQuestions([]);
+        setCurrentChallengeIndex(0);
+        setChallengeAnswers([]);
+        setChallengeScore(0);
+        setChallengeTitle('');
+        setCompletedChallenges([]);
+        hasSubmitted.current = false;
+        setPasswordInput('');
+        setShowPasswordPrompt(false);
+        
+        // Go back to the start.
+        setGameState('intro');
+    }
+  }, [playerProfile, isProfileLoading, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
