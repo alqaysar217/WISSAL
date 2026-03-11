@@ -197,6 +197,7 @@ export default function AdminDashboard() {
     const chartData = Object.entries(questionData.options).map(([name, value]) => ({
       name,
       value,
+      percent: questionData.totalResponses > 0 ? (value / questionData.totalResponses) : 0,
     }));
     
     // Use Pie chart for gender question (id: 2)
@@ -219,7 +220,13 @@ export default function AdminDashboard() {
                         <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} stroke={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                     ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                <Tooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}
+                    formatter={(value: number, name, props) => {
+                        const percent = (props.payload.percent * 100).toFixed(0);
+                        return [`${value} (${percent}%)`, name];
+                    }}
+                />
                 <Legend iconType="circle" wrapperStyle={{fontSize: isMobile ? "12px" : "14px"}}/>
             </PieChart>
         </ResponsiveContainer>
@@ -275,9 +282,21 @@ export default function AdminDashboard() {
                     height={xAxisHeight}
                 />
                 <YAxis tick={{ fill: 'hsl(var(--foreground))', fontSize: fontSize }} allowDecimals={false} width={yAxisWidth} />
-                <Tooltip cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}/>
+                <Tooltip 
+                    cursor={{ fill: 'hsl(var(--primary) / 0.1)' }} 
+                    contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: 'var(--radius)' }}
+                    formatter={(value: number, name, props) => {
+                        const percent = (props.payload.percent * 100).toFixed(0);
+                        return [`${value} (${percent}%)`, name];
+                    }}
+                />
                 <Bar dataKey="value" fill={chartColor} radius={[4, 4, 0, 0]} barSize={barSize}>
-                    <LabelList dataKey="value" position="top" style={{ fill: 'hsl(var(--foreground))', fontSize: fontSize, fontWeight: 'bold' }} />
+                    <LabelList 
+                        dataKey="percent" 
+                        position="top" 
+                        formatter={(value: number) => `${(value * 100).toFixed(0)}%`}
+                        style={{ fill: 'hsl(var(--foreground))', fontSize: fontSize, fontWeight: 'bold' }} 
+                    />
                 </Bar>
             </BarChart>
         </ResponsiveContainer>
