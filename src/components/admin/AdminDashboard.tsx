@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, getDocs, deleteDoc } from 'firebase/firestore';
 import type { SurveyResponse } from '@/lib/types';
 import { surveyQuestions } from '@/lib/survey';
 import { 
@@ -30,8 +30,9 @@ import {
 } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
-import { X as XIcon, FileDown } from 'lucide-react';
+import { X as XIcon, FileDown, Trash2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
+import { useToast } from "@/hooks/use-toast";
 
 type DashboardProps = {
   onClose: () => void;
@@ -56,13 +57,14 @@ const PIE_CHART_COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var
 
 export default function AdminDashboard({ onClose }: DashboardProps) {
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const responsesQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'surveyResponses'));
   }, [firestore]);
 
-  const { data: responses, isLoading } = useCollection<SurveyResponse>(responsesQuery);
+  const { data: responses, isLoading, error: collectionError } = useCollection<SurveyResponse>(responsesQuery);
 
   const aggregatedData = useMemo<AggregatedData | null>(() => {
     if (!responses) return null;
@@ -137,6 +139,54 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     }
   }, [tableData]);
 
+  const handleDeleteAllData = useCallback(async () => {
+    if (!firestore) {
+      toast({
+        variant: "destructive",
+        title: "خطأ",
+        description: "لم يتم العثور على قاعدة البيانات.",
+      });
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      'هل أنت متأكد من أنك تريد حذف جميع بيانات المتصدرين والاستبيانات؟ لا يمكن التراجع عن هذا الإجراء.'
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    toast({ title: "جاري حذف البيانات..." });
+
+    try {
+      const collectionsToDelete = ['gameSessions', 'surveyResponses'];
+      const deletionPromises: Promise<void>[] = [];
+
+      for (const collectionName of collectionsToDelete) {
+        const q = query(collection(firestore, collectionName));
+        const snapshot = await getDocs(q);
+        snapshot.forEach(doc => {
+          deletionPromises.push(deleteDoc(doc.ref));
+        });
+      }
+      
+      await Promise.all(deletionPromises);
+
+      toast({
+        title: "تم حذف البيانات بنجاح",
+        description: "تمت إعادة تعيين بيانات اللعبة.",
+      });
+    } catch (error) {
+      console.error("Error deleting data: ", error);
+      toast({
+        variant: "destructive",
+        title: "حدث خطأ أثناء الحذف",
+        description: "لم نتمكن من حذف البيانات. قد تحتاج إلى مراجعة قواعد أمان Firestore.",
+      });
+    }
+  }, [firestore, toast]);
+
   const renderChart = (questionId: number) => {
     if (!aggregatedData) return null;
 
@@ -151,7 +201,6 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       value,
     }));
     
-    // Pie Chart for Gender (Question 2)
     if (questionId === 2) {
       return (
         <ResponsiveContainer width="100%" height={300}>
@@ -177,7 +226,6 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
       );
     }
     
-    // Vertical Bar Chart for Age (Question 1)
     if (questionId === 1) {
         return (
             <ResponsiveContainer width="100%" height={300}>
@@ -194,7 +242,6 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
         );
     }
 
-    // Default: Horizontal Bar Chart
     const barChartData = chartData.map(d => ({ ...d, percentage: ((d.value / questionData.totalResponses) * 100).toFixed(1) + '%' }));
 
     return (
@@ -226,7 +273,7 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
     <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm animate-in fade-in">
       <ScrollArea className="h-full w-full">
         <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <header className="flex items-center justify-between mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
+            <header className="flex flex-wrap items-center justify-between gap-4 mb-8 sticky top-0 bg-background/95 py-4 z-10 border-b">
               <div className="flex items-center gap-4">
                 <h1 className="text-3xl font-bold text-primary font-headline">لوحة التحكم</h1>
                 <Button variant="outline" size="sm" onClick={handleExportCSV} disabled={!tableData || isLoading}>
@@ -234,14 +281,20 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                     تصدير CSV
                 </Button>
               </div>
-              <Button variant="ghost" size="icon" onClick={onClose}>
-                <XIcon className="h-6 w-6" />
-                <span className="sr-only">إغلاق</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="destructive" size="sm" onClick={handleDeleteAllData} disabled={isLoading}>
+                    <Trash2 className="ml-2 h-4 w-4" />
+                    حذف كل البيانات
+                </Button>
+                <Button variant="ghost" size="icon" onClick={onClose}>
+                    <XIcon className="h-6 w-6" />
+                    <span className="sr-only">إغلاق</span>
+                </Button>
+              </div>
             </header>
 
             {isLoading && (
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:gap-8">
                 {[...Array(4)].map((_, i) => (
                   <Card key={i}>
                     <CardHeader>
@@ -254,10 +307,22 @@ export default function AdminDashboard({ onClose }: DashboardProps) {
                 ))}
               </div>
             )}
+
+            {!isLoading && collectionError && (
+              <Card className="bg-destructive/10 border-destructive">
+                <CardHeader>
+                  <CardTitle className="text-destructive">خطأ في تحميل البيانات</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p>تعذر تحميل بيانات الاستبيان. قد يكون هذا بسبب مشكلة في أذونات قاعدة البيانات.</p>
+                  <p className="text-xs text-muted-foreground mt-2">{collectionError.message}</p>
+                </CardContent>
+              </Card>
+            )}
             
-            {!isLoading && aggregatedData && (
+            {!isLoading && !collectionError && aggregatedData && (
               <>
-                <div className="grid gap-8 md:grid-cols-2 mb-12">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
                     {surveyQuestions.map(q => (
                     <Card key={q.id} className="overflow-hidden shadow-md">
                         <CardHeader>

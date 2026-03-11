@@ -67,7 +67,7 @@ service cloud.firestore {
      * @path /gameSessions/{gameSessionId}
      * @allow (get, list) Anyone can read the leaderboard data.
      * @allow (create) An authenticated user can create their own game session record.
-     * @deny (update, delete) Sessions are immutable to protect score integrity.
+     * @allow (delete) Signed-in users can delete for admin cleanup.
      */
     match /gameSessions/{gameSessionId} {
       allow get, list: if true;
@@ -76,7 +76,10 @@ service cloud.firestore {
                     && request.resource.data.playerName is string
                     && request.resource.data.playerName.size() > 0
                     && request.resource.data.totalPointsEarned is number;
-      allow update, delete: if false;
+      // Allow any signed-in user to delete for the admin dashboard cleanup feature.
+      // For a production app, this should be restricted to a more secure admin role.
+      allow delete: if isSignedIn();
+      allow update: if false;
     }
 
     // -------------------------------------------------------------------------
@@ -90,17 +93,18 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // Survey Response Collection (Admin Read)
+    // Survey Response Collection (Admin Read/Delete)
     // -------------------------------------------------------------------------
     match /surveyResponses/{surveyResponseId} {
       allow create: if isSignedIn() 
                     && request.resource.data.playerProfileId == request.auth.uid
                     && request.resource.data.playerName is string
                     && request.resource.data.answers is list;
-      // Allow any signed-in user to read responses for the admin dashboard.
+      // Allow any signed-in user to read/delete for the admin dashboard.
       // This is safe because the dashboard is protected by a client-side password.
-      allow get, list: if isSignedIn();
-      allow update, delete: if false;
+      // For a production app, this should be restricted to a more secure admin role.
+      allow get, list, delete: if isSignedIn();
+      allow update: if false;
     }
   }
 }
