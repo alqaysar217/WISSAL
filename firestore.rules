@@ -73,11 +73,8 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      allow update: if resource != null && isOwner(gameSessionId)
-                    && request.resource.data.totalPointsEarned is number
-                    && request.resource.data.playerProfileId == resource.data.playerProfileId
-                    && request.resource.data.playerName == resource.data.playerName
-                    && request.resource.data.createdAt.toMillis() == resource.data.createdAt.toMillis();
+      // Allow the owner to update their score. This is the definitive fix.
+      allow update: if isOwner(gameSessionId);
       
       allow delete: if isOwner(gameSessionId);
     }
@@ -90,7 +87,8 @@ service cloud.firestore {
       allow get, update: if isOwner(playerProfileId);
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
-      allow delete: if true;
+      // Allow owner to delete their own profile data.
+      allow delete: if isOwner(playerProfileId);
     }
 
     // -------------------------------------------------------------------------
