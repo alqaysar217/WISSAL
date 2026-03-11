@@ -78,32 +78,33 @@ export default function HomePage() {
 
   // --- Main Routing Logic ---
   useEffect(() => {
-    // This effect handles the initial routing of the player based on their
-    // authentication and profile status. It should only run when the user or
-    // profile data is loading or has just loaded. It should NOT interfere
-    // with state changes from user interactions (like starting a game).
+    // This effect handles the initial routing of the player. It determines
+    // if a new player should see the intro, or if an existing player should
+    // be sent to the game menu. It is designed to run only during the app's
+    // initial loading sequence and must not interfere with later game states
+    // like 'playing', 'challenge', or 'finished'.
 
-    if (gameState === 'admin') return;
+    // Do not interfere if we're in admin mode or if the user has already passed the initial screens.
+    if (gameState === 'admin' || (gameState !== 'intro' && gameState !== 'loading')) {
+      return;
+    }
 
+    // While waiting for auth or profile data, ensure we're in the loading state.
     if (userLoading || isProfileLoading) {
       setGameState('loading');
       return;
     }
     
-    // After loading, if we are still on an initial screen, decide where to go.
-    if (gameState === 'intro' || gameState === 'loading') {
-      if (playerProfile) {
-        // An existing player should be sent to the game menu.
-        setPlayerName(playerProfile.playerName);
-        setSurveyScore(32); // User gets 32 points for the completed survey
-        setGameState('game_menu');
-      } else {
-        // A new player should start at the intro screen.
-        setGameState('intro');
-      }
+    // Once loading is complete, decide the user's starting point.
+    if (playerProfile) {
+      // An existing player who has completed the survey is sent to the game menu.
+      setPlayerName(playerProfile.playerName);
+      setSurveyScore(32); // Existing players have already completed the survey.
+      setGameState('game_menu');
+    } else {
+      // A new player starts at the intro screen to enter their name and take the survey.
+      setGameState('intro');
     }
-    // If the gameState is already something else (e.g., 'playing', 'challenge'),
-    // it means the user has navigated there, so we don't interfere.
   }, [userLoading, isProfileLoading, playerProfile, gameState]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
