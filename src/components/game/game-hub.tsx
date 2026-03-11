@@ -3,7 +3,7 @@
 import type { ChallengeQuestion } from "@/lib/challenge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { User, Trophy, Home as HomeIcon } from "lucide-react";
+import { User, Trophy, RotateCw } from "lucide-react";
 import Logo from '@/components/game/logo';
 import GameMenu from "@/components/game/game-menu";
 
@@ -57,8 +57,8 @@ export default function GameHub({ playerName, finalScore, completedChallenges, o
                         <span className="text-xs">المتصدرون</span>
                     </Button>
                      <Button variant="ghost" onClick={onRestart} className="flex flex-col h-auto p-1">
-                        <HomeIcon className="h-6 w-6" />
-                        <span className="text-xs">الرئيسية</span>
+                        <RotateCw className="h-6 w-6" />
+                        <span className="text-xs">البدء من جديد</span>
                     </Button>
                 </div>
             </footer>
