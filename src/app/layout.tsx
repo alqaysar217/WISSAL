@@ -5,15 +5,15 @@ import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  applicationName: "قيمرز",
-  title: "تحدي القيمرز قبل النوم (Gamers' Night Challenge)",
+  applicationName: "gamers",
+  title: "تحدي القيمرز",
   description: "لعبة قصيرة وممتعة لجمع بيانات حول عادات اللاعبين قبل النوم",
   manifest: "/site.webmanifest",
   themeColor: "#0F1FB3",
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'قيمرز',
+    title: 'gamers',
   },
   icons: {
     icon: [
