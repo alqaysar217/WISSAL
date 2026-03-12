@@ -125,8 +125,8 @@ export default function HomePage() {
       updatedAt: serverTimestamp(),
     };
   
-    // Non-blocking update
-    updateDoc(gameSessionRef, gameSessionUpdateData).catch((error) => {
+    // Use set with merge instead of update for resilience
+    setDoc(gameSessionRef, gameSessionUpdateData, { merge: true }).catch((error) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: gameSessionRef.path,
         operation: 'update',
@@ -204,69 +204,67 @@ export default function HomePage() {
     setGameState('challenge');
   };
 
-  const handleSurveyAnswerSelect = useCallback((option: SurveyOption, question: SurveyQuestion) => {
+  const handleSurveyAnswerSelect = useCallback(async (option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
     const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
     setSurveyScore(currentTotalScore);
     
-    setTimeout(async () => {
-      if (currentQuestionIndex < surveyQuestions.length - 1) {
-        setCurrentQuestionIndex(prev => prev + 1);
-      } else {
-        // Survey finished, create the player profile and save survey data
-        if (user && firestore && playerProfileRef) {
-            const profileData: PlayerProfile = {
-                id: user.uid,
-                playerName: playerName,
-                firstSessionDate: serverTimestamp() as any,
-                lastSessionDate: serverTimestamp() as any,
-                totalGamesPlayed: 1,
-                highestSessionScore: currentTotalScore,
-                initialSurveyScore: currentTotalScore,
-                completedChallenges: [],
-            };
+    if (currentQuestionIndex < surveyQuestions.length - 1) {
+      setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 300);
+    } else {
+      // Survey finished, create the player profile and save survey data
+      if (user && firestore && playerProfileRef) {
+          const profileData: PlayerProfile = {
+              id: user.uid,
+              playerName: playerName,
+              firstSessionDate: serverTimestamp() as any,
+              lastSessionDate: serverTimestamp() as any,
+              totalGamesPlayed: 1,
+              highestSessionScore: currentTotalScore,
+              initialSurveyScore: currentTotalScore,
+              completedChallenges: [],
+          };
 
-            const surveyResponseData = {
-                playerProfileId: user.uid,
-                playerName: playerName,
-                answers: newAnswers.map(({ question, answer, points }) => ({ question, answer, points })),
-                createdAt: serverTimestamp(),
-            };
-
-            const sessionData = {
+          const surveyResponseData = {
               playerProfileId: user.uid,
               playerName: playerName,
-              totalPointsEarned: currentTotalScore,
+              answers: newAnswers.map(({ question, answer, points }) => ({ question, answer, points })),
               createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            };
-            
-            const surveyResponsesCol = collection(firestore, 'surveyResponses');
-            const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
-            
-            try {
-                // Wait for all initial documents to be created before proceeding.
-                // This prevents a race condition where an update is attempted before creation is complete.
-                await Promise.all([
-                    setDoc(playerProfileRef, profileData),
-                    addDoc(surveyResponsesCol, surveyResponseData),
-                    setDoc(gameSessionRef, sessionData)
-                ]);
-            } catch (error: any) {
-                // If any write fails, we'll emit a permission error.
-                // This is a simplification; a more robust solution might inspect the error type.
-                const path = error.ref?.path || 'unknown_write_path';
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: path,
-                    operation: 'create',
-                    requestResourceData: 'initial player data batch',
-                }));
-            }
-        }
-        setGameState('game_menu');
+          };
+
+          const sessionData = {
+            playerProfileId: user.uid,
+            playerName: playerName,
+            totalPointsEarned: currentTotalScore,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+          
+          const surveyResponsesCol = collection(firestore, 'surveyResponses');
+          const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
+          
+          try {
+              // Wait for all initial documents to be created before proceeding.
+              // This prevents a race condition where an update is attempted before creation is complete.
+              await Promise.all([
+                  setDoc(playerProfileRef, profileData),
+                  addDoc(surveyResponsesCol, surveyResponseData),
+                  setDoc(gameSessionRef, sessionData)
+              ]);
+          } catch (error: any) {
+              // If any write fails, we'll emit a permission error.
+              // This is a simplification; a more robust solution might inspect the error type.
+              const path = error.ref?.path || 'unknown_write_path';
+              errorEmitter.emit('permission-error', new FirestorePermissionError({
+                  path: path,
+                  operation: 'create',
+                  requestResourceData: 'initial player data batch',
+              }));
+          }
       }
-    }, 300);
+      setGameState('game_menu');
+    }
   }, [currentQuestionIndex, surveyAnswers, user, firestore, playerName, playerProfileRef]);
 
   const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
@@ -349,7 +347,7 @@ export default function HomePage() {
               totalPointsEarned: baseSurveyScore,
               updatedAt: serverTimestamp()
           };
-          updateDoc(gameSessionRef, sessionUpdateData).catch(error => {
+          setDoc(gameSessionRef, sessionUpdateData, { merge: true }).catch(error => {
               errorEmitter.emit('permission-error', new FirestorePermissionError({
                   path: gameSessionRef.path,
                   operation: 'update',
