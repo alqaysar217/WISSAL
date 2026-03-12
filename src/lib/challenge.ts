@@ -22,7 +22,7 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
       { text: 'M416', isCorrect: true },
       { text: 'سكار', isCorrect: false },
     ],
-    points: 20,
+    points: 10,
   },
   {
     id: 2,
@@ -33,7 +33,7 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
       { text: 'ماستر تشيف', isCorrect: false },
       { text: 'ماريو', isCorrect: false },
     ],
-    points: 20,
+    points: 10,
   },
   {
     id: 3,
@@ -44,7 +44,7 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
       { text: 'ماين كرافت', isCorrect: false },
       { text: 'فورتنايت', isCorrect: true },
     ],
-    points: 20,
+    points: 10,
   },
   {
     id: 4,
@@ -55,18 +55,7 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
       { text: 'سوليتير', isCorrect: false },
       { text: 'أنجري بيردز', isCorrect: false },
     ],
-    points: 20,
-  },
-  {
-    id: 5,
-    question: 'أي لعبة متاحة على كل من الكمبيوتر والجوال والكونسول؟',
-    options: [
-      { text: 'كاندي كراش', isCorrect: false },
-      { text: 'فورتنايت', isCorrect: true },
-      { text: 'أمونج أس', isCorrect: false },
-      { text: 'صب واي سيرفرس', isCorrect: false },
-    ],
-    points: 20,
+    points: 10,
   },
 ];
 
@@ -79,7 +68,7 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
       { text: 'خطأ', isCorrect: false },
       { text: 'صح', isCorrect: true },
     ],
-    points: 15,
+    points: 10,
   },
   {
     id: 2,
@@ -88,7 +77,7 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
       { text: 'خطأ', isCorrect: false },
       { text: 'صح', isCorrect: true },
     ],
-    points: 15,
+    points: 10,
   },
   {
     id: 3,
@@ -97,7 +86,7 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
       { text: 'صح', isCorrect: false },
       { text: 'خطأ', isCorrect: true },
     ],
-    points: 15,
+    points: 10,
   },
   {
     id: 4,
@@ -106,16 +95,7 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
       { text: 'خطأ', isCorrect: false },
       { text: 'صح', isCorrect: true },
     ],
-    points: 15,
-  },
-  {
-    id: 5,
-    question: 'أبيكس ليجندز هي لعبة استراتيجية تعتمد على بناء القواعد وليس القتال.',
-    options: [
-      { text: 'خطأ', isCorrect: true },
-      { text: 'صح', isCorrect: false },
-    ],
-    points: 15,
+    points: 10,
   },
 ];
 
@@ -131,7 +111,7 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
         { text: 'جاتا', isCorrect: false },
         { text: 'ماين كرافت', isCorrect: false },
       ],
-      points: 25,
+      points: 10,
     },
     {
         id: 2,
@@ -143,7 +123,7 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
           { text: 'فري فاير', isCorrect: false },
           { text: 'أبيكس ليجندز', isCorrect: false },
         ],
-        points: 25,
+        points: 10,
       },
       {
         id: 3,
@@ -155,7 +135,7 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
           { text: 'أبيكس ليجندز', isCorrect: true },
           { text: 'فورتنايت', isCorrect: false },
         ],
-        points: 25,
+        points: 10,
       },
       {
         id: 4,
@@ -167,19 +147,7 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
           { text: 'مافيا', isCorrect: false },
           { text: 'جاتا', isCorrect: true },
         ],
-        points: 25,
-      },
-      {
-        id: 5,
-        question: 'ما اسم لعبة كرة القدم الشهيرة هذه؟',
-        image: 'guessFifa',
-        options: [
-          { text: 'بيس', isCorrect: false },
-          { text: 'فيفا', isCorrect: true },
-          { text: 'إن بي إيه 2 كي', isCorrect: false },
-          { text: 'روكيت ليغ', isCorrect: false },
-        ],
-        points: 25,
+        points: 10,
       },
 ];
 
@@ -193,7 +161,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
       options: [
         { text: 'الهبوط > البحث عن الأسلحة > القتال > البقاء على قيد الحياة', isCorrect: true },
       ],
-      points: 30,
+      points: 10,
     },
     {
         id: 2,
@@ -201,7 +169,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
         options: [
             { text: 'مبتدئ > محترف > أسطورة', isCorrect: true },
         ],
-        points: 30,
+        points: 10,
     },
     {
         id: 3,
@@ -209,7 +177,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
         options: [
           { text: 'مسدس > رشاش > قناص > RPG', isCorrect: true },
         ],
-        points: 30,
+        points: 10,
       },
       {
         id: 4,
@@ -217,14 +185,6 @@ export const orderingChallenge: ChallengeQuestion[] = [
         options: [
           { text: 'اختيار اللاعبين > اختيار الخريطة > تجهيز المعدات > بدء المباراة', isCorrect: true },
         ],
-        points: 30,
+        points: 10,
       },
-      {
-        id: 5,
-        question: 'رتب أحداث مباراة في فيفا:',
-        options: [
-          { text: 'الاستعداد > الركلة الحرة > تسجيل الهدف > نهاية المباراة', isCorrect: true },
-        ],
-        points: 30,
-      }
 ];

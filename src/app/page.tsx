@@ -13,8 +13,8 @@ import GameHub from '@/components/game/game-hub';
 import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
-import { signInAnonymously } from 'firebase/auth';
-import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc, query } from 'firebase/firestore';
+import { signInAnonymously, deleteUser } from 'firebase/auth';
+import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc, query, deleteDoc } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
@@ -23,7 +23,8 @@ import { cn } from '@/lib/utils';
 import type { PlayerProfile } from '@/lib/types';
 import Logo from '@/components/game/logo';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
@@ -200,7 +201,6 @@ export default function HomePage() {
     setChallengeTitle(gameTitle);
     setCurrentChallengeIndex(0);
     setChallengeAnswers([]);
-    setChallengeScore(0);
     setGameState('challenge');
   };
 
@@ -277,7 +277,7 @@ export default function HomePage() {
     if (option.isCorrect) {
         setChallengeScore(prev => prev + question.points);
     } else {
-        setChallengeScore(prev => prev - question.points);
+        setChallengeScore(prev => prev - 4);
     }
     setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
   }, [currentChallengeIndex, challengeQuestions]);
@@ -365,7 +365,7 @@ export default function HomePage() {
     // Always go back to the game menu after restart
     setGameState('game_menu');
   }, [playerProfile, user, firestore, playerProfileRef]);
-  
+
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);
   }, []);
