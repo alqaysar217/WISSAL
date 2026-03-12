@@ -137,10 +137,11 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
         <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
            <CardContent className="flex flex-col gap-4 text-center items-center p-8">
              <Image 
-                src="/logo-app.jpg"
-                alt="Your Custom Logo"
+                src={`/logo-app.jpg?v=${Date.now()}`}
+                alt="The player's chosen avatar image from the public folder"
                 width={128}
                 height={128}
+                priority
                 className="rounded-full border-4 border-primary/50 shadow-lg -mt-24"
                 data-ai-hint="player avatar"
              />
