@@ -75,9 +75,14 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      // Allow the owner to update their score by checking that the document ID
-      // matches their authenticated UID. This is resilient to race conditions.
-      allow update: if isSignedIn() && request.auth.uid == playerProfileId;
+      // Allow the owner to update their score, but not other fields.
+      allow update: if isSignedIn() 
+                    && request.auth.uid == playerProfileId
+                    && request.resource.data.playerProfileId == resource.data.playerProfileId
+                    && request.resource.data.playerName == resource.data.playerName
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && request.resource.data.totalPointsEarned is number
+                    && request.resource.data.updatedAt == request.time;
       
       // Allow general deletion for the admin dashboard's "Delete All" feature.
       allow delete: if true;
