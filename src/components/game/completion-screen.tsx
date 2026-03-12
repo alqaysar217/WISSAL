@@ -138,12 +138,11 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
            <CardContent className="flex flex-col gap-4 text-center items-center p-8">
              <Image 
                 src="/logo-app.jpg"
-                alt="Player Avatar"
+                alt="Your Custom Logo"
                 width={128}
                 height={128}
                 className="rounded-full border-4 border-primary/50 shadow-lg -mt-24"
                 data-ai-hint="player avatar"
-                priority
              />
              <h2 className="font-headline text-3xl sm:text-4xl font-bold mt-2">{playerName}</h2>
              
