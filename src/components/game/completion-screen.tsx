@@ -13,6 +13,7 @@ import { RotateCw, Camera, Star, Crown, Home } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
+import placeholderImages from '@/lib/placeholder-images.json';
 
 type CompletionScreenProps = {
   onRestart: () => void;
@@ -49,6 +50,7 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
   const { toast } = useToast();
   const firestore = useFirestore();
   const { user } = useUser();
+  const { playerAvatar } = placeholderImages;
 
   const allSessionsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
@@ -137,13 +139,13 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
         <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
            <CardContent className="flex flex-col gap-4 text-center items-center p-8">
              <Image 
-                src={`/logo-app.jpg?v=${Date.now()}`}
-                alt="The player's chosen avatar image from the public folder"
-                width={128}
-                height={128}
+                src={playerAvatar.src}
+                alt="Player Avatar"
+                width={playerAvatar.width}
+                height={playerAvatar.height}
                 priority
                 className="rounded-full border-4 border-primary/50 shadow-lg -mt-24"
-                data-ai-hint="player avatar"
+                data-ai-hint={playerAvatar.hint}
              />
              <h2 className="font-headline text-3xl sm:text-4xl font-bold mt-2">{playerName}</h2>
              

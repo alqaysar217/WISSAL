@@ -1,12 +1,12 @@
 {
   "logo": {
-    "src": "https://picsum.photos/seed/game-logo/100/100",
+    "src": "https://picsum.photos/seed/gamers-night/100/100",
     "width": 100,
     "height": 100,
     "hint": "game logo"
   },
   "playerAvatar": {
-    "src": "/logo-app.jpg",
+    "src": "https://picsum.photos/seed/gamer-avatar/128/128",
     "width": 128,
     "height": 128,
     "hint": "player avatar"
