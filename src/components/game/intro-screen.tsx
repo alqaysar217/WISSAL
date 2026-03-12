@@ -3,17 +3,19 @@
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Play, Trophy } from "lucide-react";
+import { Play, Trophy, RefreshCcw } from "lucide-react";
 import { Input } from '@/components/ui/input';
 import Logo from '@/components/game/logo';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 type IntroScreenProps = {
   onStart: (name: string) => void;
   onShowLeaderboard: () => void;
   onLogoClick: () => void;
+  onFullReset: () => void;
 };
 
-export default function IntroScreen({ onStart, onShowLeaderboard, onLogoClick }: IntroScreenProps) {
+export default function IntroScreen({ onStart, onShowLeaderboard, onLogoClick, onFullReset }: IntroScreenProps) {
   const [name, setName] = useState('');
 
   const handleStart = () => {
@@ -69,6 +71,40 @@ export default function IntroScreen({ onStart, onShowLeaderboard, onLogoClick }:
             <Trophy className="ml-2 h-5 w-5" />
             عرض قائمة المتصدرين
           </Button>
+
+          <div className="relative py-2">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">أو</span>
+            </div>
+          </div>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="destructive"
+                className="w-full"
+              >
+                <RefreshCcw className="ml-2 h-5 w-5" />
+                إعادة تعيين وبدء من جديد
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>هل أنت متأكد تمامًا؟</AlertDialogTitle>
+                <AlertDialogDescription>
+                  سيؤدي هذا إلى حذف جميع بياناتك من قاعدة البيانات بشكل دائم، بما في ذلك اسمك ونتائجك ونقاطك. لا يمكن التراجع عن هذا الإجراء.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                <AlertDialogAction onClick={onFullReset} className="bg-destructive hover:bg-destructive/90">نعم، احذف كل شيء</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          
           <p className="text-muted-foreground text-sm mt-2">
             لن يستغرق الأمر أكثر من دقيقتين.
           </p>

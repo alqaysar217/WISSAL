@@ -14,7 +14,7 @@ import OrderingChallengeStage from '@/components/game/ordering-challenge-stage';
 import { useToast } from "@/hooks/use-toast";
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { signInAnonymously, deleteUser } from 'firebase/auth';
-import { collection, doc, serverTimestamp, setDoc, updateDoc, addDoc, query, deleteDoc } from 'firebase/firestore';
+import { collection, doc, serverTimestamp, setDoc, addDoc, query, deleteDoc, where, getDocs, writeBatch } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
@@ -367,6 +367,63 @@ export default function HomePage() {
     }
   };
 
+  const handleFullReset = useCallback(async () => {
+    if (!user || !firestore) {
+      toast({
+        variant: "destructive",
+        title: "خطأ",
+        description: "لا يمكن إعادة التعيين بدون جلسة مستخدم نشطة.",
+      });
+      return;
+    }
+
+    toast({ title: "جاري إعادة تعيين بياناتك..." });
+
+    try {
+      const batch = writeBatch(firestore);
+
+      // Define refs directly for robustness
+      const profileRef = doc(firestore, 'playerProfiles', user.uid);
+      const sessionRef = doc(firestore, "gameSessions", user.uid);
+
+      // Add deletions to the batch
+      batch.delete(profileRef);
+      batch.delete(sessionRef);
+      
+      // Find and delete all surveyResponses for the user
+      const responsesQuery = query(collection(firestore, 'surveyResponses'), where('playerProfileId', '==', user.uid));
+      const responsesSnapshot = await getDocs(responsesQuery);
+      if (!responsesSnapshot.empty) {
+        responsesSnapshot.forEach(doc => {
+          batch.delete(doc.ref);
+        });
+      }
+
+      // Commit all batched writes to Firestore
+      await batch.commit();
+
+      // Finally, delete the auth user
+      await deleteUser(user);
+      
+      toast({
+        title: "اكتملت إعادة التعيين",
+        description: "تم حذف بياناتك بنجاح. يتم الآن بدء جلسة جديدة.",
+      });
+      
+    } catch (error: any) {
+      console.error("Full reset failed:", error);
+      let description = error.message || "حدث خطأ غير متوقع. حاول تحديث الصفحة.";
+      if (error.code === 'auth/requires-recent-login') {
+        description = "انتهت صلاحية جلستك. يرجى تحديث الصفحة والمحاولة مرة أخرى لحذف بياناتك.";
+      }
+      toast({
+        variant: "destructive",
+        title: "فشل إعادة التعيين",
+        description: description,
+      });
+    }
+  }, [user, firestore, toast]);
+
   const renderContent = () => {
     if (gameState === 'loading') {
       return (
@@ -381,7 +438,7 @@ export default function HomePage() {
   
     switch (gameState) {
       case 'intro':
-        return <IntroScreen onStart={handleStartGame} onShowLeaderboard={() => setGameState('leaderboard')} onLogoClick={handleLogoClick} />;
+        return <IntroScreen onStart={handleStartGame} onShowLeaderboard={() => setGameState('leaderboard')} onLogoClick={handleLogoClick} onFullReset={handleFullReset} />;
       case 'leaderboard':
         return (
           <div className="w-full h-screen flex flex-col bg-background">
