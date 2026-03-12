@@ -26,6 +26,7 @@ export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
+  params: { [key: string]: string };
 }>) {
   return (
     <html lang="ar" dir="rtl" className="dark">
