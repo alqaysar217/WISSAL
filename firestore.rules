@@ -35,9 +35,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
+    // NOTE: The isOwner function has been inlined in the rules below for clarity and to resolve a potential evaluation issue.
+    // function isOwner(userId) {
+    //  return isSignedIn() && request.auth.uid == userId;
+    // }
+
 
     // -------------------------------------------------------------------------
     // Public Read-Only Collections
@@ -75,7 +77,7 @@ service cloud.firestore {
       
       // Allow the owner to update their score by checking that the document ID
       // matches their authenticated UID. This is resilient to race conditions.
-      allow update: if isOwner(gameSessionId);
+      allow update: if isSignedIn() && request.auth.uid == gameSessionId;
       
       // Allow general deletion for the admin dashboard's "Delete All" feature.
       allow delete: if true;
@@ -86,9 +88,9 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     match /playerProfiles/{playerProfileId} {
-      allow get, update: if isOwner(playerProfileId);
+      allow get, update: if isSignedIn() && request.auth.uid == playerProfileId;
       allow list: if false;
-      allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
+      allow create: if isSignedIn() && request.auth.uid == playerProfileId && request.resource.data.id == playerProfileId;
       
       // Allow general deletion for the admin dashboard's "Delete All" feature.
       allow delete: if true;
