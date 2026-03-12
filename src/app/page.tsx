@@ -59,15 +59,16 @@ export default function HomePage() {
   // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<SurveyAnswer[]>([]);
-  const [surveyScore, setSurveyScore] = useState(0);
   
   // Challenge state
   const [challengeQuestions, setChallengeQuestions] = useState<ChallengeQuestion[]>([]);
   const [currentChallengeIndex, setCurrentChallengeIndex] = useState(0);
   const [challengeAnswers, setChallengeAnswers] = useState<ChallengeAnswer[]>([]);
-  const [challengeScore, setChallengeScore] = useState(0);
   const [challengeTitle, setChallengeTitle] = useState('');
   const [completedChallenges, setCompletedChallenges] = useState<string[]>([]);
+  
+  // --- Unified Score State ---
+  const [totalScore, setTotalScore] = useState<number>(0);
 
   const { toast } = useToast();
 
@@ -95,14 +96,7 @@ export default function HomePage() {
       // Restore their state and send them to the game menu.
       setPlayerName(playerProfile.playerName);
       setCompletedChallenges(playerProfile.completedChallenges || []);
-
-      const initialScore = playerProfile.initialSurveyScore || 0;
-      const totalScore = gameSession.totalPointsEarned || 0;
-      const currentChallengeScore = totalScore - initialScore;
-
-      setSurveyScore(initialScore);
-      setChallengeScore(currentChallengeScore);
-
+      setTotalScore(gameSession.totalPointsEarned || 0);
       setGameState('game_menu');
     } else if (!playerProfile) {
       // No profile exists, this is a new player. Start from the beginning.
@@ -110,37 +104,29 @@ export default function HomePage() {
       setPlayerName('');
       setCurrentQuestionIndex(0);
       setSurveyAnswers([]);
-      setSurveyScore(0);
+      setTotalScore(0);
       setChallengeQuestions([]);
       setCurrentChallengeIndex(0);
       setChallengeAnswers([]);
-      setChallengeScore(0);
       setChallengeTitle('');
       setCompletedChallenges([]);
       setPasswordInput('');
       setShowPasswordPrompt(false);
       setGameState('intro');
     }
-    // The case where playerProfile exists but gameSession doesn't should ideally not happen
-    // after the first survey completion, but if it does, the user will see the intro screen
-    // and starting a new game will create the session.
   }, [user, userLoading, isProfileLoading, playerProfile, isSessionLoading, gameSession]);
   
-  const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
-
   const handleScoreUpdate = useCallback((isFinalUpdate: boolean) => {
     if (!user || !firestore) {
       return;
     }
   
-    // 1. Update game session for the leaderboard
     const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
     const gameSessionUpdateData = {
-      totalPointsEarned: finalScore,
+      totalPointsEarned: totalScore,
       updatedAt: serverTimestamp(),
     };
   
-    // Use set with merge instead of update for resilience
     setDoc(gameSessionRef, gameSessionUpdateData, { merge: true }).catch((error) => {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
         path: gameSessionRef.path,
@@ -149,9 +135,8 @@ export default function HomePage() {
       }));
     });
   
-    // 2. Update player's main profile
     if (playerProfileRef) {
-      const newHighestScore = Math.max(finalScore, playerProfile?.highestSessionScore ?? -Infinity);
+      const newHighestScore = Math.max(totalScore, playerProfile?.highestSessionScore ?? -Infinity);
       const playerProfileUpdateData = {
         lastSessionDate: serverTimestamp(),
         highestSessionScore: newHighestScore,
@@ -165,7 +150,6 @@ export default function HomePage() {
       });
     }
   
-    // 3. Submit data to external service if it's the final update
     if (isFinalUpdate) {
       submitSurvey({
         name: playerName,
@@ -174,7 +158,7 @@ export default function HomePage() {
           answered: a.answered,
           isCorrect: a.isCorrect,
         })),
-        finalScore: finalScore,
+        finalScore: totalScore,
       }).then(result => {
         if (result.success) {
           toast({
@@ -202,7 +186,7 @@ export default function HomePage() {
         description: "تم تحديث نتيجتك. تحقق من ترتيبك الجديد!",
       });
     }
-  }, [finalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
+  }, [totalScore, playerName, user, firestore, toast, challengeAnswers, playerProfile, playerProfileRef]);
 
   const handleStartGame = (name: string) => {
     if (name.trim()) {
@@ -223,7 +207,7 @@ export default function HomePage() {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
     const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
-    setSurveyScore(currentTotalScore);
+    setTotalScore(currentTotalScore);
     
     if (currentQuestionIndex < surveyQuestions.length - 1) {
       setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 300);
@@ -259,16 +243,12 @@ export default function HomePage() {
           const surveyResponsesCol = collection(firestore, 'surveyResponses');
           
           try {
-              // Wait for all initial documents to be created before proceeding.
-              // This prevents a race condition where an update is attempted before creation is complete.
               await Promise.all([
                   setDoc(playerProfileRef, profileData),
                   addDoc(surveyResponsesCol, surveyResponseData),
                   setDoc(gameSessionRef, sessionData)
               ]);
           } catch (error: any) {
-              // If any write fails, we'll emit a permission error.
-              // This is a simplification; a more robust solution might inspect the error type.
               const path = error.ref?.path || 'unknown_write_path';
               errorEmitter.emit('permission-error', new FirestorePermissionError({
                   path: path,
@@ -284,9 +264,9 @@ export default function HomePage() {
   const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
     const question = challengeQuestions[currentChallengeIndex];
     if (option.isCorrect) {
-        setChallengeScore(prev => prev + 10);
+        setTotalScore(prev => prev + 10);
     } else {
-        setChallengeScore(prev => prev - 4);
+        setTotalScore(prev => prev - 4);
     }
     setChallengeAnswers(prev => [...prev, { question: question.question, answered: option.text, isCorrect: option.isCorrect }]);
   }, [currentChallengeIndex, challengeQuestions]);
@@ -329,21 +309,14 @@ export default function HomePage() {
   }, [currentChallengeIndex]);
 
   const handleRestart = useCallback(() => {
-    // Reset local state for challenges
     setChallengeAnswers([]);
-    setChallengeScore(0);
     setChallengeQuestions([]);
     setChallengeTitle('');
-    setCompletedChallenges([]); // Reset local state
+    setCompletedChallenges([]);
     
-    // Use the stored initial score.
-    const baseSurveyScore = playerProfile?.initialSurveyScore;
-    
-    if (typeof baseSurveyScore === 'number') {
-      setSurveyScore(baseSurveyScore);
-    }
+    const baseSurveyScore = playerProfile?.initialSurveyScore || 0;
+    setTotalScore(baseSurveyScore);
 
-    // Update Firestore to clear completed challenges & reset score
     if (user && firestore && playerProfileRef && gameSessionRef) {
         const profileUpdateData = { completedChallenges: [] };
         updateDoc(playerProfileRef, profileUpdateData).catch(error => {
@@ -354,23 +327,19 @@ export default function HomePage() {
             }));
         });
 
-        // Only update the game session score if we have a valid base score.
-        if (typeof baseSurveyScore === 'number') {
-          const sessionUpdateData = {
-              totalPointsEarned: baseSurveyScore,
-              updatedAt: serverTimestamp()
-          };
-          setDoc(gameSessionRef, sessionUpdateData, { merge: true }).catch(error => {
-              errorEmitter.emit('permission-error', new FirestorePermissionError({
-                  path: gameSessionRef.path,
-                  operation: 'update',
-                  requestResourceData: sessionUpdateData,
-              }));
-          });
-        }
+        const sessionUpdateData = {
+            totalPointsEarned: baseSurveyScore,
+            updatedAt: serverTimestamp()
+        };
+        setDoc(gameSessionRef, sessionUpdateData, { merge: true }).catch(error => {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: gameSessionRef.path,
+                operation: 'update',
+                requestResourceData: sessionUpdateData,
+            }));
+        });
     }
     
-    // Always go back to the game menu after restart
     setGameState('game_menu');
   }, [playerProfile, user, firestore, playerProfileRef, gameSessionRef]);
 
@@ -444,7 +413,7 @@ export default function HomePage() {
             <GameHeader 
               current={currentQuestionIndex + 1} 
               total={surveyQuestions.length} 
-              score={surveyScore}
+              score={totalScore}
               playerName={playerName}
               title="الاستبيان"
               onLogoClick={handleLogoClick}
@@ -460,7 +429,7 @@ export default function HomePage() {
       case 'game_menu':
         return <GameHub
             playerName={playerName}
-            finalScore={finalScore}
+            finalScore={totalScore}
             completedChallenges={completedChallenges}
             onSelectGame={handleSelectGame}
             onShowLeaderboard={() => setGameState('leaderboard')}
@@ -511,7 +480,7 @@ export default function HomePage() {
                     <GameHeader 
                         current={currentChallengeIndex + 1}
                         total={challengeQuestions.length}
-                        score={finalScore}
+                        score={totalScore}
                         playerName={playerName}
                         title={challengeTitle}
                         onLogoClick={handleLogoClick}
@@ -534,7 +503,7 @@ export default function HomePage() {
               <GameHeader 
                   current={currentChallengeIndex + 1}
                   total={challengeQuestions.length}
-                  score={finalScore}
+                  score={totalScore}
                   playerName={playerName}
                   title={challengeTitle}
                   onLogoClick={handleLogoClick}
