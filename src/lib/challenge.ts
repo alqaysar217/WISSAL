@@ -176,7 +176,7 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
         options: [
           { text: 'روكيت ليج', isCorrect: false },
           { text: 'فيفا', isCorrect: true },
-          { text: 'إن بي إيه 2K', isCorrect: false },
+          { text: 'إن بي إيه', isCorrect: false },
           { text: 'مادن إن إف إل', isCorrect: false },
         ],
         points: 10,
@@ -207,7 +207,7 @@ export const orderingChallenge: ChallengeQuestion[] = [
         id: 3,
         question: 'رتب أسلحة جاتا حسب الضرر (من الأقل إلى الأعلى):',
         options: [
-          { text: 'مسدس > رشاش > قناص > RPG', isCorrect: true },
+          { text: 'مسدس > رشاش > قناص > آر بي جي', isCorrect: true },
         ],
         points: 10,
       },
@@ -221,9 +221,9 @@ export const orderingChallenge: ChallengeQuestion[] = [
       },
       {
         id: 5,
-        question: 'رتب أجهزة الألعاب التالية حسب تاريخ الإصدار (من الأقدم إلى الأحدث):',
+        question: 'رتب ندرة الأسلحة في فورتنايت من الأضعف إلى الأقوى:',
         options: [
-          { text: 'PlayStation > PlayStation 2 > PlayStation 3 > PlayStation 4', isCorrect: true },
+          { text: 'شائع > غير شائع > نادر > ملحمي > أسطوري', isCorrect: true },
         ],
         points: 10,
       },
