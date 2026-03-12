@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Home as HomeIcon, User, KeyRound } from 'lucide-react';
 import { submitSurvey } from './actions';
 import { cn } from '@/lib/utils';
-import type { PlayerProfile } from '@/lib/types';
+import type { PlayerProfile, GameSession } from '@/lib/types';
 import Logo from '@/components/game/logo';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -49,6 +49,13 @@ export default function HomePage() {
   }, [firestore, user]);
   const { data: playerProfile, isLoading: isProfileLoading } = useDoc<PlayerProfile>(playerProfileRef);
   
+  // --- Game Session Persistence ---
+  const gameSessionRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, "gameSessions", user.uid);
+  }, [firestore, user]);
+  const { data: gameSession, isLoading: isSessionLoading } = useDoc<GameSession>(gameSessionRef);
+
   // Survey state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [surveyAnswers, setSurveyAnswers] = useState<SurveyAnswer[]>([]);
@@ -78,21 +85,26 @@ export default function HomePage() {
   }, [user, userLoading, auth, toast]);
 
   useEffect(() => {
-    // While loading auth or profile data, show the loading screen.
-    if (userLoading || isProfileLoading) {
+    if (userLoading || isProfileLoading || isSessionLoading) {
       setGameState('loading');
       return;
     }
-
-    if (playerProfile) {
-      // If a profile exists, the user has already completed the survey.
+    
+    if (playerProfile && gameSession) {
+      // A profile and session exist, the user is returning.
       // Restore their state and send them to the game menu.
       setPlayerName(playerProfile.playerName);
       setCompletedChallenges(playerProfile.completedChallenges || []);
-      setSurveyScore(playerProfile.initialSurveyScore || 0);
-      setChallengeScore(0); // Reset challenge score for a clean slate in the hub
+
+      const initialScore = playerProfile.initialSurveyScore || 0;
+      const totalScore = gameSession.totalPointsEarned || 0;
+      const currentChallengeScore = totalScore - initialScore;
+
+      setSurveyScore(initialScore);
+      setChallengeScore(currentChallengeScore);
+
       setGameState('game_menu');
-    } else {
+    } else if (!playerProfile) {
       // No profile exists, this is a new player. Start from the beginning.
       // Reset all state for a clean start.
       setPlayerName('');
@@ -109,7 +121,10 @@ export default function HomePage() {
       setShowPasswordPrompt(false);
       setGameState('intro');
     }
-  }, [user, userLoading, isProfileLoading, playerProfile]);
+    // The case where playerProfile exists but gameSession doesn't should ideally not happen
+    // after the first survey completion, but if it does, the user will see the intro screen
+    // and starting a new game will create the session.
+  }, [user, userLoading, isProfileLoading, playerProfile, isSessionLoading, gameSession]);
   
   const finalScore = useMemo(() => surveyScore + challengeScore, [surveyScore, challengeScore]);
 
@@ -242,7 +257,6 @@ export default function HomePage() {
           };
           
           const surveyResponsesCol = collection(firestore, 'surveyResponses');
-          const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
           
           try {
               // Wait for all initial documents to be created before proceeding.
@@ -265,12 +279,12 @@ export default function HomePage() {
       }
       setGameState('game_menu');
     }
-  }, [currentQuestionIndex, surveyAnswers, user, firestore, playerName, playerProfileRef]);
+  }, [currentQuestionIndex, surveyAnswers, user, firestore, playerName, playerProfileRef, gameSessionRef]);
 
   const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
     const question = challengeQuestions[currentChallengeIndex];
     if (option.isCorrect) {
-        setChallengeScore(prev => prev + question.points);
+        setChallengeScore(prev => prev + 10);
     } else {
         setChallengeScore(prev => prev - 4);
     }
@@ -330,7 +344,7 @@ export default function HomePage() {
     }
 
     // Update Firestore to clear completed challenges & reset score
-    if (user && firestore && playerProfileRef) {
+    if (user && firestore && playerProfileRef && gameSessionRef) {
         const profileUpdateData = { completedChallenges: [] };
         updateDoc(playerProfileRef, profileUpdateData).catch(error => {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -342,7 +356,6 @@ export default function HomePage() {
 
         // Only update the game session score if we have a valid base score.
         if (typeof baseSurveyScore === 'number') {
-          const gameSessionRef = doc(firestore, 'gameSessions', user.uid);
           const sessionUpdateData = {
               totalPointsEarned: baseSurveyScore,
               updatedAt: serverTimestamp()
@@ -359,7 +372,7 @@ export default function HomePage() {
     
     // Always go back to the game menu after restart
     setGameState('game_menu');
-  }, [playerProfile, user, firestore, playerProfileRef]);
+  }, [playerProfile, user, firestore, playerProfileRef, gameSessionRef]);
 
   const handleLogoClick = useCallback(() => {
     setShowPasswordPrompt(true);

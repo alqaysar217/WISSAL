@@ -16,7 +16,7 @@ export type PlayerProfile = {
   lastSessionDate: Timestamp;
   totalGamesPlayed: number;
   highestSessionScore: number;
-  initialSurveyScore?: number;
+  initialSurveyScore: number; // This should not be optional
   completedChallenges?: string[];
 };
 

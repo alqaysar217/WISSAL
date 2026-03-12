@@ -57,6 +57,17 @@ export const generalKnowledgeChallenge: ChallengeQuestion[] = [
     ],
     points: 10,
   },
+  {
+    id: 5,
+    question: 'ما هي لعبة الفيديو الأكثر مبيعاً على الإطلاق؟',
+    options: [
+      { text: 'Grand Theft Auto V', isCorrect: false },
+      { text: 'Tetris', isCorrect: false },
+      { text: 'Minecraft', isCorrect: true },
+      { text: 'PUBG', isCorrect: false },
+    ],
+    points: 10,
+  },
 ];
 
 
@@ -94,6 +105,15 @@ export const trueOrFalseChallenge: ChallengeQuestion[] = [
     options: [
       { text: 'خطأ', isCorrect: false },
       { text: 'صح', isCorrect: true },
+    ],
+    points: 10,
+  },
+  {
+    id: 5,
+    question: 'شخصية "لويجي" هو الأخ الأكبر لماريو.',
+    options: [
+      { text: 'صح', isCorrect: false },
+      { text: 'خطأ', isCorrect: true },
     ],
     points: 10,
   },
@@ -149,6 +169,18 @@ export const guessTheGameChallenge: ChallengeQuestion[] = [
         ],
         points: 10,
       },
+      {
+        id: 5,
+        question: 'ما هي اللعبة التي تُلعب في هذا الملعب؟',
+        image: 'guessFifa',
+        options: [
+          { text: 'Rocket League', isCorrect: false },
+          { text: 'FIFA', isCorrect: true },
+          { text: 'NBA 2K', isCorrect: false },
+          { text: 'Madden NFL', isCorrect: false },
+        ],
+        points: 10,
+      },
 ];
 
 // For this challenge, the `options` array contains ONE correct option.
@@ -184,6 +216,14 @@ export const orderingChallenge: ChallengeQuestion[] = [
         question: 'رتب خطوات إعداد فريق في كول أوف ديوتي:',
         options: [
           { text: 'اختيار اللاعبين > اختيار الخريطة > تجهيز المعدات > بدء المباراة', isCorrect: true },
+        ],
+        points: 10,
+      },
+      {
+        id: 5,
+        question: 'رتب أجهزة الألعاب التالية حسب تاريخ الإصدار (من الأقدم إلى الأحدث):',
+        options: [
+          { text: 'PlayStation > PlayStation 2 > PlayStation 3 > PlayStation 4', isCorrect: true },
         ],
         points: 10,
       },
