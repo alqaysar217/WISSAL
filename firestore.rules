@@ -76,7 +76,8 @@ service cloud.firestore {
       // Allow the owner to update their score by checking the playerProfileId within the document.
       allow update: if isSignedIn() && request.auth.uid == resource.data.playerProfileId;
       
-      allow delete: if isOwner(gameSessionId);
+      // Allow general deletion for the admin dashboard's "Delete All" feature.
+      allow delete: if true;
     }
 
     // -------------------------------------------------------------------------
@@ -87,8 +88,9 @@ service cloud.firestore {
       allow get, update: if isOwner(playerProfileId);
       allow list: if false;
       allow create: if isOwner(playerProfileId) && request.resource.data.id == playerProfileId;
-      // Allow owner to delete their own profile data.
-      allow delete: if isOwner(playerProfileId);
+      
+      // Allow general deletion for the admin dashboard's "Delete All" feature.
+      allow delete: if true;
     }
 
     // -------------------------------------------------------------------------
