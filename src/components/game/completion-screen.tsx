@@ -13,7 +13,6 @@ import { RotateCw, Camera, Star, Crown, Home } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import html2canvas from "html2canvas";
 import { useToast } from "@/hooks/use-toast";
-import placeholderImages from '@/lib/placeholder-images.json';
 
 type CompletionScreenProps = {
   onRestart: () => void;
@@ -104,7 +103,7 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
             >
                 <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
                 <CardContent className="flex flex-col gap-4 text-center items-center p-8">
-                    <Skeleton className="w-[120px] h-[120px] rounded-full border-4 border-primary/50 shadow-lg -mt-24" />
+                    <Skeleton className="w-[128px] h-[128px] rounded-full border-4 border-primary/50 shadow-lg -mt-24" />
                     <Skeleton className="h-10 w-48 mt-2" />
                     
                     <div className="my-4 text-center w-full">
@@ -138,12 +137,12 @@ export default function CompletionScreen({ onRestart, onGoToHub }: CompletionScr
         <Card className="rounded-xl border-none bg-background/80 backdrop-blur-2xl">
            <CardContent className="flex flex-col gap-4 text-center items-center p-8">
              <Image 
-                src={placeholderImages.playerAvatar.src}
+                src="/logo-app.jpg"
                 alt="Player Avatar"
-                width={placeholderImages.playerAvatar.width}
-                height={placeholderImages.playerAvatar.height}
+                width={128}
+                height={128}
                 className="rounded-full border-4 border-primary/50 shadow-lg -mt-24"
-                data-ai-hint={placeholderImages.playerAvatar.hint}
+                data-ai-hint="player avatar"
                 priority
              />
              <h2 className="font-headline text-3xl sm:text-4xl font-bold mt-2">{playerName}</h2>
