@@ -98,9 +98,9 @@ export default function HomePage() {
       setCompletedChallenges(playerProfile.completedChallenges || []);
       setTotalScore(gameSession.totalPointsEarned || 0);
       setGameState('game_menu');
-    } else if (!playerProfile) {
-      // No profile exists, this is a new player. Start from the beginning.
-      // Reset all state for a clean start.
+    } else {
+      // In any other case (no profile, no session, or one without the other),
+      // we treat it as a new player session. This handles inconsistent/old data.
       setPlayerName('');
       setCurrentQuestionIndex(0);
       setSurveyAnswers([]);
@@ -141,7 +141,7 @@ export default function HomePage() {
         lastSessionDate: serverTimestamp(),
         highestSessionScore: newHighestScore,
       };
-      updateDoc(playerProfileRef, playerProfileUpdateData).catch(error => {
+      setDoc(playerProfileRef, playerProfileUpdateData, { merge: true }).catch(error => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: playerProfileRef.path,
           operation: 'update',
@@ -206,12 +206,12 @@ export default function HomePage() {
   const handleSurveyAnswerSelect = useCallback(async (option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
-    const currentTotalScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
-    setTotalScore(currentTotalScore);
     
-    if (currentQuestionIndex < surveyQuestions.length - 1) {
-      setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 300);
-    } else {
+    // This is the only place where survey points are calculated and set initially.
+    if (newAnswers.length === surveyQuestions.length) {
+      const surveyScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
+      setTotalScore(surveyScore);
+      
       // Survey finished, create the player profile and save survey data
       if (user && firestore && playerProfileRef) {
           const profileData: PlayerProfile = {
@@ -220,8 +220,8 @@ export default function HomePage() {
               firstSessionDate: serverTimestamp() as any,
               lastSessionDate: serverTimestamp() as any,
               totalGamesPlayed: 1,
-              highestSessionScore: currentTotalScore,
-              initialSurveyScore: currentTotalScore,
+              highestSessionScore: surveyScore,
+              initialSurveyScore: surveyScore,
               completedChallenges: [],
           };
 
@@ -235,7 +235,7 @@ export default function HomePage() {
           const sessionData = {
             playerProfileId: user.uid,
             playerName: playerName,
-            totalPointsEarned: currentTotalScore,
+            totalPointsEarned: surveyScore,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
@@ -243,6 +243,7 @@ export default function HomePage() {
           const surveyResponsesCol = collection(firestore, 'surveyResponses');
           
           try {
+              // IMPORTANT: Await all initial writes to prevent race conditions
               await Promise.all([
                   setDoc(playerProfileRef, profileData),
                   addDoc(surveyResponsesCol, surveyResponseData),
@@ -258,8 +259,10 @@ export default function HomePage() {
           }
       }
       setGameState('game_menu');
+    } else {
+       setTimeout(() => setCurrentQuestionIndex(prev => prev + 1), 300);
     }
-  }, [currentQuestionIndex, surveyAnswers, user, firestore, playerName, playerProfileRef, gameSessionRef]);
+  }, [surveyAnswers, user, firestore, playerName, playerProfileRef, gameSessionRef]);
 
   const handleChallengeAnswer = useCallback((option: ChallengeOption) => {
     const question = challengeQuestions[currentChallengeIndex];
@@ -281,7 +284,7 @@ export default function HomePage() {
         
         if (playerProfileRef) {
             const updateData = { completedChallenges: newCompleted };
-            updateDoc(playerProfileRef, updateData).catch(error => {
+            setDoc(playerProfileRef, updateData, { merge: true }).catch(error => {
                 errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path: playerProfileRef.path,
                     operation: 'update',
@@ -290,7 +293,7 @@ export default function HomePage() {
             });
         }
         
-        const allChallengesDone = newCompleted.length >= 4; // Assuming 4 challenges
+        const allChallengesDone = newCompleted.length >= 4;
 
         handleScoreUpdate(allChallengesDone);
 
@@ -319,7 +322,7 @@ export default function HomePage() {
 
     if (user && firestore && playerProfileRef && gameSessionRef) {
         const profileUpdateData = { completedChallenges: [] };
-        updateDoc(playerProfileRef, profileUpdateData).catch(error => {
+        setDoc(playerProfileRef, profileUpdateData, { merge: true }).catch(error => {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: playerProfileRef.path,
                 operation: 'update',
