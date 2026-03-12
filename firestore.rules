@@ -73,8 +73,8 @@ service cloud.firestore {
                     && request.resource.data.createdAt == request.time
                     && request.resource.data.updatedAt == request.time;
       
-      // Allow the owner to update their score. This is the definitive fix.
-      allow update: if isOwner(gameSessionId);
+      // Allow the owner to update their score by checking the playerProfileId within the document.
+      allow update: if isSignedIn() && request.auth.uid == resource.data.playerProfileId;
       
       allow delete: if isOwner(gameSessionId);
     }
