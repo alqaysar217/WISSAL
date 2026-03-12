@@ -5,6 +5,12 @@
     "height": 100,
     "hint": "game logo"
   },
+  "playerAvatar": {
+    "src": "https://i.pinimg.com/1200x/8d/1c/39/8d1c391d81e7729a087208e2c2495b32.jpg",
+    "width": 120,
+    "height": 120,
+    "hint": "player avatar"
+  },
   "guessFortnite": {
     "src": "https://picsum.photos/seed/fortnite-char/600/400",
     "width": 600,
