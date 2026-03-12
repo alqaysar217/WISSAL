@@ -206,22 +206,24 @@ export default function HomePage() {
   const handleSurveyAnswerSelect = useCallback(async (option: SurveyOption, question: SurveyQuestion) => {
     const newAnswers = [...surveyAnswers, { question: question.question, answer: option.text, points: option.points }];
     setSurveyAnswers(newAnswers);
+
+    // Update total score progressively for the UI by recalculating from the answers array.
+    const currentSurveyScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
+    setTotalScore(currentSurveyScore);
     
-    // This is the only place where survey points are calculated and set initially.
     if (newAnswers.length === surveyQuestions.length) {
-      const surveyScore = newAnswers.reduce((total, ans) => total + ans.points, 0);
-      setTotalScore(surveyScore);
+      // Survey is finished. The `currentSurveyScore` is the final score.
       
-      // Survey finished, create the player profile and save survey data
-      if (user && firestore && playerProfileRef) {
+      // Create the player profile and save survey data
+      if (user && firestore && playerProfileRef && gameSessionRef) {
           const profileData: PlayerProfile = {
               id: user.uid,
               playerName: playerName,
               firstSessionDate: serverTimestamp() as any,
               lastSessionDate: serverTimestamp() as any,
               totalGamesPlayed: 1,
-              highestSessionScore: surveyScore,
-              initialSurveyScore: surveyScore,
+              highestSessionScore: currentSurveyScore,
+              initialSurveyScore: currentSurveyScore,
               completedChallenges: [],
           };
 
@@ -235,7 +237,7 @@ export default function HomePage() {
           const sessionData = {
             playerProfileId: user.uid,
             playerName: playerName,
-            totalPointsEarned: surveyScore,
+            totalPointsEarned: currentSurveyScore,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
