@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from 'react';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, getDocs, deleteDoc } from 'firebase/firestore';
+import { collection, query, getDocs, deleteDoc, doc, where } from 'firebase/firestore';
 import type { SurveyResponse } from '@/lib/types';
 import { surveyQuestions } from '@/lib/survey';
 import { 
@@ -47,6 +47,7 @@ type AggregatedData = {
 
 type TableData = {
   playerName: string;
+  playerProfileId: string;
   [questionKey: string]: string;
 };
 
@@ -99,7 +100,10 @@ export default function AdminDashboard() {
   const tableData = useMemo<TableData[] | null>(() => {
     if (!responses) return null;
     return responses.map(res => {
-        const row: TableData = { playerName: res.playerName };
+        const row: TableData = { 
+            playerName: res.playerName,
+            playerProfileId: res.playerProfileId
+        };
         surveyQuestions.forEach(q => {
             const answer = res.answers.find(a => a.question === q.question);
             row[`q${q.id}`] = answer ? answer.answer : '-';
@@ -181,6 +185,58 @@ export default function AdminDashboard() {
         variant: "destructive",
         title: "حدث خطأ أثناء الحذف",
         description: "لم نتمكن من حذف البيانات. قد تحتاج إلى مراجعة قواعد أمان Firestore.",
+      });
+    }
+  }, [firestore, toast]);
+
+  const handleDeletePlayer = useCallback(async (playerProfileId: string, playerName: string) => {
+    if (!firestore) {
+      toast({
+        variant: "destructive",
+        title: "خطأ",
+        description: "لم يتم العثور على قاعدة البيانات.",
+      });
+      return;
+    }
+
+    const isConfirmed = window.confirm(
+      `هل أنت متأكد من أنك تريد حذف جميع بيانات اللاعب "${playerName}"؟ لا يمكن التراجع عن هذا الإجراء.`
+    );
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    toast({ title: `جاري حذف بيانات اللاعب ${playerName}...` });
+
+    try {
+      const deletionPromises: Promise<void>[] = [];
+
+      // 1. Delete GameSession (doc ID is playerProfileId)
+      deletionPromises.push(deleteDoc(doc(firestore, 'gameSessions', playerProfileId)));
+
+      // 2. Delete PlayerProfile (doc ID is playerProfileId)
+      deletionPromises.push(deleteDoc(doc(firestore, 'playerProfiles', playerProfileId)));
+
+      // 3. Query and delete SurveyResponse(s)
+      const surveyResponsesQuery = query(collection(firestore, 'surveyResponses'), where('playerProfileId', '==', playerProfileId));
+      const surveyResponsesSnapshot = await getDocs(surveyResponsesQuery);
+      surveyResponsesSnapshot.forEach(docSnapshot => {
+        deletionPromises.push(deleteDoc(docSnapshot.ref));
+      });
+      
+      await Promise.all(deletionPromises);
+
+      toast({
+        title: "تم حذف البيانات بنجاح",
+        description: `تم حذف جميع بيانات اللاعب ${playerName}.`,
+      });
+    } catch (error) {
+      console.error(`Error deleting data for player ${playerProfileId}: `, error);
+      toast({
+        variant: "destructive",
+        title: "حدث خطأ أثناء الحذف",
+        description: "لم نتمكن من حذف بيانات اللاعب. قد تحتاج إلى مراجعة قواعد أمان Firestore.",
       });
     }
   }, [firestore, toast]);
@@ -388,6 +444,7 @@ export default function AdminDashboard() {
                                     {surveyQuestions.map(q => (
                                         <TableHead key={q.id} className="min-w-[200px]">{`س${q.id}: ${q.question}`}</TableHead>
                                     ))}
+                                    <TableHead className="text-center">إجراءات</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -398,11 +455,21 @@ export default function AdminDashboard() {
                                             {surveyQuestions.map(q => (
                                                 <TableCell key={q.id}>{row[`q${q.id}`]}</TableCell>
                                             ))}
+                                            <TableCell className="text-center">
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="icon"
+                                                    onClick={() => handleDeletePlayer(row.playerProfileId, row.playerName)}
+                                                    aria-label={`حذف اللاعب ${row.playerName}`}
+                                                >
+                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                </Button>
+                                            </TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={surveyQuestions.length + 1} className="text-center">
+                                        <TableCell colSpan={surveyQuestions.length + 2} className="text-center">
                                             لا توجد استجابات لعرضها.
                                         </TableCell>
                                     </TableRow>
