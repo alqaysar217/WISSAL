@@ -1,14 +1,52 @@
 'use client';
 
-export default function HomePage() {
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+
+/**
+ * Splash Screen / Initial Redirect
+ */
+export default function SplashPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      // Simulate checking session and redirecting to customer home
+      router.push('/customer');
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [router]);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-24">
-      <div className="z-10 max-w-5xl w-full items-center justify-between font-mono text-sm flex flex-col gap-4">
-        <h1 className="text-4xl font-bold">مساحة عمل نظيفة</h1>
-        <p className="text-xl text-muted-foreground text-center">
-          تمت عملية إعادة الضبط بنجاح. مساحة العمل جاهزة الآن لاستقبال مشروعك الجديد.
-        </p>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-premium-gradient text-white p-6 overflow-hidden relative">
+      <div className="z-10 flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-1000">
+        <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl border border-white/20">
+          <span className="text-4xl font-bold tracking-tighter">W</span>
+        </div>
+        <div className="text-center">
+          <h1 className="text-4xl font-bold tracking-tight mb-2">وصال – Wissal</h1>
+          <p className="text-white/60 font-light tracking-widest text-sm uppercase">Complaints Management System</p>
+        </div>
       </div>
+      
+      {/* Decorative elements */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[100px] -z-0" />
+      
+      <div className="absolute bottom-12 flex flex-col items-center gap-2 animate-pulse">
+        <p className="text-xs text-white/40 font-medium">بنك بن دول</p>
+        <div className="w-12 h-0.5 bg-white/20 rounded-full overflow-hidden">
+          <div className="w-full h-full bg-white/60 animate-[loading_2s_ease-in-out_infinite]" />
+        </div>
+      </div>
+
+      <style jsx>{`
+        @keyframes loading {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+        }
+      `}</style>
     </main>
   );
 }
