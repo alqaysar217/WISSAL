@@ -1,44 +1,8 @@
 {
-  "logo": {
-    "src": "/logo-app.jpg",
-    "width": 100,
-    "height": 100,
-    "hint": "game logo"
-  },
-  "playerAvatar": {
-    "src": "https://picsum.photos/seed/gamer-avatar/128/128",
-    "width": 128,
-    "height": 128,
-    "hint": "player avatar"
-  },
-  "guessFortnite": {
-    "src": "/1.jpg",
+  "placeholder": {
+    "src": "https://picsum.photos/seed/1/600/400",
     "width": 600,
     "height": 400,
-    "hint": "Fortnite character"
-  },
-  "guessPubg": {
-    "src": "/2.jpg",
-    "width": 600,
-    "height": 400,
-    "hint": "battlefield plane"
-  },
-  "guessApex": {
-    "src": "/3.png",
-    "width": 600,
-    "height": 400,
-    "hint": "apex legends"
-  },
-  "guessGta": {
-    "src": "/4.jpg",
-    "width": 600,
-    "height": 400,
-    "hint": "gta driving"
-  },
-  "guessFifa": {
-    "src": "/5.jpg",
-    "width": 600,
-    "height": 400,
-    "hint": "football player"
+    "hint": "placeholder image"
   }
 }
