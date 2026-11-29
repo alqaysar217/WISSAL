@@ -3,7 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowRight, Info, ShieldCheck, Award, Globe } from 'lucide-react';
+import { 
+  ArrowRight, 
+  ShieldCheck, 
+  Award, 
+  Globe, 
+  Building2, 
+  Users2, 
+  LayoutGrid,
+  CheckCircle2
+} from 'lucide-react';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
 
@@ -11,68 +20,142 @@ export default function AboutPage() {
   const router = useRouter();
 
   return (
-    <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20 max-w-md mx-auto">
-      <div className="flex items-center gap-4 mt-4">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl">
-          <ArrowRight className="w-6 h-6" />
-        </Button>
-        <h1 className="text-xl font-bold">عن التطبيق</h1>
+    <div className="flex flex-col min-h-screen animate-in fade-in duration-500 pb-20">
+      {/* Header - Compact & Premium */}
+      <div className="bg-premium-gradient text-white pt-6 pb-10 px-4 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
+        <div className="relative z-10 flex items-center gap-4 mb-6">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => router.back()} 
+            className="rounded-md text-white hover:bg-white/10"
+          >
+            <ArrowRight className="w-6 h-6" />
+          </Button>
+          <h1 className="text-xl font-bold tracking-tight">عن منصة وصال</h1>
+        </div>
+        
+        <div className="relative z-10 flex flex-col items-center text-center gap-4">
+          <div className="relative w-48 h-12">
+            <Image 
+              src={placeholderImages.appLogo.src} 
+              alt="Bin Dowal Bank" 
+              fill 
+              className="object-contain brightness-0 invert"
+            />
+          </div>
+          <p className="text-white/80 text-sm max-w-xs leading-relaxed font-medium">
+            النافذة الرقمية الموحدة لخدمة عملاء بنك بن دول، صُممت لتكون جسر التواصل الأسرع والأكثر أماناً.
+          </p>
+        </div>
       </div>
 
-      <div className="flex flex-col items-center text-center gap-4 py-6">
-        <div className="relative w-48 h-16">
-          <Image 
-            src={placeholderImages.appLogo.src} 
-            alt="Wissal Logo" 
-            fill 
-            className="object-contain"
+      {/* Content Body */}
+      <div className="px-4 -mt-6 relative z-20 flex flex-col gap-6">
+        
+        {/* About the Bank Card */}
+        <Card className="border-none shadow-xl shadow-primary/5 rounded-md overflow-hidden bg-white">
+          <CardContent className="p-5 flex flex-col gap-4">
+            <div className="flex items-center gap-3 text-primary">
+              <div className="p-2 bg-primary/5 rounded-md">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <h2 className="font-bold text-md">بنك بن دول للصرافة الإسلامية</h2>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed text-justify">
+              يُعد بنك بن دول أحد المؤسسات المصرفية الرائدة في اليمن، حيث تأسس على قيم النزاهة والريادة. نسعى لتقديم حلول مالية مبتكرة متوافقة مع الشريعة الإسلامية، مع الالتزام التام بتطوير البنية التحتية الرقمية لخدمة مجتمعنا بأحدث التقنيات العالمية.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Who We Serve Section */}
+        <div className="space-y-3">
+          <h3 className="font-bold text-sm px-1 flex items-center gap-2">
+            <Users2 className="w-4 h-4 text-primary" />
+            من تخدم منصة وصال؟
+          </h3>
+          <div className="grid grid-cols-1 gap-2">
+            <ServingItem text="عملاء الحسابات الجارية والتوفير الشخصية." />
+            <ServingItem text="قطاع الشركات والمؤسسات الصغيرة والمتوسطة." />
+            <ServingItem text="مستخدمي محفظة بن دول باي (Bin Dowal Pay)." />
+            <ServingItem text="المغتربين المستفيدين من خدمات الحوالات الدولية." />
+          </div>
+        </div>
+
+        {/* System Departments Section */}
+        <div className="space-y-3">
+          <h3 className="font-bold text-sm px-1 flex items-center gap-2">
+            <LayoutGrid className="w-4 h-4 text-primary" />
+            أقسام الخدمة في النظام
+          </h3>
+          <div className="grid grid-cols-2 gap-3">
+            <DeptCard title="العمليات المالية" desc="الحوالات والتحويلات" />
+            <DeptCard title="الخدمات الرقمية" desc="التطبيق والمحفظة" />
+            <DeptCard title="البطاقات" desc="إصدار وتفعيل" />
+            <DeptCard title="التمويل" desc="طلبات الائتمان" />
+            <DeptCard title="الأمن" desc="البلاغات العاجلة" />
+            <DeptCard title="الفروع" desc="خدمة المواقع" />
+          </div>
+        </div>
+
+        {/* Features Row */}
+        <div className="grid grid-cols-1 gap-3">
+          <FeatureItem 
+            icon={ShieldCheck} 
+            title="أمان مصرفي فائق" 
+            desc="تشفير كامل للبيانات وحماية الخصوصية وفق المعايير الدولية."
+          />
+          <FeatureItem 
+            icon={Award} 
+            title="كفاءة المعالجة" 
+            desc="نظام ذكي يضمن توجيه شكواك للقسم المختص فوراً."
+          />
+          <FeatureItem 
+            icon={Globe} 
+            title="دعم متواصل" 
+            desc="فريق متخصص متاح لمتابعة طلباتك عبر التطبيق على مدار الساعة."
           />
         </div>
-        <p className="text-sm text-muted-foreground px-6 leading-relaxed">
-          منصة "وصال" هي الحل المتكامل من بنك بن دول لإدارة شكاوى واستفسارات العملاء بأعلى معايير الكفاءة والشفافية.
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4">
-        <FeatureCard 
-          icon={ShieldCheck} 
-          title="أمان البيانات" 
-          desc="نلتزم بأعلى معايير الحماية المصرفية لضمان خصوصية بياناتك."
-        />
-        <FeatureCard 
-          icon={Award} 
-          title="جودة الخدمة" 
-          desc="فريق متخصص يعمل على مدار الساعة لحل مشكلاتك في أسرع وقت."
-        />
-        <FeatureCard 
-          icon={Globe} 
-          title="وصول عالمي" 
-          desc="تواصل معنا من أي مكان وفي أي وقت عبر تطبيقنا الذكي."
-        />
+        {/* Version Info */}
+        <div className="py-6 text-center border-t border-dashed">
+          <p className="text-[10px] font-bold text-primary uppercase tracking-widest">إصدار النظام 1.0.0</p>
+          <p className="text-[9px] text-muted-foreground mt-1">جميع الحقوق محفوظة © بنك بن دول 2026</p>
+        </div>
       </div>
-
-      <Card className="bg-secondary/30 border-none mt-4">
-        <CardContent className="p-6 text-center space-y-2">
-          <p className="text-xs font-bold text-primary">الإصدار 1.0.0 (بناء 102)</p>
-          <p className="text-[10px] text-muted-foreground leading-relaxed">
-            تم تطوير هذا النظام خصيصاً لخدمة عملاء بنك بن دول لضمان تجربة مصرفية استثنائية.
-          </p>
-        </CardContent>
-      </Card>
     </div>
   );
 }
 
-function FeatureCard({ icon: Icon, title, desc }: { icon: any, title: string, desc: string }) {
+function ServingItem({ text }: { text: string }) {
   return (
-    <Card className="border-none shadow-sm bg-white rounded-xl">
+    <div className="flex items-center gap-2 px-3 py-2.5 bg-white border border-primary/5 rounded-md shadow-sm">
+      <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
+      <span className="text-[11px] font-medium text-foreground/80">{text}</span>
+    </div>
+  );
+}
+
+function DeptCard({ title, desc }: { title: string, desc: string }) {
+  return (
+    <div className="p-3 bg-primary/5 rounded-md border border-primary/10 flex flex-col gap-1">
+      <span className="text-[10px] font-bold text-primary">{title}</span>
+      <span className="text-[11px] text-muted-foreground font-medium">{desc}</span>
+    </div>
+  );
+}
+
+function FeatureItem({ icon: Icon, title, desc }: { icon: any, title: string, desc: string }) {
+  return (
+    <Card className="border-none shadow-sm bg-white rounded-md">
       <CardContent className="p-4 flex gap-4">
-        <div className="p-3 rounded-xl bg-primary/5 text-primary shrink-0">
+        <div className="p-2.5 rounded-md bg-primary/5 text-primary shrink-0">
           <Icon className="w-5 h-5" />
         </div>
-        <div className="flex flex-col gap-1 text-right">
-          <h3 className="text-sm font-bold text-foreground">{title}</h3>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">{desc}</p>
+        <div className="flex flex-col gap-0.5">
+          <h3 className="text-xs font-bold text-foreground">{title}</h3>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">{desc}</p>
         </div>
       </CardContent>
     </Card>
