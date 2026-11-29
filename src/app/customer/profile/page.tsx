@@ -13,8 +13,8 @@ import {
   Smartphone,
   PhoneCall,
   Bell,
-  CreditCard,
-  History
+  History,
+  CheckCircle2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
