@@ -36,31 +36,6 @@ import {
   Legend
 } from 'recharts';
 
-const volumeData = [
-  { name: 'الأحد', complaints: 45, solved: 38 },
-  { name: 'الاثنين', complaints: 52, solved: 48 },
-  { name: 'الثلاثاء', complaints: 61, solved: 42 },
-  { name: 'الأربعاء', complaints: 38, solved: 55 },
-  { name: 'الخميس', complaints: 48, solved: 45 },
-  { name: 'الجمعة', complaints: 12, solved: 10 },
-  { name: 'السبت', complaints: 25, solved: 20 },
-];
-
-const channelData = [
-  { name: 'تطبيق البنك', value: 400, color: 'hsl(var(--primary))' },
-  { name: 'واتساب', value: 300, color: '#25D366' },
-  { name: 'اتصال هاتفي', value: 200, color: '#f59e0b' },
-  { name: 'زيارة فرع', value: 100, color: '#ef4444' },
-];
-
-const deptLoadData = [
-  { name: 'الحسابات', incoming: 120, solved: 95 },
-  { name: 'البطاقات', incoming: 80, solved: 70 },
-  { name: 'التحويلات', incoming: 60, solved: 58 },
-  { name: 'التمويل', incoming: 40, solved: 30 },
-  { name: 'الأمن', incoming: 25, solved: 24 },
-];
-
 export default function SystemReports() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
@@ -72,6 +47,31 @@ export default function SystemReports() {
 
   if (!mounted) return null;
 
+  const volumeData = [
+    { name: t('sun'), complaints: 45, solved: 38 },
+    { name: t('mon'), complaints: 52, solved: 48 },
+    { name: t('tue'), complaints: 61, solved: 42 },
+    { name: t('wed'), complaints: 38, solved: 55 },
+    { name: t('thu'), complaints: 48, solved: 45 },
+    { name: t('fri'), complaints: 12, solved: 10 },
+    { name: t('sat'), complaints: 25, solved: 20 },
+  ];
+
+  const channelData = [
+    { name: t('channel_app'), value: 400, color: 'hsl(var(--primary))' },
+    { name: t('channel_whatsapp'), value: 300, color: '#25D366' },
+    { name: t('channel_call'), value: 200, color: '#f59e0b' },
+    { name: t('channel_branch'), value: 100, color: '#ef4444' },
+  ];
+
+  const deptLoadData = [
+    { name: t('accounts'), incoming: 120, solved: 95 },
+    { name: t('cards'), incoming: 80, solved: 70 },
+    { name: t('transfers'), incoming: 60, solved: 58 },
+    { name: t('financing'), incoming: 40, solved: 30 },
+    { name: t('security'), incoming: 25, solved: 24 },
+  ];
+
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-10">
       {/* Header Section */}
@@ -82,7 +82,7 @@ export default function SystemReports() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('reports')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">تحليل شامل لمؤشرات الأداء وكفاءة العمليات التشغيلية</p>
+            <p className="text-muted-foreground text-xs font-medium">{t('reports_desc')}</p>
           </div>
         </div>
         
@@ -101,10 +101,10 @@ export default function SystemReports() {
 
       {/* KPI Cards Row */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <KPIItem title="متوسط زمن الحل" value="١٨.٥ س" trend="+١٥٪" up={false} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
-        <KPIItem title="نسبة الحل من أول تواصل" value="٨٤.٢٪" trend="+٨٪" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
-        <KPIItem title="معدل رضا العملاء" value="٤.٨٥ / ٥" trend="+٢٪" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
-        <KPIItem title="تجاوز مهلة الـ SLA" value="١٢ حالة" trend="-٥" up={true} icon={AlertCircle} color="text-destructive" bg="bg-destructive/10" />
+        <KPIItem title={t('avg_resolution_time')} value="18.5h" trend="+15%" up={false} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
+        <KPIItem title={t('fcr_rate')} value="84.2%" trend="+8%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
+        <KPIItem title={t('satisfaction_rate')} value="4.85 / 5" trend="+2%" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
+        <KPIItem title={t('sla_breach_count')} value="12 Cases" trend="-5" up={true} icon={AlertCircle} color="text-destructive" bg="bg-destructive/10" />
       </div>
 
       {/* Main Charts Grid */}
@@ -114,12 +114,12 @@ export default function SystemReports() {
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div>
-                <CardTitle className="text-sm font-black uppercase tracking-tight">حجم البلاغات الأسبوعي</CardTitle>
-                <CardDescription className="text-[10px] font-bold">مقارنة بين عدد البلاغات الواردة والمحلولة يومياً</CardDescription>
+                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('weekly_volume')}</CardTitle>
+                <CardDescription className="text-[10px] font-bold">{t('volume_comparison_desc')}</CardDescription>
               </div>
               <div className="flex items-center gap-4 text-[10px] font-black uppercase">
-                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> البلاغات</div>
-                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> المحلولة</div>
+                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> {t('complaints_count')}</div>
+                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> {t('solved_count')}</div>
               </div>
             </div>
           </CardHeader>
@@ -160,8 +160,8 @@ export default function SystemReports() {
         {/* Distribution Pie Chart */}
         <Card className="lg:col-span-4 border-none shadow-sm overflow-hidden bg-card">
           <CardHeader className="border-b bg-muted/20 pb-4">
-            <CardTitle className="text-sm font-black uppercase tracking-tight">البلاغات حسب القناة</CardTitle>
-            <CardDescription className="text-[10px] font-bold">توزيع مصادر البلاغات الواردة للنظام</CardDescription>
+            <CardTitle className="text-sm font-black uppercase tracking-tight">{t('by_channel')}</CardTitle>
+            <CardDescription className="text-[10px] font-bold">{t('channel_dist_desc')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-8 flex flex-col items-center">
             <div className="h-[280px] w-full">
@@ -194,8 +194,8 @@ export default function SystemReports() {
             </div>
             <div className="mt-4 p-4 bg-muted/30 rounded-xl w-full flex items-center justify-between">
                <div className="flex flex-col gap-0.5">
-                  <span className="text-[9px] font-black text-muted-foreground uppercase">الأكثر استخداماً</span>
-                  <span className="text-xs font-black text-primary">تطبيق وصال</span>
+                  <span className="text-[9px] font-black text-muted-foreground uppercase">{t('most_used')}</span>
+                  <span className="text-xs font-black text-primary">{t('channel_app')}</span>
                </div>
                <TrendingUp className="w-5 h-5 text-green-500" />
             </div>
@@ -207,11 +207,11 @@ export default function SystemReports() {
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div>
-                <CardTitle className="text-sm font-black uppercase tracking-tight">أداء الأقسام (الوارد vs المحلول)</CardTitle>
-                <CardDescription className="text-[10px] font-bold">مقارنة الإنتاجية لكل قسم من أقسام البنك المختصة</CardDescription>
+                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_performance')}</CardTitle>
+                <CardDescription className="text-[10px] font-bold">{t('dept_performance_desc')}</CardDescription>
               </div>
               <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
-                <RefreshCcw className="w-3.5 h-3.5" /> تحديث البيانات
+                <RefreshCcw className="w-3.5 h-3.5" /> {t('update_data')}
               </Button>
             </div>
           </CardHeader>
@@ -228,8 +228,8 @@ export default function SystemReports() {
                   />
                   <YAxis hide />
                   <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} />
-                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} name="الوارد" />
-                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="المحلول" />
+                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} name={t('complaints_count')} />
+                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name={t('solved_count')} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -245,14 +245,14 @@ export default function SystemReports() {
                   <Zap className="w-8 h-8 text-white animate-pulse" />
                </div>
                <div className="flex flex-col gap-1">
-                  <h3 className="text-lg font-black uppercase tracking-widest">تنبيه المراقبة الذكية</h3>
-                  <p className="text-white/60 text-[11px] font-medium max-w-xl">
-                     تم رصد زيادة في معدل البلاغات المتعلقة بـ "تطبيق البنك" بنسبة ١٢٪ خلال الـ ٢٤ ساعة الماضية. ننصح بمراجعة تقرير أخطاء النظام (System Logs) وتوجيه فريق الدعم التقني لمتابعة الحالة.
+                  <h3 className="text-lg font-black uppercase tracking-widest">{t('smart_monitoring_alert')}</h3>
+                  <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
+                     {t('smart_alert_desc')}
                   </p>
                </div>
             </div>
             <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-12 shadow-2xl transition-transform active:scale-95 text-xs">
-               عرض تحليل المشكلة
+               {t('view_analysis')}
             </Button>
          </div>
          <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32" />
