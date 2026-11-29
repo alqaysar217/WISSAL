@@ -6,18 +6,21 @@ import {
   Plus, 
   Search, 
   MoreVertical, 
-  UserCircle, 
+  User, 
   Mail, 
   Shield, 
   Building2,
   Edit,
   Trash2,
-  CheckCircle2,
-  XCircle,
   Download,
   Filter,
   UserCheck,
-  Key
+  Key,
+  Lock,
+  Camera,
+  ShieldCheck,
+  Eye,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +59,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from '@/lib/utils';
 
 const mockUsers = [
   { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', role: 'admin', dept: 'it', status: 'active', img: '' },
@@ -101,79 +105,135 @@ export default function UsersManagement() {
                 <Plus className="w-4 h-4" /> {t('add_user')}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-black">{t('add_user')}</DialogTitle>
-                <DialogDescription>أدخل بيانات الموظف الجديد وحدد صلاحياته بدقة.</DialogDescription>
-              </DialogHeader>
+            <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto p-0 border-none shadow-2xl rounded-xl">
+              <div className="bg-premium-gradient p-8 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+                <DialogHeader className="relative z-10">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
+                      <UserCheck className="w-8 h-8 text-white" />
+                    </div>
+                    <div className="text-right">
+                      <DialogTitle className="text-2xl font-black">{t('add_user')}</DialogTitle>
+                      <DialogDescription className="text-white/70 font-medium">أدخل بيانات الموظف الجديد وحدد صلاحياته بدقة للوصول للنظام.</DialogDescription>
+                    </div>
+                  </div>
+                </DialogHeader>
+              </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-xs font-black uppercase tracking-widest">{t('customer')}</Label>
-                    <Input placeholder="الاسم الكامل للموظف" className="h-11" />
+              <div className="p-8 space-y-8">
+                {/* Section 1: Basic Info with 2 Columns */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+                  {/* Photo Column */}
+                  <div className="md:col-span-3 flex flex-col items-center gap-4">
+                    <div className="relative group cursor-pointer">
+                      <Avatar className="w-32 h-32 rounded-2xl border-4 border-muted shadow-sm group-hover:brightness-90 transition-all">
+                        <AvatarFallback className="bg-muted text-muted-foreground">
+                          <User className="w-12 h-12" />
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-2xl">
+                        <Camera className="w-8 h-8 text-white" />
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">الصورة الشخصية</span>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-black uppercase tracking-widest">البريد الإلكتروني</Label>
-                    <Input type="email" placeholder="email@bindowal.com" className="h-11 ltr" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-black uppercase tracking-widest">{t('departments')}</Label>
-                    <Select>
-                      <SelectTrigger className="h-11 font-bold">
-                        <SelectValue placeholder="اختر القسم" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="it">{t('it')}</SelectItem>
-                        <SelectItem value="customer_service">{t('customer_service')}</SelectItem>
-                        <SelectItem value="transfers">{t('transfers')}</SelectItem>
-                        <SelectItem value="finance">{t('finance')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs font-black uppercase tracking-widest">{t('roles')}</Label>
-                    <Select>
-                      <SelectTrigger className="h-11 font-bold">
-                        <SelectValue placeholder="اختر الدور" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="employee">{t('employee')}</SelectItem>
-                        <SelectItem value="manager">{t('manager')}</SelectItem>
-                        <SelectItem value="admin">{t('admin')}</SelectItem>
-                      </SelectContent>
-                    </Select>
+
+                  {/* Fields Column */}
+                  <div className="md:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <User className="w-3.5 h-3.5 text-primary" /> {t('customer')}
+                      </Label>
+                      <Input placeholder="الاسم الكامل" className="h-12 rounded-lg font-bold" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                      </Label>
+                      <Input type="email" placeholder="example@bindowal.com" className="h-12 rounded-lg font-bold ltr" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <Lock className="w-3.5 h-3.5 text-primary" /> كلمة المرور
+                      </Label>
+                      <Input type="password" placeholder="••••••••" className="h-12 rounded-lg font-bold" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <Building2 className="w-3.5 h-3.5 text-primary" /> {t('departments')}
+                      </Label>
+                      <Select>
+                        <SelectTrigger className="h-12 rounded-lg font-bold">
+                          <SelectValue placeholder="اختر القسم" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="it" className="font-bold">{t('it')}</SelectItem>
+                          <SelectItem value="customer_service" className="font-bold">{t('customer_service')}</SelectItem>
+                          <SelectItem value="transfers" className="font-bold">{t('transfers')}</SelectItem>
+                          <SelectItem value="finance" className="font-bold">{t('finance')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
+                      </Label>
+                      <Select>
+                        <SelectTrigger className="h-12 rounded-lg font-bold">
+                          <SelectValue placeholder="اختر المسمى الوظيفي" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="employee" className="font-bold">{t('employee')}</SelectItem>
+                          <SelectItem value="manager" className="font-bold">{t('manager')}</SelectItem>
+                          <SelectItem value="admin" className="font-bold">{t('admin')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-4 border-r pr-6 border-border/50">
-                  <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
-                    <Shield className="w-4 h-4" /> {t('permission_matrix')}
-                  </Label>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-5 text-[10px] font-black text-muted-foreground uppercase text-center border-b pb-2">
-                      <div className="text-right">الميزة</div>
-                      <div>رؤية</div>
-                      <div>إضافة</div>
-                      <div>تعديل</div>
-                      <div>حذف</div>
-                    </div>
-                    {featureList.map((f) => (
-                      <div key={f.id} className="grid grid-cols-5 items-center gap-2 text-center">
-                        <div className="text-right text-[11px] font-bold">{f.label}</div>
-                        <div className="flex justify-center"><Checkbox /></div>
-                        <div className="flex justify-center"><Checkbox /></div>
-                        <div className="flex justify-center"><Checkbox /></div>
-                        <div className="flex justify-center"><Checkbox /></div>
-                      </div>
-                    ))}
+                {/* Section 2: Permissions Matrix */}
+                <div className="space-y-4 pt-6 border-t">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary px-1">
+                      <Shield className="w-5 h-5" /> {t('permission_matrix')}
+                    </Label>
+                    <Badge variant="outline" className="text-[10px] font-black border-primary/20 text-primary">تحكم كامل</Badge>
+                  </div>
+                  
+                  <div className="bg-muted/30 rounded-xl border overflow-hidden shadow-sm">
+                    <Table>
+                      <TableHeader className="bg-muted/50">
+                        <TableRow className="hover:bg-transparent border-b">
+                          <TableHead className="w-[180px] font-black text-[11px] uppercase tracking-wider h-12">الميزة / الواجهة</TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Eye className="w-3.5 h-3.5" /> {t('view')}</TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Plus className="w-3.5 h-3.5" /> {t('create')}</TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Edit className="w-3.5 h-3.5" /> {t('update')}</TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Trash2 className="w-3.5 h-3.5" /> {t('delete')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {featureList.map((f) => (
+                          <TableRow key={f.id} className="hover:bg-white transition-colors border-b">
+                            <TableCell className="font-bold text-xs">{f.label}</TableCell>
+                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
+                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
+                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
+                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
                   </div>
                 </div>
               </div>
 
-              <DialogFooter className="gap-2">
-                <Button variant="ghost" onClick={() => setIsNewUserOpen(false)}>{t('cancel')}</Button>
-                <Button className="bg-premium-gradient px-8 border-none font-bold h-11 shadow-lg shadow-primary/20">إتمام العملية</Button>
+              <DialogFooter className="p-8 bg-muted/20 border-t gap-3">
+                <Button variant="ghost" onClick={() => setIsNewUserOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-white">{t('cancel')}</Button>
+                <Button className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 flex items-center gap-2 active:scale-[0.98] transition-transform">
+                  <Check className="w-4 h-4" /> إتمام العملية وحفظ البيانات
+                </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
