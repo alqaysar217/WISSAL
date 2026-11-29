@@ -1,9 +1,9 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +14,8 @@ import {
   Lock,
   ChevronLeft,
   Globe,
-  Search
+  Search,
+  UserPlus
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -111,10 +112,10 @@ export default function LoginPage() {
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
       {/* Premium Luxury Background with Hexagons and Gradients */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Modern Hexagonal Grid Pattern */}
-        <div className="absolute inset-0 opacity-[0.03]" 
+        {/* Modern Hexagonal Grid Pattern - Blue Luxury Stroke */}
+        <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
@@ -130,14 +131,14 @@ export default function LoginPage() {
         <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <CardContent className="p-8 flex flex-col gap-6">
             
-            {/* Logo Section - Distinguished with its own container */}
+            {/* Logo Section - Clean & Seamless */}
             <div className="flex flex-col items-center gap-4 mb-2">
-              <div className="relative w-48 h-20 p-2 bg-white rounded-md shadow-sm border border-primary/5 flex items-center justify-center transition-transform hover:scale-[1.02]">
+              <div className="relative w-48 h-20 flex items-center justify-center transition-transform hover:scale-[1.02]">
                 <Image
                   src={placeholderImages.appLogo.src}
                   alt="Bin Dowal Bank Logo"
                   fill
-                  className="object-contain p-2"
+                  className="object-contain"
                   priority
                 />
               </div>
@@ -245,19 +246,28 @@ export default function LoginPage() {
                       />
                     </div>
                   </div>
-                </div>
 
-                <Button 
-                  type="submit" 
-                  className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
-                  disabled={loading || phone.length < 5}
-                >
-                  {loading ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                  ) : (
-                    'دخول'
-                  )}
-                </Button>
+                  <Button 
+                    type="submit" 
+                    className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
+                    disabled={loading || phone.length < 5}
+                  >
+                    {loading ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      'دخول'
+                    )}
+                  </Button>
+
+                  <div className="text-center pt-2">
+                    <p className="text-[12px] text-muted-foreground font-medium">
+                      ليس لديك حساب؟{' '}
+                      <Link href="#" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
+                        إنشاء حساب جديد <UserPlus className="w-3.5 h-3.5" />
+                      </Link>
+                    </p>
+                  </div>
+                </div>
               </form>
             ) : (
               <div className="space-y-6">
