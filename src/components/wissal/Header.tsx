@@ -4,6 +4,7 @@
 import { Bell, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import Link from 'next/link';
 import placeholderImages from '@/lib/placeholder-images.json';
 
 export function Header() {
@@ -25,10 +26,12 @@ export function Header() {
         <Button variant="ghost" size="icon" className="rounded-md w-9 h-9">
           <Search className="w-4.5 h-4.5 text-muted-foreground" />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative">
-          <Bell className="w-4.5 h-4.5 text-muted-foreground" />
-          <span className="absolute top-2 right-2.5 w-1.5 h-1.5 bg-destructive rounded-md border border-background" />
-        </Button>
+        <Link href="/customer/notifications">
+          <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative">
+            <Bell className="w-4.5 h-4.5 text-muted-foreground" />
+            <span className="absolute top-2 right-2.5 w-1.5 h-1.5 bg-destructive rounded-md border border-background" />
+          </Button>
+        </Link>
       </div>
     </header>
   );
