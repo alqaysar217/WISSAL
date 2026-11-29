@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Plus, 
   Search, 
@@ -80,6 +79,11 @@ export default function UsersManagement() {
   const { t, lang } = useERP();
   const [search, setSearch] = useState('');
   const [isNewUserOpen, setIsNewUserOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const departmentsList = [
     'accounts', 'app', 'wallets', 'transfers', 'cards', 'branches', 
@@ -87,6 +91,8 @@ export default function UsersManagement() {
   ];
 
   const rolesList = ['top_management', 'manager', 'employee'];
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">

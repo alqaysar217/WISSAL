@@ -1,6 +1,6 @@
-
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { 
@@ -45,6 +45,13 @@ export function Sidebar() {
   const pathname = usePathname();
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
 
   const menuItems = [
     { 

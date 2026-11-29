@@ -5,9 +5,19 @@ import { Header } from '@/components/erp/Header';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   const { lang, theme } = useERP();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return <div className="min-h-screen bg-background" />;
+  }
   
   return (
     <SidebarProvider defaultOpen={true}>
