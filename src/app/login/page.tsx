@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Smartphone, 
-  Globe,
   Loader2,
   Lock,
   ChevronLeft
@@ -77,19 +76,18 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Premium Background Layer */}
-      <div className="absolute inset-0 bg-[#001529] -z-20" />
+    <main className="min-h-screen bg-[#001529] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      {/* Background Layer */}
       <div className="absolute inset-0 bg-premium-gradient opacity-60 -z-10" />
       
-      {/* Subtle Animated Glows */}
+      {/* Subtle Glows */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] animate-pulse" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-400/10 rounded-full blur-[120px]" />
 
       <div className="w-full max-w-sm flex flex-col items-center gap-10 z-10 animate-in fade-in slide-in-from-bottom-6 duration-700">
         {/* Identity Section */}
         <div className="flex flex-col items-center gap-4">
-          <div className="relative w-48 h-16 drop-shadow-2xl">
+          <div className="relative w-48 h-16">
             <Image
               src={placeholderImages.appLogo.src}
               alt="Wissal Logo"
@@ -118,11 +116,11 @@ export default function LoginPage() {
               <form onSubmit={handlePhoneSubmit} className="space-y-8">
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-[10px] font-bold text-primary-foreground/70 uppercase tracking-widest px-1 flex items-center gap-2">
+                    <Label htmlFor="phone" className="text-[10px] font-bold text-white/50 uppercase tracking-widest px-1 flex items-center gap-2">
                       <Smartphone className="w-3 h-3" /> رقم الجوال
                     </Label>
-                    <div className="relative group">
-                      {/* Country Icon Overlay */}
+                    <div className="relative group flex items-center">
+                      {/* Country Icon Overlay Inside Input Field */}
                       <div className="absolute right-0 top-0 bottom-0 px-4 flex items-center border-l border-white/10 bg-white/5 z-20 pointer-events-none rounded-r-md">
                         <div className="flex items-center gap-2">
                           <span className="text-lg">{detectedCountry.flag}</span>
@@ -133,14 +131,14 @@ export default function LoginPage() {
                       <Input
                         id="phone"
                         type="tel"
-                        placeholder="7XXXXXXXX"
-                        className="h-14 pr-4 pl-24 text-right ltr rounded-md border-white/10 bg-white/5 focus:bg-white/10 focus:ring-1 ring-primary/40 text-white font-bold tracking-widest text-lg transition-all"
+                        placeholder="7XXXXXXXXX"
+                        className="h-14 pr-24 pl-4 text-right ltr rounded-md border-white/10 bg-white/10 focus:bg-white/15 focus:ring-1 ring-primary/40 text-white font-bold tracking-widest text-lg transition-all placeholder:text-white/20"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         required
                       />
                     </div>
-                    <p className="text-[9px] text-white/40 px-1 font-medium">
+                    <p className="text-[9px] text-white/30 px-1 font-medium">
                       * يتم التعرف على الدولة تلقائياً عند إدخال المفتاح الدولي.
                     </p>
                   </div>
@@ -166,7 +164,7 @@ export default function LoginPage() {
                       key={i}
                       id={`otp-${i}`}
                       type="number"
-                      className="w-14 h-16 text-center text-3xl font-bold rounded-md border-white/10 bg-white/5 focus:border-primary focus:bg-white/10 transition-all text-white"
+                      className="w-14 h-16 text-center text-3xl font-bold rounded-md border-white/10 bg-white/10 focus:border-primary focus:bg-white/20 transition-all text-white"
                       value={digit}
                       onChange={(e) => handleOtpChange(i, e.target.value)}
                     />
