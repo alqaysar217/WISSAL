@@ -29,6 +29,7 @@ export const translations = {
     customer: "العميل",
     reference: "المرجع",
     assignee: "المسؤول",
+    complaints: "الشكاوى",
     
     // Management
     management: "الإدارة والورديات",
@@ -36,14 +37,24 @@ export const translations = {
     handover: "تسليم المناوبة",
     users: "إدارة الموظفين",
     add_user: "إضافة موظف جديد",
+    add_user_desc: "أدخل بيانات الموظف الجديد وحدد صلاحياته بدقة للوصول للنظام.",
+    full_name: "الاسم الكامل",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور",
+    profile_photo: "الصورة الشخصية",
+    select_dept: "اختر القسم",
+    select_role: "اختر المسمى الوظيفي",
     departments: "الأقسام",
     roles: "الأدوار",
     permissions: "الصلاحيات",
     permission_matrix: "مصفوفة الصلاحيات",
+    full_control: "تحكم كامل",
+    feature_interface: "الميزة / الواجهة",
     view: "رؤية",
     create: "إضافة",
     update: "تعديل",
     delete: "حذف",
+    save_and_complete: "إتمام العملية وحفظ البيانات",
     
     // Settings & System
     system: "النظام والذكاء الاصطناعي",
@@ -55,6 +66,7 @@ export const translations = {
     ai_status: "حالة الذكاء الاصطناعي",
     enable_ai: "تفعيل المجيب الآلي",
     disable_ai: "إيقاف المجيب الآلي",
+    reports: "التقارير",
     
     // Actions
     save: "حفظ التغييرات",
@@ -62,8 +74,10 @@ export const translations = {
     edit: "تعديل",
     add: "إضافة",
     logout: "تسجيل الخروج",
+    actions: "إجراءات",
     
-    // Roles
+    // Roles (Translations for dynamic keys)
+    top_management: "الإدارة العليا",
     admin: "مدير عام / مسؤول نظام",
     manager: "مدير إدارة",
     dept_head: "رئيس قسم",
@@ -75,7 +89,6 @@ export const translations = {
     security_officer: "مسؤول أمن معلومات",
     knowledge_mgr: "مسؤول قاعدة معرفة",
     complaints_mgr: "مسؤول الشكاوى",
-    top_management: "الإدارة العليا",
 
     // Depts
     it: "تقنية المعلومات",
@@ -124,6 +137,7 @@ export const translations = {
     customer: "Customer",
     reference: "Reference",
     assignee: "Assignee",
+    complaints: "Complaints",
 
     // Management
     management: "MANAGEMENT",
@@ -131,14 +145,24 @@ export const translations = {
     handover: "Handover",
     users: "Staff Management",
     add_user: "Add New Employee",
+    add_user_desc: "Enter new employee details and set precise access permissions.",
+    full_name: "Full Name",
+    email: "Email Address",
+    password: "Password",
+    profile_photo: "Profile Photo",
+    select_dept: "Select Department",
+    select_role: "Select Job Title",
     departments: "Departments",
     roles: "Roles",
     permissions: "Permissions",
     permission_matrix: "Permission Matrix",
+    full_control: "Full Control",
+    feature_interface: "Feature / Interface",
     view: "View",
     create: "Add",
     update: "Edit",
     delete: "Delete",
+    save_and_complete: "Complete & Save Data",
 
     // Settings & System
     system: "SYSTEM & AI",
@@ -150,6 +174,7 @@ export const translations = {
     ai_status: "AI Status",
     enable_ai: "Enable AI Bot",
     disable_ai: "Disable AI Bot",
+    reports: "Reports",
 
     // Actions
     save: "Save Changes",
@@ -157,8 +182,10 @@ export const translations = {
     edit: "Edit",
     add: "Add",
     logout: "Logout",
+    actions: "Actions",
 
     // Roles
+    top_management: "Top Management",
     admin: "Admin / Sys Admin",
     manager: "Dept Manager",
     dept_head: "Head of Dept",
@@ -170,7 +197,6 @@ export const translations = {
     security_officer: "Security Officer",
     knowledge_mgr: "Knowledge Mgr",
     complaints_mgr: "Complaints Mgr",
-    top_management: "Top Management",
 
     // Roles & Depts
     it: "IT Dept",
