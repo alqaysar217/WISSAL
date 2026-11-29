@@ -97,10 +97,22 @@ export default function AIChat() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden">
+      {/* Hexagonal Tech Background Pattern */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <div className="absolute inset-0 opacity-[0.04]" 
+          style={{ 
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
+            backgroundSize: '52px 45px'
+          }} 
+        />
+        <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
+        <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
+      </div>
+
       {/* Chat Area */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-32 pt-2"
+        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-32 pt-2 relative z-10"
       >
         {messages.map((msg) => (
           <div 
@@ -113,8 +125,8 @@ export default function AIChat() {
             <div className={cn(
               "p-3 rounded-md text-[13px] leading-relaxed shadow-sm",
               msg.sender === 'USER' 
-                ? "bg-primary text-white" 
-                : "bg-secondary text-foreground"
+                ? "bg-premium-gradient text-white shadow-primary/20" 
+                : "bg-white/90 backdrop-blur-sm border border-primary/5 text-foreground"
             )}>
               {msg.text}
             </div>
@@ -129,7 +141,7 @@ export default function AIChat() {
               <button 
                 key={s}
                 onClick={() => setInput(s)}
-                className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-md text-xs text-right font-medium transition-colors border border-primary/5"
+                className="flex items-center justify-between p-3 bg-white/60 hover:bg-primary/5 backdrop-blur-sm rounded-md text-xs text-right font-medium transition-all border border-primary/10 hover:border-primary/20 shadow-sm active:scale-[0.98]"
               >
                 {s}
                 <Plus className="w-3 h-3 text-primary" />
@@ -139,7 +151,7 @@ export default function AIChat() {
               <Button 
                 variant="ghost" 
                 size="sm" 
-                className="text-[11px] text-primary font-bold h-10 gap-2 mt-1 hover:bg-primary/5"
+                className="text-[11px] text-primary font-bold h-10 gap-2 mt-1 hover:bg-primary/5 rounded-md"
                 onClick={() => setVisibleCount(prev => Math.min(prev + 7, ALL_SUGGESTIONS.length))}
               >
                 <Plus className="w-3 h-3" /> عرض المزيد من الأسئلة
@@ -159,7 +171,7 @@ export default function AIChat() {
           <Button 
             variant="outline" 
             size="icon" 
-            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5 hover:text-primary active:text-primary bg-white"
+            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5 hover:text-primary active:text-primary bg-white shadow-sm"
             onClick={toggleNav}
           >
             {isNavVisible ? (
@@ -170,7 +182,7 @@ export default function AIChat() {
           </Button>
 
           {/* Chat Input Field container */}
-          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12 items-center overflow-hidden">
+          <div className="flex-1 flex gap-2 p-1.5 bg-white border border-primary/10 rounded-md focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all h-12 items-center overflow-hidden shadow-sm">
             <input 
               className="flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground/60 h-full"
               placeholder="اكتب استفسارك هنا..."
