@@ -1,6 +1,8 @@
+
 'use client';
 
 import { BottomNav } from '@/components/wissal/BottomNav';
+import { Header } from '@/components/wissal/Header';
 
 export default function CustomerLayout({
   children,
@@ -8,8 +10,9 @@ export default function CustomerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mobile-container pb-24 min-h-screen">
-      <main className="flex-1 w-full animate-in fade-in duration-500">
+    <div className="mobile-container min-h-screen flex flex-col bg-background">
+      <Header />
+      <main className="flex-1 w-full pb-24 overflow-x-hidden">
         {children}
       </main>
       <BottomNav />

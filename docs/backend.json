@@ -1,12 +1,69 @@
+
 {
-  "entities": {},
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "بيانات ملف المستخدم (عميل أو موظف)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "ADMIN", "SUPPORT", "MANAGER"] },
+        "department": { "type": "string" },
+        "branch": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "role"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "سجل الشكوى أو الاستفسار",
+      "type": "object",
+      "properties": {
+        "referenceNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "typeId": { "type": "string" },
+        "description": { "type": "string" },
+        "dynamicFields": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["referenceNumber", "customerId", "status", "categoryId", "typeId"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "رسائل المحادثة داخل الشكوى",
+      "type": "object",
+      "properties": {
+        "complaintId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderType": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "SYSTEM", "AI"] },
+        "content": { "type": "string" },
+        "isInternal": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
   "auth": {
-    "providers": [
-      "anonymous"
-    ]
+    "providers": ["anonymous", "phone"]
   },
   "firestore": {
-    "structure": [],
-    "reasoning": "تم تصفير هيكل قاعدة البيانات للبدء بمشروع جديد."
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "ملفات المستخدمين"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "قائمة الشكاوى"
+    },
+    "/complaints/{complaintId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "المحادثات الخاصة بالشكوى"
+    }
   }
 }
