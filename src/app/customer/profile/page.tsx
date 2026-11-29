@@ -15,8 +15,8 @@ import {
   ChevronLeft,
   Sun,
   Monitor,
-  ShieldCheck,
-  Award
+  Phone,
+  CheckCircle2
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -55,8 +55,8 @@ export default function Profile() {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-12 animate-in fade-in duration-500">
-      {/* Optimized Profile Header - Horizontal Layout */}
-      <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-2xl bg-premium-gradient text-white mt-4 shadow-lg shadow-primary/20 min-h-[140px]">
+      {/* Simplified Profile Header - Horizontal Layout */}
+      <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-2xl bg-premium-gradient text-white mt-4 shadow-lg shadow-primary/20 min-h-[130px]">
         {/* Decorative elements */}
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/20 rounded-full translate-y-1/2 -translate-x-1/2 blur-xl opacity-50" />
@@ -77,26 +77,21 @@ export default function Profile() {
         </div>
 
         {/* Text Info Section */}
-        <div className="relative z-10 flex flex-col gap-1.5 flex-1 min-w-0 text-right">
-          <div className="space-y-0.5">
-            <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
-                {profile?.name || 'عميل وصال'}
-            </h2>
-            <p className="text-[11px] text-white/60 font-medium ltr opacity-80 tracking-wider">
-                {profile?.phone || '05XXXXXXXX'}
-            </p>
-          </div>
-          
-          {/* Status Badges */}
-          <div className="flex items-center gap-2 mt-1 justify-start flex-row-reverse">
-              <div className="bg-white/10 px-2.5 py-1 rounded-lg text-[9px] font-bold border border-white/10 backdrop-blur-md flex items-center gap-1.5 whitespace-nowrap">
-                  <ShieldCheck className="w-3 h-3 text-green-400" />
-                  حساب موثق
-              </div>
-              <div className="bg-white/10 px-2.5 py-1 rounded-lg text-[9px] font-bold border border-white/10 backdrop-blur-md flex items-center gap-1.5 whitespace-nowrap">
-                  <Award className="w-3 h-3 text-yellow-400" />
-                  عضو متميز
-              </div>
+        <div className="relative z-10 flex flex-col gap-2 flex-1 min-w-0 text-right">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+                <User className="w-4 h-4 text-white/50" />
+                <h2 className="text-lg font-bold tracking-tight truncate leading-tight flex items-center gap-2">
+                    {profile?.name || 'عميل وصال'}
+                    <CheckCircle2 className="w-4.5 h-4.5 text-blue-400 fill-blue-400/20" />
+                </h2>
+            </div>
+            <div className="flex items-center gap-2">
+                <Phone className="w-3.5 h-3.5 text-white/50" />
+                <p className="text-[12px] text-white/80 font-medium ltr opacity-80 tracking-wider">
+                    {profile?.phone || '05XXXXXXXX'}
+                </p>
+            </div>
           </div>
         </div>
       </div>
@@ -159,14 +154,14 @@ export default function Profile() {
               </div>
               <div className="flex flex-col gap-0.5 text-right">
                 <span className="text-[14px] font-bold text-foreground">لغة التطبيق</span>
-                <span className="text-[11px] text-muted-foreground">Language / اللغة</span>
+                <span className="text-[11px] text-muted-foreground">Ar / En</span>
               </div>
             </div>
             <div className="flex bg-secondary/50 p-1 rounded-lg border border-primary/5">
               <button 
                 onClick={() => setLanguage('ar')}
                 className={cn(
-                  "px-3.5 py-1.5 text-[11px] font-bold rounded-md transition-all",
+                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
                   language === 'ar' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
@@ -175,7 +170,7 @@ export default function Profile() {
               <button 
                 onClick={() => setLanguage('en')}
                 className={cn(
-                  "px-3.5 py-1.5 text-[11px] font-bold rounded-md transition-all",
+                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
                   language === 'en' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
