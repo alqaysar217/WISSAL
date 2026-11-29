@@ -65,7 +65,7 @@ export default function Profile() {
         {/* Avatar Section */}
         <div className="relative z-10 shrink-0">
           <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl">
-            <AvatarImage src={profile?.photoURL || ""} />
+            <AvatarImage src={profile?.photoURL || "https://picsum.photos/seed/user_profile/200/200"} data-ai-hint="user avatar" />
             <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
               {profile?.name?.charAt(0) || <User className="w-9 h-9" />}
             </AvatarFallback>
@@ -79,9 +79,7 @@ export default function Profile() {
                 <User className="w-4 h-4 text-white/50" />
                 <h2 className="text-lg font-bold tracking-tight truncate leading-tight flex items-center gap-1.5">
                     {profile?.name || 'عميل وصال'}
-                    <div className="bg-blue-500 p-0.5 rounded-full flex items-center justify-center">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-white fill-white/20" />
-                    </div>
+                    <ShieldCheck className="w-5 h-5 text-green-400 fill-green-400/10" />
                 </h2>
             </div>
             <div className="flex items-center gap-2">
