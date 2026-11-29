@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, ClipboardList, MessageSquare, Bot, User, ChevronUp } from 'lucide-react';
+import { Home, ClipboardList, MessageSquare, Bot, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -18,14 +18,14 @@ export function BottomNav() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Listen for global toggle events
+  // Sync state with general toggle events
   useEffect(() => {
     const handleToggle = () => setIsCollapsed(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
     return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
   }, []);
 
-  // Collapse automatically when on AI chat page on first load
+  // On AI chat page, default to collapsed
   useEffect(() => {
     if (pathname === '/customer/ai') {
       setIsCollapsed(true);
@@ -39,7 +39,7 @@ export function BottomNav() {
       {/* Main Nav Bar */}
       <nav className={cn(
         "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-2 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative",
-        isCollapsed ? "translate-y-full opacity-0" : "translate-y-0 opacity-100"
+        isCollapsed ? "translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
       )}>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/customer' && pathname.startsWith(item.href));
@@ -73,7 +73,7 @@ export function BottomNav() {
                 />
               </div>
 
-              {/* Subtle glow for active item */}
+              {/* Glow for active item */}
               {isActive && (
                 <div className="absolute inset-0 bg-primary/5 blur-2xl -z-10" />
               )}

@@ -40,9 +40,10 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // We don't need a specific listener here since we control the state locally too, 
-    // but we'll sync with the global event if it comes from elsewhere.
-    const handleToggle = () => setIsNavVisible(prev => !prev);
+    // Listen for the custom event to sync local state
+    const handleToggle = () => {
+      setIsNavVisible(prev => !prev);
+    };
     window.addEventListener('toggle-wissal-nav', handleToggle);
     return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
   }, []);
@@ -79,8 +80,8 @@ export default function AIChat() {
   };
 
   const toggleNav = () => {
+    // Only dispatch the event, the listener will update the local state
     window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
-    setIsNavVisible(!isNavVisible);
   };
 
   return (
@@ -129,7 +130,7 @@ export default function AIChat() {
 
       {/* Input Area - Fixed at bottom */}
       <div className={cn(
-        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 transition-all duration-500",
+        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 transition-all duration-500 shadow-2xl",
         isNavVisible ? "bottom-16" : "bottom-0"
       )}>
         <div className="flex gap-2 items-center max-w-md mx-auto">
@@ -150,11 +151,11 @@ export default function AIChat() {
           {/* Chat Input Field container */}
           <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12">
             <input 
-              className="flex-1 bg-transparent px-2 text-sm outline-none"
+              className="flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground/60"
               placeholder="اكتب استفسارك هنا..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             />
             <Button 
               size="icon" 
