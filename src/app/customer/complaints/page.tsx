@@ -47,11 +47,11 @@ export default function ComplaintsList() {
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className="p-4 flex flex-col gap-4 animate-in fade-in duration-500 pb-20">
+    <div className="p-4 flex flex-col gap-4 animate-in fade-in duration-500 pb-20 pt-2">
       {/* Header - Compact */}
       <div className="flex justify-between items-center px-1">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-xl font-bold tracking-tight">شكاواي وطلباتي</h1>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">شكاواي وطلباتي</h1>
           <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
         </div>
         <Link href="/customer/complaints/new">
@@ -83,7 +83,7 @@ export default function ComplaintsList() {
         {mockComplaints.map((comp) => (
           <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
             <Card className={cn(
-              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-md",
+              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md",
               comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
             )}>
               <CardContent className="p-4 flex flex-col gap-4">
@@ -136,27 +136,6 @@ export default function ComplaintsList() {
             </Card>
           </Link>
         ))}
-
-        {mockComplaints.length === 0 && (
-          <div className="py-24 flex flex-col items-center text-center gap-4">
-             <div className="w-20 h-20 bg-primary/5 rounded-md flex items-center justify-center">
-               <AlertCircle className="w-8 h-8 text-primary/20" />
-             </div>
-             <div className="space-y-1">
-               <p className="text-[15px] font-bold text-foreground">لا توجد بلاغات مسجلة</p>
-               <p className="text-[11px] text-muted-foreground px-12 leading-relaxed">
-                 ستظهر بلاغاتك هنا عند تقديم أول شكوى أو استفسار.
-               </p>
-             </div>
-          </div>
-        )}
-      </div>
-
-      {/* Trust Badge */}
-      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-md border border-dashed border-primary/10 text-center">
-        <p className="text-[9px] text-muted-foreground leading-relaxed italic">
-          نحن نلتزم بالسرية التامة في معالجة طلباتكم. يتم تشفير كافة المحادثات والمرفقات لضمان أمان بياناتكم المصرفية.
-        </p>
       </div>
     </div>
   );

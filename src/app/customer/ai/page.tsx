@@ -89,7 +89,7 @@ export default function AIChat() {
       {/* Chat Area */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-32"
+        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-32 pt-2"
       >
         {messages.map((msg) => (
           <div 
@@ -100,9 +100,9 @@ export default function AIChat() {
             )}
           >
             <div className={cn(
-              "p-3 rounded-md text-[13px] leading-relaxed",
+              "p-3 rounded-md text-[13px] leading-relaxed shadow-sm",
               msg.sender === 'USER' 
-                ? "bg-primary text-white shadow-md" 
+                ? "bg-primary text-white" 
                 : "bg-secondary text-foreground"
             )}>
               {msg.text}
@@ -133,7 +133,7 @@ export default function AIChat() {
         "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 transition-all duration-500 shadow-2xl",
         isNavVisible ? "bottom-16" : "bottom-0"
       )}>
-        <div className="flex gap-2 items-center max-w-md mx-auto">
+        <div className="flex gap-2 items-center max-w-md mx-auto relative">
           {/* Navigation Toggle Button */}
           <Button 
             variant="outline" 
@@ -149,9 +149,9 @@ export default function AIChat() {
           </Button>
 
           {/* Chat Input Field container */}
-          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12">
+          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12 items-center">
             <input 
-              className="flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground/60"
+              className="flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground/60 h-full"
               placeholder="اكتب استفسارك هنا..."
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -167,9 +167,6 @@ export default function AIChat() {
             </Button>
           </div>
         </div>
-        <p className="text-[9px] text-center text-muted-foreground mt-2 px-6">
-          المساعد الذكي يستخدم الذكاء الاصطناعي بناءً على سياسات البنك المعتمدة.
-        </p>
       </div>
     </div>
   );
