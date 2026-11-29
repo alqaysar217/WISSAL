@@ -116,7 +116,7 @@ export default function CustomerAccounts() {
                   <p className="text-xl font-black font-mono">12</p>
                </div>
             </CardContent>
-         </div>
+         </Card>
       </div>
 
       {/* Unified Filters Bar */}
