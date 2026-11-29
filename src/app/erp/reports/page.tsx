@@ -1,20 +1,22 @@
-
 'use client';
 
+import { useState, useEffect } from 'react';
 import { 
   BarChart3, 
   TrendingUp, 
-  TrendingDown, 
   Clock, 
-  Users, 
   Download, 
   Calendar,
   CheckCircle2,
   AlertCircle,
   ArrowUpRight,
-  ArrowDownRight
+  ArrowDownRight,
+  PieChart as PieIcon,
+  Filter,
+  RefreshCcw,
+  Zap
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
@@ -26,26 +28,53 @@ import {
   YAxis, 
   Tooltip, 
   ResponsiveContainer,
-  Line,
-  LineChart,
   Area,
-  AreaChart
+  AreaChart,
+  PieChart,
+  Pie,
+  Cell,
+  Legend
 } from 'recharts';
 
-const data = [
+const volumeData = [
   { name: 'الأحد', complaints: 45, solved: 38 },
   { name: 'الاثنين', complaints: 52, solved: 48 },
   { name: 'الثلاثاء', complaints: 61, solved: 42 },
   { name: 'الأربعاء', complaints: 38, solved: 55 },
   { name: 'الخميس', complaints: 48, solved: 45 },
+  { name: 'الجمعة', complaints: 12, solved: 10 },
+  { name: 'السبت', complaints: 25, solved: 20 },
+];
+
+const channelData = [
+  { name: 'تطبيق البنك', value: 400, color: 'hsl(var(--primary))' },
+  { name: 'واتساب', value: 300, color: '#25D366' },
+  { name: 'اتصال هاتفي', value: 200, color: '#f59e0b' },
+  { name: 'زيارة فرع', value: 100, color: '#ef4444' },
+];
+
+const deptLoadData = [
+  { name: 'الحسابات', incoming: 120, solved: 95 },
+  { name: 'البطاقات', incoming: 80, solved: 70 },
+  { name: 'التحويلات', incoming: 60, solved: 58 },
+  { name: 'التمويل', incoming: 40, solved: 30 },
+  { name: 'الأمن', incoming: 25, solved: 24 },
 ];
 
 export default function SystemReports() {
   const { t, lang } = useERP();
+  const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-8 animate-in fade-in duration-700 pb-10">
+      {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -53,71 +82,180 @@ export default function SystemReports() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('reports')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">تحليل مؤشرات الأداء (KPIs) وقياس كفاءة معالجة البلاغات</p>
+            <p className="text-muted-foreground text-xs font-medium">تحليل شامل لمؤشرات الأداء وكفاءة العمليات التشغيلية</p>
           </div>
         </div>
+        
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 border-primary/10 bg-card">
-            <Calendar className="w-4 h-4" /> اختيار الفترة
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-11 border-primary/10 bg-card">
+            <Calendar className="w-4 h-4 text-primary" /> {t('period')}
           </Button>
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 shadow-lg shadow-primary/20">
-            <Download className="w-4 h-4" /> تصدير التقرير التحليلي
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-11 border-primary/10 bg-card">
+            <Filter className="w-4 h-4 text-primary" /> {t('filters')}
+          </Button>
+          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-6 shadow-xl shadow-primary/20 text-white">
+            <Download className="w-4 h-4" /> {t('export')}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <KPIItem title="متوسط زمن الحل" value="١٨ ساعة" trend="+١٥٪" up={false} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
-        <KPIItem title="نسبة الحل من أول تواصل" value="٨٤٪" trend="+٨٪" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
-        <KPIItem title="رضا العملاء" value="٤.٨ / ٥" trend="+٢٪" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
-        <KPIItem title="البلاغات المتأخرة" value="١٢" trend="-٥" up={true} icon={AlertCircle} color="text-destructive" bg="bg-destructive/10" />
+      {/* KPI Cards Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <KPIItem title="متوسط زمن الحل" value="١٨.٥ س" trend="+١٥٪" up={false} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
+        <KPIItem title="نسبة الحل من أول تواصل" value="٨٤.٢٪" trend="+٨٪" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
+        <KPIItem title="معدل رضا العملاء" value="٤.٨٥ / ٥" trend="+٢٪" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
+        <KPIItem title="تجاوز مهلة الـ SLA" value="١٢ حالة" trend="-٥" up={true} icon={AlertCircle} color="text-destructive" bg="bg-destructive/10" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="border-none shadow-sm overflow-hidden">
-          <CardHeader className="border-b bg-muted/20">
-            <CardTitle className="text-sm font-black uppercase tracking-tight">حجم البلاغات الأسبوعي</CardTitle>
+      {/* Main Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* volume Trend Chart */}
+        <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="text-sm font-black uppercase tracking-tight">حجم البلاغات الأسبوعي</CardTitle>
+                <CardDescription className="text-[10px] font-bold">مقارنة بين عدد البلاغات الواردة والمحلولة يومياً</CardDescription>
+              </div>
+              <div className="flex items-center gap-4 text-[10px] font-black uppercase">
+                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> البلاغات</div>
+                 <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> المحلولة</div>
+              </div>
+            </div>
           </CardHeader>
-          <CardContent className="pt-6">
-            <div className="h-[300px] w-full">
+          <CardContent className="pt-8">
+            <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data}>
+                <AreaChart data={volumeData}>
                   <defs>
-                    <linearGradient id="colorC" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
+                    <linearGradient id="colorComplaints" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
                       <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                    </linearGradient>
+                    <linearGradient id="colorSolved" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22c55e" stopOpacity={0.15}/>
+                      <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} orientation={isRtl ? "right" : "left"} />
+                  <XAxis 
+                    dataKey="name" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{fontSize: 10, fontWeight: 900, fill: 'currentColor'}} 
+                    orientation={isRtl ? "right" : "left"} 
+                  />
                   <YAxis hide />
-                  <Tooltip contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'}} />
-                  <Area type="monotone" dataKey="complaints" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorC)" strokeWidth={3} />
+                  <Tooltip 
+                    contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                  />
+                  <Area type="monotone" dataKey="complaints" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorComplaints)" strokeWidth={3} />
+                  <Area type="monotone" dataKey="solved" stroke="#22c55e" fillOpacity={1} fill="url(#colorSolved)" strokeWidth={3} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm overflow-hidden">
-          <CardHeader className="border-b bg-muted/20">
-            <CardTitle className="text-sm font-black uppercase tracking-tight">معدل الحل مقابل الوارد</CardTitle>
+        {/* Distribution Pie Chart */}
+        <Card className="lg:col-span-4 border-none shadow-sm overflow-hidden bg-card">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <CardTitle className="text-sm font-black uppercase tracking-tight">البلاغات حسب القناة</CardTitle>
+            <CardDescription className="text-[10px] font-bold">توزيع مصادر البلاغات الواردة للنظام</CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-8 flex flex-col items-center">
+            <div className="h-[280px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={channelData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={85}
+                    paddingAngle={8}
+                    dataKey="value"
+                  >
+                    {channelData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{borderRadius: '8px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '10px'}}
+                  />
+                  <Legend 
+                    verticalAlign="bottom" 
+                    align="center"
+                    iconType="circle"
+                    formatter={(value) => <span className="text-[10px] font-bold text-muted-foreground mr-2">{value}</span>}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-4 p-4 bg-muted/30 rounded-xl w-full flex items-center justify-between">
+               <div className="flex flex-col gap-0.5">
+                  <span className="text-[9px] font-black text-muted-foreground uppercase">الأكثر استخداماً</span>
+                  <span className="text-xs font-black text-primary">تطبيق وصال</span>
+               </div>
+               <TrendingUp className="w-5 h-5 text-green-500" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Department Performance Chart */}
+        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="text-sm font-black uppercase tracking-tight">أداء الأقسام (الوارد vs المحلول)</CardTitle>
+                <CardDescription className="text-[10px] font-bold">مقارنة الإنتاجية لكل قسم من أقسام البنك المختصة</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
+                <RefreshCcw className="w-3.5 h-3.5" /> تحديث البيانات
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-8">
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} />
+                <BarChart data={deptLoadData} barGap={12}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                  <XAxis 
+                    dataKey="name" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{fontSize: 11, fontWeight: 900, fill: 'currentColor'}} 
+                  />
                   <YAxis hide />
-                  <Tooltip />
-                  <Bar dataKey="complaints" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} />
+                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} name="الوارد" />
+                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="المحلول" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Insight Section */}
+      <div className="bg-premium-gradient p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl">
+         <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+               <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
+                  <Zap className="w-8 h-8 text-white animate-pulse" />
+               </div>
+               <div className="flex flex-col gap-1">
+                  <h3 className="text-lg font-black uppercase tracking-widest">تنبيه المراقبة الذكية</h3>
+                  <p className="text-white/60 text-[11px] font-medium max-w-xl">
+                     تم رصد زيادة في معدل البلاغات المتعلقة بـ "تطبيق البنك" بنسبة ١٢٪ خلال الـ ٢٤ ساعة الماضية. ننصح بمراجعة تقرير أخطاء النظام (System Logs) وتوجيه فريق الدعم التقني لمتابعة الحالة.
+                  </p>
+               </div>
+            </div>
+            <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-12 shadow-2xl transition-transform active:scale-95 text-xs">
+               عرض تحليل المشكلة
+            </KPIButton>
+         </div>
+         <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32" />
       </div>
     </div>
   );
@@ -125,14 +263,14 @@ export default function SystemReports() {
 
 function KPIItem({ title, value, trend, up, icon: Icon, color, bg }: any) {
   return (
-    <Card className="border-none shadow-sm relative group overflow-hidden">
+    <Card className="border-none shadow-sm relative group overflow-hidden bg-card transition-all hover:shadow-md">
       <CardContent className="p-5">
-        <div className="flex justify-between items-start mb-4">
-          <div className={cn("p-2.5 rounded-lg", bg)}>
-            <Icon className={cn("w-5 h-5", color)} />
+        <div className="flex justify-between items-start mb-5">
+          <div className={cn("p-3 rounded-xl shadow-sm transition-transform group-hover:scale-110", bg)}>
+            <Icon className={cn("w-6 h-6", color)} />
           </div>
           <div className={cn(
-            "flex items-center gap-0.5 text-[10px] font-black px-2 py-0.5 rounded-md",
+            "flex items-center gap-0.5 text-[10px] font-black px-2 py-1 rounded-lg",
             up ? "bg-green-500/10 text-green-600" : "bg-destructive/10 text-destructive"
           )}>
             {up ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
@@ -141,9 +279,10 @@ function KPIItem({ title, value, trend, up, icon: Icon, color, bg }: any) {
         </div>
         <div className="space-y-1">
           <p className="text-2xl font-black tracking-tight">{value}</p>
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{title}</p>
+          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{title}</p>
         </div>
       </CardContent>
+      <div className={cn("absolute bottom-0 left-0 w-full h-1 opacity-20", up ? "bg-green-500" : "bg-destructive")} />
     </Card>
   );
 }

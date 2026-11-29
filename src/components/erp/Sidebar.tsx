@@ -11,19 +11,14 @@ import {
   Settings, 
   LogOut,
   Clock,
-  ArrowLeftRight,
   ChevronDown,
-  Bot,
   Database,
   Sliders,
   BarChart3,
   Users2,
-  AlertTriangle,
-  Mail,
   Archive,
   UserCheck,
   History,
-  ShieldAlert,
   Zap,
   Activity,
   BellRing,
@@ -109,20 +104,19 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
-            { icon: ArrowLeftRight, label: t('handover'), href: '/erp/handover' },
           ]
         },
       ]
     },
     { 
-      group: t('reports'), 
+      group: t('reports_group'), 
       items: [
         { 
           icon: BarChart3, 
           label: t('reports'), 
           href: '/erp/reports',
           subItems: [
-            { icon: Activity, label: t('problem_analysis'), href: '/erp/reports/analysis' },
+            { icon: Activity, label: t('dashboard'), href: '/erp/reports' },
             { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
             { icon: BarChart3, label: t('dept_performance'), href: '/erp/reports/departments' },
           ]
@@ -141,7 +135,6 @@ export function Sidebar() {
             { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
             { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
             { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
-            { icon: LogOut, label: t('staff_sessions'), href: '/erp/staff-sessions' },
           ]
         },
       ]
