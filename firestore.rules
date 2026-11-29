@@ -1,6 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // التحقق مما إذا كان المستخدم مسجلاً للدخول
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // التحقق مما إذا كان المستخدم هو صاحب البيانات
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // قواعد ملفات المستخدمين
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // قواعد الشكاوى
+    match /complaints/{complaintId} {
+      // السماح بإنشاء شكوى لأي مستخدم مسجل
+      allow create: if isSignedIn();
+      
+      // السماح بالقراءة والتحديث إذا كان المستخدم هو صاحب الشكوى
+      // ملاحظة: في النسخة النهائية، سيتم إضافة صلاحيات الموظفين هنا أيضاً
+      allow read, update: if isSignedIn() && (
+        resource == null || resource.data.customerId == request.auth.uid
+      );
+
+      // قواعد الرسائل داخل الشكوى
+      match /messages/{messageId} {
+        allow read, create: if isSignedIn();
+        // في الإنتاج، يتم التحقق من ملكية الشكوى الأب
+      }
+    }
+
+    // منع الوصول لأي شيء آخر افتراضياً
     match /{document=**} {
       allow read, write: if false;
     }
