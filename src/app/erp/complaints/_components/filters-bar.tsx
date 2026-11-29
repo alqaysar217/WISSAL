@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, RotateCcw, Filter, Download, Calendar as CalendarIcon } from 'lucide-react';
+import { Search, RotateCcw, Filter, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
@@ -41,10 +41,10 @@ export function FiltersBar({
   const isRtl = lang === 'ar';
 
   return (
-    <div className="bg-white/80 backdrop-blur-md p-3 rounded-md border border-primary/5 shadow-sm">
+    <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
         
-        {/* 1. Search Engine - Expandable */}
+        {/* 1. Search Engine */}
         <div className="relative flex-1 min-w-[200px] group">
           <Search className={cn(
             "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -54,32 +54,32 @@ export function FiltersBar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className={cn(
-              "h-10 bg-slate-50/50 border-primary/5 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
+              "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
               isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
             )} 
             placeholder={t('search_placeholder')} 
           />
         </div>
 
-        {/* 2. Date Range Inputs - Side by Side */}
-        <div className="flex items-center gap-1 bg-slate-50/80 p-1 rounded-md border border-primary/5 shrink-0">
+        {/* 2. Date Range Inputs - Side by Side (English Numbers forced by browsers) */}
+        <div className="flex items-center gap-1 bg-background p-1 rounded-md border border-border shrink-0">
           <div className="flex flex-col px-2">
             <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_from')}</span>
             <input 
               type="date" 
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer"
+              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
             />
           </div>
-          <div className="w-px h-6 bg-slate-200 mx-1" />
+          <div className="w-px h-6 bg-border mx-1" />
           <div className="flex flex-col px-2">
             <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_to')}</span>
             <input 
               type="date" 
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer"
+              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
             />
           </div>
         </div>
@@ -87,7 +87,7 @@ export function FiltersBar({
         {/* 3. Combined Filter Popover */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-primary/10 font-bold text-xs bg-white hover:bg-slate-50 transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
               <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               {(status !== 'all' || priority !== 'all') && (
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
@@ -96,7 +96,7 @@ export function FiltersBar({
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-64 p-4 rounded-md border-primary/5 shadow-2xl" align={isRtl ? "start" : "end"}>
+          <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
             <div className="space-y-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-black uppercase text-muted-foreground">{t('status')}</label>
@@ -135,7 +135,7 @@ export function FiltersBar({
         <Button 
           variant="outline" 
           onClick={onExport}
-          className="h-10 px-4 gap-2 border-primary/10 font-bold text-xs bg-white hover:bg-slate-50 transition-all rounded-md shadow-sm shrink-0"
+          className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0"
         >
           <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
         </Button>

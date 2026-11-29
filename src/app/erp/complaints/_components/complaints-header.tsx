@@ -1,7 +1,6 @@
-
 'use client';
 
-import { Plus, Download, Filter, LayoutGrid, FileText } from 'lucide-react';
+import { Plus, Download, Filter, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
 
@@ -16,29 +15,21 @@ export function ComplaintsHeader() {
             <FileText className="w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold">
-              <span>المخازن</span>
+            <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+              <span>{t('main')}</span>
               <span className="opacity-50">/</span>
-              <span>سجل المواد</span>
+              <span>{t('complaints_box')}</span>
             </div>
             <h1 className="text-2xl font-black tracking-tight text-foreground">
-              {t('complaints_box')}
+              {t('all_complaints')}
             </h1>
           </div>
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
-          {permissions.canExport && (
-            <Button variant="outline" className="flex-1 md:flex-none h-10 px-4 rounded-md font-bold gap-2 border-primary/10 hover:bg-primary/5 text-xs">
-              <Download className="w-3.5 h-3.5" /> {t('export')}
-            </Button>
-          )}
-          <Button variant="outline" className="flex-1 md:flex-none h-10 px-4 rounded-md font-bold gap-2 border-primary/10 hover:bg-primary/5 text-xs">
-            <Filter className="w-3.5 h-3.5" /> {t('filters')}
-          </Button>
           {permissions.canCreate && (
-            <Button className="flex-1 md:flex-none h-10 px-5 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all text-xs">
-              <Plus className="w-4 h-4" /> {t('new_complaint')}
+            <Button className="flex-1 md:flex-none h-10 px-5 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all text-xs text-white">
+              <Plus className="w-4 h-4" /> {t('add')}
             </Button>
           )}
         </div>

@@ -1,7 +1,6 @@
-
 'use client';
 
-import { MoreHorizontal, User, Clock, Hash, Calendar as CalendarIcon } from 'lucide-react';
+import { MoreHorizontal, User, Clock, Calendar as CalendarIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -26,9 +25,9 @@ export function DataTable({ data }: DataTableProps) {
   const alignment = isRtl ? 'text-right' : 'text-left';
 
   return (
-    <div className="bg-white rounded-md border border-primary/5 shadow-sm overflow-hidden">
+    <div className="bg-card rounded-md border border-border shadow-sm overflow-hidden transition-colors">
       <Table>
-        <TableHeader className="bg-slate-50/50">
+        <TableHeader className="bg-muted/30">
           <TableRow className="h-14 hover:bg-transparent">
             <TableHead className="w-12 text-center"></TableHead>
             <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", alignment)}>{t('reference')}</TableHead>
@@ -42,9 +41,9 @@ export function DataTable({ data }: DataTableProps) {
         <TableBody>
           {data.length > 0 ? (
             data.map((comp) => (
-              <TableRow key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-slate-50 cursor-pointer group h-16">
+              <TableRow key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/50 cursor-pointer group h-16">
                 <TableCell className="text-center">
-                  <div className="w-8 h-8 rounded bg-slate-100 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all scale-75 group-hover:scale-100">
+                  <div className="w-8 h-8 rounded bg-muted flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all scale-75 group-hover:scale-100">
                     <Clock className="w-4 h-4 text-primary/60" />
                   </div>
                 </TableCell>
@@ -52,13 +51,13 @@ export function DataTable({ data }: DataTableProps) {
                   <Link href={`/erp/complaints/${comp.id}`} className="flex flex-col">
                     <span className="text-[13px] font-black text-primary uppercase tracking-tighter hover:underline decoration-2 underline-offset-4">{comp.ref}</span>
                     <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground font-bold opacity-60">
-                      <CalendarIcon className="w-3 h-3" /> {comp.date}
+                      <CalendarIcon className="w-3 h-3" /> <span className="font-mono">{comp.date}</span>
                     </div>
                   </Link>
                 </TableCell>
                 <TableCell className={alignment}>
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center text-primary/40 shadow-inner">
+                    <div className="w-9 h-9 rounded-md bg-muted border border-border flex items-center justify-center text-primary/40 shadow-inner">
                       <User className="w-4.5 h-4.5" />
                     </div>
                     <div className="flex flex-col">
@@ -70,9 +69,9 @@ export function DataTable({ data }: DataTableProps) {
                 <TableCell className={alignment}>
                   <Badge variant="outline" className={cn(
                     "rounded-md border-none text-[9px] font-black py-1.5 px-3 uppercase tracking-wider",
-                    comp.status === 'IN_REVIEW' ? "bg-blue-50 text-blue-600 shadow-[inset_0_0_0_1px_rgba(37,99,235,0.1)]" :
-                    comp.status === 'NEW' ? "bg-purple-50 text-purple-600 shadow-[inset_0_0_0_1px_rgba(147,51,234,0.1)]" :
-                    "bg-green-50 text-green-600 shadow-[inset_0_0_0_1px_rgba(22,163,74,0.1)]"
+                    comp.status === 'IN_REVIEW' ? "bg-blue-500/10 text-blue-600" :
+                    comp.status === 'NEW' ? "bg-purple-500/10 text-purple-600" :
+                    "bg-green-500/10 text-green-600"
                   )}>
                     {t(comp.status.toLowerCase() as any)}
                   </Badge>
@@ -90,7 +89,7 @@ export function DataTable({ data }: DataTableProps) {
                   {comp.type}
                 </TableCell>
                 <TableCell className="text-center">
-                   <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-slate-100 transition-colors">
+                   <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-muted transition-colors">
                      <MoreHorizontal className="w-4.5 h-4.5 text-muted-foreground" />
                    </Button>
                 </TableCell>
@@ -99,7 +98,7 @@ export function DataTable({ data }: DataTableProps) {
           ) : (
             <TableRow>
               <TableCell colSpan={7} className="h-32 text-center text-muted-foreground font-bold italic opacity-60">
-                لا توجد نتائج مطابقة لخيارات التصفية المختارة...
+                {lang === 'ar' ? 'لا توجد نتائج مطابقة لخيارات التصفية المختارة...' : 'No matching results found...'}
               </TableCell>
             </TableRow>
           )}
