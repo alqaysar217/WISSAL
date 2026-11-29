@@ -27,7 +27,10 @@ import {
   Users, 
   FileText,
   Camera,
-  Image as ImageIcon
+  Image as ImageIcon,
+  HelpCircle,
+  Hash,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -82,7 +85,7 @@ export default function NewComplaint() {
 
   return (
     <div className="p-4 flex flex-col gap-6 pb-12 animate-in fade-in duration-500">
-      <div className="flex flex-col gap-1 mt-4">
+      <div className="flex flex-col gap-1 mt-4 px-1">
         <h1 className="text-2xl font-bold">تقديم بلاغ جديد</h1>
         <p className="text-muted-foreground text-sm">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
       </div>
@@ -111,11 +114,14 @@ export default function NewComplaint() {
         </CardContent>
       </Card>
 
-      {/* 2. Category Selection (ComboBox) */}
-      <div className="space-y-2">
-        <Label className="text-sm font-bold">نوع المشكلة</Label>
+      {/* 2. Category Selection */}
+      <div className="space-y-3">
+        <Label className="text-[13px] font-bold flex items-center gap-2 px-1">
+          <LayoutGrid className="w-4 h-4 text-primary" />
+          نوع المشكلة
+        </Label>
         <Select onValueChange={(v) => setCategory(v as ComplaintCategory)}>
-          <SelectTrigger className="h-12 rounded-xl border-none bg-white shadow-sm focus:ring-1 ring-primary">
+          <SelectTrigger className="h-12 rounded-xl border-none bg-white shadow-sm focus:ring-1 ring-primary flex-row-reverse">
             <SelectValue placeholder="اختر مجال البلاغ..." />
           </SelectTrigger>
           <SelectContent className="rounded-xl border-none shadow-xl">
@@ -145,7 +151,7 @@ export default function NewComplaint() {
             </SelectItem>
             <SelectItem value="GENERAL" className="rounded-lg">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-primary" />
+                <HelpCircle className="w-4 h-4 text-primary" />
                 <span>استفسار أو بلاغ عام</span>
               </div>
             </SelectItem>
@@ -156,34 +162,49 @@ export default function NewComplaint() {
       {/* 3. Dynamic Fields based on Category */}
       {category && (
         <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-          <div className="bg-white p-5 rounded-xl shadow-sm border space-y-4">
+          <div className="bg-white p-5 rounded-xl shadow-sm border space-y-5">
             {category === 'TRANSFERS' && (
               <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-muted-foreground">رقم الحوالة / مرجع التحويل</Label>
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                  <Hash className="w-3.5 h-3.5 text-primary" />
+                  رقم الحوالة / مرجع التحويل
+                </Label>
                 <Input className="rounded-xl h-11 bg-secondary/20 border-none focus:bg-white focus:ring-1 ring-primary" placeholder="أدخل رقم الحوالة" />
               </div>
             )}
             {category === 'APP' && (
               <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-muted-foreground">رقم الحساب أو معرف المحفظة</Label>
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                  <Smartphone className="w-3.5 h-3.5 text-primary" />
+                  رقم الحساب أو معرف المحفظة
+                </Label>
                 <Input className="rounded-xl h-11 bg-secondary/20 border-none focus:bg-white focus:ring-1 ring-primary" placeholder="أدخل رقم الحساب" />
               </div>
             )}
             {category === 'CARDS' && (
               <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-muted-foreground">رقم البطاقة (آخر 4 أرقام)</Label>
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                  <CreditCard className="w-3.5 h-3.5 text-primary" />
+                  رقم البطاقة (آخر 4 أرقام)
+                </Label>
                 <Input className="rounded-xl h-11 bg-secondary/20 border-none focus:bg-white focus:ring-1 ring-primary" placeholder="XXXX" maxLength={4} />
               </div>
             )}
             {category === 'EMPLOYEES' && (
               <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-muted-foreground">اسم الموظف أو الفرع</Label>
+                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                  <Users className="w-3.5 h-3.5 text-primary" />
+                  اسم الموظف أو الفرع
+                </Label>
                 <Input className="rounded-xl h-11 bg-secondary/20 border-none focus:bg-white focus:ring-1 ring-primary" placeholder="أدخل اسم الموظف أو الفرع" />
               </div>
             )}
 
             <div className="space-y-2">
-              <Label className="text-[11px] font-bold text-muted-foreground">وصف المشكلة بالتفصيل</Label>
+              <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                <FileText className="w-3.5 h-3.5 text-primary" />
+                وصف المشكلة بالتفصيل
+              </Label>
               <Textarea 
                 className="rounded-xl min-h-[100px] bg-secondary/20 border-none focus:bg-white focus:ring-1 ring-primary"
                 placeholder="اشرح ما حدث معك بوضوح..."
@@ -195,7 +216,10 @@ export default function NewComplaint() {
 
           {/* 4. Specific Attachments */}
           <div className="space-y-4">
-            <Label className="text-sm font-bold">المرفقات المطلوبة</Label>
+            <Label className="text-[13px] font-bold flex items-center gap-2 px-1">
+              <Upload className="w-4 h-4 text-primary" />
+              المرفقات المطلوبة
+            </Label>
             <div className="grid grid-cols-2 gap-3">
               <AttachmentButton label="الهوية (الأمام)" icon={Camera} />
               <AttachmentButton label="الهوية (الخلف)" icon={Camera} />
@@ -219,7 +243,7 @@ export default function NewComplaint() {
 
 function AttachmentButton({ label, icon: Icon }: { label: string, icon: any }) {
   return (
-    <button className="flex flex-col items-center justify-center p-4 bg-white border-2 border-dashed border-muted rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98]">
+    <button className="flex flex-col items-center justify-center p-4 bg-white border border-dashed border-muted rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98]">
       <div className="p-2 bg-secondary rounded-lg">
         <Icon className="w-5 h-5 text-muted-foreground" />
       </div>
