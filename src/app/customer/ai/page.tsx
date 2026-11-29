@@ -40,7 +40,6 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // Listen for the custom event to sync local state
     const handleToggle = () => {
       setIsNavVisible(prev => !prev);
     };
@@ -79,8 +78,8 @@ export default function AIChat() {
     }, 1000);
   };
 
-  const toggleNav = () => {
-    // Only dispatch the event, the listener will update the local state
+  const toggleNav = (e: React.MouseEvent) => {
+    e.stopPropagation();
     window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
   };
 
@@ -130,15 +129,15 @@ export default function AIChat() {
 
       {/* Input Area - Fixed at bottom */}
       <div className={cn(
-        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 transition-all duration-500 shadow-2xl",
+        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500 shadow-2xl",
         isNavVisible ? "bottom-16" : "bottom-0"
       )}>
-        <div className="flex gap-2 items-center max-w-md mx-auto relative">
+        <div className="flex gap-2 items-center max-w-md mx-auto relative pointer-events-auto">
           {/* Navigation Toggle Button */}
           <Button 
             variant="outline" 
             size="icon" 
-            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5"
+            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5 bg-white"
             onClick={toggleNav}
           >
             {isNavVisible ? (
@@ -149,7 +148,7 @@ export default function AIChat() {
           </Button>
 
           {/* Chat Input Field container */}
-          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12 items-center">
+          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12 items-center overflow-hidden">
             <input 
               className="flex-1 bg-transparent px-2 text-sm outline-none placeholder:text-muted-foreground/60 h-full"
               placeholder="اكتب استفسارك هنا..."
@@ -163,7 +162,7 @@ export default function AIChat() {
               onClick={handleSend}
               disabled={!input.trim()}
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4 -scale-x-100" />
             </Button>
           </div>
         </div>
