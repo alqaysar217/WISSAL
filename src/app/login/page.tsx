@@ -86,6 +86,14 @@ export default function LoginPage() {
     }, 1200);
   };
 
+  const handleLogin = () => {
+    if (loading) return;
+    setLoading(true);
+    setTimeout(() => {
+      router.push('/customer');
+    }, 1200);
+  };
+
   const handleOtpChange = (index: number, value: string) => {
     if (value.length > 1) return;
     const newOtp = [...otp];
@@ -96,13 +104,12 @@ export default function LoginPage() {
       const nextInput = document.getElementById(`otp-${index + 1}`);
       nextInput?.focus();
     }
-  };
 
-  const handleLogin = () => {
-    setLoading(true);
-    setTimeout(() => {
-      router.push('/customer');
-    }, 1200);
+    // Auto-confirm if all digits are filled
+    const isFull = newOtp.every(d => d !== '');
+    if (isFull && !loading) {
+       handleLogin();
+    }
   };
 
   const currentKey = isCustomPrefix ? (customPrefix.startsWith('+') ? customPrefix : `+${customPrefix}`) : detectedCountry.code;
@@ -277,7 +284,7 @@ export default function LoginPage() {
                       key={i}
                       id={`otp-${i}`}
                       type="number"
-                      className="w-14 h-16 text-center text-3xl font-bold rounded-md bg-slate-50 border-input focus:border-primary focus:bg-white transition-all text-foreground"
+                      className="w-14 h-16 text-center text-3xl font-bold rounded-md bg-slate-50 border-input focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-white transition-all text-foreground"
                       value={digit}
                       onChange={(e) => handleOtpChange(i, e.target.value)}
                     />
