@@ -4,11 +4,15 @@ import { Bell, Search, Globe, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 export function Header() {
   return (
     <header className="h-16 border-b bg-white/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-6">
       <div className="flex items-center gap-4 flex-1 max-w-md">
+        {/* Sidebar Toggle Button */}
+        <SidebarTrigger className="text-primary hover:bg-primary/5" />
+        
         <div className="relative w-full group">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <Input 

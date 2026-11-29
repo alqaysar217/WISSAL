@@ -19,6 +19,17 @@ import {
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
+import {
+  Sidebar as SidebarComponent,
+  SidebarContent,
+  SidebarHeader,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuItem,
+  SidebarMenuButton,
+} from "@/components/ui/sidebar"
 
 const menuItems = [
   { group: 'الرئيسية', items: [
@@ -48,50 +59,61 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 border-l bg-white flex flex-col h-screen sticky top-0 z-50">
+    <SidebarComponent side="right" className="border-l bg-white">
       {/* ERP Logo Section - Unified Identity */}
-      <div className="p-6 border-b flex flex-col items-center gap-2 bg-premium-gradient text-white">
-        <div className="relative w-32 h-10 brightness-0 invert">
-          <Image src={placeholderImages.appLogo.src} alt="Logo" fill className="object-contain" />
+      <SidebarHeader className="p-0 border-b overflow-hidden">
+        <div className="p-6 flex flex-col items-center gap-2 bg-premium-gradient text-white">
+          <div className="relative w-40 h-14">
+            <Image 
+              src={placeholderImages.appLogo.src} 
+              alt="Logo" 
+              fill 
+              className="object-contain" 
+              priority
+            />
+          </div>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">نظام وصال ERP</span>
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">نظام وصال ERP</span>
-      </div>
+      </SidebarHeader>
 
-      {/* Navigation Menu - Organized by Methodology */}
-      <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-8 custom-scrollbar">
+      {/* Navigation Menu */}
+      <SidebarContent className="py-6 px-4 space-y-8 custom-scrollbar bg-white">
         {menuItems.map((group) => (
-          <div key={group.group} className="space-y-2">
-            <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-3">
+          <SidebarGroup key={group.group} className="p-0">
+            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-3 mb-2 h-auto">
               {group.group}
-            </h3>
-            <div className="space-y-1">
+            </SidebarGroupLabel>
+            <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
                 const isActive = pathname === item.href;
                 return (
-                  <Link 
-                    key={item.href} 
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all group",
-                      isActive 
-                        ? "bg-primary text-white shadow-lg shadow-primary/20" 
-                        : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
-                    )}
-                  >
-                    <item.icon className={cn("w-4.5 h-4.5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
-                    {item.label}
-                  </Link>
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton asChild isActive={isActive} className="p-0 h-auto">
+                      <Link 
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all group w-full",
+                          isActive 
+                            ? "bg-premium-gradient text-white shadow-lg shadow-primary/20" 
+                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                        )}
+                      >
+                        <item.icon className={cn("w-4.5 h-4.5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
+                        {item.label}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                 );
               })}
-            </div>
-          </div>
+            </SidebarMenu>
+          </SidebarGroup>
         ))}
-      </nav>
+      </SidebarContent>
 
       {/* Bottom Profile Section */}
-      <div className="p-4 border-t bg-slate-50/50">
+      <SidebarFooter className="p-4 border-t bg-slate-50/50">
         <div className="flex items-center gap-3 p-2 bg-white rounded-md border border-primary/5 shadow-sm">
-          <div className="w-9 h-9 rounded-md bg-premium-gradient flex items-center justify-center text-white font-bold shadow-sm">
+          <div className="w-9 h-9 rounded-md bg-premium-gradient flex items-center justify-center text-white font-bold shadow-sm shrink-0">
             أ
           </div>
           <div className="flex flex-col min-w-0">
@@ -102,7 +124,7 @@ export function Sidebar() {
             <LogOut className="w-4 h-4" />
           </button>
         </div>
-      </div>
-    </aside>
+      </SidebarFooter>
+    </SidebarComponent>
   );
 }
