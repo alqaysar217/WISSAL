@@ -125,6 +125,9 @@ export const translations = {
     pending_tasks: "المهام المعلقة",
     handover_status: "حالة التسليم",
     confirm_receipt: "تأكيد الاستلام",
+    shift_morning: "الفترة الصباحية (08:00 - 16:00)",
+    shift_evening: "الفترة المسائية (16:00 - 00:00)",
+    shift_night: "الفترة الليلية (00:00 - 08:00)",
     
     // Reports
     reports: "التقارير والإحصائيات",
@@ -137,7 +140,7 @@ export const translations = {
     system_admin: "إدارة النظام",
     settings: "الإعدادات العامة",
     knowledge_base: "قاعدة المعرفة",
-    notification_templates: "قوالب التنبيهات",
+    notification_management: "إدارة التنبيهات",
     audit_log: "سجل التدقيق",
     staff_sessions: "سجلات دخول الموظفين",
     
@@ -160,17 +163,20 @@ export const translations = {
     finance: "المالية",
     accounts: "الحسابات والعمليات المصرفية",
     app: "التطبيقات المصرفية",
+    wallets: "المحافظ الإلكترونية",
     transfers: "العمليات والتحويلات",
     cards: "إدارة البطاقات",
     financing: "التمويل والائتمان",
     security: "أمن المعلومات",
-    wallets: "المحافظ الإلكترونية",
     branches: "إدارة الفروع",
     hr: "الموارد البشرية",
     agents: "إدارة الوكلاء",
     call_center: "مركز الاتصال",
     compliance: "الامتثال والرقابة",
-    main: "الرئيسية"
+    main: "الرئيسية",
+    customer_service_group: "إدارة العملاء",
+    management_group: "الإدارة والتشغيل",
+    reports_group: "التقارير"
   },
   en: {
     // Main
@@ -298,6 +304,9 @@ export const translations = {
     pending_tasks: "Pending Tasks",
     handover_status: "Handover Status",
     confirm_receipt: "Confirm Receipt",
+    shift_morning: "Morning Shift (08:00 - 16:00)",
+    shift_evening: "Evening Shift (16:00 - 00:00)",
+    shift_night: "Night Shift (00:00 - 08:00)",
 
     // Reports
     reports: "Reports & KPIs",
@@ -310,7 +319,7 @@ export const translations = {
     system_admin: "System Admin",
     settings: "General Settings",
     knowledge_base: "Knowledge Base",
-    notification_templates: "Notification Templates",
+    notification_management: "Notifications Mgmt",
     audit_log: "Audit Log",
     staff_sessions: "Staff Session Logs",
 
@@ -333,17 +342,20 @@ export const translations = {
     finance: "Finance",
     accounts: "Banking Accounts",
     app: "Banking Apps",
+    wallets: "Wallets & E-Services",
     transfers: "Transfers & Operations",
     cards: "Card Management",
     financing: "Financing & Credit",
     security: "Information Security",
-    wallets: "Wallets & E-Services",
     branches: "Branch Management",
     hr: "Human Resources",
     agents: "Agent Management",
     call_center: "Call Center",
     compliance: "Compliance",
-    main: "MAIN"
+    main: "MAIN",
+    customer_service_group: "Customer Service",
+    management_group: "Management",
+    reports_group: "Reports"
   }
 };
 
