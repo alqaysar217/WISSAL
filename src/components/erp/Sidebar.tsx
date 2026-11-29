@@ -12,7 +12,9 @@ import {
   BarChart3,
   Clock,
   BookOpen,
-  UserCircle
+  ArrowLeftRight,
+  UserCheck,
+  BellRing
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -20,18 +22,25 @@ import placeholderImages from '@/lib/placeholder-images.json';
 
 const menuItems = [
   { group: 'الرئيسية', items: [
-    { icon: LayoutDashboard, label: 'لوحة التحكم', href: '/erp' },
+    { icon: LayoutDashboard, label: 'نظرة عامة', href: '/erp' },
     { icon: Inbox, label: 'صندوق الشكاوى', href: '/erp/complaints' },
   ]},
-  { group: 'الإدارة', items: [
-    { icon: Clock, label: 'إدارة الورديات', href: '/erp/shifts' },
-    { icon: Users, label: 'الموظفون والأقسام', href: '/erp/users' },
-    { icon: BookOpen, label: 'قاعدة المعرفة', href: '/erp/knowledge' },
+  { group: 'عمليات الأقسام', items: [
+    { icon: ArrowLeftRight, label: 'التحويلات الواردة', href: '/erp/transfers' },
+    { icon: UserCheck, label: 'مهامي الحالية', href: '/erp/my-tasks' },
   ]},
-  { group: 'النظام', items: [
-    { icon: BarChart3, label: 'التقارير', href: '/erp/reports' },
+  { group: 'الإدارة والورديات', items: [
+    { icon: Clock, label: 'إدارة الورديات', href: '/erp/shifts' },
+    { icon: BellRing, label: 'تسليم المناوبة', href: '/erp/handover' },
+    { icon: Users, label: 'الموظفون والأدوار', href: '/erp/users' },
+  ]},
+  { group: 'مركز المعرفة', items: [
+    { icon: BookOpen, label: 'قاعدة المعرفة', href: '/erp/knowledge' },
+    { icon: BarChart3, label: 'تقارير الأداء', href: '/erp/reports' },
+  ]},
+  { group: 'النظام والتدقيق', items: [
     { icon: ShieldCheck, label: 'سجل التدقيق', href: '/erp/audit' },
-    { icon: Settings, label: 'الإعدادات', href: '/erp/settings' },
+    { icon: Settings, label: 'إعدادات النظام', href: '/erp/settings' },
   ]}
 ];
 
@@ -40,7 +49,7 @@ export function Sidebar() {
 
   return (
     <aside className="w-64 border-l bg-white flex flex-col h-screen sticky top-0 z-50">
-      {/* ERP Logo Section */}
+      {/* ERP Logo Section - Unified Identity */}
       <div className="p-6 border-b flex flex-col items-center gap-2 bg-premium-gradient text-white">
         <div className="relative w-32 h-10 brightness-0 invert">
           <Image src={placeholderImages.appLogo.src} alt="Logo" fill className="object-contain" />
@@ -48,7 +57,7 @@ export function Sidebar() {
         <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">نظام وصال ERP</span>
       </div>
 
-      {/* Navigation Menu */}
+      {/* Navigation Menu - Organized by Methodology */}
       <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-8 custom-scrollbar">
         {menuItems.map((group) => (
           <div key={group.group} className="space-y-2">
@@ -87,9 +96,9 @@ export function Sidebar() {
           </div>
           <div className="flex flex-col min-w-0">
             <span className="text-xs font-bold truncate">أحمد المشرف</span>
-            <span className="text-[10px] text-muted-foreground">مدير قسم العملاء</span>
+            <span className="text-[10px] text-muted-foreground leading-tight">مشرف وردية - الدعم</span>
           </div>
-          <button className="mr-auto text-muted-foreground hover:text-destructive transition-colors">
+          <button className="mr-auto text-muted-foreground hover:text-destructive transition-colors p-1">
             <LogOut className="w-4 h-4" />
           </button>
         </div>
