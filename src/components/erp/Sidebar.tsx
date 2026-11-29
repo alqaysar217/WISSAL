@@ -11,8 +11,7 @@ import {
   Settings, 
   LogOut,
   Clock,
-  BellRing,
-  ChevronRight
+  BellRing
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -60,10 +59,13 @@ export function Sidebar() {
   ];
 
   return (
-    <SidebarComponent side={lang === 'ar' ? 'right' : 'left'} className="border-none bg-[#0a192f] text-white shadow-2xl">
-      <SidebarHeader className="p-8 border-b border-white/5">
-        <div className="flex flex-col items-center gap-2">
-          <div className="relative w-32 h-16 transition-transform duration-500 hover:scale-105">
+    <SidebarComponent 
+      side={lang === 'ar' ? 'right' : 'left'} 
+      className="border-inline bg-card text-card-foreground shadow-xl transition-colors duration-300"
+    >
+      <SidebarHeader className="p-6 border-b border-border/50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="relative w-32 h-14 transition-transform duration-500 hover:scale-105">
             <Image 
               src={placeholderImages.appLogo.src} 
               alt="Logo" 
@@ -72,16 +74,16 @@ export function Sidebar() {
               priority
             />
           </div>
-          <span className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 mt-2">
-            Wissal Management
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
+            Wissal ERP System
           </span>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="py-6 px-4 space-y-8 bg-[#0a192f]">
+      <SidebarContent className="py-6 px-3 space-y-6">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] px-4 mb-3">
+            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-[0.15em] px-4 mb-2">
               {group.group}
             </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
@@ -95,13 +97,12 @@ export function Sidebar() {
                         className={cn(
                           "flex items-center gap-3 px-4 py-2.5 rounded-md text-[13px] font-bold transition-all duration-200 group w-full",
                           isActive 
-                            ? "bg-premium-gradient text-white shadow-lg shadow-primary/20" 
-                            : "text-white/60 hover:bg-white/5 hover:text-white"
+                            ? "bg-premium-gradient text-white shadow-md shadow-primary/20" 
+                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
                         )}
                       >
-                        <item.icon className={cn("w-4.5 h-4.5", isActive ? "text-white" : "text-white/20 group-hover:text-white/60")} />
+                        <item.icon className={cn("w-4.5 h-4.5 transition-colors", isActive ? "text-white" : "text-muted-foreground/40 group-hover:text-primary")} />
                         <span className="flex-1">{item.label}</span>
-                        {isActive && <div className="w-1 h-4 bg-white rounded-full animate-in fade-in" />}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -112,8 +113,8 @@ export function Sidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-white/5 bg-black/10">
-        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-white/50 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 text-xs font-bold">
+      <SidebarFooter className="p-4 border-t border-border/50 bg-muted/10">
+        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 text-xs font-bold">
           <LogOut className="w-4 h-4" />
           {t('logout')}
         </button>

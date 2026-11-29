@@ -1,11 +1,12 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    /* Deep Luxurious Banking Blue Palette - HSL */
-    --background: 210 40% 98%;
+    /* Clean Luxury Banking Light Palette */
+    --background: 210 40% 98.5%;
     --foreground: 222 47% 11%;
     
     --card: 0 0% 100%;
@@ -14,13 +15,13 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
     
-    --primary: 221 83% 45%; /* Darker Royal Blue for luxury */
+    --primary: 221 83% 45%; 
     --primary-foreground: 210 40% 98%;
     
     --secondary: 210 40% 96%;
     --secondary-foreground: 222 47% 11%;
     
-    --muted: 210 40% 96%;
+    --muted: 210 40% 95%;
     --muted-foreground: 215 16% 47%;
     
     --accent: 221 83% 45%;
@@ -34,36 +35,57 @@
     --ring: 221 83% 45%;
     
     --radius: 8px;
+
+    /* Sidebar Variables for ShadCN */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 221 83% 45%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 221 83% 45%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 221 83% 45%;
   }
 
   .dark {
-    --background: 222 47% 11%;
+    /* Deep Corporate Banking Dark Palette */
+    --background: 222 47% 8%;
     --foreground: 210 40% 98%;
     
-    --card: 222 47% 11%;
+    --card: 222 47% 10%;
     --card-foreground: 210 40% 98%;
     
-    --popover: 222 47% 11%;
+    --popover: 222 47% 10%;
     --popover-foreground: 210 40% 98%;
     
     --primary: 217 91% 60%;
     --primary-foreground: 222 47% 11%;
     
-    --secondary: 217 32% 17%;
+    --secondary: 217 32% 14%;
     --secondary-foreground: 210 40% 98%;
     
-    --muted: 217 32% 17%;
+    --muted: 217 32% 14%;
     --muted-foreground: 215 20% 65%;
     
-    --accent: 217 32% 17%;
+    --accent: 217 32% 14%;
     --accent-foreground: 210 40% 98%;
     
-    --destructive: 0 62% 30%;
+    --destructive: 0 62% 40%;
     --destructive-foreground: 210 40% 98%;
     
-    --border: 217 32% 17%;
-    --input: 217 32% 17%;
+    --border: 217 32% 16%;
+    --input: 217 32% 16%;
     --ring: 224 76% 48%;
+
+    /* Sidebar Variables for ShadCN - Dark */
+    --sidebar-background: 222 47% 10%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 217 32% 14%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 32% 16%;
+    --sidebar-ring: 224 76% 48%;
   }
 }
 
@@ -83,7 +105,7 @@
 }
 
 .bg-soft-gradient {
-  background: linear-gradient(135deg, hsl(210, 40%, 98%) 0%, hsl(210, 40%, 94%) 100%);
+  background: linear-gradient(135deg, hsl(210, 40%, 98.5%) 0%, hsl(210, 40%, 94%) 100%);
 }
 
 /* Mobile App Specific Styles */
