@@ -35,7 +35,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/dropdown-menu";
+} from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Popover,
@@ -116,7 +116,7 @@ export default function CustomerAccounts() {
                   <p className="text-xl font-black font-mono">12</p>
                </div>
             </CardContent>
-         </Card>
+         </div>
       </div>
 
       {/* Unified Filters Bar */}
