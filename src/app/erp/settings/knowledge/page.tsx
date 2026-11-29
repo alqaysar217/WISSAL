@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -14,7 +13,8 @@ import {
   BookOpen,
   Filter,
   BarChart3,
-  Bot
+  Bot,
+  Edit
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
