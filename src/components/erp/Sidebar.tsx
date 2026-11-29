@@ -11,11 +11,12 @@ import {
   Settings, 
   LogOut,
   Clock,
-  BellRing,
+  ArrowLeftRight,
   ChevronDown,
   Bot,
   Database,
-  Sliders
+  Sliders,
+  BarChart3
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -51,13 +52,14 @@ export function Sidebar() {
       items: [
         { icon: LayoutDashboard, label: t('dashboard'), href: '/erp' },
         { icon: Inbox, label: t('complaints_box'), href: '/erp/complaints' },
+        { icon: BarChart3, label: t('reports'), href: '/erp/reports' },
       ]
     },
     { 
       group: t('management'), 
       items: [
         { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
-        { icon: BellRing, label: t('handover'), href: '/erp/handover' },
+        { icon: ArrowLeftRight, label: t('handover'), href: '/erp/handover' },
         { icon: Users, label: t('users'), href: '/erp/users' },
       ]
     },
@@ -70,7 +72,6 @@ export function Sidebar() {
           href: '/erp/settings',
           subItems: [
             { icon: Sliders, label: t('general_settings'), href: '/erp/settings/general' },
-            { icon: Bot, label: t('ai_assistant'), href: '/erp/settings/ai' },
             { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
           ]
         },
@@ -87,7 +88,7 @@ export function Sidebar() {
     >
       <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden w-full">
-          <div className="relative w-11 h-11 shrink-0 transition-transform duration-500 hover:scale-105">
+          <div className="relative w-10 h-10 shrink-0">
             <Image 
               src="/logo.png" 
               alt="Logo" 
@@ -98,6 +99,7 @@ export function Sidebar() {
           </div>
           <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
             <span className="text-sm font-black text-primary leading-tight tracking-tight">نظام وصال</span>
+            <span className="text-[8px] font-bold text-muted-foreground uppercase">المصرفية الإسلامية</span>
           </div>
         </div>
       </SidebarHeader>
@@ -130,12 +132,12 @@ export function Sidebar() {
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
-                          <SidebarMenuSub>
+                          <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4" : "border-l ml-4")}>
                             {item.subItems.map((sub) => (
                               <SidebarMenuSubItem key={sub.href}>
                                 <SidebarMenuSubButton asChild isActive={pathname === sub.href}>
-                                  <Link href={sub.href} className="flex items-center gap-3 text-[12px]">
-                                    <sub.icon className="w-4 h-4" />
+                                  <Link href={sub.href} className="flex items-center gap-3 text-[12px] font-bold">
+                                    <sub.icon className="w-3.5 h-3.5" />
                                     <span>{sub.label}</span>
                                   </Link>
                                 </SidebarMenuSubButton>

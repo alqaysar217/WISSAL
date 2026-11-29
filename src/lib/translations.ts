@@ -70,7 +70,19 @@ export const translations = {
     delete: "حذف",
     save_and_complete: "إتمام العملية وحفظ البيانات",
     
-    // Settings & System
+    // Shift & Handover
+    active_shifts: "الورديات النشطة",
+    morning_shift: "الوردية الصباحية",
+    evening_shift: "الوردية المسائية",
+    night_shift: "الوردية الليلية",
+    handover_report: "تقرير تسليم واستلام المسؤولية",
+    outgoing_staff: "الموظف المُسلّم",
+    incoming_staff: "الموظف المُستلم",
+    pending_tasks: "المهام المعلقة",
+    handover_status: "حالة التسليم",
+    confirm_receipt: "تأكيد الاستلام",
+    
+    // System & AI
     system: "النظام والذكاء الاصطناعي",
     settings: "إعدادات النظام",
     general_settings: "الإعدادات العامة",
@@ -80,7 +92,11 @@ export const translations = {
     ai_status: "حالة الذكاء الاصطناعي",
     enable_ai: "تفعيل المجيب الآلي",
     disable_ai: "إيقاف المجيب الآلي",
-    reports: "التقارير",
+    reports: "التقارير والإحصائيات",
+    action_type: "نوع الإجراء",
+    actor: "المنفذ",
+    timestamp: "الوقت والتاريخ",
+    details: "التفاصيل",
     
     // Actions
     save: "حفظ التغييرات",
@@ -183,6 +199,18 @@ export const translations = {
     delete: "Delete",
     save_and_complete: "Complete & Save Data",
 
+    // Shift & Handover
+    active_shifts: "Active Shifts",
+    morning_shift: "Morning Shift",
+    evening_shift: "Evening Shift",
+    night_shift: "Night Shift",
+    handover_report: "Shift Handover Report",
+    outgoing_staff: "Outgoing Staff",
+    incoming_staff: "Incoming Staff",
+    pending_tasks: "Pending Tasks",
+    handover_status: "Handover Status",
+    confirm_receipt: "Confirm Receipt",
+
     // Settings & System
     system: "SYSTEM & AI",
     settings: "System Settings",
@@ -193,7 +221,11 @@ export const translations = {
     ai_status: "AI Status",
     enable_ai: "Enable AI Bot",
     disable_ai: "Disable AI Bot",
-    reports: "Reports",
+    reports: "Reports & KPIs",
+    action_type: "Action Type",
+    actor: "Actor",
+    timestamp: "Timestamp",
+    details: "Details",
 
     // Actions
     save: "Save Changes",
@@ -208,7 +240,7 @@ export const translations = {
     manager: "Dept Manager",
     employee: "Employee",
 
-    // Roles & Depts
+    // Depts
     it: "IT Dept",
     customer_service: "Customer Service",
     finance: "Finance",
