@@ -16,8 +16,7 @@ import {
   Sun,
   Monitor,
   Phone,
-  CheckCircle2,
-  ShieldCheck
+  CheckCircle2
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
@@ -79,7 +78,6 @@ export default function Profile() {
                 <User className="w-4 h-4 text-white/50" />
                 <h2 className="text-lg font-bold tracking-tight truncate leading-tight flex items-center gap-1.5">
                     {profile?.name || 'عميل وصال'}
-                    <ShieldCheck className="w-5 h-5 text-green-400 fill-green-400/10" />
                 </h2>
             </div>
             <div className="flex items-center gap-2">
@@ -231,7 +229,7 @@ export default function Profile() {
           وصال – بنك بن دول
         </p>
         <p className="text-[9px] text-muted-foreground/60">
-          إصدار 1.0.0 | جميع الحقوق محفوظة © 2023
+          إصدار 1.0.0 | جميع الحقوق محفوظة © 2026
         </p>
       </div>
     </div>
