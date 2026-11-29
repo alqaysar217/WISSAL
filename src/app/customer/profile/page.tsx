@@ -3,6 +3,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -12,16 +13,25 @@ import {
   Bell, 
   Info, 
   LogOut, 
-  ChevronLeft
+  ChevronLeft,
+  Sun,
+  Monitor
 } from 'lucide-react';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 
 export default function Profile() {
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  // States for interactive controls
+  const [appMode, setAppMode] = useState<'light' | 'dark' | 'auto'>('light');
+  const [language, setLanguage] = useState<'ar' | 'en'>('ar');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -30,38 +40,23 @@ export default function Profile() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  const menuItems = [
-    { 
-      icon: User, 
-      label: 'المعلومات الشخصية', 
-      sub: 'تحديث اسمك ومعلومات التواصل', 
-      href: '/customer/profile/edit' 
-    },
-    { 
-      icon: Moon, 
-      label: 'تغيير الوضع', 
-      sub: 'الوضع الليلي / النهاري', 
-      href: '/customer/profile/settings' 
-    },
-    { 
-      icon: Languages, 
-      label: 'تغير للانجليزية والعربية', 
-      sub: 'Language / اللغة', 
-      href: '#' 
-    },
-    { 
-      icon: Bell, 
-      label: 'تنبيهات التطبيق', 
-      sub: 'إدارة الإشعارات والرسائل', 
-      href: '/customer/profile/notifications' 
-    },
-    { 
-      icon: Info, 
-      label: 'عن التطبيق', 
-      sub: 'معلومات عن منصة وصال', 
-      href: '#' 
-    },
-  ];
+  const toggleMode = () => {
+    if (appMode === 'light') setAppMode('dark');
+    else if (appMode === 'dark') setAppMode('auto');
+    else setAppMode('light');
+  };
+
+  const getModeIcon = () => {
+    if (appMode === 'light') return Sun;
+    if (appMode === 'dark') return Moon;
+    return Monitor;
+  };
+
+  const getModeLabel = () => {
+    if (appMode === 'light') return 'وضع فاتح';
+    if (appMode === 'dark') return 'وضع داكن';
+    return 'تلقائي';
+  };
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-12 animate-in fade-in duration-500">
@@ -83,28 +78,129 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Simplified Menu List */}
+      {/* Interactive Menu List */}
       <div className="flex flex-col gap-3">
-        {menuItems.map((item, i) => (
-          <Link key={i} href={item.href}>
-            <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
-              <CardContent className="p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
-                    <item.icon className="w-4.5 h-4.5" />
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">
-                      {item.label}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">{item.sub}</span>
-                  </div>
+        
+        {/* Personal Info - Navigation */}
+        <Link href="/customer/profile/edit">
+          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
+            <CardContent className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                  <User className="w-4.5 h-4.5" />
                 </div>
-                <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all" />
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">
+                    المعلومات الشخصية
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">تحديث اسمك ومعلومات التواصل</span>
+                </div>
+              </div>
+              <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* App Mode - Direct Interaction */}
+        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden">
+          <CardContent className="p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                <Moon className="w-4.5 h-4.5" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[14px] font-bold text-foreground">تغيير الوضع</span>
+                <span className="text-[11px] text-muted-foreground">الوضع الليلي / النهاري</span>
+              </div>
+            </div>
+            <Button 
+              variant="secondary" 
+              size="sm" 
+              onClick={toggleMode}
+              className="h-9 gap-2 rounded-lg bg-secondary/80 hover:bg-secondary text-[11px] font-bold border border-primary/5 px-3"
+            >
+              {appMode === 'light' && <Sun className="w-3.5 h-3.5 text-orange-500" />}
+              {appMode === 'dark' && <Moon className="w-3.5 h-3.5 text-primary" />}
+              {appMode === 'auto' && <Monitor className="w-3.5 h-3.5 text-muted-foreground" />}
+              {getModeLabel()}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Language - Direct Interaction */}
+        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden">
+          <CardContent className="p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                <Languages className="w-4.5 h-4.5" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[14px] font-bold text-foreground">لغة التطبيق</span>
+                <span className="text-[11px] text-muted-foreground">Language / اللغة</span>
+              </div>
+            </div>
+            <div className="flex bg-secondary/50 p-1 rounded-lg border border-primary/5">
+              <button 
+                onClick={() => setLanguage('ar')}
+                className={cn(
+                  "px-3 py-1.5 text-[10px] font-bold rounded-md transition-all",
+                  language === 'ar' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
+                )}
+              >
+                العربية
+              </button>
+              <button 
+                onClick={() => setLanguage('en')}
+                className={cn(
+                  "px-3 py-1.5 text-[10px] font-bold rounded-md transition-all",
+                  language === 'en' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
+                )}
+              >
+                EN
+              </button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Notifications - Direct Interaction */}
+        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden">
+          <CardContent className="p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                <Bell className="w-4.5 h-4.5" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[14px] font-bold text-foreground">تنبيهات التطبيق</span>
+                <span className="text-[11px] text-muted-foreground">إدارة الإشعارات والرسائل</span>
+              </div>
+            </div>
+            <Switch 
+              checked={notificationsEnabled} 
+              onCheckedChange={setNotificationsEnabled}
+              className="data-[state=checked]:bg-primary"
+            />
+          </CardContent>
+        </Card>
+
+        {/* About - Navigation */}
+        <Link href="#">
+          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
+            <CardContent className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                  <Info className="w-4.5 h-4.5" />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">
+                    عن التطبيق
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">معلومات عن منصة وصال</span>
+                </div>
+              </div>
+              <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all" />
+            </CardContent>
+          </Card>
+        </Link>
       </div>
 
       {/* Logout Action */}
