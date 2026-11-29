@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, RotateCcw, Filter, Download } from 'lucide-react';
+import { Search, RotateCcw, Filter, Download, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
@@ -61,28 +61,41 @@ export function FiltersBar({
           />
         </div>
 
-        {/* 2. Date Range Inputs - Side by Side (English Numbers forced by browsers) */}
-        <div className="flex items-center gap-1 bg-background p-1 rounded-md border border-border shrink-0">
-          <div className="flex flex-col px-2">
-            <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_from')}</span>
-            <input 
-              type="date" 
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
-            />
-          </div>
-          <div className="w-px h-6 bg-border mx-1" />
-          <div className="flex flex-col px-2">
-            <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_to')}</span>
-            <input 
-              type="date" 
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
-            />
-          </div>
-        </div>
+        {/* 2. Period Selection Popover */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+              {(dateFrom || dateTo) && (
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
+                  {(dateFrom && dateTo) ? 2 : 1}
+                </span>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                <input 
+                  type="date" 
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                <input 
+                  type="date" 
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
+                />
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
 
         {/* 3. Combined Filter Popover */}
         <Popover>
