@@ -1,3 +1,4 @@
+
 import { Timestamp } from "firebase/firestore";
 
 export type ComplaintStatus = 
@@ -54,27 +55,16 @@ export interface Category {
   types: ComplaintType[];
 }
 
-export interface Message {
+export interface ComplaintEvent {
   id: string;
-  complaintId: string;
-  senderId: string;
-  senderName: string;
-  senderType: 'CUSTOMER' | 'EMPLOYEE' | 'SYSTEM' | 'AI';
-  content: string;
-  attachments?: Attachment[];
+  type: 'CREATE' | 'STATUS_CHANGE' | 'ASSIGN' | 'TRANSFER' | 'RETURN' | 'MESSAGE' | 'INTERNAL_NOTE' | 'SLA_BREACH' | 'SOLUTION' | 'CLOSE';
+  actorId: string;
+  actorName: string;
+  actorType: 'CUSTOMER' | 'EMPLOYEE' | 'SYSTEM' | 'AI';
+  descriptionAr: string;
+  descriptionEn: string;
+  metadata?: Record<string, any>;
   createdAt: Timestamp;
-  isInternal: boolean; // For ERP internal notes
-}
-
-export interface Attachment {
-  id: string;
-  name: string;
-  url: string;
-  type: string;
-  size: number;
-  category: 'IDENTITY' | 'SCREENSHOT' | 'RECEIPT' | 'DOCUMENT' | 'OTHER';
-  uploadedBy: string;
-  uploadedAt: Timestamp;
 }
 
 export interface Complaint {
@@ -83,28 +73,14 @@ export interface Complaint {
   customerId: string;
   customerName: string;
   customerPhone: string;
-  preferredContactMethod: 'APP' | 'PHONE' | 'WHATSAPP';
   categoryId: string;
   typeId: string;
   status: ComplaintStatus;
   priority: ComplaintPriority;
   description: string;
   dynamicFields: Record<string, any>;
-  attachments: Attachment[];
-  assignedTo?: string; // Employee ID
-  assignedDepartment?: string; // Department ID
-  currentSlaDeadline?: Timestamp;
+  assignedTo?: string;
+  assignedDepartment?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
-}
-
-export interface UserProfile {
-  id: string;
-  name: string;
-  phone: string;
-  role: 'CUSTOMER' | 'EMPLOYEE' | 'ADMIN' | 'SUPPORT' | 'MANAGER';
-  department?: string;
-  branch?: string;
-  isOnline: boolean;
-  createdAt: Timestamp;
 }

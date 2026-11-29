@@ -1,8 +1,10 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
+import { useUser, useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,30 +22,77 @@ import {
   Upload, 
   User, 
   Phone, 
-  CreditCard, 
-  Smartphone, 
-  ArrowLeftRight, 
-  Users, 
+  LayoutGrid,
   FileText,
   Camera,
   Image as ImageIcon,
-  HelpCircle,
-  Hash,
-  LayoutGrid
+  Loader2,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-type ComplaintCategory = 'TRANSFERS' | 'APP' | 'CARDS' | 'EMPLOYEES' | 'GENERAL';
+import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
+import { Category, ComplaintType } from '@/lib/types/wissal';
 
 export default function NewComplaint() {
   const router = useRouter();
   const { user } = useUser();
-  const [category, setCategory] = useState<ComplaintCategory | ''>('');
-  const [description, setDescription] = useState('');
-  const [isSuccess, setIsSuccess] = useState(false);
+  const firestore = useFirestore();
 
-  const handleSubmit = () => {
-    setIsSuccess(true);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
+  const [description, setDescription] = useState('');
+  const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [refNumber, setRefNumber] = useState('');
+
+  const handleCategoryChange = (catId: string) => {
+    const category = COMPLAINT_CATEGORIES.find(c => c.id === catId);
+    setSelectedCategory(category || null);
+    setSelectedType(null);
+    setDynamicValues({});
+  };
+
+  const handleTypeChange = (typeId: string) => {
+    const type = selectedCategory?.types.find(t => t.id === typeId);
+    setSelectedType(type || null);
+  };
+
+  const handleDynamicChange = (fieldId: string, value: string) => {
+    setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
+  };
+
+  const handleSubmit = async () => {
+    if (!selectedCategory || !selectedType || !user) return;
+    
+    setIsSubmitting(true);
+    const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    
+    try {
+      await addDoc(collection(firestore, 'complaints'), {
+        referenceNumber: newRef,
+        customerId: user.uid,
+        customerName: user.displayName || 'عميل وصال',
+        customerPhone: user.phoneNumber || '',
+        categoryId: selectedCategory.id,
+        typeId: selectedType.id,
+        status: 'NEW',
+        priority: selectedType.defaultPriority,
+        description,
+        dynamicFields: dynamicValues,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      // تسجيل حدث الإنشاء في Timeline الشكوى (داخلياً سيتم عبر Cloud Functions أو يدوياً هنا للتبسيط)
+      
+      setRefNumber(newRef);
+      setIsSuccess(true);
+    } catch (error) {
+      console.error("Error submitting complaint:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const backgroundPattern = (
@@ -54,14 +103,12 @@ export default function NewComplaint() {
           backgroundSize: '52px 45px'
         }} 
       />
-      <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
-      <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
     </div>
   );
 
   if (isSuccess) {
     return (
-      <div className="relative min-h-full overflow-hidden flex flex-col">
+      <div className="relative min-h-full overflow-hidden flex flex-col bg-background">
         {backgroundPattern}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in zoom-in duration-500">
           <div className="w-20 h-20 bg-green-500/10 rounded-xl flex items-center justify-center">
@@ -74,14 +121,11 @@ export default function NewComplaint() {
           <Card className="w-full bg-white/40 backdrop-blur-md border border-primary/5 rounded-xl">
             <CardContent className="p-4 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">رقم المرجع</span>
-              <span className="text-xl font-mono font-bold tracking-wider text-primary">WD-2023-8842</span>
+              <span className="text-xl font-mono font-bold tracking-wider text-primary">{refNumber}</span>
             </CardContent>
           </Card>
           <div className="flex flex-col w-full gap-3 mt-4">
-            <Button 
-              className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" 
-              onClick={() => router.push('/customer/complaints')}
-            >
+            <Button className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" onClick={() => router.push('/customer/complaints')}>
               متابعة حالة البلاغ
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/customer')}>
@@ -94,149 +138,88 @@ export default function NewComplaint() {
   }
 
   return (
-    <div className="relative min-h-full overflow-hidden">
+    <div className="relative min-h-full overflow-hidden bg-background">
       {backgroundPattern}
       
-      <div className="relative z-10 p-4 flex flex-col gap-5 pb-20 animate-in fade-in duration-500 max-w-md mx-auto">
+      <div className="relative z-10 p-4 flex flex-col gap-5 pb-24 animate-in fade-in duration-500 max-w-md mx-auto">
         <div className="flex flex-col gap-1 mt-4 px-1">
           <h1 className="text-2xl font-bold text-foreground tracking-tight">تقديم بلاغ جديد</h1>
           <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
         </div>
 
-        {/* 1. User Info Section */}
-        <div className="flex flex-col gap-3">
-          <Card className="border shadow-sm bg-white/80 backdrop-blur-sm rounded-xl overflow-hidden border-primary/5">
-            <CardContent className="p-3 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0">
-                <User className="w-5 h-5" />
-              </div>
-              <div className="flex flex-col min-w-0 text-right">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">اسم العميل</span>
-                <span className="text-[14px] font-bold text-foreground truncate">{user?.displayName || 'عميل وصال'}</span>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="border shadow-sm bg-white/80 backdrop-blur-sm rounded-xl overflow-hidden border-primary/5">
-            <CardContent className="p-3 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0">
-                <Phone className="w-5 h-5" />
-              </div>
-              <div className="flex flex-col min-w-0 text-right">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">رقم الهاتف</span>
-                <span className="text-[14px] font-bold text-foreground ltr">{user?.phoneNumber || '05XXXXXXXX'}</span>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* 2. Category Selection */}
+        {/* 1. Category Selection */}
         <div className="space-y-3">
           <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
             <LayoutGrid className="w-4 h-4 text-primary" />
-            نوع المشكلة
+            مجال البلاغ
           </Label>
-          <Select dir="rtl" onValueChange={(v) => setCategory(v as ComplaintCategory)}>
-            <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right flex items-center justify-between px-4 transition-all">
+          <Select dir="rtl" onValueChange={handleCategoryChange}>
+            <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right">
               <SelectValue placeholder="اختر مجال البلاغ..." />
             </SelectTrigger>
             <SelectContent className="rounded-xl border shadow-2xl p-1">
-              <SelectItem value="TRANSFERS" className="rounded-lg py-3">
-                <div className="flex items-center gap-3 w-full">
-                  <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
-                    <ArrowLeftRight className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[13px] font-bold">الحوالات والتحويلات</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="APP" className="rounded-lg py-3">
-                <div className="flex items-center gap-3 w-full">
-                  <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
-                    <Smartphone className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[13px] font-bold">تطبيق البنك / المحفظة</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="CARDS" className="rounded-lg py-3">
-                <div className="flex items-center gap-3 w-full">
-                  <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
-                    <CreditCard className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[13px] font-bold">البطاقات المصرفية</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="EMPLOYEES" className="rounded-lg py-3">
-                <div className="flex items-center gap-3 w-full">
-                  <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
-                    <Users className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[13px] font-bold">الموظفون والتعامل</span>
-                </div>
-              </SelectItem>
-              <SelectItem value="GENERAL" className="rounded-lg py-3">
-                <div className="flex items-center gap-3 w-full">
-                  <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
-                    <HelpCircle className="w-4 h-4 text-primary" />
-                  </div>
-                  <span className="text-[13px] font-bold">استفسار أو بلاغ عام</span>
-                </div>
-              </SelectItem>
+              {COMPLAINT_CATEGORIES.map(cat => (
+                <SelectItem key={cat.id} value={cat.id} className="rounded-lg py-3">
+                   <span className="text-[13px] font-bold">{cat.nameAr}</span>
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
 
-        {/* 3. Dynamic Fields based on Category */}
-        {category && (
+        {/* 2. Type Selection (Dynamic based on Category) */}
+        {selectedCategory && (
+          <div className="space-y-3 animate-in slide-in-from-top-2 duration-300">
+            <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
+              <Check className="w-4 h-4 text-primary" />
+              نوع المشكلة بالتحديد
+            </Label>
+            <Select dir="rtl" onValueChange={handleTypeChange}>
+              <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right">
+                <SelectValue placeholder="حدد نوع المشكلة..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border shadow-2xl p-1">
+                {selectedCategory.types.map(type => (
+                  <SelectItem key={type.id} value={type.id} className="rounded-lg py-3">
+                     <span className="text-[13px] font-bold">{type.nameAr}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
+        {/* 3. Dynamic Fields based on Selected Type (4.2 Requirement) */}
+        {selectedType && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-white/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6">
-              {category === 'TRANSFERS' && (
-                <div className="space-y-2">
+              {selectedType.fields.map(field => (
+                <div key={field.id} className="space-y-2">
                   <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
-                    <Hash className="w-4 h-4 text-primary" />
-                    رقم الحوالة / مرجع التحويل
+                    {field.labelAr}
+                    {field.required && <span className="text-destructive">*</span>}
                   </Label>
-                  <Input 
-                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
-                    placeholder="أدخل رقم الحوالة" 
-                  />
+                  {field.type === 'select' ? (
+                    <Select dir="rtl" onValueChange={(v) => handleDynamicChange(field.id, v)}>
+                      <SelectTrigger className="h-12 rounded-xl bg-secondary/30 border-primary/5">
+                        <SelectValue placeholder={`اختر ${field.labelAr}...`} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {field.options?.map(opt => (
+                          <SelectItem key={opt.value} value={opt.value}>{opt.labelAr}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input 
+                      className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-sm" 
+                      placeholder={`أدخل ${field.labelAr}`}
+                      value={dynamicValues[field.id] || ''}
+                      onChange={(e) => handleDynamicChange(field.id, e.target.value)}
+                    />
+                  )}
                 </div>
-              )}
-              {category === 'APP' && (
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
-                    <Smartphone className="w-4 h-4 text-primary" />
-                    رقم الحساب أو معرف المحفظة
-                  </Label>
-                  <Input 
-                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
-                    placeholder="أدخل رقم الحساب" 
-                  />
-                </div>
-              )}
-              {category === 'CARDS' && (
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
-                    <CreditCard className="w-4 h-4 text-primary" />
-                    رقم البطاقة (آخر 4 أرقام)
-                  </Label>
-                  <Input 
-                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
-                    placeholder="XXXX" 
-                    maxLength={4} 
-                  />
-                </div>
-              )}
-              {category === 'EMPLOYEES' && (
-                <div className="space-y-2">
-                  <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
-                    <Users className="w-4 h-4 text-primary" />
-                    اسم الموظف أو الفرع
-                  </Label>
-                  <Input 
-                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
-                    placeholder="أدخل اسم الموظف أو الفرع" 
-                  />
-                </div>
-              )}
+              ))}
 
               <div className="space-y-2">
                 <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
@@ -244,7 +227,7 @@ export default function NewComplaint() {
                   وصف المشكلة بالتفصيل
                 </Label>
                 <Textarea 
-                  className="rounded-xl min-h-[140px] bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all resize-none text-sm leading-relaxed"
+                  className="rounded-xl min-h-[120px] bg-secondary/30 border-primary/5 focus:bg-white transition-all resize-none text-sm leading-relaxed"
                   placeholder="اشرح ما حدث معك بوضوح لنتمكن من مساعدتك..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -252,17 +235,15 @@ export default function NewComplaint() {
               </div>
             </div>
 
-            {/* 4. Enhanced Attachments Section */}
+            {/* Attachments Section */}
             <div className="space-y-4">
               <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
                 <Upload className="w-4 h-4 text-primary" />
-                المرفقات المطلوبة
+                المرفقات (اختياري)
               </Label>
               <div className="grid grid-cols-2 gap-3">
-                <AttachmentButton label="الهوية (الأمام)" icon={Camera} />
-                <AttachmentButton label="الهوية (الخلف)" icon={Camera} />
-                <AttachmentButton label="صورة المشكلة" icon={ImageIcon} />
-                <AttachmentButton label="صور أخرى" icon={Upload} />
+                <AttachmentButton label="صور أو لقطات" icon={ImageIcon} />
+                <AttachmentButton label="مستندات PDF" icon={FileText} />
               </div>
             </div>
 
@@ -270,12 +251,12 @@ export default function NewComplaint() {
               <Button 
                 className="w-full h-14 rounded-xl text-md font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
                 onClick={handleSubmit}
-                disabled={!description || !category}
+                disabled={isSubmitting || !description || !selectedType}
               >
-                إرسال البلاغ فوراً
+                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إرسال البلاغ فوراً'}
               </Button>
               <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-medium">
-                بالضغط على إرسال، أنت تقر بصحة البيانات المقدمة وتفوض البنك لمراجعة طلبك.
+                بالضغط على إرسال، أنت تقر بصحة البيانات المقدمة وتفوض البنك لمراجعة طلبك وفق سياسة الخصوصية.
               </p>
             </div>
           </div>
@@ -287,11 +268,11 @@ export default function NewComplaint() {
 
 function AttachmentButton({ label, icon: Icon }: { label: string, icon: any }) {
   return (
-    <button className="flex flex-col items-center justify-center p-5 bg-white/60 backdrop-blur-sm border border-dashed border-primary/20 rounded-xl gap-2.5 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.96] group shadow-sm">
-      <div className="p-2.5 bg-primary/5 rounded-xl group-hover:bg-primary/10 transition-colors">
-        <Icon className="w-6 h-6 text-primary transition-colors" />
+    <button className="flex flex-col items-center justify-center p-4 bg-white/60 backdrop-blur-sm border border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.96] group shadow-sm">
+      <div className="p-2 bg-primary/5 rounded-lg group-hover:bg-primary/10 transition-colors">
+        <Icon className="w-5 h-5 text-primary transition-colors" />
       </div>
-      <span className="text-[11px] font-bold text-foreground/80 group-hover:text-primary transition-colors">{label}</span>
+      <span className="text-[10px] font-bold text-foreground/80 group-hover:text-primary transition-colors">{label}</span>
     </button>
   );
 }
