@@ -28,9 +28,21 @@ const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
   { label: 'السعودية', code: '+966', flag: '🇸🇦', prefix: '966' },
   { label: 'الإمارات', code: '+971', flag: '🇦🇪', prefix: '971' },
-  { label: 'قطر', code: '+974', flag: '🇶🇦', prefix: '974' },
   { label: 'عمان', code: '+968', flag: '🇴🇲', prefix: '968' },
+  { label: 'قطر', code: '+974', flag: '🇶🇦', prefix: '974' },
+  { label: 'البحرين', code: '+973', flag: '🇧🇭', prefix: '973' },
+  { label: 'الكويت', code: '+965', flag: '🇰🇼', prefix: '965' },
+  { label: 'الأردن', code: '+962', flag: '🇯🇴', prefix: '962' },
   { label: 'مصر', code: '+20', flag: '🇪🇬', prefix: '20' },
+  { label: 'العراق', code: '+964', flag: '🇮🇶', prefix: '964' },
+  { label: 'سوريا', code: '+963', flag: '🇸🇾', prefix: '963' },
+  { label: 'الصومال', code: '+252', flag: '🇸🇴', prefix: '252' },
+  { label: 'تركيا', code: '+90', flag: '🇹🇷', prefix: '90' },
+  { label: 'أمريكا', code: '+1', flag: '🇺🇸', prefix: '1' },
+  { label: 'لبنان', code: '+961', flag: '🇱🇧', prefix: '961' },
+  { label: 'فلسطين', code: '+970', flag: '🇵🇸', prefix: '970' },
+  { label: 'السودان', code: '+249', flag: '🇸🇩', prefix: '249' },
+  { label: 'ليبيا', code: '+218', flag: '🇱🇾', prefix: '218' },
 ];
 
 export default function LoginPage() {
@@ -43,11 +55,13 @@ export default function LoginPage() {
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
 
-  // التعرف التلقائي على الدولة بناءً على المدخلات (إذا بدأ المستخدم بكتابة المفتاح الدولي)
+  // التعرف التلقائي على الدولة بناءً على المدخلات
   useEffect(() => {
     const cleanPhone = phone.replace(/\D/g, '');
-    if (cleanPhone.length >= 2) {
-      const matched = COUNTRY_DATA.find(c => cleanPhone.startsWith(c.prefix));
+    if (cleanPhone.length >= 1) {
+      // البحث عن أطول تطابق للمفتاح الدولي لضمان الدقة (مثلاً +967 قبل +9)
+      const sortedCountries = [...COUNTRY_DATA].sort((a, b) => b.prefix.length - a.prefix.length);
+      const matched = sortedCountries.find(c => cleanPhone.startsWith(c.prefix));
       if (matched) {
         setDetectedCountry(matched);
         setIsCustomPrefix(false);
@@ -165,7 +179,7 @@ export default function LoginPage() {
                                  />
                                </div>
                             </div>
-                            <div className="max-h-48 overflow-y-auto py-1">
+                            <div className="max-h-64 overflow-y-auto py-1">
                               {COUNTRY_DATA.map((c) => (
                                 <button
                                   key={c.code}
@@ -206,7 +220,7 @@ export default function LoginPage() {
                 <Button 
                   type="submit" 
                   className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
-                  disabled={loading || phone.length < 7}
+                  disabled={loading || phone.length < 5}
                 >
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
