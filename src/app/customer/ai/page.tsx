@@ -19,11 +19,22 @@ type Message = {
   time: string;
 };
 
-const INITIAL_SUGGESTIONS = [
-  "كيف أفتح حساب جديد؟",
-  "ما هي أوقات دوام الفروع؟",
-  "نسيت كلمة مرور التطبيق",
-  "أريد الاستفسار عن تمويل"
+const ALL_SUGGESTIONS = [
+  "كيف أفتح حساباً بنكياً جديداً؟",
+  "ما الأوراق المطلوبة لفتح حساب؟",
+  "كيف أعرف رصيد حسابي؟",
+  "كيف أستخرج كشف حساب؟",
+  "كيف أرسل حوالة مالية؟",
+  "كيف أستلم حوالة واردة؟",
+  "كيف أستخرج بطاقة صراف آلي؟",
+  "كيف أسجل الدخول إلى التطبيق؟",
+  "نسيت كلمة المرور، كيف أستعيدها؟",
+  "ما أنواع القروض والتمويل التي يقدمها البنك؟",
+  "ما شروط الحصول على قرض؟",
+  "هل يمكن إرسال حوالة إلى خارج اليمن؟",
+  "ما الدول التي يمكن التحويل إليها؟",
+  "أين يقع أقرب فرع للبنك؟",
+  "ما عناوين جميع فروع البنك؟"
 ];
 
 export default function AIChat() {
@@ -37,6 +48,7 @@ export default function AIChat() {
   ]);
   const [input, setInput] = useState('');
   const [isNavVisible, setIsNavVisible] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(7);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -111,9 +123,9 @@ export default function AIChat() {
         ))}
 
         {messages.length === 1 && (
-          <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500">
+          <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-2">اقتراحات سريعة</p>
-            {INITIAL_SUGGESTIONS.map((s) => (
+            {ALL_SUGGESTIONS.slice(0, visibleCount).map((s) => (
               <button 
                 key={s}
                 onClick={() => setInput(s)}
@@ -123,6 +135,16 @@ export default function AIChat() {
                 <Plus className="w-3 h-3 text-primary" />
               </button>
             ))}
+            {visibleCount < ALL_SUGGESTIONS.length && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-[11px] text-primary font-bold h-10 gap-2 mt-1 hover:bg-primary/5"
+                onClick={() => setVisibleCount(prev => Math.min(prev + 7, ALL_SUGGESTIONS.length))}
+              >
+                <Plus className="w-3 h-3" /> عرض المزيد من الأسئلة
+              </Button>
+            )}
           </div>
         )}
       </div>
