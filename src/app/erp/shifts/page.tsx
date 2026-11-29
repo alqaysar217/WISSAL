@@ -85,7 +85,6 @@ export default function ShiftsManagement() {
   const [shifts, setShifts] = useState<ShiftConfig[]>([
     { id: '1', nameKey: 'morning_shift', start: '08:00', end: '16:00', staffCount: 12 },
     { id: '2', nameKey: 'evening_shift', start: '16:00', end: '00:00', staffCount: 8 },
-    { id: '3', nameKey: 'night_shift', start: '00:00', end: '08:00', staffCount: 4 },
   ]);
 
   // Modals state
@@ -157,33 +156,35 @@ export default function ShiftsManagement() {
         </div>
       </div>
 
-      {/* Shifts Cards Grid - Compact Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Compact Responsive Shifts Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {shifts.map((shift) => (
           <Card key={shift.id} className="border-none shadow-sm relative overflow-hidden bg-card rounded-xl group transition-all hover:shadow-md border border-border/50">
-             <div className="absolute top-0 left-0 w-full h-1 bg-premium-gradient opacity-80" />
+             <div className="absolute top-0 left-0 w-full h-1 bg-premium-gradient opacity-60" />
              <CardContent className="p-4 space-y-3">
-                <div className="flex justify-between items-start">
-                   <div className="space-y-0.5">
-                      <h3 className="text-[13px] font-black text-foreground">
-                        {t(shift.nameKey as any) !== shift.nameKey ? t(shift.nameKey as any) : shift.nameKey}
-                      </h3>
-                      <p className="text-[9px] text-muted-foreground font-bold flex items-center gap-1.5 uppercase tracking-tighter">
-                         <Timer className="w-3 h-3 text-primary" /> {shift.start} - {shift.end}
-                      </p>
-                   </div>
-                   <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[9px] font-black uppercase px-2 py-0.5 gap-1">
-                      <Users className="w-3 h-3" /> {shift.staffCount}
+                {/* Row 1: Name & Count */}
+                <div className="flex justify-between items-center">
+                   <h3 className="text-xs font-black text-foreground truncate max-w-[140px]">
+                     {t(shift.nameKey as any) !== shift.nameKey ? t(shift.nameKey as any) : shift.nameKey}
+                   </h3>
+                   <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[9px] font-black px-2 py-0.5 flex items-center gap-1">
+                      <Users className="w-2.5 h-2.5" /> {shift.staffCount}
                    </Badge>
                 </div>
                 
-                <div className="pt-2 border-t border-dashed border-border/50 flex items-center justify-end gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
-                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
-                      <Edit className="w-3.5 h-3.5" />
-                   </Button>
-                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => setShifts(prev => prev.filter(s => s.id !== shift.id))}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                   </Button>
+                {/* Row 2: Period & Actions */}
+                <div className="flex justify-between items-center pt-2 border-t border-dashed border-border/50">
+                   <div className="flex items-center gap-1.5 text-[9px] font-black text-muted-foreground uppercase tracking-tighter">
+                      <Timer className="w-3 h-3 text-primary/60" /> {shift.start} - {shift.end}
+                   </div>
+                   <div className="flex items-center gap-0.5">
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary rounded-md">
+                         <Edit className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive rounded-md" onClick={() => setShifts(prev => prev.filter(s => s.id !== shift.id))}>
+                         <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                   </div>
                 </div>
              </CardContent>
           </Card>
