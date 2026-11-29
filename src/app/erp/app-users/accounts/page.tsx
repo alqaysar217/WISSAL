@@ -13,9 +13,10 @@ import {
   MoreVertical,
   Phone,
   Mail,
-  Calendar
+  Calendar,
+  RotateCcw
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -34,8 +35,20 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/dropdown-menu";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const mockUsers = [
   { id: '1', name: 'سالم بن علي', phone: '777000111', email: 'salem@example.com', status: 'active', verified: true, joined: '2024-01-15' },
@@ -47,6 +60,11 @@ const mockUsers = [
 export default function CustomerAccounts() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [status, setStatus] = useState('all');
+
   const isRtl = lang === 'ar';
 
   useEffect(() => {
@@ -56,7 +74,7 @@ export default function CustomerAccounts() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-6 animate-in fade-in duration-700">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -68,55 +86,129 @@ export default function CustomerAccounts() {
             <p className="text-muted-foreground text-xs font-medium">إدارة كافة حسابات العملاء المسجلين في تطبيق وصال بنك بن دول</p>
           </div>
         </div>
-        <Button variant="outline" className="font-bold gap-2 border-primary/10 h-11">
-           <Download className="w-4 h-4" /> {t('export')}
-        </Button>
       </div>
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* Stats Summary - Compact */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
          <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-6 flex items-center gap-4">
-               <div className="p-3 bg-green-500/10 rounded-lg text-green-600"><CheckCircle2 className="w-6 h-6" /></div>
+            <CardContent className="p-4 flex items-center gap-4">
+               <div className="p-2.5 bg-green-500/10 rounded-lg text-green-600"><CheckCircle2 className="w-5 h-5" /></div>
                <div>
                   <p className="text-[10px] font-black uppercase text-muted-foreground">{t('verified')}</p>
-                  <p className="text-2xl font-black font-mono">1,240</p>
+                  <p className="text-xl font-black font-mono">1,240</p>
                </div>
             </CardContent>
          </Card>
          <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-6 flex items-center gap-4">
-               <div className="p-3 bg-orange-500/10 rounded-lg text-orange-600"><AlertCircle className="w-6 h-6" /></div>
+            <CardContent className="p-4 flex items-center gap-4">
+               <div className="p-2.5 bg-orange-500/10 rounded-lg text-orange-600"><AlertCircle className="w-5 h-5" /></div>
                <div>
                   <p className="text-[10px] font-black uppercase text-muted-foreground">{t('unverified')}</p>
-                  <p className="text-2xl font-black font-mono">342</p>
+                  <p className="text-xl font-black font-mono">342</p>
                </div>
             </CardContent>
          </Card>
          <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-6 flex items-center gap-4">
-               <div className="p-3 bg-destructive/10 rounded-lg text-destructive"><UserX className="w-6 h-6" /></div>
+            <CardContent className="p-4 flex items-center gap-4">
+               <div className="p-2.5 bg-destructive/10 rounded-lg text-destructive"><UserX className="w-5 h-5" /></div>
                <div>
                   <p className="text-[10px] font-black uppercase text-muted-foreground">المحظورون</p>
-                  <p className="text-2xl font-black font-mono">12</p>
+                  <p className="text-xl font-black font-mono">12</p>
                </div>
             </CardContent>
          </Card>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="relative flex-1 group">
-          <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground", isRtl ? "right-3" : "left-3")} />
-          <Input className={cn("h-12 bg-card border-border/50", isRtl ? "pr-10" : "pl-10")} placeholder="البحث بالاسم، الهاتف أو البريد..." />
+      {/* Unified Filters Bar */}
+      <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          
+          {/* 1. Search */}
+          <div className="relative flex-1 min-w-[200px] group">
+            <Search className={cn(
+              "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
+              isRtl ? "right-3" : "left-3"
+            )} />
+            <Input 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={cn(
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
+                isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+              )} 
+              placeholder={t('search_placeholder')} 
+            />
+          </div>
+
+          {/* 2. Date Range */}
+          <div className="flex items-center gap-1 bg-background p-1 rounded-md border border-border shrink-0">
+            <div className="flex flex-col px-2">
+              <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_from')}</span>
+              <input 
+                type="date" 
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
+              />
+            </div>
+            <div className="w-px h-6 bg-border mx-1" />
+            <div className="flex flex-col px-2">
+              <span className="text-[8px] font-black text-muted-foreground uppercase opacity-60 leading-none mb-1">{t('date_to')}</span>
+              <input 
+                type="date" 
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                className="bg-transparent text-[10px] font-bold outline-none border-none h-4 w-24 cursor-pointer dark:invert dark:hue-rotate-180"
+              />
+            </div>
+          </div>
+
+          {/* 3. Filters Popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">حالة الحساب</label>
+                  <Select value={status} onValueChange={setStatus} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all" className="font-bold">كل الحالات</SelectItem>
+                      <SelectItem value="active" className="font-bold">نشط</SelectItem>
+                      <SelectItem value="banned" className="font-bold">محظور</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* 4. Export */}
+          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
+
+          {/* 5. Reset */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
+            onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setStatus('all'); }}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+
         </div>
-        <Button variant="outline" className="h-12 px-6 gap-2 border-border/50 bg-card">
-          <Filter className="w-4 h-4" /> {t('filters')}
-        </Button>
       </div>
 
       {/* Table */}
-      <Card className="border-none shadow-sm overflow-hidden">
+      <Card className="border-none shadow-sm overflow-hidden bg-card">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
@@ -129,7 +221,7 @@ export default function CustomerAccounts() {
           </TableHeader>
           <TableBody>
             {mockUsers.map((u) => (
-              <TableRow key={u.id} className="hover:bg-muted/10 transition-colors h-16">
+              <TableRow key={u.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/30">
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10 rounded-md">
@@ -187,4 +279,3 @@ export default function CustomerAccounts() {
     </div>
   );
 }
-
