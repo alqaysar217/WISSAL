@@ -51,6 +51,7 @@ export function ComplaintsHeader() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [processingImages, setProcessingImages] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
@@ -87,7 +88,48 @@ export function ComplaintsHeader() {
     );
   }, [selectedCategory, typeSearch]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // محرك ضغط الصور الذكي لضمان الحفظ في قاعدة البيانات بنجاح
+  const compressImage = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 800; // حجم مثالي للمستندات المصرفية
+          const MAX_HEIGHT = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          // الضغط بصيغة JPEG بجودة متوازنة لتقليل الحجم مع الحفاظ على الوضوح
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+          resolve(dataUrl);
+        };
+        img.onerror = reject;
+      };
+      reader.onerror = reject;
+    });
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
       toast({
@@ -98,23 +140,25 @@ export function ComplaintsHeader() {
       return;
     }
 
-    files.forEach(file => {
-      // التحقق من حجم الملف لضمان عدم تجاوز حدود Firestore (يفضل أن تكون الصور صغيرة عند تحويلها لنص)
-      if (file.size > 300 * 1024) { 
-        toast({
-          variant: "destructive",
-          title: lang === 'ar' ? 'حجم الملف كبير' : 'File too large',
-          description: lang === 'ar' ? 'يرجى اختيار صور أصغر من 300 كيلوبايت لضمان الحفظ بنجاح كـ Base64' : 'Please select images smaller than 300KB',
-        });
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAttachments(prev => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
+    setProcessingImages(true);
+    try {
+      const processedImages = await Promise.all(files.map(file => compressImage(file)));
+      setAttachments(prev => [...prev, ...processedImages]);
+      toast({
+        title: lang === 'ar' ? 'تمت معالجة الصور' : 'Images Processed',
+        description: lang === 'ar' ? 'تم ضغط الصور وتجهيزها للحفظ بنجاح' : 'Images compressed and ready to save',
+      });
+    } catch (err) {
+      console.error("Compression Error:", err);
+      toast({
+        variant: "destructive",
+        title: lang === 'ar' ? 'خطأ في معالجة الصور' : 'Processing Error',
+        description: lang === 'ar' ? 'حدث خطأ أثناء محاولة ضغط الصور' : 'Failed to compress selected images',
+      });
+    } finally {
+      setProcessingImages(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const removeAttachment = (index: number) => {
@@ -128,7 +172,6 @@ export function ComplaintsHeader() {
     const refNumber = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
-      // حفظ البيانات مباشرة في Firestore مع تحويل الصور لنصوص Base64
       await addDoc(collection(firestore, 'complaints'), {
         referenceNumber: refNumber,
         customerId: `EMP-${user.uid.substring(0, 5)}`,
@@ -141,7 +184,7 @@ export function ComplaintsHeader() {
         priority: selectedCategory?.types.find(t => t.id === typeId)?.defaultPriority || 'MEDIUM',
         description,
         dynamicFields: {},
-        attachments, // يتم حفظ مصفوفة نصوص الصور هنا
+        attachments, 
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         createdBy: user.uid,
@@ -160,7 +203,7 @@ export function ComplaintsHeader() {
       toast({
         variant: "destructive",
         title: lang === 'ar' ? 'خطأ في الحفظ' : 'Save Error',
-        description: lang === 'ar' ? 'تعذر حفظ البيانات، تأكد من حجم المرفقات' : 'Failed to save, check attachments size',
+        description: lang === 'ar' ? 'تعذر حفظ البيانات في السحابة، يرجى المحاولة لاحقاً' : 'Failed to save data, please try again',
       });
     } finally {
       setLoading(false);
@@ -407,10 +450,17 @@ export function ComplaintsHeader() {
                       {attachments.length < 6 && (
                         <button 
                           onClick={() => fileInputRef.current?.click()}
-                          className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/10 rounded-lg hover:border-primary/30 hover:bg-primary/5 transition-all text-primary/40 hover:text-primary"
+                          disabled={processingImages}
+                          className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/10 rounded-lg hover:border-primary/30 hover:bg-primary/5 transition-all text-primary/40 hover:text-primary disabled:opacity-50"
                         >
-                          <Camera className="w-6 h-6 mb-1" />
-                          <span className="text-[8px] font-black uppercase">{t('add')}</span>
+                          {processingImages ? (
+                            <Loader2 className="w-6 h-6 animate-spin" />
+                          ) : (
+                            <>
+                              <Camera className="w-6 h-6 mb-1" />
+                              <span className="text-[8px] font-black uppercase">{t('add')}</span>
+                            </>
+                          )}
                         </button>
                       )}
                     </div>
@@ -425,12 +475,20 @@ export function ComplaintsHeader() {
                   </div>
                 </div>
 
+                <div className="px-8 pb-4">
+                  {processingImages && (
+                    <div className="text-[10px] text-primary font-bold animate-pulse flex items-center gap-2">
+                       <Loader2 className="w-3 h-3 animate-spin" /> {lang === 'ar' ? 'جاري ضغط ومعالجة الصور لضمان الحفظ...' : 'Processing and compressing images...'}
+                    </div>
+                  )}
+                </div>
+
                 <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0">
                   <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-6">{t('cancel')}</Button>
                   <Button 
                     className="bg-premium-gradient border-none font-bold px-10 shadow-lg shadow-primary/20 h-11 text-xs text-white" 
                     onClick={handleCreate} 
-                    disabled={loading || !customerName || !categoryId || !typeId || !description || !channel}
+                    disabled={loading || processingImages || !customerName || !categoryId || !typeId || !description || !channel}
                   >
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
