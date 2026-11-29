@@ -1,44 +1,56 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
 import { ComplaintsStats } from './_components/complaints-stats';
 import { Info } from 'lucide-react';
-
-const mockAllData = [
-  { id: '1', ref: 'WD-2023-8842', customer: 'سالم بن علي', type: 'مشكلة رصيد', status: 'IN_REVIEW', priority: 'HIGH', date: '2023-11-28', price: '1,700' },
-  { id: '2', ref: 'WD-2023-9110', customer: 'خالد اليافعي', type: 'احتيال مالي', status: 'NEW', priority: 'CRITICAL', date: '2023-11-28', price: '7,000' },
-  { id: '3', ref: 'WD-2023-7521', customer: 'عمر القحطاني', type: 'تطبيق البنك', status: 'SOLVED', priority: 'MEDIUM', date: '2023-11-25', price: '1,200' },
-  { id: '4', ref: 'WD-2023-6640', customer: 'فاطمة باوزير', type: 'حوالة متأخرة', status: 'IN_REVIEW', priority: 'HIGH', date: '2023-11-20', price: '5,500' },
-  { id: '5', ref: 'WD-2023-5510', customer: 'سعيد بن ماضي', type: 'بطاقة صراف', status: 'NEW', priority: 'MEDIUM', date: '2023-11-15', price: '450' },
-];
+import { Complaint } from '@/lib/types/wissal';
 
 export default function ERPComplaintsList() {
+  const firestore = useFirestore();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
+  // 1. Fetch Real Data from Firestore
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    // We only show active ones here (NEW, IN_REVIEW, etc.)
+    return query(
+      collection(firestore, 'complaints'),
+      where('status', 'not-in', ['SOLVED', 'CLOSED', 'CANCELLED']),
+      orderBy('status'),
+      orderBy('createdAt', 'desc')
+    );
+  }, [firestore]);
+
+  const { data: rawData, isLoading } = useCollection<Complaint>(complaintsQuery);
+
+  // 2. Client-side Filtering for Search & UI States
   const filteredData = useMemo(() => {
-    return mockAllData.filter(item => {
+    if (!rawData) return [];
+    return rawData.filter(item => {
       const matchesSearch = 
-        item.ref.toLowerCase().includes(search.toLowerCase()) || 
-        item.customer.toLowerCase().includes(search.toLowerCase()) ||
-        item.type.toLowerCase().includes(search.toLowerCase());
+        item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
+        item.customerName.toLowerCase().includes(search.toLowerCase()) ||
+        item.customerPhone.includes(search);
       
       const matchesStatus = status === 'all' || item.status === status;
       const matchesPriority = priority === 'all' || item.priority === priority;
       
-      const itemDate = new Date(item.date);
+      const itemDate = item.createdAt.toDate();
       const matchesDateFrom = !dateFrom || itemDate >= new Date(dateFrom);
       const matchesDateTo = !dateTo || itemDate <= new Date(dateTo);
 
       return matchesSearch && matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
-  }, [search, status, priority, dateFrom, dateTo]);
+  }, [rawData, search, status, priority, dateFrom, dateTo]);
 
   const handleReset = () => {
     setSearch('');
@@ -49,18 +61,15 @@ export default function ERPComplaintsList() {
   };
 
   const handleExport = () => {
-    // Generate CSV content from filtered data
-    const headers = "Reference,Customer,Type,Status,Priority,Date,Price\n";
+    const headers = "Reference,Customer,Phone,Status,Priority,Date\n";
     const rows = filteredData.map(item => 
-      `${item.ref},"${item.customer}","${item.type}",${item.status},${item.priority},${item.date},${item.price}`
+      `${item.referenceNumber},"${item.customerName}","${item.customerPhone}",${item.status},${item.priority},${item.createdAt.toDate().toISOString()}`
     ).join("\n");
-    
-    // Add BOM for Arabic characters support in Excel
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `wissal_complaints_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `all_complaints_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -68,10 +77,8 @@ export default function ERPComplaintsList() {
   
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-700">
-      {/* 1. Header Area */}
-      <ComplaintsHeader />
+      <ComplaintsHeader titleKey="all_complaints" />
 
-      {/* 2. Advanced Integrated Filters Bar (Search, Dates, Filters, Export) */}
       <FiltersBar 
         search={search} setSearch={setSearch}
         status={status} setStatus={setStatus}
@@ -82,15 +89,11 @@ export default function ERPComplaintsList() {
         onExport={handleExport}
       />
 
-      {/* 3. Visual Stats Badges */}
       <ComplaintsStats />
 
-      {/* 4. Professional Data Table with Filtered results */}
-      <DataTable data={filteredData} />
+      <DataTable data={filteredData} isLoading={isLoading} />
 
-      {/* 5. Institutional Bottom Banner */}
       <div className="mt-4 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
-        <div className="absolute top-0 right-0 w-32 h-full bg-white/5 skew-x-[-30deg] translate-x-16 group-hover:translate-x-12 transition-transform duration-1000" />
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
             <Info className="w-4.5 h-4.5 text-primary" />
