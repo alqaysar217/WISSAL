@@ -13,10 +13,16 @@ import {
   Loader2,
   Lock,
   ChevronLeft,
-  CheckCircle2
+  Globe,
+  Plus
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -32,16 +38,19 @@ export default function LoginPage() {
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
   const [phone, setPhone] = useState('');
   const [detectedCountry, setDetectedCountry] = useState(COUNTRY_DATA[0]);
+  const [customPrefix, setCustomPrefix] = useState('');
+  const [isCustomPrefix, setIsCustomPrefix] = useState(false);
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
 
-  // التعرف التلقائي على الدولة بناءً على المدخلات
+  // التعرف التلقائي على الدولة بناءً على المدخلات (إذا بدأ المستخدم بكتابة المفتاح الدولي)
   useEffect(() => {
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length >= 2) {
       const matched = COUNTRY_DATA.find(c => cleanPhone.startsWith(c.prefix));
       if (matched) {
         setDetectedCountry(matched);
+        setIsCustomPrefix(false);
       }
     }
   }, [phone]);
@@ -73,6 +82,9 @@ export default function LoginPage() {
       router.push('/customer');
     }, 1200);
   };
+
+  const currentKey = isCustomPrefix ? (customPrefix.startsWith('+') ? customPrefix : `+${customPrefix}`) : detectedCountry.code;
+  const currentFlag = isCustomPrefix ? <Globe className="w-5 h-5 text-primary" /> : <span className="text-lg leading-none">{detectedCountry.flag}</span>;
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
@@ -121,12 +133,62 @@ export default function LoginPage() {
                       <Smartphone className="w-3 h-3 text-primary" /> رقم الجوال
                     </Label>
                     <div className="relative group flex items-center">
-                      <div className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50 z-20 pointer-events-none rounded-r-md border-input">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg leading-none">{detectedCountry.flag}</span>
-                          <span className="text-xs font-bold text-primary ltr">{detectedCountry.code}</span>
-                        </div>
-                      </div>
+                      
+                      {/* Country Selector / Manual Prefix Popover */}
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <button 
+                            type="button"
+                            className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50 z-20 rounded-r-md border-input hover:bg-slate-100 transition-colors focus:outline-none"
+                          >
+                            <div className="flex items-center gap-2">
+                              {currentFlag}
+                              <span className="text-xs font-bold text-primary ltr">{currentKey}</span>
+                            </div>
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-64 p-0 rounded-md border-primary/10 shadow-2xl" align="end" sideOffset={5}>
+                          <div className="flex flex-col p-1 bg-white">
+                            <div className="p-2 border-b bg-slate-50/50">
+                               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">كتابة مفتاح مخصص</p>
+                               <div className="relative">
+                                 <Plus className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                                 <Input 
+                                   className="h-9 pl-8 text-xs bg-white rounded-md border-primary/10 focus:ring-primary/5 font-bold ltr text-left" 
+                                   placeholder="+000"
+                                   value={customPrefix}
+                                   onChange={(e) => {
+                                     const val = e.target.value;
+                                     setCustomPrefix(val);
+                                     setIsCustomPrefix(true);
+                                   }}
+                                 />
+                               </div>
+                            </div>
+                            <div className="max-h-48 overflow-y-auto py-1">
+                              {COUNTRY_DATA.map((c) => (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  className={cn(
+                                    "w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md transition-colors text-right",
+                                    !isCustomPrefix && detectedCountry.code === c.code ? "bg-primary/5 text-primary" : "text-foreground"
+                                  )}
+                                  onClick={() => {
+                                    setDetectedCountry(c);
+                                    setIsCustomPrefix(false);
+                                    setCustomPrefix('');
+                                  }}
+                                >
+                                  <span className="text-lg leading-none">{c.flag}</span>
+                                  <span className="flex-1 text-[13px] font-bold">{c.label}</span>
+                                  <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
                       
                       <Input
                         id="phone"
