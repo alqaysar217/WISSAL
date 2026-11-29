@@ -26,28 +26,28 @@ export function BottomNav() {
             href={item.href}
             className={cn(
               "relative flex flex-col items-center justify-center flex-1 py-1 transition-all duration-300",
-              isActive ? "text-primary scale-100" : "text-muted-foreground hover:text-foreground"
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {/* Active Indicator Top Line - Sharper edges */}
+            {/* Active Indicator Top Line - Sharp and Professional */}
             {isActive && (
-              <div className="absolute top-0 w-10 h-0.5 bg-primary rounded-xl animate-in fade-in slide-in-from-top-1 duration-500" />
+              <div className="absolute top-0 w-12 h-0.5 bg-primary animate-in fade-in slide-in-from-top-1 duration-500" />
             )}
 
             <div className={cn(
               "p-2 rounded-xl transition-all duration-300 mb-0.5",
-              isActive && "bg-primary/10"
+              isActive ? "bg-premium-gradient shadow-lg shadow-primary/20" : "bg-transparent"
             )}>
               <Icon 
                 className={cn(
                   "w-5 h-5 transition-all duration-300", 
-                  isActive && "fill-primary/10"
+                  isActive ? "text-white" : "text-current"
                 )} 
               />
             </div>
             
             <span className={cn(
-              "text-[9px] font-bold transition-all duration-300 tracking-tight",
+              "text-[10px] font-bold transition-all duration-300 tracking-tight",
               isActive ? "opacity-100" : "opacity-70"
             )}>
               {item.label}
@@ -55,7 +55,7 @@ export function BottomNav() {
 
             {/* Subtle glow for active item */}
             {isActive && (
-              <div className="absolute inset-0 bg-primary/5 blur-xl -z-10" />
+              <div className="absolute inset-0 bg-primary/5 blur-2xl -z-10" />
             )}
           </Link>
         );
