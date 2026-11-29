@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -31,7 +30,7 @@ export default function Profile() {
   // States for interactive controls
   const [appMode, setAppMode] = useState<'light' | 'dark' | 'auto'>('light');
   const [language, setLanguage] = useState<'ar' | 'en'>('ar');
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -44,12 +43,6 @@ export default function Profile() {
     if (appMode === 'light') setAppMode('dark');
     else if (appMode === 'dark') setAppMode('auto');
     else setAppMode('light');
-  };
-
-  const getModeIcon = () => {
-    if (appMode === 'light') return Sun;
-    if (appMode === 'dark') return Moon;
-    return Monitor;
   };
 
   const getModeLabel = () => {
@@ -89,7 +82,7 @@ export default function Profile() {
                 <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <User className="w-4.5 h-4.5" />
                 </div>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 text-right">
                   <span className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">
                     المعلومات الشخصية
                   </span>
@@ -108,7 +101,7 @@ export default function Profile() {
               <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Moon className="w-4.5 h-4.5" />
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5 text-right">
                 <span className="text-[14px] font-bold text-foreground">تغيير الوضع</span>
                 <span className="text-[11px] text-muted-foreground">الوضع الليلي / النهاري</span>
               </div>
@@ -134,7 +127,7 @@ export default function Profile() {
               <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Languages className="w-4.5 h-4.5" />
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5 text-right">
                 <span className="text-[14px] font-bold text-foreground">لغة التطبيق</span>
                 <span className="text-[11px] text-muted-foreground">Language / اللغة</span>
               </div>
@@ -169,7 +162,7 @@ export default function Profile() {
               <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Bell className="w-4.5 h-4.5" />
               </div>
-              <div className="flex flex-col gap-0.5">
+              <div className="flex flex-col gap-0.5 text-right">
                 <span className="text-[14px] font-bold text-foreground">تنبيهات التطبيق</span>
                 <span className="text-[11px] text-muted-foreground">إدارة الإشعارات والرسائل</span>
               </div>
@@ -183,14 +176,14 @@ export default function Profile() {
         </Card>
 
         {/* About - Navigation */}
-        <Link href="#">
+        <Link href="/customer/profile/about">
           <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
             <CardContent className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Info className="w-4.5 h-4.5" />
                 </div>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5 text-right">
                   <span className="text-[14px] font-bold text-foreground group-hover:text-primary transition-colors">
                     عن التطبيق
                   </span>
