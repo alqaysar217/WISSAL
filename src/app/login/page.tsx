@@ -262,7 +262,7 @@ export default function LoginPage() {
                   <div className="text-center pt-2">
                     <p className="text-[12px] text-muted-foreground font-medium">
                       ليس لديك حساب؟{' '}
-                      <Link href="#" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
+                      <Link href="/register" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
                         إنشاء حساب جديد <UserPlus className="w-3.5 h-3.5" />
                       </Link>
                     </p>
