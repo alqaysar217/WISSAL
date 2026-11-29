@@ -10,7 +10,8 @@ import {
   UserPlus,
   ArrowRight,
   ClipboardCheck,
-  Send
+  Send,
+  History
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
