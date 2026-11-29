@@ -12,7 +12,7 @@ import {
   Smartphone, 
   Loader2,
   Lock,
-  ChevronLeft,
+  ArrowRight,
   Globe,
   Search,
   UserPlus
@@ -299,7 +299,7 @@ export default function LoginPage() {
                     onClick={() => setStep('PHONE')}
                     className="w-full flex items-center justify-center gap-1.5 text-[11px] font-bold text-primary/70 hover:text-primary transition-all"
                   >
-                    <ChevronLeft className="w-4 h-4 rotate-180" />
+                    <ArrowRight className="w-4 h-4" />
                     العودة لتعديل الرقم
                   </button>
                 </div>

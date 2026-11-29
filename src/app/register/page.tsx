@@ -12,7 +12,7 @@ import {
   Smartphone, 
   Loader2,
   Lock,
-  ChevronLeft,
+  ArrowRight,
   Globe,
   Search,
   User,
@@ -89,12 +89,15 @@ export default function RegisterPage() {
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
       {/* Premium Hexagonal Tech Background */}
       <div className="absolute inset-0 z-0 pointer-events-none">
+        {/* Modern Hexagonal Grid Pattern - Blue Luxury Stroke */}
         <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
+        
+        {/* Luxury Blue Glow Elements */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
       </div>
@@ -131,10 +134,11 @@ export default function RegisterPage() {
               <div className="space-y-4">
                 {/* Full Name */}
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
+                  <Label htmlFor="name" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <User className="w-3 h-3 text-primary" /> الاسم الكامل
                   </Label>
                   <Input 
+                    id="name"
                     placeholder="أدخل اسمك الكامل"
                     className="h-12 rounded-md bg-white border-input focus:border-primary focus:ring-4 focus:ring-primary/5 text-sm font-bold"
                     value={name}
@@ -145,7 +149,7 @@ export default function RegisterPage() {
 
                 {/* Phone Number with Intelligence */}
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
+                  <Label htmlFor="phone" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <Smartphone className="w-3 h-3 text-primary" /> رقم الجوال
                   </Label>
                   <div className="relative group flex items-center">
@@ -161,40 +165,47 @@ export default function RegisterPage() {
                           </div>
                         </button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-64 p-0 rounded-md border-primary/10 shadow-2xl" align="end">
+                      <PopoverContent className="w-64 p-0 rounded-md border-primary/10 shadow-2xl" align="end" sideOffset={5}>
                         <div className="flex flex-col p-1 bg-white">
-                          <div className="p-2 border-b">
+                          <div className="p-2 border-b bg-slate-50/50">
                              <div className="relative">
                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                                <Input 
                                  className="h-9 pl-8 text-xs bg-white rounded-md border-primary/10 font-bold ltr text-left" 
-                                 placeholder="ابحث..."
+                                 placeholder="بحث بالدولة أو المفتاح..."
                                  value={customPrefix}
                                  onChange={(e) => setCustomPrefix(e.target.value)}
                                />
                              </div>
                           </div>
                           <div className="max-h-64 overflow-y-auto py-1">
-                            {filteredCountries.map((c) => (
-                              <button
-                                key={c.code}
-                                type="button"
-                                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md text-right"
-                                onClick={() => {
-                                  setDetectedCountry(c);
-                                  setOpenPopover(false);
-                                }}
-                              >
-                                <span className="text-lg">{c.flag}</span>
-                                <span className="flex-1 text-[13px] font-bold">{c.label}</span>
-                                <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
-                              </button>
-                            ))}
+                            {filteredCountries.length > 0 ? (
+                              filteredCountries.map((c) => (
+                                <button
+                                  key={c.code}
+                                  type="button"
+                                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md text-right transition-colors"
+                                  onClick={() => {
+                                    setDetectedCountry(c);
+                                    setIsCustomPrefix(false);
+                                    setCustomPrefix('');
+                                    setOpenPopover(false);
+                                  }}
+                                >
+                                  <span className="text-lg leading-none">{c.flag}</span>
+                                  <span className="flex-1 text-[13px] font-bold">{c.label}</span>
+                                  <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
+                                </button>
+                              ))
+                            ) : (
+                              <div className="p-4 text-center text-xs text-muted-foreground">لا توجد نتائج</div>
+                            )}
                           </div>
                         </div>
                       </PopoverContent>
                     </Popover>
                     <Input
+                      id="phone"
                       type="tel"
                       placeholder="7XXXXXXXXX"
                       className="h-12 pr-24 pl-4 text-right ltr rounded-md bg-white border-input focus:border-primary font-bold text-md"
@@ -230,7 +241,7 @@ export default function RegisterPage() {
                   <p className="text-[12px] text-muted-foreground font-medium">
                     لديك حساب بالفعل؟{' '}
                     <Link href="/login" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
-                      تسجيل الدخول <ChevronLeft className="w-3.5 h-3.5 rotate-180" />
+                      تسجيل الدخول <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   </p>
                 </div>
