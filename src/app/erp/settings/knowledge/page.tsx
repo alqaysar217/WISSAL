@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -17,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useERP } from '@/context/erp-context';
+import { cn } from '@/lib/utils';
 
 const mockKnowledge = [
   { id: '1', title: 'سياسة فتح الحسابات الجارية', category: 'العمليات', updated: '2023-11-28', status: 'published' },
@@ -63,7 +63,7 @@ export default function KnowledgeBase() {
           <CardContent className="p-4 flex flex-col items-center text-center gap-2">
             <FileText className="w-8 h-8 text-orange-600" />
             <span className="text-lg font-black">12</span>
-            <span className="text-[10px] font-bold text-muted-foreground uppercase">مقال بانتظار المراجعة</span>
+            <span className="text-[10px) font-bold text-muted-foreground uppercase">مقال بانتظار المراجعة</span>
           </CardContent>
         </Card>
       </div>
