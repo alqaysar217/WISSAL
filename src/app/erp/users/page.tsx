@@ -126,7 +126,6 @@ export default function UsersManagement() {
     });
   }, [search, statusFilter, roleFilter, dateFrom, dateTo]);
 
-  // Searchable Options
   const filteredDepts = useMemo(() => {
     return departmentsList.filter(d => t(d as any).includes(deptSearch));
   }, [deptSearch, t]);
@@ -164,7 +163,6 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
-      {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -181,11 +179,9 @@ export default function UsersManagement() {
         </Button>
       </div>
 
-      {/* Unified Filters Bar */}
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -202,7 +198,6 @@ export default function UsersManagement() {
             />
           </div>
 
-          {/* 2. Period */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -224,7 +219,6 @@ export default function UsersManagement() {
             </PopoverContent>
           </Popover>
 
-          {/* 3. Filters */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -270,19 +264,16 @@ export default function UsersManagement() {
             </PopoverContent>
           </Popover>
           
-          {/* 4. Export */}
           <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          {/* 5. Reset */}
           <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
-      {/* Data Table */}
       <div className="bg-card rounded-md border shadow-sm overflow-hidden">
         <Table>
           <TableHeader className="bg-muted/30">
@@ -388,126 +379,131 @@ export default function UsersManagement() {
                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
                 </div>
 
-                {/* Form Fields */}
-                <div className="md:col-span-9 grid grid-cols-1 md:grid-cols-2 gap-6">
-                   <div className="space-y-2">
-                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                        <User className="w-3.5 h-3.5 text-primary" /> {t('full_name')}
-                      </Label>
-                      <Input 
-                        value={newUserName}
-                        onChange={e => setNewUserName(e.target.value)}
-                        placeholder={t('full_name')} 
-                        className="h-12 rounded-lg font-bold bg-muted/30 border-primary/5" 
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                        <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
-                      </Label>
-                      <Input 
-                        type="email" 
-                        value={newUserEmail}
-                        onChange={e => setNewUserEmail(e.target.value)}
-                        placeholder="example@bindowal.com" 
-                        className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
-                      />
-                   </div>
-                   <div className="space-y-2">
-                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                        <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
-                      </Label>
-                      <Input 
-                        type="tel" 
-                        value={newUserPhone}
-                        onChange={e => setNewUserPhone(e.target.value)}
-                        placeholder="7XXXXXXXX" 
-                        className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
-                      />
-                   </div>
-                   
-                   {/* Searchable Dept */}
-                   <div className="space-y-2">
-                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                        <Building2 className="w-3.5 h-3.5 text-primary" /> {t('departments')}
-                      </Label>
-                      <Popover open={isDeptPopoverOpen} onOpenChange={setIsDeptPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                            {selectedDept ? t(selectedDept as any) : t('select_dept')}
-                            <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
-                          <div className="p-2 border-b bg-muted/10">
-                            <div className="relative">
-                              <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                              <Input 
-                                className="h-8 pr-7 text-[11px] font-bold" 
-                                placeholder={t('search_placeholder')} 
-                                value={deptSearch}
-                                onChange={e => setDeptSearch(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                          <div className="max-h-60 overflow-y-auto py-1">
-                            {filteredDepts.map(dept => (
-                              <button 
-                                key={dept} 
-                                className={cn(
-                                  "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
-                                  selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground"
-                                )} 
-                                onClick={() => { setSelectedDept(dept); setIsDeptPopoverOpen(false); }}
-                              >
-                                {t(dept as any)}
-                              </button>
-                            ))}
-                          </div>
-                        </PopoverContent>
-                      </Popover>
+                {/* Form Fields Organized In Rows */}
+                <div className="md:col-span-9 space-y-6">
+                   {/* Row 1: Name and Email */}
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                           <User className="w-3.5 h-3.5 text-primary" /> {t('full_name')}
+                         </Label>
+                         <Input 
+                           value={newUserName}
+                           onChange={e => setNewUserName(e.target.value)}
+                           placeholder={t('full_name')} 
+                           className="h-12 rounded-lg font-bold bg-muted/30 border-primary/5" 
+                         />
+                      </div>
+                      <div className="space-y-2">
+                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                           <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
+                         </Label>
+                         <Input 
+                           type="email" 
+                           value={newUserEmail}
+                           onChange={e => setNewUserEmail(e.target.value)}
+                           placeholder="example@bindowal.com" 
+                           className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
+                         />
+                      </div>
                    </div>
 
-                   {/* Searchable Role */}
-                   <div className="space-y-2">
-                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                        <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
-                      </Label>
-                      <Popover open={isRolePopoverOpen} onOpenChange={setIsRolePopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                            {selectedRole ? t(selectedRole as any) : t('select_role')}
-                            <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
-                          <div className="p-2 border-b bg-muted/10">
-                            <div className="relative">
-                              <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                              <Input 
-                                className="h-8 pr-7 text-[11px] font-bold" 
-                                placeholder={t('search_placeholder')} 
-                                value={roleSearch}
-                                onChange={e => setRoleSearch(e.target.value)}
-                              />
-                            </div>
-                          </div>
-                          <div className="max-h-60 overflow-y-auto py-1">
-                            {filteredRoles.map(role => (
-                              <button 
-                                key={role} 
-                                className={cn(
-                                  "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
-                                  selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground"
-                                )} 
-                                onClick={() => { setSelectedRole(role); setIsRolePopoverOpen(false); }}
-                              >
-                                {t(role as any)}
-                              </button>
-                            ))}
-                          </div>
-                        </PopoverContent>
-                      </Popover>
+                   {/* Row 2: Phone, Dept, and Role Side by Side */}
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div className="space-y-2">
+                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                           <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
+                         </Label>
+                         <Input 
+                           type="tel" 
+                           value={newUserPhone}
+                           onChange={e => setNewUserPhone(e.target.value)}
+                           placeholder="7XXXXXXXX" 
+                           className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
+                         />
+                      </div>
+                      
+                      <div className="space-y-2">
+                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                           <Building2 className="w-3.5 h-3.5 text-primary" /> {t('departments')}
+                         </Label>
+                         <Popover open={isDeptPopoverOpen} onOpenChange={setIsDeptPopoverOpen}>
+                           <PopoverTrigger asChild>
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
+                               {selectedDept ? t(selectedDept as any) : t('select_dept')}
+                               <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+                             </Button>
+                           </PopoverTrigger>
+                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                             <div className="p-2 border-b bg-muted/10">
+                               <div className="relative">
+                                 <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                                 <Input 
+                                   className="h-8 pr-7 text-[11px] font-bold" 
+                                   placeholder={t('search_placeholder')} 
+                                   value={deptSearch}
+                                   onChange={e => setDeptSearch(e.target.value)}
+                                 />
+                               </div>
+                             </div>
+                             <div className="max-h-60 overflow-y-auto py-1">
+                               {filteredDepts.map(dept => (
+                                 <button 
+                                   key={dept} 
+                                   className={cn(
+                                     "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
+                                     selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground"
+                                   )} 
+                                   onClick={() => { setSelectedDept(dept); setIsDeptPopoverOpen(false); }}
+                                 >
+                                   {t(dept as any)}
+                                 </button>
+                               ))}
+                             </div>
+                           </PopoverContent>
+                         </Popover>
+                      </div>
+
+                      <div className="space-y-2">
+                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                           <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
+                         </Label>
+                         <Popover open={isRolePopoverOpen} onOpenChange={setIsRolePopoverOpen}>
+                           <PopoverTrigger asChild>
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
+                               {selectedRole ? t(selectedRole as any) : t('select_role')}
+                               <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+                             </Button>
+                           </PopoverTrigger>
+                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                             <div className="p-2 border-b bg-muted/10">
+                               <div className="relative">
+                                 <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                                 <Input 
+                                   className="h-8 pr-7 text-[11px] font-bold" 
+                                   placeholder={t('search_placeholder')} 
+                                   value={roleSearch}
+                                   onChange={e => setRoleSearch(e.target.value)}
+                                 />
+                               </div>
+                             </div>
+                             <div className="max-h-60 overflow-y-auto py-1">
+                               {filteredRoles.map(role => (
+                                 <button 
+                                   key={role} 
+                                   className={cn(
+                                     "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
+                                     selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground"
+                                   )} 
+                                   onClick={() => { setSelectedRole(role); setIsRolePopoverOpen(false); }}
+                                 >
+                                   {t(role as any)}
+                                 </button>
+                               ))}
+                             </div>
+                           </PopoverContent>
+                         </Popover>
+                      </div>
                    </div>
                 </div>
              </div>
