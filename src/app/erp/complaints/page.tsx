@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -50,17 +49,18 @@ export default function ERPComplaintsList() {
   };
 
   const handleExport = () => {
-    // Generate CSV content
+    // Generate CSV content from filtered data
     const headers = "Reference,Customer,Type,Status,Priority,Date,Price\n";
     const rows = filteredData.map(item => 
       `${item.ref},"${item.customer}","${item.type}",${item.status},${item.priority},${item.date},${item.price}`
     ).join("\n");
     
+    // Add BOM for Arabic characters support in Excel
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `complaints_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `wissal_complaints_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -71,10 +71,7 @@ export default function ERPComplaintsList() {
       {/* 1. Header Area */}
       <ComplaintsHeader />
 
-      {/* 2. Visual Stats Badges */}
-      <ComplaintsStats />
-
-      {/* 3. Advanced Integrated Filters Bar */}
+      {/* 2. Advanced Integrated Filters Bar (Search, Dates, Filters, Export) */}
       <FiltersBar 
         search={search} setSearch={setSearch}
         status={status} setStatus={setStatus}
@@ -85,7 +82,10 @@ export default function ERPComplaintsList() {
         onExport={handleExport}
       />
 
-      {/* 4. Professional Data Table with Dynamic Data */}
+      {/* 3. Visual Stats Badges */}
+      <ComplaintsStats />
+
+      {/* 4. Professional Data Table with Filtered results */}
       <DataTable data={filteredData} />
 
       {/* 5. Institutional Bottom Banner */}
