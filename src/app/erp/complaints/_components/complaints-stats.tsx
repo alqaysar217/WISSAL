@@ -1,8 +1,8 @@
-
 'use client';
 
 import { useERP } from '@/context/erp-context';
 import { Card, CardContent } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 export function ComplaintsStats() {
   const { t } = useERP();
@@ -17,7 +17,7 @@ export function ComplaintsStats() {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
       {stats.map((stat, i) => (
-        <Card key={i} className="border-none shadow-sm bg-white/80 overflow-hidden">
+        <Card key={i} className="border-none shadow-sm bg-card/80 backdrop-blur-sm overflow-hidden border border-border/50">
           <CardContent className="p-4 flex flex-col items-center justify-center gap-1">
             <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{stat.label}</span>
             <span className={cn("text-xl font-black", stat.color)}>{stat.value}</span>
