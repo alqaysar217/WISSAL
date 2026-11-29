@@ -37,7 +37,7 @@ type ComplaintCategory = 'TRANSFERS' | 'APP' | 'CARDS' | 'EMPLOYEES' | 'GENERAL'
 
 export default function NewComplaint() {
   const router = useRouter();
-  const { user, isUserLoading } = useUser();
+  const { user } = useUser();
   const [category, setCategory] = useState<ComplaintCategory | ''>('');
   const [description, setDescription] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
@@ -49,7 +49,7 @@ export default function NewComplaint() {
   if (isSuccess) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in zoom-in duration-500">
-        <div className="w-20 h-20 bg-green-500/10 rounded-2xl flex items-center justify-center">
+        <div className="w-20 h-20 bg-green-500/10 rounded-xl flex items-center justify-center">
           <Check className="w-10 h-10 text-green-500" />
         </div>
         <div className="flex flex-col gap-2">
@@ -81,29 +81,31 @@ export default function NewComplaint() {
         <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
       </div>
 
-      {/* 1. User Info Section */}
-      <Card className="border-none shadow-sm bg-primary/5 rounded-xl overflow-hidden">
-        <CardContent className="p-4 flex flex-col gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-sm text-primary">
-              <User className="w-5 h-5" />
+      {/* 1. User Info Section - Redesigned for Premium Feel */}
+      <div className="grid grid-cols-2 gap-3">
+        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <User className="w-4 h-4" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">اسم العميل</span>
-              <span className="text-sm font-bold text-foreground">{user?.displayName || 'عميل وصال المميز'}</span>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tight">الاسم</span>
+              <span className="text-[12px] font-bold text-foreground truncate">{user?.displayName || 'عميل وصال'}</span>
             </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center shadow-sm text-primary">
-              <Phone className="w-5 h-5" />
+          </CardContent>
+        </Card>
+        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
+          <CardContent className="p-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <Phone className="w-4 h-4" />
             </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">رقم الهاتف</span>
-              <span className="text-sm font-bold text-foreground ltr">{user?.phoneNumber || '05XXXXXXXX'}</span>
+            <div className="flex flex-col min-w-0">
+              <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tight">الهاتف</span>
+              <span className="text-[12px] font-bold text-foreground ltr">{user?.phoneNumber || '05XXXXXXXX'}</span>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* 2. Category Selection with Enhanced Design */}
       <div className="space-y-3">
