@@ -137,6 +137,13 @@ export const translations = {
     start_time: "وقت البدء",
     end_time: "وقت الانتهاء",
     save_settings: "حفظ الإعدادات",
+    add_new_shift: "إضافة وردية جديدة",
+    assign_staff_to_shift: "تعيين موظف لوردية",
+    shift_name: "اسم الوردية",
+    staff_count: "عدد الموظفين",
+    manage_staff: "إدارة الطاقم",
+    select_staff: "اختر الموظف",
+    select_shift: "اختر الوردية",
     
     // Reports
     reports: "التقارير والإحصائيات",
@@ -326,6 +333,13 @@ export const translations = {
     start_time: "Start Time",
     end_time: "End Time",
     save_settings: "Save Settings",
+    add_new_shift: "Add New Shift",
+    assign_staff_to_shift: "Assign Staff to Shift",
+    shift_name: "Shift Name",
+    staff_count: "Staff Count",
+    manage_staff: "Manage Staff",
+    select_staff: "Select Staff",
+    select_shift: "Select Shift",
 
     // Reports
     reports: "Reports & KPIs",
