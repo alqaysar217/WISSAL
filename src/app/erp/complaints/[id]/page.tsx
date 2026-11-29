@@ -19,7 +19,8 @@ import {
   FileText,
   Smartphone,
   ShieldAlert,
-  Loader2
+  Loader2,
+  RefreshCcw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +30,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Complaint, ComplaintEvent, ComplaintStatus } from '@/lib/types/wissal';
 import { format } from 'date-fns';
+import { useERP } from '@/context/erp-context';
 
 export default function ComplaintDetails() {
   const router = useRouter();
@@ -36,17 +38,18 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
+  const { t } = useERP();
 
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(false);
 
-  // 1. Fetch Complaint Data - Guard with user auth
+  // 1. Fetch Complaint Data
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. Fetch Timeline Events - Guard with user auth
+  // 2. Fetch Timeline Events
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'desc')) : null
   , [firestore, complaintId, user]);
@@ -82,102 +85,122 @@ export default function ComplaintDetails() {
       actorId: user.uid,
       actorName: user.displayName || 'موظف وصال',
       actorType: 'EMPLOYEE',
-      descriptionAr: `تغيير الحالة إلى "${label}"`,
+      descriptionAr: label,
       descriptionEn: `Status changed to "${newStatus}"`,
       createdAt: serverTimestamp(),
     });
   };
 
-  if (isCompLoading) return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin" /></div>;
-  if (!complaint) return <div className="p-8 text-center">البلاغ غير موجود</div>;
+  const handleHandover = async () => {
+    if (!complaintRef || !user) return;
+    
+    // Handover logic: Change status and add special note
+    await updateDoc(complaintRef, { status: 'TRANSFERRED', updatedAt: serverTimestamp() });
+    
+    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+      type: 'TRANSFER',
+      actorId: user.uid,
+      actorName: user.displayName || 'موظف وصال',
+      actorType: 'EMPLOYEE',
+      descriptionAr: 'تم تسليم البلاغ للوردية التالية لمتابعة الحل',
+      descriptionEn: 'Complaint handed over to next shift',
+      createdAt: serverTimestamp(),
+    });
+  };
+
+  if (isCompLoading) return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin text-primary" /></div>;
+  if (!complaint) return <div className="p-8 text-center">{t('not_found' as any)}</div>;
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-8">
       {/* Top Header Actions */}
-      <div className="flex justify-between items-center bg-white p-4 rounded-md shadow-sm border border-slate-100 sticky top-0 z-30">
+      <div className="flex justify-between items-center bg-card p-4 rounded-xl shadow-sm border sticky top-0 z-30">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-md">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-lg">
             <ArrowRight className="w-5 h-5" />
           </Button>
           <div className="flex flex-col">
              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-primary">{complaint.referenceNumber}</h1>
-                <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-[10px] font-bold">
-                  {complaint.status}
+                <h1 className="text-lg font-black text-primary uppercase">{complaint.referenceNumber}</h1>
+                <Badge variant="outline" className={cn(
+                  "text-[10px] font-black uppercase py-1 px-3 border-none",
+                  complaint.status === 'TRANSFERRED' ? "bg-orange-500/10 text-orange-600" : "bg-blue-500/10 text-blue-600"
+                )}>
+                  {complaint.status === 'TRANSFERRED' ? t('handover_status_label') : t(complaint.status.toLowerCase() as any)}
                 </Badge>
                 <Badge className={cn(
-                  "text-white border-none text-[10px] font-bold",
-                  complaint.priority === 'CRITICAL' ? "bg-destructive" : "bg-orange-500"
+                  "text-white border-none text-[10px] font-black px-3",
+                  complaint.priority === 'CRITICAL' ? "bg-destructive animate-pulse shadow-lg shadow-destructive/20" : "bg-orange-500"
                 )}>
-                  {complaint.priority}
+                  {t(complaint.priority.toLowerCase() as any)}
                 </Badge>
              </div>
-             <p className="text-[11px] text-muted-foreground font-medium">القسم الحالي: {complaint.assignedDepartment || 'بانتظار التوجيه'}</p>
+             <p className="text-[11px] text-muted-foreground font-bold">{t('departments')}: {complaint.assignedDepartment || t('pending_tasks')}</p>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" className="h-9 text-[11px] font-bold gap-2 border-primary/10" onClick={() => handleStatusChange('IN_REVIEW', 'قيد المراجعة')}>
-            <ShieldAlert className="w-3.5 h-3.5 text-blue-500" /> البدء بالمراجعة
+          <Button variant="outline" className="h-10 text-[11px] font-black gap-2 border-primary/10 bg-muted/20" onClick={() => handleStatusChange('IN_REVIEW', t('in_review'))}>
+            <ShieldAlert className="w-4 h-4 text-blue-500" /> {t('in_review')}
           </Button>
-          <Button variant="outline" className="h-9 text-[11px] font-bold gap-2 border-primary/10">
-            <ArrowLeftRight className="w-3.5 h-3.5" /> تحويل لقسم آخر
+          <Button variant="outline" className="h-10 text-[11px] font-black gap-2 border-orange-500/20 bg-orange-500/5 text-orange-600" onClick={handleHandover}>
+            <RefreshCcw className="w-4 h-4" /> {t('handover_action')}
           </Button>
-          <Button className="h-9 text-[11px] font-bold gap-2 bg-green-600 hover:bg-green-700 border-none" onClick={() => handleStatusChange('SOLVED', 'تم الحل')}>
-            <CheckCircle2 className="w-3.5 h-3.5" /> تقديم الحل النهائي
+          <Button className="h-10 text-[11px] font-black gap-2 bg-green-600 hover:bg-green-700 border-none shadow-lg shadow-green-500/20" onClick={() => handleStatusChange('SOLVED', t('solved'))}>
+            <CheckCircle2 className="w-4 h-4" /> {t('solved')}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Static & Dynamic Data */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left Column: Data */}
         <div className="lg:col-span-1 flex flex-col gap-6">
-           <Card className="border-none shadow-sm overflow-hidden bg-white">
-              <CardHeader className="bg-slate-50/50 pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <User className="w-4 h-4 text-primary" /> بيانات العميل
+           <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl">
+              <CardHeader className="bg-muted/30 pb-3 border-b">
+                <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                  <User className="w-4 h-4 text-primary" /> {t('customer')}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 flex flex-col gap-4">
+              <CardContent className="p-5 flex flex-col gap-5">
                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-md bg-premium-gradient flex items-center justify-center text-white font-bold text-lg">
+                    <div className="w-14 h-14 rounded-2xl bg-premium-gradient flex items-center justify-center text-white font-black text-xl shadow-lg shadow-primary/20">
                       {complaint.customerName.charAt(0)}
                     </div>
                     <div className="flex flex-col">
-                       <span className="text-sm font-bold">{complaint.customerName}</span>
-                       <span className="text-[11px] text-muted-foreground ltr">{complaint.customerPhone}</span>
+                       <span className="text-sm font-black">{complaint.customerName}</span>
+                       <span className="text-[11px] text-muted-foreground font-bold ltr">{complaint.customerPhone}</span>
                     </div>
                  </div>
                  <div className="grid grid-cols-2 gap-3 pt-2">
-                    <div className="flex flex-col gap-1 p-2 bg-slate-50 rounded-md">
-                       <span className="text-[9px] text-muted-foreground font-bold">رقم العميل</span>
-                       <span className="text-[11px] font-bold">{complaint.customerId.substring(0, 8)}</span>
+                    <div className="flex flex-col gap-1 p-3 bg-muted/20 rounded-xl border border-border/30">
+                       <span className="text-[9px] text-muted-foreground font-black uppercase">{lang === 'ar' ? 'رقم الهوية' : 'ID REF'}</span>
+                       <span className="text-xs font-black font-mono">{complaint.customerId.substring(0, 8)}</span>
                     </div>
-                    <div className="flex flex-col gap-1 p-2 bg-slate-50 rounded-md">
-                       <span className="text-[9px] text-muted-foreground font-bold">قناة الورود</span>
-                       <span className="text-[11px] font-bold flex items-center gap-1">
-                          <Smartphone className="w-3 h-3" /> تطبيق وصال
+                    <div className="flex flex-col gap-1 p-3 bg-muted/20 rounded-xl border border-border/30">
+                       <span className="text-[9px] text-muted-foreground font-black uppercase">{t('entry_channel')}</span>
+                       <span className="text-xs font-black flex items-center gap-1.5">
+                          <Smartphone className="w-3.5 h-3.5 text-primary" /> {t('channel_app')}
                        </span>
                     </div>
                  </div>
               </CardContent>
            </Card>
 
-           <Card className="border-none shadow-sm overflow-hidden bg-white">
-              <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-primary" /> الحقول التفصيلية
+           <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl">
+              <CardHeader className="pb-3 border-b bg-muted/30">
+                <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-primary" /> {lang === 'ar' ? 'الحقول التفصيلية' : 'Case Details'}
                 </CardTitle>
               </CardHeader>
-              <CardContent className="p-4 space-y-4">
+              <CardContent className="p-5 space-y-4">
                  {Object.entries(complaint.dynamicFields).map(([key, value]) => (
-                   <div key={key} className="flex flex-col gap-1 border-b border-slate-50 pb-2 last:border-0 last:pb-0">
-                      <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">{key}</span>
+                   <div key={key} className="flex flex-col gap-1 border-b border-border/50 pb-3 last:border-0 last:pb-0">
+                      <span className="text-[9px] text-muted-foreground font-black uppercase tracking-wider">{key}</span>
                       <span className="text-xs font-bold text-foreground">{String(value)}</span>
                    </div>
                  ))}
                  <div className="pt-2">
-                    <span className="text-[10px] text-muted-foreground font-bold mb-1 block">وصف المشكلة</span>
-                    <p className="text-xs leading-relaxed text-slate-700 bg-blue-50/30 p-3 rounded-md border border-blue-100/50">
+                    <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-2 block">{lang === 'ar' ? 'وصف المشكلة' : 'Description'}</span>
+                    <p className="text-xs leading-relaxed text-foreground/80 bg-primary/5 p-4 rounded-xl border border-primary/10 shadow-inner">
                       {complaint.description}
                     </p>
                  </div>
@@ -185,104 +208,106 @@ export default function ComplaintDetails() {
            </Card>
         </div>
 
-        {/* Center/Right Column: Timeline & Interaction */}
+        {/* Interaction & Timeline */}
         <div className="lg:col-span-2 flex flex-col gap-6">
            <Tabs defaultValue="interaction" className="w-full">
-              <TabsList className="w-full bg-white border border-slate-100 h-12 p-1 justify-start gap-2 shadow-sm mb-4">
-                 <TabsTrigger value="interaction" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-bold rounded-md px-6">
-                   <MessageSquare className="w-4 h-4 ml-2" /> المحادثة والحل
+              <TabsList className="w-full bg-card border h-14 p-1.5 justify-start gap-2 shadow-sm mb-4 rounded-xl">
+                 <TabsTrigger value="interaction" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
+                   <MessageSquare className="w-4 h-4 ml-2" /> {lang === 'ar' ? 'المحادثة والحل' : 'Interaction & Solution'}
                  </TabsTrigger>
-                 <TabsTrigger value="timeline" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-bold rounded-md px-6">
-                   <History className="w-4 h-4 ml-2" /> سجل الأحداث (Timeline)
+                 <TabsTrigger value="timeline" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
+                   <History className="w-4 h-4 ml-2" /> {t('audit_log')}
                  </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="interaction" className="flex flex-col gap-4 m-0">
-                 <Card className="border-none shadow-sm h-[550px] flex flex-col bg-white overflow-hidden">
-                    <div className="p-3 border-b bg-slate-50/50 flex justify-between items-center">
-                       <div className="flex items-center gap-4">
+              <TabsContent value="interaction" className="flex flex-col gap-4 m-0 animate-in slide-in-from-bottom-2 duration-300">
+                 <Card className="border-none shadow-sm h-[600px] flex flex-col bg-card overflow-hidden rounded-2xl">
+                    <div className="p-4 border-b bg-muted/20 flex justify-between items-center">
+                       <div className="flex items-center gap-3">
                           <button 
                             onClick={() => setIsInternalMode(false)}
-                            className={cn("text-[10px] font-bold px-3 py-1.5 rounded-md transition-all", !isInternalMode ? "bg-primary text-white" : "text-muted-foreground hover:bg-slate-100")}
-                          >رسالة للعميل</button>
+                            className={cn("text-[10px] font-black px-4 py-2 rounded-lg transition-all", !isInternalMode ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted-foreground hover:bg-muted/50")}
+                          >{lang === 'ar' ? 'رسالة للعميل' : 'Customer Message'}</button>
                           <button 
                             onClick={() => setIsInternalMode(true)}
-                            className={cn("text-[10px] font-bold px-3 py-1.5 rounded-md transition-all", isInternalMode ? "bg-orange-500 text-white" : "text-muted-foreground hover:bg-slate-100")}
-                          >ملاحظة داخلية</button>
+                            className={cn("text-[10px] font-black px-4 py-2 rounded-lg transition-all", isInternalMode ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "text-muted-foreground hover:bg-muted/50")}
+                          >{lang === 'ar' ? 'ملاحظة داخلية' : 'Internal Note'}</button>
                        </div>
-                       <Badge variant="outline" className="text-[9px] font-bold text-slate-400 border-slate-200">
-                          {isInternalMode ? 'الوضع السري' : 'الوضع العام'}
+                       <Badge variant="outline" className="text-[9px] font-black text-muted-foreground border-border uppercase">
+                          {isInternalMode ? 'Confidential' : 'Public'}
                        </Badge>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/30">
-                       {events?.filter(e => e.type === 'MESSAGE' || e.type === 'INTERNAL_NOTE').map(event => (
-                         <div key={event.id} className={cn("flex flex-col gap-1 max-w-[80%]", event.actorType === 'CUSTOMER' ? "mr-auto items-end" : "items-start")}>
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/5">
+                       {events?.filter(e => e.type === 'MESSAGE' || e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER').map(event => (
+                         <div key={event.id} className={cn("flex flex-col gap-2 max-w-[85%]", event.actorType === 'CUSTOMER' ? "mr-auto items-end text-right" : "items-start text-left")}>
                             <div className={cn(
-                              "p-3 rounded-md text-[13px] leading-relaxed shadow-sm",
-                              event.type === 'INTERNAL_NOTE' ? "bg-orange-50 border-orange-100 text-orange-800 italic" : 
-                              event.actorType === 'CUSTOMER' ? "bg-primary/10 border-primary/10 text-primary" : "bg-white border"
+                              "p-4 rounded-2xl text-[13px] leading-relaxed shadow-sm transition-all",
+                              event.type === 'INTERNAL_NOTE' ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200/50 dark:border-orange-800 text-orange-800 dark:text-orange-400 italic" : 
+                              event.type === 'TRANSFER' ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800 text-blue-800 dark:text-blue-400 font-bold" :
+                              event.actorType === 'CUSTOMER' ? "bg-primary text-white shadow-md" : "bg-card border border-border text-foreground"
                             )}>
                               {event.descriptionAr}
                             </div>
-                            <span className="text-[9px] text-muted-foreground px-1 font-bold">
+                            <span className="text-[9px] text-muted-foreground px-1 font-black uppercase tracking-tighter">
                               {event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
                             </span>
                          </div>
                        ))}
                     </div>
 
-                    <div className="p-4 border-t bg-white">
-                       <div className="flex gap-2">
-                          <div className="flex-1 flex gap-2 p-1.5 border rounded-md focus-within:ring-2 ring-primary/10 items-center">
+                    <div className="p-5 border-t bg-card">
+                       <div className="flex gap-3">
+                          <div className="flex-1 flex gap-2 p-2 border rounded-xl bg-muted/10 focus-within:ring-2 ring-primary/10 transition-all items-center">
                              <Input 
-                                className="border-none shadow-none focus-visible:ring-0 text-sm" 
-                                placeholder={isInternalMode ? "اكتب ملاحظة داخلية للأقسام..." : "اكتب رسالة للعميل تظهر في تطبيقه..."}
+                                className="border-none shadow-none focus-visible:ring-0 text-sm font-bold bg-transparent" 
+                                placeholder={isInternalMode ? "اكتب ملاحظة للأقسام..." : "اكتب ردك هنا للعميل..."}
                                 value={msgInput}
                                 onChange={(e) => setMsgInput(e.target.value)}
                                 onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                              />
-                             <Button variant="ghost" size="icon" className="h-8 w-8"><Paperclip className="w-4 h-4" /></Button>
+                             <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-muted"><Paperclip className="w-4 h-4" /></Button>
                           </div>
                           <Button 
-                            className={cn("w-12 h-12 rounded-md", isInternalMode ? "bg-orange-500 hover:bg-orange-600" : "bg-primary")}
+                            className={cn("w-14 h-14 rounded-xl shadow-xl transition-all active:scale-95", isInternalMode ? "bg-orange-500 hover:bg-orange-600 shadow-orange-500/20" : "bg-primary hover:bg-primary/90 shadow-primary/20")}
                             onClick={handleSendMessage}
                             disabled={!msgInput.trim()}
                           >
-                             <Send className="w-5 h-5 -rotate-[135deg]" />
+                             <Send className="w-6 h-6 -rotate-[135deg] text-white" />
                           </Button>
                        </div>
                     </div>
                  </Card>
               </TabsContent>
 
-              <TabsContent value="timeline" className="m-0">
-                 <Card className="border-none shadow-sm bg-white overflow-hidden min-h-[550px]">
-                    <CardHeader className="border-b">
-                       <CardTitle className="text-sm font-bold">التسلسل الزمني الكامل للأحداث (Audit Trail)</CardTitle>
+              <TabsContent value="timeline" className="m-0 animate-in fade-in duration-500">
+                 <Card className="border-none shadow-sm bg-card overflow-hidden min-h-[600px] rounded-2xl">
+                    <CardHeader className="border-b bg-muted/10">
+                       <CardTitle className="text-sm font-black uppercase tracking-widest">{lang === 'ar' ? 'التسلسل الزمني للأحداث' : 'Audit Trail'}</CardTitle>
                     </CardHeader>
-                    <CardContent className="p-6 relative">
-                       <div className="absolute right-9 top-6 bottom-6 w-0.5 bg-slate-100" />
-                       <div className="space-y-8 relative">
+                    <CardContent className="p-8 relative">
+                       <div className="absolute right-11 top-10 bottom-10 w-0.5 bg-border/40" />
+                       <div className="space-y-10 relative">
                           {events?.map((event) => (
-                            <div key={event.id} className="flex gap-4 items-start relative z-10">
+                            <div key={event.id} className="flex gap-5 items-start relative z-10 group">
                                <div className={cn(
-                                 "w-6 h-6 rounded-full flex items-center justify-center shadow-sm border-2 border-white shrink-0",
+                                 "w-6 h-6 rounded-full flex items-center justify-center shadow-lg border-4 border-card shrink-0 transition-transform group-hover:scale-125",
                                  event.type === 'CREATE' ? "bg-purple-500" :
-                                 event.type === 'STATUS_CHANGE' ? "bg-green-500" : "bg-blue-500"
+                                 event.type === 'STATUS_CHANGE' ? "bg-green-500" :
+                                 event.type === 'TRANSFER' ? "bg-orange-500" : "bg-blue-500"
                                )}>
                                   <div className="w-1.5 h-1.5 bg-white rounded-full" />
                                </div>
-                               <div className="flex-1 flex flex-col gap-1 pt-0.5">
+                               <div className="flex-1 flex flex-col gap-1.5 pt-0.5">
                                   <div className="flex justify-between items-center">
-                                     <span className="text-[11px] font-bold text-foreground">{event.descriptionAr}</span>
-                                     <span className="text-[10px] text-muted-foreground font-medium">
+                                     <span className="text-[12px] font-black text-foreground">{event.descriptionAr}</span>
+                                     <span className="text-[10px] text-muted-foreground font-mono bg-muted px-2 py-0.5 rounded-md">
                                        {event.createdAt ? format(event.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : '...'}
                                      </span>
                                   </div>
-                                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                                     <span className="flex items-center gap-1 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-100">
-                                        <User className="w-2.5 h-2.5" /> {event.actorName} ({event.actorType})
+                                  <div className="flex items-center gap-3">
+                                     <span className="text-[9px] font-black uppercase flex items-center gap-1.5 bg-primary/5 text-primary px-2.5 py-1 rounded-md border border-primary/5">
+                                        <User className="w-3 h-3" /> {event.actorName} ({t(event.actorType.toLowerCase() as any)})
                                      </span>
                                   </div>
                                </div>
