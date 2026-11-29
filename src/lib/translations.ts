@@ -30,6 +30,20 @@ export const translations = {
     reference: "المرجع",
     assignee: "المسؤول",
     complaints: "الشكاوى",
+    date_from: "من تاريخ",
+    date_to: "إلى تاريخ",
+    all_statuses: "كل الحالات",
+    all_priorities: "كل الأولويات",
+    reset_filters: "إعادة ضبط",
+    in_review: "قيد المراجعة",
+    new: "جديد",
+    solved: "تم الحل",
+    critical: "حرجة",
+    high: "عالية",
+    medium: "متوسطة",
+    low: "منخفضة",
+    type: "النوع",
+    date: "التاريخ",
     
     // Management
     management: "الإدارة والورديات",
@@ -76,7 +90,7 @@ export const translations = {
     logout: "تسجيل الخروج",
     actions: "إجراءات",
     
-    // Roles (Translations for dynamic keys)
+    // Roles
     top_management: "الإدارة العليا",
     admin: "مدير عام / مسؤول نظام",
     manager: "مدير إدارة",
@@ -138,6 +152,20 @@ export const translations = {
     reference: "Reference",
     assignee: "Assignee",
     complaints: "Complaints",
+    date_from: "From Date",
+    date_to: "To Date",
+    all_statuses: "All Statuses",
+    all_priorities: "All Priorities",
+    reset_filters: "Reset",
+    in_review: "In Review",
+    new: "New",
+    solved: "Solved",
+    critical: "Critical",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    type: "Type",
+    date: "Date",
 
     // Management
     management: "MANAGEMENT",
