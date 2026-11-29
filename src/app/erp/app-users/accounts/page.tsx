@@ -133,7 +133,7 @@ export default function CustomerAccounts() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={cn(
-                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-sm font-bold placeholder:text-muted-foreground/40 transition-all",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )} 
               placeholder={t('search_placeholder')} 
@@ -144,7 +144,7 @@ export default function CustomerAccounts() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period' as any)}
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
                 {(dateFrom || dateTo) && (
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
                     {(dateFrom && dateTo) ? 2 : 1}
@@ -291,8 +291,4 @@ export default function CustomerAccounts() {
       </Card>
     </div>
   );
-}
-
-function UserX(props: any) {
-  return <AlertCircle {...props} className={cn("text-destructive", props.className)} />;
 }
