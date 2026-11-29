@@ -31,21 +31,20 @@ export function BottomNav() {
           >
             {/* Active Indicator Top Line - Sharp and Professional */}
             {isActive && (
-              <div className="absolute top-0 w-12 h-0.5 bg-primary animate-in fade-in slide-in-from-top-1 duration-500" />
+              <div className="absolute top-0 w-10 h-0.5 bg-primary animate-in fade-in slide-in-from-top-1 duration-500" />
             )}
 
             <div className={cn(
               "p-2 transition-all duration-300 mb-0.5",
               isActive 
-                ? "bg-premium-gradient shadow-lg shadow-primary/20 rounded-md" 
-                : "bg-transparent rounded-md"
+                ? "bg-premium-gradient shadow-lg shadow-primary/20 rounded-sm" 
+                : "bg-transparent rounded-sm"
             )}>
               <Icon 
                 className={cn(
                   "w-5 h-5 transition-all duration-300", 
                   isActive ? "text-white" : "text-current"
                 )}
-                fill={isActive ? "white" : "none"}
               />
             </div>
             
