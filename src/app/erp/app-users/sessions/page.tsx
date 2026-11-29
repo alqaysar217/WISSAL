@@ -11,7 +11,11 @@ import {
   Clock, 
   ShieldCheck,
   Terminal,
-  Laptop
+  Laptop,
+  Calendar,
+  Filter,
+  Download,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +31,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const mockSessions = [
   { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'Safari Mobile' },
@@ -50,6 +59,10 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 export default function LoginSessions() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
+  const [search, setSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  
   const isRtl = lang === 'ar';
 
   useEffect(() => {
@@ -59,7 +72,7 @@ export default function LoginSessions() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-6 animate-in fade-in duration-700">
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -82,10 +95,100 @@ export default function LoginSessions() {
          </div>
       </div>
 
-      {/* Search */}
-      <div className="relative group max-w-2xl">
-        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground", isRtl ? "right-3" : "left-3")} />
-        <Input className={cn("h-12 bg-card border-border/50 shadow-sm", isRtl ? "pr-10" : "pl-10")} placeholder="البحث باسم العميل أو نوع الجهاز..." />
+      {/* Unified Filters Bar */}
+      <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          
+          {/* 1. Search */}
+          <div className="relative flex-1 min-w-[250px] group">
+            <Search className={cn(
+              "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
+              isRtl ? "right-3" : "left-3"
+            )} />
+            <Input 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={cn(
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-sm font-bold placeholder:text-muted-foreground/40 transition-all",
+                isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+              )} 
+              placeholder="البحث باسم العميل أو نوع الجهاز..." 
+            />
+          </div>
+
+          {/* 2. Period Selection Popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+                {(dateFrom || dateTo) && (
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
+                    {(dateFrom && dateTo) ? 2 : 1}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                  <input 
+                    type="date" 
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                  <input 
+                    type="date" 
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* 3. Filters Popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">تصفية حسب النظام</p>
+                <div className="grid grid-cols-1 gap-1">
+                   {['iOS', 'Android', 'Windows', 'MacOS', 'Linux'].map(os => (
+                     <button key={os} className="flex items-center gap-2 px-2 py-1.5 hover:bg-primary/5 rounded text-xs font-bold transition-colors">
+                        <div className="w-4 h-4 border rounded border-primary/20" /> {os}
+                     </button>
+                   ))}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* 4. Export */}
+          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
+
+          {/* 5. Reset */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
+            onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); }}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+
+        </div>
       </div>
 
       {/* Sessions Table */}
