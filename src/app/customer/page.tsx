@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,7 +16,7 @@ import placeholderImages from '@/lib/placeholder-images.json';
 
 export default function CustomerHome() {
   return (
-    <div className="flex flex-col gap-5 p-4 pt-4">
+    <div className="flex flex-col gap-5 p-4 pt-4 pb-24">
       {/* Welcome Banner */}
       <div className="flex flex-col gap-0.5">
         <h1 className="text-xl font-bold tracking-tight">أهلاً بك في وصال</h1>
@@ -24,22 +25,22 @@ export default function CustomerHome() {
 
       {/* Main Action Card - Premium Look */}
       <Link href="/customer/complaints/new">
-        <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20">
+        <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20 rounded-md">
           <CardContent className="p-5">
             <div className="flex justify-between items-center relative z-10">
               <div className="flex flex-col gap-1.5">
                 <h2 className="text-lg font-bold">تقديم شكوى جديدة</h2>
                 <p className="text-white/80 text-[11px] max-w-[180px]">أخبرنا بالتفاصيل وسنقوم بمتابعتها فوراً ومعالجتها بأسرع وقت.</p>
-                <div className="mt-1 inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold">
+                <div className="mt-1 inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-md text-[10px] font-bold">
                   إبدأ الآن <ArrowRight className="w-3 h-3" />
                 </div>
               </div>
-              <div className="bg-white/15 p-3 rounded-2xl backdrop-blur-md border border-white/10">
+              <div className="bg-white/15 p-3 rounded-md backdrop-blur-md border border-white/10">
                 <PlusCircle className="w-8 h-8" />
               </div>
             </div>
             {/* Decorative Glow */}
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors" />
+            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-md blur-3xl group-hover:bg-white/20 transition-colors" />
           </CardContent>
         </Card>
       </Link>
@@ -47,7 +48,7 @@ export default function CustomerHome() {
       {/* Grid Actions - Professional Layout */}
       <div className="grid grid-cols-2 gap-3">
         <Link href="/customer/ai">
-          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden">
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md">
             <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
               <div className="relative w-14 h-14">
                 <Image 
@@ -65,7 +66,7 @@ export default function CustomerHome() {
           </Card>
         </Link>
         <Link href="/customer/complaints">
-          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden">
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md">
             <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
               <div className="relative w-14 h-14">
                 <Image 
@@ -94,9 +95,9 @@ export default function CustomerHome() {
           </Link>
         </div>
         
-        <Card className="border-dashed border-2 bg-secondary/10">
+        <Card className="border-dashed border-2 bg-secondary/10 rounded-md">
           <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 bg-white rounded-md flex items-center justify-center shadow-sm">
               <AlertCircle className="w-5 h-5 text-muted-foreground/50" />
             </div>
             <div className="flex flex-col gap-0.5">
@@ -110,9 +111,9 @@ export default function CustomerHome() {
       </div>
 
       {/* Security Banner - Minimalist */}
-      <Card className="bg-primary/5 border-none mt-auto">
+      <Card className="bg-primary/5 border-none mt-auto rounded-md">
         <CardContent className="p-3.5 flex gap-3 items-center">
-          <div className="p-2 bg-white rounded-xl shadow-sm shrink-0">
+          <div className="p-2 bg-white rounded-md shadow-sm shrink-0">
             <ShieldCheck className="w-4 h-4 text-primary" />
           </div>
           <div className="flex flex-col">

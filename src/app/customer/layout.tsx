@@ -12,7 +12,7 @@ export default function CustomerLayout({
   return (
     <div className="mobile-container min-h-screen flex flex-col bg-background">
       <Header />
-      <main className="flex-1 w-full pb-24 overflow-x-hidden">
+      <main className="flex-1 w-full overflow-x-hidden relative">
         {children}
       </main>
       <BottomNav />

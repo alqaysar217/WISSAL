@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Bell, Search } from 'lucide-react';
@@ -21,12 +22,12 @@ export function Header() {
       </div>
       
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="rounded-full w-9 h-9">
+        <Button variant="ghost" size="icon" className="rounded-md w-9 h-9">
           <Search className="w-4.5 h-4.5 text-muted-foreground" />
         </Button>
-        <Button variant="ghost" size="icon" className="rounded-full w-9 h-9 relative">
+        <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative">
           <Bell className="w-4.5 h-4.5 text-muted-foreground" />
-          <span className="absolute top-2 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-background" />
+          <span className="absolute top-2 right-2.5 w-1.5 h-1.5 bg-destructive rounded-md border border-background" />
         </Button>
       </div>
     </header>

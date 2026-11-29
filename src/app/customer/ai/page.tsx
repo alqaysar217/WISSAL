@@ -11,7 +11,9 @@ import {
   HelpCircle,
   ArrowRight,
   User,
-  Plus
+  Plus,
+  ChevronUp,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +41,14 @@ export default function AIChat() {
     }
   ]);
   const [input, setInput] = useState('');
+  const [isNavVisible, setIsNavVisible] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleToggle = () => setIsNavVisible(prev => !prev);
+    window.addEventListener('toggle-wissal-nav', handleToggle);
+    return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -72,12 +81,16 @@ export default function AIChat() {
     }, 1000);
   };
 
+  const toggleNav = () => {
+    window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] bg-background">
+    <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden">
       {/* Chat Area */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-20"
+        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-32"
       >
         {messages.map((msg) => (
           <div 
@@ -116,24 +129,40 @@ export default function AIChat() {
         )}
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 border-t bg-background relative z-10">
-        <div className="flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors">
-          <input 
-            className="flex-1 bg-transparent px-2 text-sm outline-none"
-            placeholder="اكتب استفسارك هنا..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSend()}
-          />
+      {/* Input Area - Fixed at bottom with dynamic offset */}
+      <div className={cn(
+        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 mobile-container !min-h-0 transition-all duration-500",
+        isNavVisible ? "bottom-[64px]" : "bottom-0"
+      )}>
+        <div className="flex gap-2 items-center">
+          {/* Navigation Toggle Button */}
           <Button 
+            variant="outline" 
             size="icon" 
-            className="rounded-md h-10 w-10 shrink-0 bg-premium-gradient border-none"
-            onClick={handleSend}
-            disabled={!input.trim()}
+            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5"
+            onClick={toggleNav}
           >
-            <Send className="w-5 h-5" />
+            <ChevronUp className={cn("w-6 h-6 transition-transform duration-500", isNavVisible ? "rotate-180" : "rotate-0")} />
           </Button>
+
+          {/* Chat Input Field container */}
+          <div className="flex-1 flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors h-12">
+            <input 
+              className="flex-1 bg-transparent px-2 text-sm outline-none"
+              placeholder="اكتب استفسارك هنا..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+            />
+            <Button 
+              size="icon" 
+              className="rounded-md h-9 w-9 shrink-0 bg-premium-gradient border-none"
+              onClick={handleSend}
+              disabled={!input.trim()}
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
         <p className="text-[9px] text-center text-muted-foreground mt-2 px-6">
           المساعد الذكي يستخدم الذكاء الاصطناعي بناءً على سياسات البنك المعتمدة.

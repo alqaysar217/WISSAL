@@ -19,7 +19,14 @@ export function BottomNav() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  // Collapse automatically when on AI chat page
+  // Listen for global toggle events
+  useEffect(() => {
+    const handleToggle = () => setIsCollapsed(prev => !prev);
+    window.addEventListener('toggle-wissal-nav', handleToggle);
+    return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
+  }, []);
+
+  // Collapse automatically when on AI chat page on first load
   useEffect(() => {
     if (pathname === '/customer/ai') {
       setIsCollapsed(true);
@@ -29,17 +36,19 @@ export function BottomNav() {
   }, [pathname]);
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 flex flex-col items-center">
-      {/* Toggle Button - Small Arrow */}
-      <button 
-        onClick={() => setIsCollapsed(!isCollapsed)}
-        className={cn(
-          "mb-1 flex items-center justify-center w-10 h-6 bg-background/95 backdrop-blur-md border border-primary/10 rounded-t-md shadow-lg text-primary transition-all duration-300",
-          !isCollapsed && "opacity-0 translate-y-2 pointer-events-none"
-        )}
-      >
-        <ChevronUp className="w-4 h-4" />
-      </button>
+    <div className="fixed bottom-0 left-0 right-0 z-[60] flex flex-col items-center">
+      {/* Toggle Button - Only shown when NOT on AI page (AI page has its own toggle) */}
+      {pathname !== '/customer/ai' && (
+        <button 
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          className={cn(
+            "mb-1 flex items-center justify-center w-10 h-6 bg-background/95 backdrop-blur-md border border-primary/10 rounded-t-md shadow-lg text-primary transition-all duration-300",
+            !isCollapsed && "opacity-0 translate-y-2 pointer-events-none"
+          )}
+        >
+          <ChevronUp className="w-4 h-4" />
+        </button>
+      )}
 
       {/* Main Nav Bar */}
       <nav className={cn(
