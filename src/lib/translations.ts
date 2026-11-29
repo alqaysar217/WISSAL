@@ -2,6 +2,19 @@
 export const translations = {
   ar: {
     dashboard: "لوحة التحكم",
+    dashboard_overview: "نظرة عامة على العمليات",
+    welcome_msg: "مرحباً أحمد، الوردية الصباحية مستمرة منذ ٤ ساعات.",
+    shift_report: "تقرير الوردية",
+    smart_distribution: "توزيع المهام الذكي",
+    unassigned_complaints: "شكاوى غير مستلمة",
+    processing_now: "قيد المعالجة الآن",
+    sla_exceeded: "متجاوزة لـ SLA",
+    first_contact_resolution: "الحل من أول تواصل",
+    dept_load: "توزيع الشكاوى حسب الأقسام",
+    active_now: "النشطة حالياً",
+    urgent_security_alerts: "بلاغات أمنية عاجلة",
+    online_staff: "المناوبون حالياً",
+    handle_critical: "معالجة الحالات الحرجة",
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كافة البلاغات",
     new_complaint: "تسجيل بلاغ جديد",
@@ -37,10 +50,29 @@ export const translations = {
     handover: "تسليم المناوبة",
     active_complaints: "البلاغات النشطة",
     pending_info: "بانتظار معلومات",
-    total: "الإجمالي"
+    total: "الإجمالي",
+    accounts: "الحسابات",
+    app: "التطبيق",
+    transfers: "الحوالات",
+    cards: "البطاقات",
+    financing: "التمويل",
+    security: "الأمن"
   },
   en: {
     dashboard: "Dashboard",
+    dashboard_overview: "Operations Overview",
+    welcome_msg: "Welcome back, Ahmed. Morning shift is 4h in.",
+    shift_report: "Shift Report",
+    smart_distribution: "Smart Tasking",
+    unassigned_complaints: "Unassigned",
+    processing_now: "Processing",
+    sla_exceeded: "SLA Exceeded",
+    first_contact_resolution: "FCR Rate",
+    dept_load: "Load by Department",
+    active_now: "Active Now",
+    urgent_security_alerts: "Urgent Security Alerts",
+    online_staff: "Staff on Duty",
+    handle_critical: "Handle Critical Cases",
     complaints_box: "Complaints Box",
     all_complaints: "All Complaints",
     new_complaint: "New Complaint",
@@ -76,7 +108,13 @@ export const translations = {
     handover: "Handover",
     active_complaints: "Active Complaints",
     pending_info: "Pending Info",
-    total: "Total"
+    total: "Total",
+    accounts: "Accounts",
+    app: "App",
+    transfers: "Transfers",
+    cards: "Cards",
+    financing: "Financing",
+    security: "Security"
   }
 };
 
