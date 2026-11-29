@@ -1,18 +1,17 @@
-
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
   PlusCircle, 
-  History, 
-  Bot, 
   ChevronLeft, 
   ShieldCheck, 
   AlertCircle,
   ArrowRight
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
+import placeholderImages from '@/lib/placeholder-images.json';
 
 export default function CustomerHome() {
   return (
@@ -47,24 +46,38 @@ export default function CustomerHome() {
       {/* Grid Actions */}
       <div className="grid grid-cols-2 gap-4">
         <Link href="/customer/ai">
-          <Card className="bg-secondary/50 border-none hover:bg-secondary transition-colors h-full">
-            <CardContent className="p-5 flex flex-col items-center gap-3 text-center">
-              <div className="p-3 bg-primary/10 rounded-xl">
-                <Bot className="w-6 h-6 text-primary" />
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97]">
+            <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
+              <div className="relative w-16 h-16 mb-1">
+                <Image 
+                  src={placeholderImages.aiChatIcon.src} 
+                  alt="Wissal AI" 
+                  fill
+                  className="object-contain"
+                />
               </div>
-              <h3 className="font-bold text-sm">وصال الذكي</h3>
-              <p className="text-[10px] text-muted-foreground">استفسارات سريعة ومعالجة آلية فورية</p>
+              <div className="space-y-1">
+                <h3 className="font-bold text-sm">وصال الذكي</h3>
+                <p className="text-[10px] text-muted-foreground leading-tight">استفسارات سريعة ومعالجة آلية فورية</p>
+              </div>
             </CardContent>
           </Card>
         </Link>
         <Link href="/customer/complaints">
-          <Card className="bg-secondary/50 border-none hover:bg-secondary transition-colors h-full">
-            <CardContent className="p-5 flex flex-col items-center gap-3 text-center">
-              <div className="p-3 bg-primary/10 rounded-xl">
-                <History className="w-6 h-6 text-primary" />
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97]">
+            <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
+              <div className="relative w-16 h-16 mb-1">
+                <Image 
+                  src={placeholderImages.callCenterIcon.src} 
+                  alt="Complaints List" 
+                  fill
+                  className="object-contain"
+                />
               </div>
-              <h3 className="font-bold text-sm">متابعة الشكاوى</h3>
-              <p className="text-[10px] text-muted-foreground">تتبع حالة طلباتك الحالية والسابقة</p>
+              <div className="space-y-1">
+                <h3 className="font-bold text-sm">متابعة الشكاوى</h3>
+                <p className="text-[10px] text-muted-foreground leading-tight">تتبع حالة طلباتك الحالية والسابقة</p>
+              </div>
             </CardContent>
           </Card>
         </Link>
@@ -80,7 +93,7 @@ export default function CustomerHome() {
           </Link>
         </div>
         
-        <Card className="border-dashed border-2 bg-muted/30">
+        <Card className="border-dashed border-2 bg-white">
           <CardContent className="p-8 flex flex-col items-center text-center gap-4">
             <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center">
               <AlertCircle className="w-6 h-6 text-muted-foreground" />
