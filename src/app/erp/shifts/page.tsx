@@ -68,10 +68,10 @@ type ShiftConfig = {
 };
 
 const mockStaff = [
-  { name: 'أحمد المطور', dept: 'it' },
-  { name: 'سارة محمد', dept: 'customer_service' },
-  { name: 'عمر المختار', dept: 'transfers' },
-  { name: 'خالد بن علي', dept: 'finance' },
+  { name: 'أحمد المطور', phone: '777111222', dept: 'it' },
+  { name: 'سارة محمد', phone: '777333444', dept: 'customer_service' },
+  { name: 'عمر المختار', phone: '777555666', dept: 'transfers' },
+  { name: 'خالد بن علي', phone: '770111222', dept: 'finance' },
 ];
 
 export default function ShiftsManagement() {
@@ -106,7 +106,7 @@ export default function ShiftsManagement() {
   const handleAddShift = () => {
     const newShift: ShiftConfig = {
       id: Date.now().toString(),
-      nameKey: newShiftName, // Custom names are used directly
+      nameKey: newShiftName,
       start: newShiftStart,
       end: newShiftEnd,
       staffCount: 0
@@ -115,7 +115,7 @@ export default function ShiftsManagement() {
     setIsAddOpen(false);
     setNewShiftName('');
     toast({
-      title: t('save' as any),
+      title: t('save'),
       description: isRtl ? 'تمت إضافة الوردية الجديدة بنجاح' : 'New shift added successfully',
     });
   };
@@ -126,7 +126,7 @@ export default function ShiftsManagement() {
       setIsSaving(false);
       setIsAssignOpen(false);
       toast({
-        title: t('save' as any),
+        title: t('save'),
         description: isRtl ? 'تم جدولة الموظف بنجاح' : 'Staff scheduled successfully',
       });
     }, 1000);
@@ -157,42 +157,37 @@ export default function ShiftsManagement() {
         </div>
       </div>
 
-      {/* Shifts Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Shifts Cards Grid - Compact Layout */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {shifts.map((shift) => (
-          <Card key={shift.id} className="border-none shadow-sm relative overflow-hidden bg-card rounded-2xl group transition-all hover:shadow-md border border-border/50">
-             <div className="absolute top-0 left-0 w-full h-1.5 bg-premium-gradient opacity-80" />
-             <CardContent className="p-6 space-y-6">
+          <Card key={shift.id} className="border-none shadow-sm relative overflow-hidden bg-card rounded-xl group transition-all hover:shadow-md border border-border/50">
+             <div className="absolute top-0 left-0 w-full h-1 bg-premium-gradient opacity-80" />
+             <CardContent className="p-4 space-y-3">
                 <div className="flex justify-between items-start">
-                   <div className="space-y-1">
-                      <h3 className="text-sm font-black text-foreground">
+                   <div className="space-y-0.5">
+                      <h3 className="text-[13px] font-black text-foreground">
                         {t(shift.nameKey as any) !== shift.nameKey ? t(shift.nameKey as any) : shift.nameKey}
                       </h3>
-                      <p className="text-[10px] text-muted-foreground font-bold flex items-center gap-1.5 uppercase tracking-tighter">
-                         <Timer className="w-3.5 h-3.5 text-primary" /> {shift.start} - {shift.end}
+                      <p className="text-[9px] text-muted-foreground font-bold flex items-center gap-1.5 uppercase tracking-tighter">
+                         <Timer className="w-3 h-3 text-primary" /> {shift.start} - {shift.end}
                       </p>
                    </div>
-                   <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[9px] font-black uppercase px-2 py-1 gap-1.5">
-                      <Users className="w-3.5 h-3.5" /> {shift.staffCount}
+                   <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[9px] font-black uppercase px-2 py-0.5 gap-1">
+                      <Users className="w-3 h-3" /> {shift.staffCount}
                    </Badge>
                 </div>
                 
-                <div className="pt-4 border-t border-dashed border-border/50 flex items-center justify-between">
-                   <Button variant="ghost" size="sm" className="h-8 text-[10px] font-black text-muted-foreground hover:text-primary gap-1.5">
-                      <Edit className="w-3.5 h-3.5" /> {t('edit')}
+                <div className="pt-2 border-t border-dashed border-border/50 flex items-center justify-end gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                      <Edit className="w-3.5 h-3.5" />
                    </Button>
-                   <Button variant="ghost" size="sm" className="h-8 text-[10px] font-black text-muted-foreground hover:text-destructive gap-1.5" onClick={() => setShifts(prev => prev.filter(s => s.id !== shift.id))}>
-                      <Trash2 className="w-3.5 h-3.5" /> {t('delete')}
+                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => setShifts(prev => prev.filter(s => s.id !== shift.id))}>
+                      <Trash2 className="w-3.5 h-3.5" />
                    </Button>
                 </div>
              </CardContent>
           </Card>
         ))}
-        {/* Placeholder Empty Card */}
-        <button onClick={() => setIsAddOpen(true)} className="border-2 border-dashed border-muted rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-muted-foreground hover:border-primary/40 hover:text-primary transition-all group min-h-[160px]">
-           <Plus className="w-8 h-8 group-hover:scale-110 transition-transform" />
-           <span className="text-xs font-black uppercase">{t('add_new_shift')}</span>
-        </button>
       </div>
 
       {/* Activity Log - Staff Currently in Shifts */}
