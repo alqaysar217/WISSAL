@@ -41,11 +41,13 @@ import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export function ComplaintsHeader() {
   const { t, permissions, lang } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
+  const { toast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -88,11 +90,25 @@ export function ComplaintsHeader() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
-      alert(lang === 'ar' ? 'لا يمكن إضافة أكثر من 6 صور' : 'Cannot add more than 6 images');
+      toast({
+        variant: "destructive",
+        title: lang === 'ar' ? 'تجاوز الحد المسموح' : 'Limit Exceeded',
+        description: lang === 'ar' ? 'لا يمكن إضافة أكثر من 6 صور' : 'Cannot add more than 6 images',
+      });
       return;
     }
 
     files.forEach(file => {
+      // التحقق من حجم الملف لضمان عدم تجاوز حدود Firestore (يفضل أن تكون الصور صغيرة عند تحويلها لنص)
+      if (file.size > 300 * 1024) { 
+        toast({
+          variant: "destructive",
+          title: lang === 'ar' ? 'حجم الملف كبير' : 'File too large',
+          description: lang === 'ar' ? 'يرجى اختيار صور أصغر من 300 كيلوبايت لضمان الحفظ بنجاح كـ Base64' : 'Please select images smaller than 300KB',
+        });
+        return;
+      }
+
       const reader = new FileReader();
       reader.onloadend = () => {
         setAttachments(prev => [...prev, reader.result as string]);
@@ -112,6 +128,7 @@ export function ComplaintsHeader() {
     const refNumber = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
+      // حفظ البيانات مباشرة في Firestore مع تحويل الصور لنصوص Base64
       await addDoc(collection(firestore, 'complaints'), {
         referenceNumber: refNumber,
         customerId: `EMP-${user.uid.substring(0, 5)}`,
@@ -124,17 +141,27 @@ export function ComplaintsHeader() {
         priority: selectedCategory?.types.find(t => t.id === typeId)?.defaultPriority || 'MEDIUM',
         description,
         dynamicFields: {},
-        attachments,
+        attachments, // يتم حفظ مصفوفة نصوص الصور هنا
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         createdBy: user.uid,
         employeeName: user.displayName || 'موظف وصال',
       });
 
+      toast({
+        title: lang === 'ar' ? 'تم الحفظ بنجاح' : 'Saved Successfully',
+        description: lang === 'ar' ? `رقم البلاغ الجديد هو: ${refNumber}` : `New complaint reference: ${refNumber}`,
+      });
+
       setIsOpen(false);
       resetForm();
     } catch (e) {
-      console.error(e);
+      console.error('Firestore Save Error:', e);
+      toast({
+        variant: "destructive",
+        title: lang === 'ar' ? 'خطأ في الحفظ' : 'Save Error',
+        description: lang === 'ar' ? 'تعذر حفظ البيانات، تأكد من حجم المرفقات' : 'Failed to save, check attachments size',
+      });
     } finally {
       setLoading(false);
     }
