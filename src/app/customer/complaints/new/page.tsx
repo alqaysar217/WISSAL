@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -112,7 +111,7 @@ export default function NewComplaint() {
           <LayoutGrid className="w-4 h-4 text-primary" />
           نوع المشكلة
         </Label>
-        <Select onValueChange={(v) => setCategory(v as ComplaintCategory)}>
+        <Select dir="rtl" onValueChange={(v) => setCategory(v as ComplaintCategory)}>
           <SelectTrigger className="h-14 rounded-xl border border-primary/10 bg-white shadow-sm focus:ring-1 ring-primary text-right flex items-center justify-between px-4">
             <SelectValue placeholder="اختر مجال البلاغ..." />
           </SelectTrigger>
