@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -62,7 +61,7 @@ export function Sidebar() {
     <SidebarComponent 
       side={isRtl ? 'right' : 'left'} 
       collapsible="icon"
-      className="border-inline bg-card text-card-foreground shadow-xl transition-colors duration-300"
+      className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
       <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden w-full">
@@ -101,8 +100,8 @@ export function Sidebar() {
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 group w-full",
                           isActive 
-                            ? "bg-premium-gradient text-white shadow-md border-none" 
-                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                            ? "bg-premium-gradient text-white shadow-lg border-none" 
+                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
                         )}
                       >
                         <item.icon className={cn(

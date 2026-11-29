@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, Sun, Moon, Languages } from 'lucide-react';
@@ -14,12 +13,13 @@ export function Header() {
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
-      {/* Group 1: Sidebar Toggle & Utilities (Starts from Right in RTL, Left in LTR) */}
-      <div className="flex items-center gap-1 sm:gap-2">
+      {/* Group 1: Sidebar Toggle (Right in RTL, Left in LTR) */}
+      <div className="flex items-center">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
-        
-        <div className="h-6 w-px bg-border/50 mx-1" />
+      </div>
 
+      {/* Group 2: Utilities and Profile (Opposite Side - Left in RTL, Right in LTR) */}
+      <div className="flex items-center gap-2 sm:gap-4">
         {/* Language Switcher */}
         <Button 
           variant="ghost" 
@@ -47,17 +47,19 @@ export function Header() {
           <Bell className="w-4.5 h-4.5" />
           <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card" />
         </Button>
-      </div>
 
-      {/* Group 2: Profile (Name, Role, Avatar) */}
-      <div className="flex items-center gap-3">
-        <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-          <span className="text-[11px] font-black text-foreground leading-tight uppercase">أحمد المطور</span>
-          <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">مدير النظام</span>
+        <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
+
+        {/* Profile (Name, Role, Avatar) */}
+        <div className="flex items-center gap-3">
+          <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
+            <span className="text-[11px] font-black text-foreground leading-tight uppercase">أحمد المطور</span>
+            <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">مدير النظام</span>
+          </div>
+          <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform hover:scale-105">
+            <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">أ</AvatarFallback>
+          </Avatar>
         </div>
-        <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform hover:scale-105">
-          <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">أ</AvatarFallback>
-        </Avatar>
       </div>
     </header>
   );
