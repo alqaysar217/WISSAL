@@ -66,7 +66,7 @@ export function Sidebar() {
     >
       <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden w-full">
-          <div className="relative w-10 h-10 shrink-0 transition-transform duration-500 hover:scale-105">
+          <div className="relative w-11 h-11 shrink-0 transition-transform duration-500 hover:scale-105">
             <Image 
               src="/logo.png" 
               alt="Logo" 
