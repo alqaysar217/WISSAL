@@ -91,18 +91,9 @@ export const translations = {
     actions: "إجراءات",
     
     // Roles
-    top_management: "الإدارة العليا",
-    admin: "مدير عام / مسؤول نظام",
-    manager: "مدير إدارة",
-    dept_head: "رئيس قسم",
-    supervisor: "مشرف فريق",
-    employee: "موظف مختص",
-    customer_service_rep: "موظف خدمة عملاء",
-    call_center_rep: "موظف كول سنتر",
-    compliance_officer: "مدقق / مراقب امتثال",
-    security_officer: "مسؤول أمن معلومات",
-    knowledge_mgr: "مسؤول قاعدة معرفة",
-    complaints_mgr: "مسؤول الشكاوى",
+    top_management: "الإدارة العامة",
+    manager: "مدير قسم",
+    employee: "موظف",
 
     // Depts
     it: "تقنية المعلومات",
@@ -213,18 +204,9 @@ export const translations = {
     actions: "Actions",
 
     // Roles
-    top_management: "Top Management",
-    admin: "Admin / Sys Admin",
+    top_management: "General Management",
     manager: "Dept Manager",
-    dept_head: "Head of Dept",
-    supervisor: "Supervisor",
-    employee: "Specialist",
-    customer_service_rep: "CS Rep",
-    call_center_rep: "Call Center Rep",
-    compliance_officer: "Compliance Officer",
-    security_officer: "Security Officer",
-    knowledge_mgr: "Knowledge Mgr",
-    complaints_mgr: "Complaints Mgr",
+    employee: "Employee",
 
     // Roles & Depts
     it: "IT Dept",

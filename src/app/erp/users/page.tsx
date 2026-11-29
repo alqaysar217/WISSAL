@@ -62,7 +62,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const mockUsers = [
-  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', role: 'admin', dept: 'it', status: 'active', img: '' },
+  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', role: 'top_management', dept: 'it', status: 'active', img: '' },
   { id: '2', name: 'سارة محمد', email: 'sarah.m@bindowal.com', role: 'manager', dept: 'customer_service', status: 'active', img: '' },
   { id: '3', name: 'عمر المختار', email: 'omar.k@bindowal.com', role: 'employee', dept: 'transfers', status: 'inactive', img: '' },
 ];
@@ -85,11 +85,7 @@ export default function UsersManagement() {
     'hr', 'financing', 'finance', 'security', 'agents', 'call_center', 'compliance', 'it'
   ];
 
-  const rolesList = [
-    'top_management', 'admin', 'manager', 'dept_head', 'supervisor', 
-    'employee', 'customer_service_rep', 'call_center_rep', 'compliance_officer', 
-    'security_officer', 'knowledge_mgr', 'complaints_mgr'
-  ];
+  const rolesList = ['top_management', 'manager', 'employee'];
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
@@ -132,8 +128,7 @@ export default function UsersManagement() {
                 </DialogHeader>
               </div>
               
-              <div className="p-8 space-y-8">
-                {/* Section 1: Basic Info with 2 Columns */}
+              <div className="p-8 space-y-8" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
                   {/* Photo Column */}
                   <div className="md:col-span-3 flex flex-col items-center gap-4">
