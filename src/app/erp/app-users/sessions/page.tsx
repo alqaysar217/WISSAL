@@ -107,7 +107,7 @@ export default function LoginSessions() {
         </div>
         <div className="flex flex-col">
           <h1 className="text-2xl font-black text-foreground tracking-tight">{t('login_and_devices')}</h1>
-          <p className="text-muted-foreground text-xs font-medium">مراقبة كافة عمليات تسجيل الدخول والأجهزة المرتبطة بحسابات العملاء</p>
+          <p className="text-muted-foreground text-xs font-medium">{t('login_sessions_desc')}</p>
         </div>
       </div>
 
@@ -115,9 +115,9 @@ export default function LoginSessions() {
       <div className="p-4 bg-blue-500/5 border border-blue-500/10 rounded-lg flex gap-4 items-start">
          <div className="p-2 bg-white rounded shadow-sm text-blue-600"><ShieldCheck className="w-5 h-5" /></div>
          <div className="space-y-1">
-            <p className="text-xs font-black">بروتوكول حماية الجلسات</p>
+            <p className="text-xs font-black">{t('session_protection')}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed">
-              يتم تسجيل هوية الجهاز والموقع الجغرافي لكل محاولة دخول. يتم إرسال تنبيه فوري للعميل عند تسجيل الدخول من جهاز جديد لم يسبق استخدامه.
+              {t('session_protection_desc')}
             </p>
          </div>
       </div>
@@ -138,7 +138,7 @@ export default function LoginSessions() {
                 "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-sm font-bold placeholder:text-muted-foreground/40 transition-all",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )} 
-              placeholder="البحث باسم العميل أو نوع الجهاز..." 
+              placeholder={t('search_sessions_placeholder')} 
             />
           </div>
 
@@ -175,7 +175,7 @@ export default function LoginSessions() {
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">تصفية حسب النظام</p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('filter_by_os')}</p>
                 <div className="grid grid-cols-1 gap-1">
                    {['iOS', 'Android', 'Windows', 'MacOS', 'Linux'].map(os => (
                      <button key={os} className="flex items-center gap-2 px-2 py-1.5 hover:bg-primary/5 rounded text-xs font-bold transition-colors">
@@ -210,9 +210,9 @@ export default function LoginSessions() {
             <TableRow className="h-14">
               <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
               <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('device_type')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>الموقع والـ IP</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>وقت الدخول</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">المتصفح</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('location_and_ip')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('login_time')}</TableHead>
+              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('browser')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -260,7 +260,7 @@ export default function LoginSessions() {
                           className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
                         >
                           <Eye className="w-4 h-4 text-blue-500" /> 
-                          {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
+                          {t('view_details')}
                        </DropdownMenuItem>
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
@@ -277,7 +277,7 @@ export default function LoginSessions() {
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
                           <Trash2 className="w-4 h-4" /> 
-                          {lang === 'ar' ? 'حذف الحساب نهائياً' : 'Delete Account Permanently'}
+                          {t('delete_account')}
                        </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -300,8 +300,8 @@ export default function LoginSessions() {
                <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
                   <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
                   <div className="flex items-center gap-2">
-                    <Badge className="text-[10px] font-black border-none bg-green-500 text-white">حساب نشط</Badge>
-                    <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">عميل موثق</Badge>
+                    <Badge className="text-[10px] font-black border-none bg-green-500 text-white">{t('active')}</Badge>
+                    <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">{t('verified')}</Badge>
                   </div>
                </div>
             </div>
@@ -311,13 +311,13 @@ export default function LoginSessions() {
              <div className="space-y-6">
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-primary" /> رقم التواصل
+                      <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
                    </Label>
                    <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
                 </div>
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                      <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
                    </Label>
                    <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
                 </div>
@@ -326,15 +326,15 @@ export default function LoginSessions() {
              <div className="space-y-6">
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-primary" /> تاريخ الانضمام
+                      <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
                    </Label>
                    <p className="font-bold text-sm">{viewUser?.joined}</p>
                 </div>
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> حالة التوثيق
+                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t('identity')}
                    </Label>
-                   <p className="font-bold text-sm text-muted-foreground">موثق بالهوية الوطنية</p>
+                   <p className="font-bold text-sm text-muted-foreground">{t('verified')}</p>
                 </div>
              </div>
 
@@ -342,9 +342,9 @@ export default function LoginSessions() {
                 <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
                    <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
                    <div className="space-y-1">
-                      <p className="text-xs font-black">سجل الأمان</p>
+                      <p className="text-xs font-black">{t('security_history')}</p>
                       <p className="text-[10px] text-muted-foreground leading-relaxed">
-                         هذا العميل قام بـ ١٢ عملية دخول ناجحة خلال الأسبوع الحالي من ٣ أجهزة مختلفة. لا توجد بلاغات أمنية مسجلة على الحساب حتى الآن.
+                         {t('security_history_desc')}
                       </p>
                    </div>
                 </div>

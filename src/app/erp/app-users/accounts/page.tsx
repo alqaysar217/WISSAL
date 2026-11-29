@@ -97,7 +97,7 @@ export default function CustomerAccounts() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('customer_accounts')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">إدارة كافة حسابات العملاء المسجلين في تطبيق وصال بنك بن دول</p>
+            <p className="text-muted-foreground text-xs font-medium">{t('customer_accounts_desc')}</p>
           </div>
         </div>
       </div>
@@ -126,7 +126,7 @@ export default function CustomerAccounts() {
             <CardContent className="p-4 flex items-center gap-4">
                <div className="p-2.5 bg-destructive/10 rounded-lg text-destructive"><UserX className="w-5 h-5" /></div>
                <div>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground">المحظورون</p>
+                  <p className="text-[10px] font-black uppercase text-muted-foreground">{t('banned')}</p>
                   <p className="text-xl font-black font-mono">12</p>
                </div>
             </CardContent>
@@ -187,15 +187,15 @@ export default function CustomerAccounts() {
             <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground">حالة الحساب</label>
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('account_status')}</label>
                   <Select value={status} onValueChange={setStatus} dir={isRtl ? 'rtl' : 'ltr'}>
                     <SelectTrigger className="h-9 font-bold text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">كل الحالات</SelectItem>
-                      <SelectItem value="active">نشط</SelectItem>
-                      <SelectItem value="banned">محظور</SelectItem>
+                      <SelectItem value="all">{t('all_statuses')}</SelectItem>
+                      <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value="banned">{t('banned_status')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -220,9 +220,9 @@ export default function CustomerAccounts() {
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
               <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>حالة الحساب</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>الهوية</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>تاريخ الانضمام</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('account_status')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('identity')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('joined_date')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -248,15 +248,15 @@ export default function CustomerAccounts() {
                     "text-[9px] font-black border-none rounded-md uppercase",
                     u.status === 'active' ? "bg-green-600/10 text-green-600" : "bg-destructive/10 text-destructive"
                   )}>
-                    {u.status === 'active' ? 'نشط' : 'محظور'}
+                    {u.status === 'active' ? t('active') : t('banned_status')}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1.5">
                     {u.verified ? (
-                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[9px] font-black">موثق</Badge>
+                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[9px] font-black">{t('verified')}</Badge>
                     ) : (
-                      <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[9px] font-black">غير موثق</Badge>
+                      <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[9px] font-black">{t('unverified')}</Badge>
                     )}
                   </div>
                 </TableCell>
@@ -276,7 +276,7 @@ export default function CustomerAccounts() {
                          className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
                         >
                           <Eye className="w-4 h-4 text-blue-500" /> 
-                          {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
+                          {t('view_details')}
                        </DropdownMenuItem>
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
@@ -293,7 +293,7 @@ export default function CustomerAccounts() {
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
                           <Trash2 className="w-4 h-4" /> 
-                          {lang === 'ar' ? 'حذف الحساب نهائياً' : 'Delete Account Permanently'}
+                          {t('delete_account')}
                        </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -318,10 +318,10 @@ export default function CustomerAccounts() {
                     <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
                     <div className="flex items-center gap-2">
                       <Badge className={cn("text-[10px] font-black border-none", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
-                         {viewUser?.status === 'active' ? 'حساب نشط' : 'حساب محظور'}
+                         {viewUser?.status === 'active' ? t('active') : t('banned_status')}
                       </Badge>
                       <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">
-                         {viewUser?.verified ? 'عميل موثق' : 'غير موثق'}
+                         {viewUser?.verified ? t('verified') : t('unverified')}
                       </Badge>
                     </div>
                  </div>
@@ -333,13 +333,13 @@ export default function CustomerAccounts() {
              <div className="space-y-6">
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-primary" /> رقم التواصل المعتمد
+                      <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
                    </Label>
                    <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
                 </div>
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                      <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
                    </Label>
                    <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
                 </div>
@@ -348,16 +348,16 @@ export default function CustomerAccounts() {
              <div className="space-y-6">
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-primary" /> تاريخ التسجيل في وصال
+                      <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
                    </Label>
                    <p className="font-bold text-sm">{viewUser?.joined}</p>
                 </div>
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> نظام التحقق من الهوية
+                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t('identity')}
                    </Label>
                    <p className="font-bold text-sm text-muted-foreground">
-                      {viewUser?.verified ? 'تم التحقق عبر الوثائق الرسمية' : 'بانتظار رفع وثائق الهوية'}
+                      {viewUser?.verified ? t('verified') : t('unverified')}
                    </p>
                 </div>
              </div>
@@ -366,9 +366,9 @@ export default function CustomerAccounts() {
                 <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
                    <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
                    <div className="space-y-1">
-                      <p className="text-xs font-black">ملاحظة أمنية</p>
+                      <p className="text-xs font-black">{t('security_note')}</p>
                       <p className="text-[10px] text-muted-foreground leading-relaxed">
-                         يتم تتبع كافة العمليات التي يقوم بها هذا العميل لضمان أمان الحساب. يمكنك حظر الحساب فوراً في حال الاشتباه بأي نشاط غير قانوني.
+                         {t('security_note_desc')}
                       </p>
                    </div>
                 </div>

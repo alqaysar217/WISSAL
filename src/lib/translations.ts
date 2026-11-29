@@ -16,7 +16,7 @@ export const translations = {
     online_staff: "المناوبون حالياً",
     handle_critical: "معالجة الحالات الحرجة",
     
-    // Complaints Box (New Structure)
+    // Complaints Box
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كل الشكاوى",
     archived_complaints: "الشكاوى المؤرشفة",
@@ -57,13 +57,35 @@ export const translations = {
     attachments_desc: "يمكنك إرفاق حتى 6 صور كحد أقصى",
     description_placeholder: "اشرح هنا ما ذكره العميل بالتفصيل...",
     
-    // App Users (New Module)
+    // App Users
     app_users: "مستخدمي التطبيق",
     customer_accounts: "حسابات العملاء",
+    customer_accounts_desc: "إدارة كافة حسابات العملاء المسجلين في تطبيق وصال بنك بن دول",
     login_and_devices: "سجلات الدخول والأجهزة",
+    login_sessions_desc: "مراقبة كافة عمليات تسجيل الدخول والأجهزة المرتبطة بحسابات العملاء",
     ban_user: "حظر المستخدم",
     reset_pass_link: "إرسال رابط كلمة السر",
     device_type: "نوع الجهاز",
+    verified: "موثق",
+    unverified: "غير موثق",
+    banned: "المحظورون",
+    active: "نشط",
+    banned_status: "محظور",
+    account_status: "حالة الحساب",
+    identity: "الهوية",
+    joined_date: "تاريخ الانضمام",
+    view_details: "عرض بيانات العميل",
+    delete_account: "حذف الحساب نهائياً",
+    security_note: "ملاحظة أمنية",
+    security_note_desc: "يتم تتبع كافة العمليات التي يقوم بها هذا العميل لضمان أمان الحساب. يمكنك حظر الحساب فوراً في حال الاشتباه بأي نشاط غير قانوني.",
+    session_protection: "بروتوكول حماية الجلسات",
+    session_protection_desc: "يتم تسجيل هوية الجهاز والموقع الجغرافي لكل محاولة دخول. يتم إرسال تنبيه فوري للعميل عند تسجيل الدخول من جهاز جديد لم يسبق استخدامه.",
+    location_and_ip: "الموقع والـ IP",
+    login_time: "وقت الدخول",
+    browser: "المتصفح",
+    security_history: "سجل الأمان",
+    security_history_desc: "هذا العميل قام بـ ١٢ عملية دخول ناجحة خلال الأسبوع الحالي من ٣ أجهزة مختلفة. لا توجد بلاغات أمنية مسجلة على الحساب حتى الآن.",
+    filter_by_os: "تصفية حسب النظام",
 
     // Staff & Management
     management: "إدارة الموظفين",
@@ -104,7 +126,7 @@ export const translations = {
     handover_status: "حالة التسليم",
     confirm_receipt: "تأكيد الاستلام",
     
-    // Reports (New Structure)
+    // Reports
     reports: "التقارير والإحصائيات",
     problem_analysis: "تحليل المشاكل (المصادر)",
     staff_performance: "أداء العاملين",
@@ -211,10 +233,32 @@ export const translations = {
     // App Users
     app_users: "App Users",
     customer_accounts: "Customer Accounts",
+    customer_accounts_desc: "Manage all customer accounts registered in Wissal Bin Dowal app",
     login_and_devices: "Login Logs & Devices",
+    login_sessions_desc: "Monitor all login operations and devices linked to customer accounts",
     ban_user: "Ban User",
-    reset_pass_link: "Reset Password Link",
+    reset_pass_link: "Send Reset Link",
     device_type: "Device Type",
+    verified: "Verified",
+    unverified: "Unverified",
+    banned: "Banned",
+    active: "Active",
+    banned_status: "Banned",
+    account_status: "Account Status",
+    identity: "Identity",
+    joined_date: "Join Date",
+    view_details: "View Customer Details",
+    delete_account: "Delete Account Permanently",
+    security_note: "Security Note",
+    security_note_desc: "All operations by this customer are tracked for security. You can ban the account immediately if any illegal activity is suspected.",
+    session_protection: "Session Protection Protocol",
+    session_protection_desc: "Device ID and geolocation are recorded for every login attempt. An immediate alert is sent to the customer upon login from a new device.",
+    location_and_ip: "Location & IP",
+    login_time: "Login Time",
+    browser: "Browser",
+    security_history: "Security History",
+    security_history_desc: "This customer performed 12 successful logins this week from 3 different devices. No security alerts registered for this account yet.",
+    filter_by_os: "Filter by OS",
 
     // Staff & Management
     management: "Staff Management",
