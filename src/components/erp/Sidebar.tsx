@@ -65,7 +65,7 @@ export function Sidebar() {
     >
       <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden w-full">
-          <div className="relative w-10 h-10 shrink-0 transition-transform duration-500 hover:scale-105">
+          <div className="relative w-11 h-11 shrink-0 transition-transform duration-500 hover:scale-105">
             <Image 
               src="/logo.png" 
               alt="Logo" 
@@ -74,11 +74,8 @@ export function Sidebar() {
               priority
             />
           </div>
-          <div className={cn(
-            "flex flex-col truncate group-data-[collapsible=icon]:hidden",
-            lang === 'ar' ? "mr-auto" : "ml-auto"
-          )}>
-            <span className="text-[14px] font-black text-primary leading-tight tracking-tight">نظام وصال</span>
+          <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+            <span className="text-[15px] font-black text-primary leading-tight tracking-tight">نظام وصال</span>
           </div>
         </div>
       </SidebarHeader>
@@ -86,10 +83,7 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-4">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className={cn(
-              "text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.2em] px-4 mb-3 group-data-[collapsible=icon]:hidden",
-              lang === 'ar' ? "text-left" : ""
-            )}>
+            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.2em] px-4 mb-3 group-data-[collapsible=icon]:hidden">
               {group.group}
             </SidebarGroupLabel>
             <SidebarMenu className="space-y-1.5">
@@ -113,7 +107,6 @@ export function Sidebar() {
                         )} />
                         <span className={cn(
                           "flex-1 truncate group-data-[collapsible=icon]:hidden transition-all duration-300",
-                          lang === 'ar' ? "text-left" : "",
                           isActive ? "text-white" : ""
                         )}>
                           {item.label}
@@ -131,10 +124,7 @@ export function Sidebar() {
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
         <button className="w-full flex items-center gap-3 px-3 py-3.5 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-300 text-xs font-bold overflow-hidden group">
           <LogOut className="w-5 h-5 shrink-0 transition-transform group-hover:scale-110" />
-          <span className={cn(
-            "group-data-[collapsible=icon]:hidden truncate flex-1",
-            lang === 'ar' ? "text-left" : ""
-          )}>
+          <span className="group-data-[collapsible=icon]:hidden truncate flex-1 text-start">
             {t('logout')}
           </span>
         </button>
