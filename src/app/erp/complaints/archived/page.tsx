@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
@@ -10,6 +10,7 @@ import { ComplaintsStats } from '../_components/complaints-stats';
 import { Complaint } from '@/lib/types/wissal';
 
 export default function ArchivedComplaints() {
+  const { user } = useUser();
   const firestore = useFirestore();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -17,15 +18,15 @@ export default function ArchivedComplaints() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Fetch only Archived (SOLVED, CLOSED)
+  // Fetch only Archived (SOLVED, CLOSED) - Only if user is logged in
   const archivedQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     return query(
       collection(firestore, 'complaints'),
       where('status', 'in', ['SOLVED', 'CLOSED']),
       orderBy('createdAt', 'desc')
     );
-  }, [firestore]);
+  }, [firestore, user]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 

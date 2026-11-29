@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
@@ -11,6 +11,7 @@ import { Info } from 'lucide-react';
 import { Complaint } from '@/lib/types/wissal';
 
 export default function ERPComplaintsList() {
+  const { user } = useUser();
   const firestore = useFirestore();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -18,9 +19,9 @@ export default function ERPComplaintsList() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // 1. Fetch Real Data from Firestore
+  // 1. Fetch Real Data from Firestore - Only if user is logged in
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !user) return null;
     // We only show active ones here (NEW, IN_REVIEW, etc.)
     return query(
       collection(firestore, 'complaints'),
@@ -28,7 +29,7 @@ export default function ERPComplaintsList() {
       orderBy('status'),
       orderBy('createdAt', 'desc')
     );
-  }, [firestore]);
+  }, [firestore, user]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(complaintsQuery);
 

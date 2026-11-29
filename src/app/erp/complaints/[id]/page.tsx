@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -41,16 +40,16 @@ export default function ComplaintDetails() {
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(false);
 
-  // 1. Fetch Complaint Data
+  // 1. Fetch Complaint Data - Guard with user auth
   const complaintRef = useMemoFirebase(() => 
-    complaintId ? doc(firestore, 'complaints', complaintId) : null
-  , [firestore, complaintId]);
+    (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
+  , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. Fetch Timeline Events
+  // 2. Fetch Timeline Events - Guard with user auth
   const eventsQuery = useMemoFirebase(() => 
-    complaintId ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'desc')) : null
-  , [firestore, complaintId]);
+    (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'desc')) : null
+  , [firestore, complaintId, user]);
   const { data: events, isLoading: isEventsLoading } = useCollection<ComplaintEvent>(eventsQuery);
 
   const handleSendMessage = async () => {
