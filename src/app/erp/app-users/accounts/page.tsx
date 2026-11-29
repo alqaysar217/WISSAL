@@ -14,7 +14,9 @@ import {
   Phone,
   Mail,
   Calendar,
-  RotateCcw
+  RotateCcw,
+  Eye,
+  Trash2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -272,14 +274,31 @@ export default function CustomerAccounts() {
                 <TableCell className="text-center">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                       <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4" /></Button>
+                       <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md">
+                          <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold">
-                       <DropdownMenuItem className="gap-2 text-xs py-3">
-                          <Key className="w-4 h-4 text-primary" /> {t('reset_pass_link')}
+                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                          <Eye className="w-4 h-4 text-blue-500" /> 
+                          {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
                        </DropdownMenuItem>
-                       <DropdownMenuItem className="gap-2 text-xs py-3 text-destructive">
-                          <UserX className="w-4 h-4" /> {t('ban_user')}
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                          <Key className="w-4 h-4 text-primary" /> 
+                          {t('reset_pass_link')}
+                       </DropdownMenuItem>
+                       
+                       <div className="h-px bg-muted my-1" />
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-orange-600 hover:bg-orange-50 transition-colors">
+                          <UserX className="w-4 h-4" /> 
+                          {t('ban_user')}
+                       </DropdownMenuItem>
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
+                          <Trash2 className="w-4 h-4" /> 
+                          {lang === 'ar' ? 'حذف الحساب نهائياً' : 'Delete Account Permanently'}
                        </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
