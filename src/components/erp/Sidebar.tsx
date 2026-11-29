@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
-import placeholderImages from '@/lib/placeholder-images.json';
 import { useERP } from '@/context/erp-context';
 import {
   Sidebar as SidebarComponent,
@@ -75,7 +74,10 @@ export function Sidebar() {
               priority
             />
           </div>
-          <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+          <div className={cn(
+            "flex flex-col truncate group-data-[collapsible=icon]:hidden",
+            lang === 'ar' ? "text-left" : ""
+          )}>
             <span className="text-[15px] font-black text-primary leading-tight">نظام وصال</span>
           </div>
         </div>
@@ -84,7 +86,10 @@ export function Sidebar() {
       <SidebarContent className="py-4 px-2 space-y-4">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-[0.15em] px-4 mb-2 group-data-[collapsible=icon]:hidden">
+            <SidebarGroupLabel className={cn(
+              "text-[10px] font-bold text-muted-foreground/50 uppercase tracking-[0.15em] px-4 mb-2 group-data-[collapsible=icon]:hidden",
+              lang === 'ar' ? "text-left" : ""
+            )}>
               {group.group}
             </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
@@ -103,7 +108,12 @@ export function Sidebar() {
                         )}
                       >
                         <item.icon className={cn("w-5 h-5 shrink-0 transition-colors", isActive ? "text-white" : "text-muted-foreground/40 group-hover:text-primary")} />
-                        <span className="flex-1 truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
+                        <span className={cn(
+                          "flex-1 truncate group-data-[collapsible=icon]:hidden",
+                          lang === 'ar' ? "text-left" : ""
+                        )}>
+                          {item.label}
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -117,7 +127,12 @@ export function Sidebar() {
       <SidebarFooter className="p-2 border-t border-border/50 bg-muted/10">
         <button className="w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 text-xs font-bold overflow-hidden">
           <LogOut className="w-5 h-5 shrink-0" />
-          <span className="group-data-[collapsible=icon]:hidden truncate">{t('logout')}</span>
+          <span className={cn(
+            "group-data-[collapsible=icon]:hidden truncate flex-1",
+            lang === 'ar' ? "text-left" : ""
+          )}>
+            {t('logout')}
+          </span>
         </button>
       </SidebarFooter>
     </SidebarComponent>
