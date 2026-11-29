@@ -64,9 +64,9 @@ export function Sidebar() {
       collapsible="icon"
       className="border-inline bg-card text-card-foreground shadow-xl transition-colors duration-300"
     >
-      <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <div className="relative w-8 h-8 shrink-0 transition-transform duration-500 hover:scale-110">
+      <SidebarHeader className="h-16 flex items-center px-2 border-b border-border/50 shrink-0">
+        <div className="flex items-center gap-2 overflow-hidden w-full">
+          <div className="relative w-11 h-11 shrink-0 transition-transform duration-500 hover:scale-105">
             <Image 
               src="/logo.png" 
               alt="Logo" 
@@ -76,7 +76,7 @@ export function Sidebar() {
             />
           </div>
           <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
-            <span className="text-[14px] font-black text-primary leading-tight">نظام وصال</span>
+            <span className="text-[15px] font-black text-primary leading-tight">نظام وصال</span>
           </div>
         </div>
       </SidebarHeader>
