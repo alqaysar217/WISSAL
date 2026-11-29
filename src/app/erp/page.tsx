@@ -6,7 +6,7 @@ import {
   CheckCircle2, 
   Clock, 
   TrendingUp, 
-  ArrowUpRight,
+  ArrowUpRight, 
   ArrowDownRight,
   Plus,
   ArrowLeft
@@ -23,6 +23,7 @@ import {
   LineChart, 
   Line 
 } from 'recharts';
+import { cn } from '@/lib/utils';
 
 const stats = [
   { title: 'شكاوى جديدة', value: '24', icon: Plus, color: 'text-blue-600', bg: 'bg-blue-500/10', trend: '+12%', up: true },
