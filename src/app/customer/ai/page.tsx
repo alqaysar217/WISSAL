@@ -73,11 +73,11 @@ export default function AIChat() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-128px)] bg-background">
+    <div className="flex flex-col h-[calc(100vh-64px)] bg-background">
       {/* Chat Area */}
       <div 
         ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth"
+        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth pb-20"
       >
         {messages.map((msg) => (
           <div 
@@ -88,7 +88,7 @@ export default function AIChat() {
             )}
           >
             <div className={cn(
-              "p-4 rounded-2xl text-sm leading-relaxed",
+              "p-4 rounded-md text-sm leading-relaxed",
               msg.sender === 'USER' 
                 ? "bg-primary text-white rounded-bl-none shadow-md" 
                 : "bg-secondary text-foreground rounded-br-none"
@@ -106,7 +106,7 @@ export default function AIChat() {
               <button 
                 key={s}
                 onClick={() => setInput(s)}
-                className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-xl text-xs text-right font-medium transition-colors"
+                className="flex items-center justify-between p-3 bg-primary/5 hover:bg-primary/10 rounded-md text-xs text-right font-medium transition-colors border border-primary/5"
               >
                 {s}
                 <Plus className="w-3 h-3 text-primary" />
@@ -117,8 +117,8 @@ export default function AIChat() {
       </div>
 
       {/* Input Area */}
-      <div className="p-4 border-t bg-background">
-        <div className="flex gap-2 p-1.5 bg-muted/50 rounded-2xl border focus-within:border-primary transition-colors">
+      <div className="p-4 border-t bg-background relative z-10">
+        <div className="flex gap-2 p-1.5 bg-muted/50 rounded-md border focus-within:border-primary transition-colors">
           <input 
             className="flex-1 bg-transparent px-2 text-sm outline-none"
             placeholder="اكتب استفسارك هنا..."
@@ -128,7 +128,7 @@ export default function AIChat() {
           />
           <Button 
             size="icon" 
-            className="rounded-xl h-10 w-10 shrink-0"
+            className="rounded-md h-10 w-10 shrink-0 bg-premium-gradient border-none"
             onClick={handleSend}
             disabled={!input.trim()}
           >
