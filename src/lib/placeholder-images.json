@@ -6,9 +6,9 @@
     "hint": "placeholder image"
   },
   "appLogo": {
-    "src": "/logo.png",
-    "width": 120,
-    "height": 120,
-    "hint": "bank logo"
+    "src": "/logo-app.png",
+    "width": 180,
+    "height": 60,
+    "hint": "bank logo landscape"
   }
 }

@@ -24,18 +24,17 @@ export default function SplashPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-premium-gradient text-white p-6 overflow-hidden relative">
       <div className="z-10 flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-1000">
-        <div className="w-28 h-28 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl border border-white/20 relative p-4">
+        <div className="w-48 h-24 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl border border-white/20 relative p-4">
           <Image
             src={placeholderImages.appLogo.src}
             alt="Wissal Logo"
-            width={80}
+            width={160}
             height={80}
             className="object-contain"
             priority
           />
         </div>
         <div className="text-center">
-          <h1 className="text-4xl font-bold tracking-tight mb-2">وصال – Wissal</h1>
           <p className="text-white/60 font-light tracking-widest text-sm uppercase">نظام إدارة الشكاوى والاستفسارات</p>
         </div>
       </div>

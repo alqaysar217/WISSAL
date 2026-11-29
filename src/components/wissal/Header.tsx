@@ -10,16 +10,15 @@ export function Header() {
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
       <div className="flex items-center gap-2">
-        <div className="relative w-10 h-10">
+        <div className="relative w-32 h-10">
           <Image
             src={placeholderImages.appLogo.src}
             alt="Wissal Logo"
             fill
-            className="object-contain"
+            className="object-contain object-right"
             priority
           />
         </div>
-        <span className="font-bold text-xl tracking-tight text-foreground">وصال</span>
       </div>
       
       <div className="flex items-center gap-2">
