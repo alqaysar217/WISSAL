@@ -68,7 +68,7 @@ export default function Profile() {
         {[
           { label: 'الشكاوى', value: '12', icon: History },
           { label: 'محلولة', value: '08', icon: CheckCircle2 },
-          { label: 'قيد المعالجة', value: '04', icon: History },
+          { label: 'تحت المعالجة', value: '04', icon: History },
         ].map((stat, i) => (
           <div key={i} className="flex flex-col items-center p-4 bg-white rounded-xl shadow-sm border border-primary/5">
             <span className="text-xl font-bold text-primary">{stat.value}</span>
@@ -89,8 +89,8 @@ export default function Profile() {
                 <Card key={i} className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
                   <CardContent className="p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      {/* Fixed Icon color to use Primary only as requested */}
-                      <div className="p-2.5 rounded-lg bg-primary text-white shadow-lg shadow-primary/10">
+                      {/* Applying Premium Gradient to icon background as requested */}
+                      <div className="p-2.5 rounded-xl bg-premium-gradient text-white shadow-lg shadow-primary/10">
                         <item.icon className="w-4.5 h-4.5" />
                       </div>
                       <div className="flex flex-col gap-0.5">
