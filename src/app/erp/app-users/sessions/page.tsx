@@ -15,7 +15,12 @@ import {
   Calendar,
   Filter,
   Download,
-  RotateCcw
+  RotateCcw,
+  MoreVertical,
+  Eye,
+  UserX,
+  Trash2,
+  Key
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,6 +41,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const mockSessions = [
   { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'Safari Mobile' },
@@ -192,7 +203,7 @@ export default function LoginSessions() {
       </div>
 
       {/* Sessions Table */}
-      <Card className="border-none shadow-sm overflow-hidden">
+      <Card className="border-none shadow-sm overflow-hidden bg-card">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
@@ -201,6 +212,7 @@ export default function LoginSessions() {
               <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>الموقع والـ IP</TableHead>
               <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>وقت الدخول</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">المتصفح</TableHead>
+              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -234,6 +246,38 @@ export default function LoginSessions() {
                 <TableCell className="text-center">
                    <Badge variant="outline" className="text-[9px] font-bold border-muted-foreground/20">{s.browser}</Badge>
                 </TableCell>
+                <TableCell className="text-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                       <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md">
+                          <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                       </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                          <Eye className="w-4 h-4 text-blue-500" /> 
+                          {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
+                       </DropdownMenuItem>
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                          <Key className="w-4 h-4 text-primary" /> 
+                          {t('reset_pass_link')}
+                       </DropdownMenuItem>
+                       
+                       <div className="h-px bg-muted my-1" />
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-orange-600 hover:bg-orange-50 transition-colors">
+                          <UserX className="w-4 h-4" /> 
+                          {t('ban_user')}
+                       </DropdownMenuItem>
+                       
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
+                          <Trash2 className="w-4 h-4" /> 
+                          {lang === 'ar' ? 'حذف الحساب نهائياً' : 'Delete Account Permanently'}
+                       </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -242,4 +286,3 @@ export default function LoginSessions() {
     </div>
   );
 }
-
