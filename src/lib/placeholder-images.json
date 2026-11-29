@@ -4,5 +4,11 @@
     "width": 600,
     "height": 400,
     "hint": "placeholder image"
+  },
+  "appLogo": {
+    "src": "/logo.png",
+    "width": 120,
+    "height": 120,
+    "hint": "bank logo"
   }
 }

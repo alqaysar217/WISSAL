@@ -1,8 +1,10 @@
+
 'use client';
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import placeholderImages from '@/lib/placeholder-images.json';
 
 /**
  * Splash Screen / Initial Redirect
@@ -14,7 +16,7 @@ export default function SplashPage() {
     const timer = setTimeout(() => {
       // Simulate checking session and redirecting to customer home
       router.push('/customer');
-    }, 2000);
+    }, 2500);
 
     return () => clearTimeout(timer);
   }, [router]);
@@ -22,12 +24,19 @@ export default function SplashPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-premium-gradient text-white p-6 overflow-hidden relative">
       <div className="z-10 flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-1000">
-        <div className="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl border border-white/20">
-          <span className="text-4xl font-bold tracking-tighter">W</span>
+        <div className="w-28 h-28 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-2xl border border-white/20 relative p-4">
+          <Image
+            src={placeholderImages.appLogo.src}
+            alt="Wissal Logo"
+            width={80}
+            height={80}
+            className="object-contain"
+            priority
+          />
         </div>
         <div className="text-center">
           <h1 className="text-4xl font-bold tracking-tight mb-2">وصال – Wissal</h1>
-          <p className="text-white/60 font-light tracking-widest text-sm uppercase">Complaints Management System</p>
+          <p className="text-white/60 font-light tracking-widest text-sm uppercase">نظام إدارة الشكاوى والاستفسارات</p>
         </div>
       </div>
       

@@ -3,13 +3,21 @@
 
 import { Bell, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import Image from 'next/image';
+import placeholderImages from '@/lib/placeholder-images.json';
 
 export function Header() {
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
       <div className="flex items-center gap-2">
-        <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center shadow-lg shadow-primary/20">
-          <span className="text-white font-bold text-lg">W</span>
+        <div className="relative w-10 h-10">
+          <Image
+            src={placeholderImages.appLogo.src}
+            alt="Wissal Logo"
+            fill
+            className="object-contain"
+            priority
+          />
         </div>
         <span className="font-bold text-xl tracking-tight text-foreground">وصال</span>
       </div>
