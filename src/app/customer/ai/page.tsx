@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -7,13 +6,9 @@ import { Button } from '@/components/ui/button';
 import { 
   Bot, 
   Send, 
-  Sparkles, 
-  HelpCircle,
-  ArrowRight,
-  User,
   Plus,
   ChevronUp,
-  LayoutGrid
+  ChevronDown
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +40,8 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // We don't need a specific listener here since we control the state locally too, 
+    // but we'll sync with the global event if it comes from elsewhere.
     const handleToggle = () => setIsNavVisible(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
     return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
@@ -83,6 +80,7 @@ export default function AIChat() {
 
   const toggleNav = () => {
     window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
+    setIsNavVisible(!isNavVisible);
   };
 
   return (
@@ -101,10 +99,10 @@ export default function AIChat() {
             )}
           >
             <div className={cn(
-              "p-4 rounded-md text-sm leading-relaxed",
+              "p-3 rounded-md text-[13px] leading-relaxed",
               msg.sender === 'USER' 
-                ? "bg-primary text-white rounded-bl-none shadow-md" 
-                : "bg-secondary text-foreground rounded-br-none"
+                ? "bg-primary text-white shadow-md" 
+                : "bg-secondary text-foreground"
             )}>
               {msg.text}
             </div>
@@ -129,12 +127,12 @@ export default function AIChat() {
         )}
       </div>
 
-      {/* Input Area - Fixed at bottom with dynamic offset */}
+      {/* Input Area - Fixed at bottom */}
       <div className={cn(
-        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 mobile-container !min-h-0 transition-all duration-500",
-        isNavVisible ? "bottom-[64px]" : "bottom-0"
+        "fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-50 transition-all duration-500",
+        isNavVisible ? "bottom-16" : "bottom-0"
       )}>
-        <div className="flex gap-2 items-center">
+        <div className="flex gap-2 items-center max-w-md mx-auto">
           {/* Navigation Toggle Button */}
           <Button 
             variant="outline" 
@@ -142,7 +140,11 @@ export default function AIChat() {
             className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5"
             onClick={toggleNav}
           >
-            <ChevronUp className={cn("w-6 h-6 transition-transform duration-500", isNavVisible ? "rotate-180" : "rotate-0")} />
+            {isNavVisible ? (
+              <ChevronDown className="w-6 h-6" />
+            ) : (
+              <ChevronUp className="w-6 h-6" />
+            )}
           </Button>
 
           {/* Chat Input Field container */}
