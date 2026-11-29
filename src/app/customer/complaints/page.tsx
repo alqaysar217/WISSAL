@@ -47,95 +47,109 @@ export default function ComplaintsList() {
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className="p-4 flex flex-col gap-4 animate-in fade-in duration-500 pb-20 pt-2">
-      {/* Header - Compact */}
-      <div className="flex justify-between items-center px-1">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="text-xl font-bold tracking-tight text-foreground">شكاواي وطلباتي</h1>
-          <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
-        </div>
-        <Link href="/customer/complaints/new">
-          <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-md shadow-lg shadow-primary/20 active:scale-95 transition-all">
-            <Plus className="w-4 h-4" />
-            <span className="text-[11px] font-bold">بلاغ جديد</span>
-          </button>
-        </Link>
+    <div className="flex flex-col gap-4 p-4 pt-2 pb-20 relative min-h-full overflow-hidden animate-in fade-in duration-500">
+      {/* Hexagonal Tech Background Pattern */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <div className="absolute inset-0 opacity-[0.04]" 
+          style={{ 
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
+            backgroundSize: '52px 45px'
+          }} 
+        />
+        <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
+        <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
-      {/* Search & Filter */}
-      <div className="flex gap-2">
-        <div className="relative flex-1 group">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-          <input 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pr-10 pl-4 bg-white border border-primary/10 rounded-md text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
-            placeholder="بحث برقم البلاغ..."
-          />
-        </div>
-        <button className="h-12 w-12 flex items-center justify-center bg-white border border-primary/10 rounded-md text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
-          <Filter className="w-5 h-5" />
-        </button>
-      </div>
-
-      {/* Complaints List */}
-      <div className="flex flex-col gap-3.5">
-        {mockComplaints.map((comp) => (
-          <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
-            <Card className={cn(
-              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md",
-              comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
-            )}>
-              <CardContent className="p-4 flex flex-col gap-4">
-                <div className="flex justify-between items-start">
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                       <div className="p-1 bg-primary/5 rounded-md">
-                         <Hash className="w-3 h-3 text-primary" />
-                       </div>
-                       <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
-                         {comp.ref}
-                       </span>
-                    </div>
-                    <h3 className="font-bold text-[14px] text-foreground group-hover:text-primary transition-colors leading-tight">
-                      {comp.type}
-                    </h3>
-                  </div>
-                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-md text-[9px] font-bold border-none", statusColorMap[comp.status])}>
-                    {comp.status}
-                  </Badge>
-                </div>
-
-                <div className="flex items-center justify-between pt-3 border-t border-dashed border-primary/10">
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
-                      <Clock className="w-3 h-3" />
-                      2023-11-28
-                    </div>
-                    <span className="w-1 h-1 bg-muted rounded-full" />
-                    <span className="text-[10px] text-muted-foreground font-medium">
-                      {comp.category}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    {comp.hasNewMessage && (
-                      <div className="flex items-center gap-1 text-[10px] text-primary font-bold animate-pulse">
-                        <MessageSquare className="w-3.5 h-3.5 fill-primary/10" />
-                        رد جديد
-                      </div>
-                    )}
-                    <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:translate-x-[-2px] transition-transform" />
-                  </div>
-                </div>
-              </CardContent>
-              {/* Unread Accent Bar */}
-              {comp.hasNewMessage && (
-                <div className="absolute top-0 right-0 w-1 h-full bg-premium-gradient shadow-lg" />
-              )}
-            </Card>
+      <div className="relative z-10 flex flex-col gap-4">
+        {/* Header - Compact */}
+        <div className="flex justify-between items-center px-1">
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-xl font-bold tracking-tight text-foreground">شكاواي وطلباتي</h1>
+            <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
+          </div>
+          <Link href="/customer/complaints/new">
+            <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-md shadow-lg shadow-primary/20 active:scale-95 transition-all">
+              <Plus className="w-4 h-4" />
+              <span className="text-[11px] font-bold">بلاغ جديد</span>
+            </button>
           </Link>
-        ))}
+        </div>
+
+        {/* Search & Filter */}
+        <div className="flex gap-2">
+          <div className="relative flex-1 group">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+            <input 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-12 pr-10 pl-4 bg-white/80 backdrop-blur-sm border border-primary/10 rounded-md text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
+              placeholder="بحث برقم البلاغ..."
+            />
+          </div>
+          <button className="h-12 w-12 flex items-center justify-center bg-white/80 backdrop-blur-sm border border-primary/10 rounded-md text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
+            <Filter className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Complaints List */}
+        <div className="flex flex-col gap-3.5">
+          {mockComplaints.map((comp) => (
+            <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
+              <Card className={cn(
+                "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-white/80 backdrop-blur-sm border border-primary/5",
+                comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
+              )}>
+                <CardContent className="p-4 flex flex-col gap-4">
+                  <div className="flex justify-between items-start">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                         <div className="p-1 bg-primary/5 rounded-md">
+                           <Hash className="w-3 h-3 text-primary" />
+                         </div>
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
+                           {comp.ref}
+                         </span>
+                      </div>
+                      <h3 className="font-bold text-[14px] text-foreground group-hover:text-primary transition-colors leading-tight">
+                        {comp.type}
+                      </h3>
+                    </div>
+                    <Badge variant="outline" className={cn("px-2.5 py-1 rounded-md text-[9px] font-bold border-none", statusColorMap[comp.status])}>
+                      {comp.status}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-dashed border-primary/10">
+                    <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
+                        <Clock className="w-3 h-3" />
+                        2023-11-28
+                      </div>
+                      <span className="w-1 h-1 bg-muted rounded-full" />
+                      <span className="text-[10px] text-muted-foreground font-medium">
+                        {comp.category}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {comp.hasNewMessage && (
+                        <div className="flex items-center gap-1 text-[10px] text-primary font-bold animate-pulse">
+                          <MessageSquare className="w-3.5 h-3.5 fill-primary/10" />
+                          رد جديد
+                        </div>
+                      )}
+                      <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:translate-x-[-2px] transition-transform" />
+                    </div>
+                  </div>
+                </CardContent>
+                {/* Unread Accent Bar */}
+                {comp.hasNewMessage && (
+                  <div className="absolute top-0 right-0 w-1 h-full bg-premium-gradient shadow-lg" />
+                )}
+              </Card>
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
