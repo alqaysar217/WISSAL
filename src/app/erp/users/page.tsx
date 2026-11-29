@@ -236,7 +236,7 @@ export default function UsersManagement() {
                     <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t('all_priorities')}</SelectItem>
-                      {rolesList.map(r => <SelectItem key={role} value={r} className="font-bold">{t(r as any)}</SelectItem>)}
+                      {rolesList.map(r => <SelectItem key={r} value={r} className="font-bold">{t(r as any)}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
