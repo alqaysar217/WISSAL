@@ -80,6 +80,17 @@ export default function UsersManagement() {
   const [search, setSearch] = useState('');
   const [isNewUserOpen, setIsNewUserOpen] = useState(false);
 
+  const departmentsList = [
+    'accounts', 'app', 'wallets', 'transfers', 'cards', 'branches', 
+    'hr', 'financing', 'finance', 'security', 'agents', 'call_center', 'compliance', 'it'
+  ];
+
+  const rolesList = [
+    'top_management', 'admin', 'manager', 'dept_head', 'supervisor', 
+    'employee', 'customer_service_rep', 'call_center_rep', 'compliance_officer', 
+    'security_officer', 'knowledge_mgr', 'complaints_mgr'
+  ];
+
   return (
     <div className="space-y-6 animate-in fade-in duration-700">
       {/* Header Area */}
@@ -163,15 +174,14 @@ export default function UsersManagement() {
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
                         <Building2 className="w-3.5 h-3.5 text-primary" /> {t('departments')}
                       </Label>
-                      <Select>
+                      <Select dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                         <SelectTrigger className="h-12 rounded-lg font-bold">
                           <SelectValue placeholder="اختر القسم" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="it" className="font-bold">{t('it')}</SelectItem>
-                          <SelectItem value="customer_service" className="font-bold">{t('customer_service')}</SelectItem>
-                          <SelectItem value="transfers" className="font-bold">{t('transfers')}</SelectItem>
-                          <SelectItem value="finance" className="font-bold">{t('finance')}</SelectItem>
+                        <SelectContent className="max-h-60 overflow-y-auto">
+                          {departmentsList.map(dept => (
+                            <SelectItem key={dept} value={dept} className="font-bold">{t(dept as any)}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -179,14 +189,14 @@ export default function UsersManagement() {
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
                         <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
                       </Label>
-                      <Select>
+                      <Select dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                         <SelectTrigger className="h-12 rounded-lg font-bold">
                           <SelectValue placeholder="اختر المسمى الوظيفي" />
                         </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="employee" className="font-bold">{t('employee')}</SelectItem>
-                          <SelectItem value="manager" className="font-bold">{t('manager')}</SelectItem>
-                          <SelectItem value="admin" className="font-bold">{t('admin')}</SelectItem>
+                        <SelectContent className="max-h-60 overflow-y-auto">
+                          {rolesList.map(role => (
+                            <SelectItem key={role} value={role} className="font-bold">{t(role as any)}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -195,8 +205,8 @@ export default function UsersManagement() {
 
                 {/* Section 2: Permissions Matrix */}
                 <div className="space-y-4 pt-6 border-t">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary px-1">
+                  <div className="flex items-center justify-between px-1">
+                    <Label className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                       <Shield className="w-5 h-5" /> {t('permission_matrix')}
                     </Label>
                     <Badge variant="outline" className="text-[10px] font-black border-primary/20 text-primary">تحكم كامل</Badge>
@@ -204,13 +214,21 @@ export default function UsersManagement() {
                   
                   <div className="bg-muted/30 rounded-xl border overflow-hidden shadow-sm">
                     <Table>
-                      <TableHeader className="bg-muted/50">
-                        <TableRow className="hover:bg-transparent border-b">
-                          <TableHead className="w-[180px] font-black text-[11px] uppercase tracking-wider h-12">الميزة / الواجهة</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Eye className="w-3.5 h-3.5" /> {t('view')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Plus className="w-3.5 h-3.5" /> {t('create')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Edit className="w-3.5 h-3.5" /> {t('update')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider h-12 flex items-center justify-center gap-1.5"><Trash2 className="w-3.5 h-3.5" /> {t('delete')}</TableHead>
+                      <TableHeader className="bg-muted/50 border-b">
+                        <TableRow className="hover:bg-transparent h-14">
+                          <TableHead className="font-black text-[11px] uppercase tracking-wider text-right">الميزة / الواجهة</TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider">
+                            <div className="flex items-center justify-center gap-1.5"><Eye className="w-3.5 h-3.5" /> {t('view')}</div>
+                          </TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider">
+                            <div className="flex items-center justify-center gap-1.5"><Plus className="w-3.5 h-3.5" /> {t('create')}</div>
+                          </TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider">
+                            <div className="flex items-center justify-center gap-1.5"><Edit className="w-3.5 h-3.5" /> {t('update')}</div>
+                          </TableHead>
+                          <TableHead className="text-center font-black text-[11px] uppercase tracking-wider">
+                            <div className="flex items-center justify-center gap-1.5"><Trash2 className="w-3.5 h-3.5" /> {t('delete')}</div>
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -261,10 +279,10 @@ export default function UsersManagement() {
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
-              <TableHead className="w-[300px] font-black uppercase text-[10px] tracking-widest">{t('customer')}</TableHead>
-              <TableHead className="font-black uppercase text-[10px] tracking-widest">{t('departments')}</TableHead>
-              <TableHead className="font-black uppercase text-[10px] tracking-widest">{t('roles')}</TableHead>
-              <TableHead className="font-black uppercase text-[10px] tracking-widest">{t('status')}</TableHead>
+              <TableHead className="w-[300px] font-black uppercase text-[10px] tracking-widest text-right">{t('customer')}</TableHead>
+              <TableHead className="font-black uppercase text-[10px] tracking-widest text-right">{t('departments')}</TableHead>
+              <TableHead className="font-black uppercase text-[10px] tracking-widest text-right">{t('roles')}</TableHead>
+              <TableHead className="font-black uppercase text-[10px] tracking-widest text-right">{t('status')}</TableHead>
               <TableHead className="text-left font-black uppercase text-[10px] tracking-widest">إجراءات</TableHead>
             </TableRow>
           </TableHeader>
