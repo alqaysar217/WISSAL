@@ -38,8 +38,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
-import { useFirestore, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -88,7 +88,7 @@ export function ComplaintsHeader() {
     );
   }, [selectedCategory, typeSearch]);
 
-  // محرك ضغط الصور الذكي لضمان الحفظ في قاعدة البيانات بنجاح
+  // محرك ضغط الصور الذكي لضمان بقاء الحجم تحت 1MB في Firestore
   const compressImage = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -98,8 +98,8 @@ export function ComplaintsHeader() {
         img.src = event.target?.result as string;
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 800; // حجم مثالي للمستندات المصرفية
-          const MAX_HEIGHT = 800;
+          const MAX_WIDTH = 600; // تقليل الحجم لضمان الخفة
+          const MAX_HEIGHT = 600;
           let width = img.width;
           let height = img.height;
 
@@ -119,8 +119,8 @@ export function ComplaintsHeader() {
           const ctx = canvas.getContext('2d');
           ctx?.drawImage(img, 0, 0, width, height);
           
-          // الضغط بصيغة JPEG بجودة متوازنة لتقليل الحجم مع الحفاظ على الوضوح
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.5);
+          // ضغط عالي لضمان قبول 6 صور في مستند واحد
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.4);
           resolve(dataUrl);
         };
         img.onerror = reject;
@@ -144,10 +144,6 @@ export function ComplaintsHeader() {
     try {
       const processedImages = await Promise.all(files.map(file => compressImage(file)));
       setAttachments(prev => [...prev, ...processedImages]);
-      toast({
-        title: lang === 'ar' ? 'تمت معالجة الصور' : 'Images Processed',
-        description: lang === 'ar' ? 'تم ضغط الصور وتجهيزها للحفظ بنجاح' : 'Images compressed and ready to save',
-      });
     } catch (err) {
       console.error("Compression Error:", err);
       toast({
@@ -165,49 +161,40 @@ export function ComplaintsHeader() {
     setAttachments(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!firestore || !user) return;
     setLoading(true);
 
     const refNumber = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    try {
-      await addDoc(collection(firestore, 'complaints'), {
-        referenceNumber: refNumber,
-        customerId: `EMP-${user.uid.substring(0, 5)}`,
-        customerName,
-        customerPhone,
-        categoryId,
-        typeId,
-        entryChannel: channel,
-        status: 'NEW',
-        priority: selectedCategory?.types.find(t => t.id === typeId)?.defaultPriority || 'MEDIUM',
-        description,
-        dynamicFields: {},
-        attachments, 
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-        createdBy: user.uid,
-        employeeName: user.displayName || 'موظف وصال',
-      });
+    const complaintData = {
+      referenceNumber: refNumber,
+      customerId: `EMP-${user.uid.substring(0, 5)}`,
+      customerName,
+      customerPhone,
+      categoryId,
+      typeId,
+      entryChannel: channel,
+      status: 'NEW',
+      priority: selectedCategory?.types.find(t => t.id === typeId)?.defaultPriority || 'MEDIUM',
+      description,
+      dynamicFields: {},
+      attachments, 
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      createdBy: user.uid,
+      employeeName: user.displayName || 'موظف وصال',
+    };
 
-      toast({
-        title: lang === 'ar' ? 'تم الحفظ بنجاح' : 'Saved Successfully',
-        description: lang === 'ar' ? `رقم البلاغ الجديد هو: ${refNumber}` : `New complaint reference: ${refNumber}`,
-      });
+    const colRef = collection(firestore, 'complaints');
+    
+    // تنفيذ الحفظ غير المحظور (Non-Blocking)
+    addDocumentNonBlocking(colRef, complaintData);
 
-      setIsOpen(false);
-      resetForm();
-    } catch (e) {
-      console.error('Firestore Save Error:', e);
-      toast({
-        variant: "destructive",
-        title: lang === 'ar' ? 'خطأ في الحفظ' : 'Save Error',
-        description: lang === 'ar' ? 'تعذر حفظ البيانات في السحابة، يرجى المحاولة لاحقاً' : 'Failed to save data, please try again',
-      });
-    } finally {
-      setLoading(false);
-    }
+    // تحديث الواجهة فوراً (Optimistic Update)
+    setIsOpen(false);
+    resetForm();
+    setLoading(false);
   };
 
   const resetForm = () => {
