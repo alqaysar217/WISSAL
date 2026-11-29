@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -19,6 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
+import { useERP } from '@/context/erp-context';
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -31,39 +33,31 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar"
 
-const menuItems = [
-  { group: 'الرئيسية', items: [
-    { icon: LayoutDashboard, label: 'نظرة عامة', href: '/erp' },
-    { icon: Inbox, label: 'صندوق الشكاوى', href: '/erp/complaints' },
-  ]},
-  { group: 'عمليات الأقسام', items: [
-    { icon: ArrowLeftRight, label: 'التحويلات الواردة', href: '/erp/transfers' },
-    { icon: UserCheck, label: 'مهامي الحالية', href: '/erp/my-tasks' },
-  ]},
-  { group: 'الإدارة والورديات', items: [
-    { icon: Clock, label: 'إدارة الورديات', href: '/erp/shifts' },
-    { icon: BellRing, label: 'تسليم المناوبة', href: '/erp/handover' },
-    { icon: Users, label: 'الموظفون والأدوار', href: '/erp/users' },
-  ]},
-  { group: 'مركز المعرفة', items: [
-    { icon: BookOpen, label: 'قاعدة المعرفة', href: '/erp/knowledge' },
-    { icon: BarChart3, label: 'تقارير الأداء', href: '/erp/reports' },
-  ]},
-  { group: 'النظام والتدقيق', items: [
-    { icon: ShieldCheck, label: 'سجل التدقيق', href: '/erp/audit' },
-    { icon: Settings, label: 'إعدادات النظام', href: '/erp/settings' },
-  ]}
-];
-
 export function Sidebar() {
   const pathname = usePathname();
+  const { t, lang } = useERP();
+
+  const menuItems = [
+    { group: lang === 'ar' ? 'الرئيسية' : 'Main', items: [
+      { icon: LayoutDashboard, label: t('dashboard'), href: '/erp' },
+      { icon: Inbox, label: t('complaints_box'), href: '/erp/complaints' },
+    ]},
+    { group: lang === 'ar' ? 'الإدارة والورديات' : 'Management', items: [
+      { icon: Clock, label: 'إدارة الورديات', href: '/erp/shifts' },
+      { icon: BellRing, label: 'تسليم المناوبة', href: '/erp/handover' },
+      { icon: Users, label: 'الموظفون والأدوار', href: '/erp/users' },
+    ]},
+    { group: lang === 'ar' ? 'النظام والتدقيق' : 'System', items: [
+      { icon: ShieldCheck, label: 'سجل التدقيق', href: '/erp/audit' },
+      { icon: Settings, label: t('settings'), href: '/erp/settings' },
+    ]}
+  ];
 
   return (
-    <SidebarComponent side="right" className="border-l bg-white">
-      {/* ERP Logo Section - Unified Identity */}
-      <SidebarHeader className="p-0 border-b overflow-hidden">
-        <div className="p-6 flex flex-col items-center gap-2 bg-premium-gradient text-white">
-          <div className="relative w-40 h-14">
+    <SidebarComponent side={lang === 'ar' ? 'right' : 'left'} className="border-border bg-card shadow-2xl">
+      <SidebarHeader className="p-0 border-b border-border/50">
+        <div className="p-8 flex flex-col items-center gap-4 bg-background dark:bg-card">
+          <div className="relative w-44 h-16 transition-transform hover:scale-105 duration-500">
             <Image 
               src={placeholderImages.appLogo.src} 
               alt="Logo" 
@@ -72,18 +66,17 @@ export function Sidebar() {
               priority
             />
           </div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">نظام وصال ERP</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.4em] text-primary/60">Wissal ERP System</span>
         </div>
       </SidebarHeader>
 
-      {/* Navigation Menu */}
-      <SidebarContent className="py-6 px-4 space-y-8 custom-scrollbar bg-white">
+      <SidebarContent className="py-8 px-5 space-y-10 bg-card">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-3 mb-2 h-auto">
+            <SidebarGroupLabel className="text-[11px] font-black text-muted-foreground/60 uppercase tracking-[0.2em] px-3 mb-4 h-auto">
               {group.group}
             </SidebarGroupLabel>
-            <SidebarMenu className="space-y-1">
+            <SidebarMenu className="space-y-2">
               {group.items.map((item) => {
                 const isActive = pathname === item.href;
                 return (
@@ -92,13 +85,13 @@ export function Sidebar() {
                       <Link 
                         href={item.href}
                         className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all group w-full",
+                          "flex items-center gap-4 px-4 py-3 rounded-xl text-[13px] font-extrabold transition-all duration-300 group w-full border border-transparent",
                           isActive 
-                            ? "bg-premium-gradient text-white shadow-lg shadow-primary/20" 
-                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                            ? "bg-premium-gradient text-white shadow-xl shadow-primary/20 border-primary/10" 
+                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary hover:border-primary/5"
                         )}
                       >
-                        <item.icon className={cn("w-4.5 h-4.5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-muted-foreground group-hover:text-primary")} />
+                        <item.icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive ? "text-white" : "text-primary/60 group-hover:text-primary")} />
                         {item.label}
                       </Link>
                     </SidebarMenuButton>
@@ -110,18 +103,15 @@ export function Sidebar() {
         ))}
       </SidebarContent>
 
-      {/* Bottom Profile Section */}
-      <SidebarFooter className="p-4 border-t bg-slate-50/50">
-        <div className="flex items-center gap-3 p-2 bg-white rounded-md border border-primary/5 shadow-sm">
-          <div className="w-9 h-9 rounded-md bg-premium-gradient flex items-center justify-center text-white font-bold shadow-sm shrink-0">
-            أ
-          </div>
+      <SidebarFooter className="p-6 border-t border-border/50 bg-muted/30">
+        <div className="flex items-center gap-4 p-3 bg-card rounded-xl border border-border shadow-sm">
+          <div className="w-10 h-10 rounded-lg bg-premium-gradient flex items-center justify-center text-white font-black shadow-lg shrink-0">أ</div>
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold truncate">أحمد المشرف</span>
-            <span className="text-[10px] text-muted-foreground leading-tight">مشرف وردية - الدعم</span>
+            <span className="text-xs font-black truncate">أحمد المشرف</span>
+            <span className="text-[9px] text-muted-foreground font-bold tracking-tight">{t('morning_shift')}</span>
           </div>
-          <button className="mr-auto text-muted-foreground hover:text-destructive transition-colors p-1">
-            <LogOut className="w-4 h-4" />
+          <button className="mr-auto text-muted-foreground hover:text-destructive transition-colors p-2 rounded-lg hover:bg-destructive/5 group" title={t('logout')}>
+            <LogOut className="w-4.5 h-4.5 group-hover:translate-x-[-2px] transition-transform" />
           </button>
         </div>
       </SidebarFooter>
