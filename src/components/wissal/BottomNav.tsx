@@ -35,14 +35,17 @@ export function BottomNav() {
             )}
 
             <div className={cn(
-              "p-2 rounded-xl transition-all duration-300 mb-0.5",
-              isActive ? "bg-premium-gradient shadow-lg shadow-primary/20" : "bg-transparent"
+              "p-2 transition-all duration-300 mb-0.5",
+              isActive 
+                ? "bg-premium-gradient shadow-lg shadow-primary/20 rounded-md" 
+                : "bg-transparent rounded-md"
             )}>
               <Icon 
                 className={cn(
                   "w-5 h-5 transition-all duration-300", 
                   isActive ? "text-white" : "text-current"
-                )} 
+                )}
+                fill={isActive ? "white" : "none"}
               />
             </div>
             
