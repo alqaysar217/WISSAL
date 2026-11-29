@@ -1,4 +1,3 @@
-
 export const translations = {
   ar: {
     // Main
@@ -21,6 +20,7 @@ export const translations = {
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كافة البلاغات",
     new_complaint: "تسجيل بلاغ جديد",
+    new_complaint_desc: "تسجيل بلاغ جديد بالنيابة عن العميل (كول سنتر / زيارة فرع)",
     search_placeholder: "بحث سريع برقم المرجع أو العميل...",
     export: "تصدير",
     filters: "تصفية",
@@ -44,6 +44,15 @@ export const translations = {
     low: "منخفضة",
     type: "النوع",
     date: "التاريخ",
+    entry_channel: "قناة الورود",
+    select_channel: "اختر القناة...",
+    channel_app: "تطبيق البنك",
+    channel_whatsapp: "واتساب الرسمي",
+    channel_call: "اتصال هاتفي",
+    channel_branch: "زيارة فرع",
+    attachments: "المرفقات (صور فقط)",
+    attachments_desc: "يمكنك إرفاق حتى 6 صور كحد أقصى",
+    description_placeholder: "اشرح هنا ما ذكره العميل بالتفصيل...",
     
     // Management
     management: "الإدارة والورديات",
@@ -161,6 +170,7 @@ export const translations = {
     complaints_box: "Complaints Box",
     all_complaints: "All Complaints",
     new_complaint: "New Complaint",
+    new_complaint_desc: "Register a new complaint on behalf of a customer (Call Center / Branch Visit)",
     search_placeholder: "Quick search by ref or customer...",
     export: "Export",
     filters: "Filter",
@@ -184,6 +194,15 @@ export const translations = {
     low: "Low",
     type: "Type",
     date: "Date",
+    entry_channel: "Entry Channel",
+    select_channel: "Select channel...",
+    channel_app: "Banking App",
+    channel_whatsapp: "Official WhatsApp",
+    channel_call: "Phone Call",
+    channel_branch: "Branch Visit",
+    attachments: "Attachments (Images Only)",
+    attachments_desc: "You can attach up to 6 images maximum",
+    description_placeholder: "Detailed description of the customer issue...",
 
     // Management
     management: "MANAGEMENT",
