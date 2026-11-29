@@ -37,12 +37,11 @@ export function BottomNav() {
   return (
     <div className={cn(
       "fixed bottom-0 left-0 right-0 z-[60] flex flex-col items-center transition-all duration-500",
-      isCollapsed ? "pointer-events-none" : "pointer-events-auto"
+      isCollapsed ? "translate-y-full pointer-events-none" : "translate-y-0 pointer-events-auto"
     )}>
       {/* Main Nav Bar */}
       <nav className={cn(
-        "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-2 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative",
-        isCollapsed ? "translate-y-full opacity-0" : "translate-y-0 opacity-100"
+        "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-2 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative"
       )}>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/customer' && pathname.startsWith(item.href));

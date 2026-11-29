@@ -162,7 +162,7 @@ export default function AIChat() {
               onClick={handleSend}
               disabled={!input.trim()}
             >
-              <Send className="w-4 h-4 -scale-x-100" />
+              <Send className="w-4 h-4 -rotate-[135deg]" />
             </Button>
           </div>
         </div>
