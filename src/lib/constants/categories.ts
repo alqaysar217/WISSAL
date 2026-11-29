@@ -18,7 +18,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "statement", nameAr: "كشف حساب", nameEn: "Account Statement", defaultPriority: "LOW", slaHours: 24, fields: [] },
       { id: "opening-terms", nameAr: "شروط فتح", nameEn: "Opening Terms", defaultPriority: "LOW", slaHours: 48, fields: [] },
       { id: "closing", nameAr: "إغلاق", nameEn: "Closing", defaultPriority: "MEDIUM", slaHours: 72, fields: [] },
-      { id: "owner-data", nameAr: "بيانات صاحب الحساب", nameEn: "Account Owner Data", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
+      { id: "owner-data", nameAr: "بيانات صاحب الحساب", nameEn: "Account Owner Data", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
+      { id: "other-account", nameAr: "أخرى - حسابات", nameEn: "Other - Accounts", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -38,7 +39,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "missing-data", nameAr: "عدم ظهور الرصيد أو العمليات", nameEn: "Missing Balance/Transactions", defaultPriority: "HIGH", slaHours: 24, fields: [] },
       { id: "transfers-issue", nameAr: "التحويلات", nameEn: "In-App Transfers Issue", defaultPriority: "HIGH", slaHours: 24, fields: [] },
       { id: "notifications-issue", nameAr: "الإشعارات", nameEn: "In-App Notifications Issue", defaultPriority: "LOW", slaHours: 24, fields: [] },
-      { id: "reactivate-access", nameAr: "إلغاء/إعادة تفعيل الدخول", nameEn: "Cancel/Reactivate Access", defaultPriority: "MEDIUM", slaHours: 12, fields: [] }
+      { id: "reactivate-access", nameAr: "إلغاء/إعادة تفعيل الدخول", nameEn: "Cancel/Reactivate Access", defaultPriority: "MEDIUM", slaHours: 12, fields: [] },
+      { id: "other-app", nameAr: "أخرى - تطبيق", nameEn: "Other - App", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -57,7 +59,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "wallet-balance-err", nameAr: "عدم تطابق الرصيد", nameEn: "Balance Mismatch", defaultPriority: "HIGH", slaHours: 24, fields: [] },
       { id: "wallet-bills", nameAr: "دفع الفواتير", nameEn: "Bill Payment Issue", defaultPriority: "MEDIUM", slaHours: 12, fields: [] },
       { id: "wallet-p2p", nameAr: "التحويل لمحفظة", nameEn: "P2P Transfer Issue", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
-      { id: "wallet-cancel-tx", nameAr: "إلغاء عملية", nameEn: "Cancel Transaction", defaultPriority: "MEDIUM", slaHours: 12, fields: [] }
+      { id: "wallet-cancel-tx", nameAr: "إلغاء عملية", nameEn: "Cancel Transaction", defaultPriority: "MEDIUM", slaHours: 12, fields: [] },
+      { id: "other-wallet", nameAr: "أخرى - محفظة", nameEn: "Other - Wallet", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -78,7 +81,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "amount-mismatch", nameAr: "اختلاف المبلغ", nameEn: "Amount Mismatch", defaultPriority: "HIGH", slaHours: 24, fields: [] },
       { id: "external-io", nameAr: "استلام/إرسال خارجي", nameEn: "External Send/Receive", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
       { id: "transfer-fees", nameAr: "الرسوم", nameEn: "Transfer Fees", defaultPriority: "LOW", slaHours: 24, fields: [] },
-      { id: "transfer-missing", nameAr: "عدم ظهور الحوالة", nameEn: "Transfer Not Appearing", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
+      { id: "transfer-missing", nameAr: "عدم ظهور الحوالة", nameEn: "Transfer Not Appearing", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
+      { id: "other-transfer", nameAr: "أخرى - حوالات", nameEn: "Other - Transfer", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -97,7 +101,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "cash-no-out", nameAr: "خصم دون خروج النقد", nameEn: "Debit without Cash", defaultPriority: "CRITICAL", slaHours: 24, fields: [] },
       { id: "card-block", nameAr: "حظر/إعادة تفعيل", nameEn: "Block/Reactivate", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
       { id: "card-validity", nameAr: "الصلاحية", nameEn: "Card Validity", defaultPriority: "LOW", slaHours: 24, fields: [] },
-      { id: "card-app-link", nameAr: "الربط بالتطبيق", nameEn: "Link to App", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
+      { id: "card-app-link", nameAr: "الربط بالتطبيق", nameEn: "Link to App", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
+      { id: "other-card", nameAr: "أخرى - بطاقات", nameEn: "Other - Card", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -116,7 +121,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "branch-refusal", nameAr: "رفض الخدمة", nameEn: "Service Refusal", defaultPriority: "HIGH", slaHours: 24, fields: [] },
       { id: "branch-procedures", nameAr: "عدم وضوح الإجراءات", nameEn: "Unclear Procedures", defaultPriority: "LOW", slaHours: 48, fields: [] },
       { id: "branch-manager", nameAr: "شكوى مدير فرع", nameEn: "Branch Manager Complaint", defaultPriority: "HIGH", slaHours: 72, fields: [] },
-      { id: "branch-level", nameAr: "مستوى الخدمة", nameEn: "Service Level", defaultPriority: "LOW", slaHours: 48, fields: [] }
+      { id: "branch-level", nameAr: "مستوى الخدمة", nameEn: "Service Level", defaultPriority: "LOW", slaHours: 48, fields: [] },
+      { id: "other-branch", nameAr: "أخرى - فروع", nameEn: "Other - Branch", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -133,7 +139,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "emp-illegal-fees", nameAr: "طلب رسوم غير مستحقة", nameEn: "Illegal Fees Request", defaultPriority: "CRITICAL", slaHours: 24, fields: [] },
       { id: "emp-specific", nameAr: "شكوى موظف محدد", nameEn: "Specific Employee Complaint", defaultPriority: "HIGH", slaHours: 72, fields: [] },
       { id: "emp-commitment", nameAr: "عدم الالتزام", nameEn: "Lack of Commitment", defaultPriority: "MEDIUM", slaHours: 48, fields: [] },
-      { id: "emp-non-response", nameAr: "عدم الاستجابة", nameEn: "Non-Response", defaultPriority: "MEDIUM", slaHours: 48, fields: [] }
+      { id: "emp-non-response", nameAr: "عدم الاستجابة", nameEn: "Non-Response", defaultPriority: "MEDIUM", slaHours: 48, fields: [] },
+      { id: "other-emp", nameAr: "أخرى - موظفون", nameEn: "Other - Employee", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -152,7 +159,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "fin-early", nameAr: "السداد المبكر", nameEn: "Early Payment", defaultPriority: "MEDIUM", slaHours: 48, fields: [] },
       { id: "fin-clearance", nameAr: "مخالصة", nameEn: "Clearance", defaultPriority: "MEDIUM", slaHours: 72, fields: [] },
       { id: "fin-guarantees", nameAr: "ضمانات", nameEn: "Guarantees", defaultPriority: "MEDIUM", slaHours: 72, fields: [] },
-      { id: "fin-balance", nameAr: "الرصيد المتبقي", nameEn: "Remaining Balance", defaultPriority: "LOW", slaHours: 24, fields: [] }
+      { id: "fin-balance", nameAr: "الرصيد المتبقي", nameEn: "Remaining Balance", defaultPriority: "LOW", slaHours: 24, fields: [] },
+      { id: "other-fin", nameAr: "أخرى - تمويل", nameEn: "Other - Financing", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -165,7 +173,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "fees-commission", nameAr: "عمولة مختلفة", nameEn: "Different Commission", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
       { id: "fees-duplicate", nameAr: "رسوم مكررة", nameEn: "Duplicate Fees", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
       { id: "fees-objection", nameAr: "اعتراض على رسوم", nameEn: "Fees Objection", defaultPriority: "MEDIUM", slaHours: 48, fields: [] },
-      { id: "fees-opening", nameAr: "رسوم فتح الحساب والتحويلات والبطاقات والخدمات الإلكترونية", nameEn: "Account/Card/Transfer Fees", defaultPriority: "LOW", slaHours: 24, fields: [] }
+      { id: "fees-opening", nameAr: "رسوم فتح الحساب والتحويلات والبطاقات والخدمات الإلكترونية", nameEn: "Account/Card/Transfer Fees", defaultPriority: "LOW", slaHours: 24, fields: [] },
+      { id: "other-fees", nameAr: "أخرى - رسوم", nameEn: "Other - Fees", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -181,7 +190,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "sec-impersonation", nameAr: "انتحال", nameEn: "Impersonation", defaultPriority: "CRITICAL", slaHours: 4, fields: [] },
       { id: "sec-disclosure", nameAr: "كشف معلومات", nameEn: "Information Disclosure", defaultPriority: "CRITICAL", slaHours: 8, fields: [] },
       { id: "sec-verification", nameAr: "صرف حوالة دون تحقق كافٍ", nameEn: "Paid without Verification", defaultPriority: "CRITICAL", slaHours: 12, fields: [] },
-      { id: "sec-confidentiality", nameAr: "سرية البيانات", nameEn: "Data Confidentiality", defaultPriority: "HIGH", slaHours: 24, fields: [] }
+      { id: "sec-confidentiality", nameAr: "سرية البيانات", nameEn: "Data Confidentiality", defaultPriority: "HIGH", slaHours: 24, fields: [] },
+      { id: "other-sec", nameAr: "أخرى - أمان", nameEn: "Other - Security", defaultPriority: "CRITICAL", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -197,7 +207,8 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "agent-receipt", nameAr: "عدم تسليم إيصال", nameEn: "No Receipt Given", defaultPriority: "MEDIUM", slaHours: 24, fields: [] },
       { id: "agent-behavior", nameAr: "سوء تعامل", nameEn: "Bad Behavior", defaultPriority: "MEDIUM", slaHours: 48, fields: [] },
       { id: "agent-debit", nameAr: "خصم دون تنفيذ", nameEn: "Debit without Execution", defaultPriority: "CRITICAL", slaHours: 24, fields: [] },
-      { id: "agent-transfer", nameAr: "مشكلة حوالة عبر وكيل", nameEn: "Agent Transfer Issue", defaultPriority: "HIGH", slaHours: 24, fields: [] }
+      { id: "agent-transfer", nameAr: "مشكلة حوالة عبر وكيل", nameEn: "Agent Transfer Issue", defaultPriority: "HIGH", slaHours: 24, fields: [] },
+      { id: "other-agent", nameAr: "أخرى - وكلاء", nameEn: "Other - Agent", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   },
   {
@@ -216,7 +227,17 @@ export const COMPLAINT_CATEGORIES: Category[] = [
       { id: "inq-cards", nameAr: "البطاقات", nameEn: "Cards Info", defaultPriority: "LOW", slaHours: 24, fields: [] },
       { id: "inq-fin", nameAr: "التمويل", nameEn: "Financing Info", defaultPriority: "LOW", slaHours: 24, fields: [] },
       { id: "inq-fees", nameAr: "الرسوم", nameEn: "Fees Info", defaultPriority: "LOW", slaHours: 24, fields: [] },
-      { id: "inq-new", nameAr: "الخدمات الجديدة", nameEn: "New Services Info", defaultPriority: "LOW", slaHours: 24, fields: [] }
+      { id: "inq-new", nameAr: "الخدمات الجديدة", nameEn: "New Services Info", defaultPriority: "LOW", slaHours: 24, fields: [] },
+      { id: "other-inq", nameAr: "أخرى - استفسارات", nameEn: "Other - General", defaultPriority: "LOW", slaHours: 24, fields: [] }
+    ]
+  },
+  {
+    id: "other-domain",
+    nameAr: "مجال خدمة آخر",
+    nameEn: "Other Domain",
+    icon: "MoreHorizontal",
+    types: [
+      { id: "other-type", nameAr: "نوع آخر", nameEn: "Other Type", defaultPriority: "MEDIUM", slaHours: 24, fields: [] }
     ]
   }
 ];

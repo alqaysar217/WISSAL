@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { 
   Plus, 
   FileText, 
@@ -14,7 +14,9 @@ import {
   Building2, 
   Camera, 
   X, 
-  Image as ImageIcon 
+  Image as ImageIcon,
+  Search,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -31,12 +33,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -60,8 +60,30 @@ export function ComplaintsHeader() {
   const [description, setDescription] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
 
-  const selectedCategory = COMPLAINT_CATEGORIES.find(c => c.id === categoryId);
+  // Search States for Selects
+  const [catSearch, setCatSearch] = useState('');
+  const [typeSearch, setTypeSearch] = useState('');
+  const [isCatOpen, setIsCatOpen] = useState(false);
+  const [isTypeOpen, setIsTypeOpen] = useState(false);
+
   const isRtl = lang === 'ar';
+
+  const selectedCategory = COMPLAINT_CATEGORIES.find(c => c.id === categoryId);
+
+  const filteredCategories = useMemo(() => {
+    return COMPLAINT_CATEGORIES.filter(c => 
+      c.nameAr.includes(catSearch) || 
+      c.nameEn.toLowerCase().includes(catSearch.toLowerCase())
+    );
+  }, [catSearch]);
+
+  const filteredTypes = useMemo(() => {
+    if (!selectedCategory) return [];
+    return selectedCategory.types.filter(t => 
+      t.nameAr.includes(typeSearch) || 
+      t.nameEn.toLowerCase().includes(typeSearch.toLowerCase())
+    );
+  }, [selectedCategory, typeSearch]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -106,6 +128,7 @@ export function ComplaintsHeader() {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
         createdBy: user.uid,
+        employeeName: user.displayName || 'موظف وصال',
       });
 
       setIsOpen(false);
@@ -125,6 +148,8 @@ export function ComplaintsHeader() {
     setChannel('');
     setDescription('');
     setAttachments([]);
+    setCatSearch('');
+    setTypeSearch('');
   };
 
   return (
@@ -157,7 +182,6 @@ export function ComplaintsHeader() {
               <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl">
                 <div className="bg-premium-gradient p-6 text-white relative shrink-0">
                   <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-                  {/* Reversing text alignment here: text-left in Arabic, text-right in English */}
                   <DialogHeader className={cn("relative z-10", isRtl ? "text-left" : "text-right")}>
                     <DialogTitle className="text-xl font-black text-white">{t('new_complaint')}</DialogTitle>
                     <DialogDescription className="text-white/70 text-xs font-medium">
@@ -191,36 +215,99 @@ export function ComplaintsHeader() {
                     />
                   </div>
 
-                  {/* Domain & Type */}
+                  {/* Searchable Domain */}
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                       <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {lang === 'ar' ? 'مجال الخدمة' : 'Service Domain'}
                     </Label>
-                    <Select value={categoryId} onValueChange={setCategoryId} dir={isRtl ? 'rtl' : 'ltr'}>
-                      <SelectTrigger className="h-12 font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                        <SelectValue placeholder={lang === 'ar' ? 'اختر المجال...' : 'Select Category...'} />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl shadow-2xl max-h-60 overflow-y-auto">
-                        {COMPLAINT_CATEGORIES.map(cat => (
-                          <SelectItem key={cat.id} value={cat.id} className="font-bold text-xs">{lang === 'ar' ? cat.nameAr : cat.nameEn}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
+                          {categoryId ? (lang === 'ar' ? selectedCategory?.nameAr : selectedCategory?.nameEn) : (lang === 'ar' ? 'ابحث في المجالات...' : 'Search domains...')}
+                          <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                        <div className="p-2 border-b bg-muted/10">
+                          <div className="relative">
+                            <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                            <Input 
+                              className="h-8 pr-7 text-[11px] font-bold" 
+                              placeholder={lang === 'ar' ? 'اكتب للبحث عن مجال...' : 'Type to search domain...'}
+                              value={catSearch}
+                              onChange={e => setCatSearch(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="max-h-60 overflow-y-auto py-1">
+                          {filteredCategories.map(cat => (
+                            <button
+                              key={cat.id}
+                              className={cn(
+                                "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
+                                categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground"
+                              )}
+                              onClick={() => {
+                                setCategoryId(cat.id);
+                                setTypeId('');
+                                setIsCatOpen(false);
+                              }}
+                            >
+                              {lang === 'ar' ? cat.nameAr : cat.nameEn}
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
+
+                  {/* Searchable Type */}
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                       <Check className="w-3.5 h-3.5 text-primary" /> {t('type')}
                     </Label>
-                    <Select value={typeId} onValueChange={setTypeId} dir={isRtl ? 'rtl' : 'ltr'} disabled={!categoryId}>
-                      <SelectTrigger className="h-12 font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                        <SelectValue placeholder={lang === 'ar' ? 'حدد نوع المشكلة...' : 'Select Type...'} />
-                      </SelectTrigger>
-                      <SelectContent className="rounded-xl shadow-2xl max-h-60 overflow-y-auto">
-                        {selectedCategory?.types.map(type => (
-                          <SelectItem key={type.id} value={type.id} className="font-bold text-xs">{lang === 'ar' ? type.nameAr : type.nameEn}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          disabled={!categoryId}
+                          className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5 disabled:opacity-50"
+                        >
+                          {typeId ? (lang === 'ar' ? selectedCategory?.types.find(t => t.id === typeId)?.nameAr : selectedCategory?.types.find(t => t.id === typeId)?.nameEn) : (lang === 'ar' ? 'ابحث في الأنواع...' : 'Search types...')}
+                          <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                        <div className="p-2 border-b bg-muted/10">
+                          <div className="relative">
+                            <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                            <Input 
+                              className="h-8 pr-7 text-[11px] font-bold" 
+                              placeholder={lang === 'ar' ? 'اكتب للبحث عن نوع...' : 'Type to search type...'}
+                              value={typeSearch}
+                              onChange={e => setTypeSearch(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <div className="max-h-60 overflow-y-auto py-1">
+                          {filteredTypes.map(type => (
+                            <button
+                              key={type.id}
+                              className={cn(
+                                "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
+                                typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground"
+                              )}
+                              onClick={() => {
+                                setTypeId(type.id);
+                                setIsTypeOpen(false);
+                              }}
+                            >
+                              {lang === 'ar' ? type.nameAr : type.nameEn}
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
                   </div>
 
                   {/* Channel Selection */}
@@ -314,7 +401,7 @@ export function ComplaintsHeader() {
                 <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0">
                   <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-6">{t('cancel')}</Button>
                   <Button 
-                    className="bg-premium-gradient border-none font-bold px-10 shadow-lg shadow-primary/20 h-11 text-xs" 
+                    className="bg-premium-gradient border-none font-bold px-10 shadow-lg shadow-primary/20 h-11 text-xs text-white" 
                     onClick={handleCreate} 
                     disabled={loading || !customerName || !categoryId || !typeId || !description || !channel}
                   >
