@@ -63,7 +63,10 @@ export default function NewComplaint() {
           </CardContent>
         </Card>
         <div className="flex flex-col w-full gap-3 mt-4">
-          <Button className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20" onClick={() => router.push('/customer/complaints')}>
+          <Button 
+            className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" 
+            onClick={() => router.push('/customer/complaints')}
+          >
             متابعة حالة البلاغ
           </Button>
           <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/customer')}>
@@ -81,11 +84,11 @@ export default function NewComplaint() {
         <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
       </div>
 
-      {/* 1. User Info Section - Redesigned for Premium Feel - Stacked Version */}
+      {/* 1. User Info Section - Stacked Version */}
       <div className="flex flex-col gap-3">
-        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
+        <Card className="border shadow-sm bg-white rounded-xl overflow-hidden border-primary/5">
           <CardContent className="p-3 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0">
               <User className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0">
@@ -94,9 +97,9 @@ export default function NewComplaint() {
             </div>
           </CardContent>
         </Card>
-        <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
+        <Card className="border shadow-sm bg-white rounded-xl overflow-hidden border-primary/5">
           <CardContent className="p-3 flex items-center gap-4">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0">
               <Phone className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0">
@@ -107,17 +110,17 @@ export default function NewComplaint() {
         </Card>
       </div>
 
-      {/* 2. Category Selection with Enhanced Design */}
+      {/* 2. Category Selection */}
       <div className="space-y-3">
         <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
           <LayoutGrid className="w-4 h-4 text-primary" />
           نوع المشكلة
         </Label>
         <Select dir="rtl" onValueChange={(v) => setCategory(v as ComplaintCategory)}>
-          <SelectTrigger className="h-14 rounded-xl border border-primary/10 bg-white shadow-sm focus:ring-1 ring-primary text-right flex items-center justify-between px-4">
+          <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white shadow-sm focus:ring-2 ring-primary/20 text-right flex items-center justify-between px-4">
             <SelectValue placeholder="اختر مجال البلاغ..." />
           </SelectTrigger>
-          <SelectContent className="rounded-xl border-none shadow-2xl p-1">
+          <SelectContent className="rounded-xl border shadow-2xl p-1">
             <SelectItem value="TRANSFERS" className="rounded-lg py-3">
               <div className="flex items-center gap-3 w-full">
                 <div className="p-1.5 bg-primary/10 rounded-lg shrink-0">
@@ -173,7 +176,7 @@ export default function NewComplaint() {
                   رقم الحوالة / مرجع التحويل
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل رقم الحوالة" 
                 />
               </div>
@@ -185,7 +188,7 @@ export default function NewComplaint() {
                   رقم الحساب أو معرف المحفظة
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل رقم الحساب" 
                 />
               </div>
@@ -197,7 +200,7 @@ export default function NewComplaint() {
                   رقم البطاقة (آخر 4 أرقام)
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="XXXX" 
                   maxLength={4} 
                 />
@@ -210,7 +213,7 @@ export default function NewComplaint() {
                   اسم الموظف أو الفرع
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل اسم الموظف أو الفرع" 
                 />
               </div>
@@ -222,7 +225,7 @@ export default function NewComplaint() {
                 وصف المشكلة بالتفصيل
               </Label>
               <Textarea 
-                className="rounded-xl min-h-[140px] bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all resize-none text-sm leading-relaxed"
+                className="rounded-xl min-h-[140px] bg-secondary/30 border-primary/5 focus:bg-white focus:border-primary/50 focus:ring-0 transition-all resize-none text-sm leading-relaxed"
                 placeholder="اشرح ما حدث معك بوضوح لنتمكن من مساعدتك..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -246,7 +249,7 @@ export default function NewComplaint() {
 
           <div className="pt-2">
             <Button 
-              className="w-full h-14 rounded-xl text-md font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-primary"
+              className="w-full h-14 rounded-xl text-md font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
               onClick={handleSubmit}
               disabled={!description || !category}
             >
@@ -264,7 +267,7 @@ export default function NewComplaint() {
 
 function AttachmentButton({ label, icon: Icon }: { label: string, icon: any }) {
   return (
-    <button className="flex flex-col items-center justify-center p-5 bg-white border border-dashed border-primary/20 rounded-xl gap-2.5 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.96] group">
+    <button className="flex flex-col items-center justify-center p-5 bg-white border border-dashed border-primary/20 rounded-xl gap-2.5 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.96] group shadow-sm">
       <div className="p-2.5 bg-primary/5 rounded-xl group-hover:bg-primary/10 transition-colors">
         <Icon className="w-6 h-6 text-primary transition-colors" />
       </div>

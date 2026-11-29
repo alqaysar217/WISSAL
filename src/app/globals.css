@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Premium Banking Blue Palette - HSL */
+    /* Deep Luxurious Banking Blue Palette - HSL */
     --background: 210 40% 98%;
     --foreground: 222 47% 11%;
     
@@ -14,7 +14,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
     
-    --primary: 221 83% 53%; /* Royal Blue */
+    --primary: 221 83% 45%; /* Darker Royal Blue for luxury */
     --primary-foreground: 210 40% 98%;
     
     --secondary: 210 40% 96%;
@@ -23,7 +23,7 @@
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
     
-    --accent: 217 91% 60%;
+    --accent: 221 83% 45%;
     --accent-foreground: 210 40% 98%;
     
     --destructive: 0 84% 60%;
@@ -31,9 +31,9 @@
 
     --border: 214 32% 91%;
     --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --ring: 221 83% 45%;
     
-    --radius: 10px; /* As requested in the prompt */
+    --radius: 12px;
   }
 
   .dark {
@@ -77,9 +77,9 @@
   }
 }
 
-/* Custom Gradients */
+/* Custom Gradients - more luxurious and deep */
 .bg-premium-gradient {
-  background: linear-gradient(135deg, hsl(221, 83%, 53%) 0%, hsl(222, 47%, 11%) 100%);
+  background: linear-gradient(135deg, hsl(221, 83%, 45%) 0%, hsl(222, 47% , 15%) 100%);
 }
 
 .bg-soft-gradient {
@@ -95,7 +95,6 @@
   height: 64px;
 }
 
-/* RTL Support for specific components if needed */
 [dir="rtl"] .ltr-only {
   display: none;
 }
