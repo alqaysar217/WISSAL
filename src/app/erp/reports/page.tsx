@@ -253,7 +253,7 @@ export default function SystemReports() {
             </div>
             <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-12 shadow-2xl transition-transform active:scale-95 text-xs">
                عرض تحليل المشكلة
-            </KPIButton>
+            </Button>
          </div>
          <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32" />
       </div>
