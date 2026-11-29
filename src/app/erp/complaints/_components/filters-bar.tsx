@@ -1,60 +1,49 @@
 
 'use client';
 
-import { Search, Filter, Calendar, LayoutGrid, RotateCcw } from 'lucide-react';
+import { Search, RotateCcw, LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
+import { cn } from '@/lib/utils';
 
-interface Props {
-  search: string;
-  setSearch: (v: string) => void;
-}
-
-export function FiltersBar({ search, setSearch }: Props) {
-  const { t } = useERP();
+export function FiltersBar({ search, setSearch }: { search: string, setSearch: (v: string) => void }) {
+  const { t, lang } = useERP();
 
   return (
-    <Card className="border-none shadow-sm bg-card/60 backdrop-blur-md rounded-xl overflow-hidden border border-border/50">
-      <CardContent className="p-5 flex flex-wrap gap-4 items-center">
-        {/* Search Field with Prefix Icon */}
-        <div className="relative flex-1 min-w-[280px]">
-          <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary/60" />
-          <Input 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-12 pr-11 bg-background/50 border-border/50 focus:ring-primary/20 rounded-lg text-sm font-medium" 
-            placeholder={t('search_placeholder')} 
-          />
-        </div>
-
-        {/* Status Filter */}
-        <Button variant="outline" className="h-12 px-5 gap-2 border-border/50 hover:bg-primary/5 rounded-lg">
-          <Filter className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold">{t('status')}</span>
+    <div className="flex flex-col md:flex-row gap-4 items-center bg-white/50 backdrop-blur-sm p-3 rounded-md border border-border/50">
+      {/* View Switchers */}
+      <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-md border">
+        <Button variant="ghost" size="icon" className="h-8 w-8 bg-white shadow-sm text-primary">
+          <LayoutGrid className="w-4 h-4" />
         </Button>
-
-        {/* Category Filter */}
-        <Button variant="outline" className="h-12 px-5 gap-2 border-border/50 hover:bg-primary/5 rounded-lg">
-          <LayoutGrid className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold">المجال</span>
+        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground opacity-50">
+          <List className="w-4 h-4" />
         </Button>
+      </div>
 
-        {/* Date Range Selector */}
-        <Button variant="outline" className="h-12 px-5 gap-2 border-border/50 hover:bg-primary/5 rounded-lg">
-          <Calendar className="w-4 h-4 text-primary" />
-          <span className="text-sm font-bold">{t('date_range')}</span>
-        </Button>
+      <div className="w-px h-6 bg-border hidden md:block" />
 
-        <div className="w-px h-8 bg-border/50 hidden lg:block" />
+      {/* Advanced Search */}
+      <div className="relative flex-1 group">
+        <Search className={cn(
+          "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
+          lang === 'ar' ? "right-3.5" : "left-3.5"
+        )} />
+        <Input 
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className={cn(
+            "h-10 bg-white border-border/50 focus:ring-primary/10 rounded-md text-xs font-medium placeholder:text-muted-foreground/50",
+            lang === 'ar' ? "pr-11 pl-4" : "pl-11 pr-4"
+          )} 
+          placeholder={t('search_placeholder')} 
+        />
+      </div>
 
-        {/* Reset Filter Button */}
-        <Button variant="ghost" className="h-12 px-4 text-primary font-bold hover:bg-primary/5 gap-2 group">
-          <RotateCcw className="w-4 h-4 group-hover:rotate-[-180deg] transition-transform duration-500" />
-          {t('reset')}
-        </Button>
-      </CardContent>
-    </Card>
+      <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:bg-primary/5 hover:text-primary" onClick={() => setSearch('')}>
+        <RotateCcw className="w-4 h-4" />
+      </Button>
+    </div>
   );
 }

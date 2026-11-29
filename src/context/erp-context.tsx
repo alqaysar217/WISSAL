@@ -24,21 +24,32 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Language>('ar');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
-  // Mock permissions based on user role (Admin for demo)
   const permissions = {
     canCreate: true,
     canUpdate: true,
-    canDelete: false, // Restrictions applied
+    canDelete: false,
     canExport: true,
   };
 
-  const t = (key: keyof typeof translations['ar']) => translations[lang][key] || key;
+  const t = (key: any) => {
+    const translationSet = translations[lang] as any;
+    return translationSet[key] || key;
+  };
 
   const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
 
   useEffect(() => {
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const direction = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dir = direction;
     document.documentElement.lang = lang;
+    
+    // Apply font change based on language
+    if (lang === 'en') {
+      document.body.style.fontFamily = "'Inter', sans-serif";
+    } else {
+      document.body.style.fontFamily = "'Cairo', sans-serif";
+    }
+
     if (theme === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   }, [lang, theme]);

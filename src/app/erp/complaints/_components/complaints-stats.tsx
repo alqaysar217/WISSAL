@@ -1,0 +1,29 @@
+
+'use client';
+
+import { useERP } from '@/context/erp-context';
+import { Card, CardContent } from '@/components/ui/card';
+
+export function ComplaintsStats() {
+  const { t } = useERP();
+
+  const stats = [
+    { label: t('total'), value: '124', color: 'text-primary' },
+    { label: t('active_complaints'), value: '42', color: 'text-green-600' },
+    { label: t('pending_info'), value: '12', color: 'text-orange-500' },
+    { label: 'SLA Alert', value: '5', color: 'text-destructive' },
+  ];
+
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      {stats.map((stat, i) => (
+        <Card key={i} className="border-none shadow-sm bg-white/80 overflow-hidden">
+          <CardContent className="p-4 flex flex-col items-center justify-center gap-1">
+            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{stat.label}</span>
+            <span className={cn("text-xl font-black", stat.color)}>{stat.value}</span>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
