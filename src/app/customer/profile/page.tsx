@@ -48,8 +48,8 @@ export default function Profile() {
 
   return (
     <div className="flex flex-col gap-6 p-4 pb-12">
-      {/* Premium Profile Header - Adjusted Curvature */}
-      <div className="relative pt-12 pb-8 flex flex-col items-center overflow-hidden rounded-2xl bg-premium-gradient text-white mt-4 shadow-lg">
+      {/* Premium Profile Header */}
+      <div className="relative pt-12 pb-8 flex flex-col items-center overflow-hidden rounded-xl bg-premium-gradient text-white mt-4 shadow-lg">
         <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
         
         <div className="relative z-10 flex flex-col items-center gap-4">
@@ -63,7 +63,7 @@ export default function Profile() {
         </div>
       </div>
 
-      {/* Statistics Row - Adjusted Curvature */}
+      {/* Statistics Row */}
       <div className="grid grid-cols-3 gap-3 px-1">
         {[
           { label: 'الشكاوى', value: '12', icon: History },
@@ -84,10 +84,10 @@ export default function Profile() {
             <h3 className="px-2 text-xs font-bold text-muted-foreground uppercase tracking-widest">
               {section.title}
             </h3>
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-2">
               {section.items.map((item, i) => (
-                <Card key={i} className="border-none shadow-none hover:bg-white transition-all cursor-pointer group active:scale-[0.99] bg-transparent">
-                  <CardContent className="p-3 flex items-center justify-between">
+                <Card key={i} className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-xl overflow-hidden">
+                  <CardContent className="p-3.5 flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="p-2.5 rounded-lg bg-primary text-white shadow-md shadow-primary/10">
                         <item.icon className="w-4.5 h-4.5" />
@@ -109,7 +109,7 @@ export default function Profile() {
       </div>
 
       {/* VIP Support Card */}
-      <Card className="bg-premium-gradient text-white border-none mt-4 overflow-hidden relative shadow-lg rounded-2xl">
+      <Card className="bg-premium-gradient text-white border-none mt-4 overflow-hidden relative shadow-lg rounded-xl">
         <CardContent className="p-6 flex flex-col gap-5 relative z-10">
           <div className="flex flex-col gap-1.5">
             <div className="inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-full text-[9px] font-bold w-fit">
@@ -128,9 +128,9 @@ export default function Profile() {
 
       {/* Logout Action */}
       <Button 
-        variant="ghost" 
+        variant="outline" 
         onClick={() => router.push('/login')}
-        className="text-destructive font-bold gap-2 h-14 rounded-xl hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/10"
+        className="text-destructive font-bold gap-2 h-14 rounded-xl hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-white"
       >
         <LogOut className="w-5 h-5" /> تسجيل الخروج من النظام
       </Button>
