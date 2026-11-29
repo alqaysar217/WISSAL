@@ -10,7 +10,7 @@ export function Header() {
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
       <div className="flex items-center gap-2">
-        <div className="relative w-44 h-12">
+        <div className="relative w-40 h-14">
           <Image
             src={placeholderImages.appLogo.src}
             alt="Wissal Logo"
