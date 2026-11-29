@@ -14,7 +14,8 @@ import {
   Lock,
   ChevronLeft,
   Globe,
-  Plus
+  Plus,
+  Search
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -59,15 +60,23 @@ export default function LoginPage() {
   useEffect(() => {
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length >= 1) {
-      // البحث عن أطول تطابق للمفتاح الدولي لضمان الدقة (مثلاً +967 قبل +9)
       const sortedCountries = [...COUNTRY_DATA].sort((a, b) => b.prefix.length - a.prefix.length);
       const matched = sortedCountries.find(c => cleanPhone.startsWith(c.prefix));
       if (matched) {
         setDetectedCountry(matched);
-        setIsCustomPrefix(false);
+        if (!isCustomPrefix) {
+           setCustomPrefix('');
+        }
       }
     }
-  }, [phone]);
+  }, [phone, isCustomPrefix]);
+
+  // تصفية الدول بناءً على البحث
+  const filteredCountries = COUNTRY_DATA.filter(c => 
+    c.label.includes(customPrefix) || 
+    c.code.includes(customPrefix) || 
+    c.prefix.includes(customPrefix)
+  );
 
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,7 +117,7 @@ export default function LoginPage() {
 
       <div className="w-full max-w-sm flex flex-col items-center gap-8 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
-        {/* Logo Section - Full Original Colors */}
+        {/* Logo Section */}
         <div className="flex flex-col items-center gap-2">
           <div className="relative w-48 h-20">
             <Image
@@ -148,7 +157,7 @@ export default function LoginPage() {
                     </Label>
                     <div className="relative group flex items-center">
                       
-                      {/* Country Selector / Manual Prefix Popover */}
+                      {/* Country Selector Popover */}
                       <Popover>
                         <PopoverTrigger asChild>
                           <button 
@@ -164,41 +173,50 @@ export default function LoginPage() {
                         <PopoverContent className="w-64 p-0 rounded-md border-primary/10 shadow-2xl" align="end" sideOffset={5}>
                           <div className="flex flex-col p-1 bg-white">
                             <div className="p-2 border-b bg-slate-50/50">
-                               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">كتابة مفتاح مخصص</p>
+                               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-2 px-1">بحث أو مفتاح يدوي</p>
                                <div className="relative">
-                                 <Plus className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                                  <Input 
                                    className="h-9 pl-8 text-xs bg-white rounded-md border-primary/10 focus:ring-primary/5 font-bold ltr text-left" 
-                                   placeholder="+000"
+                                   placeholder="ابحث بالدولة أو المفتاح..."
                                    value={customPrefix}
                                    onChange={(e) => {
                                      const val = e.target.value;
                                      setCustomPrefix(val);
-                                     setIsCustomPrefix(true);
+                                     // إذا بدأ المستخدم بـ + أو رقم، نعتبره مفتاح يدوي
+                                     if (val.startsWith('+') || /^\d/.test(val)) {
+                                        setIsCustomPrefix(true);
+                                     } else {
+                                        setIsCustomPrefix(false);
+                                     }
                                    }}
                                  />
                                </div>
                             </div>
                             <div className="max-h-64 overflow-y-auto py-1">
-                              {COUNTRY_DATA.map((c) => (
-                                <button
-                                  key={c.code}
-                                  type="button"
-                                  className={cn(
-                                    "w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md transition-colors text-right",
-                                    !isCustomPrefix && detectedCountry.code === c.code ? "bg-primary/5 text-primary" : "text-foreground"
-                                  )}
-                                  onClick={() => {
-                                    setDetectedCountry(c);
-                                    setIsCustomPrefix(false);
-                                    setCustomPrefix('');
-                                  }}
-                                >
-                                  <span className="text-lg leading-none">{c.flag}</span>
-                                  <span className="flex-1 text-[13px] font-bold">{c.label}</span>
-                                  <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
-                                </button>
-                              ))}
+                              {filteredCountries.length > 0 ? (
+                                filteredCountries.map((c) => (
+                                  <button
+                                    key={c.code}
+                                    type="button"
+                                    className={cn(
+                                      "w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md transition-colors text-right",
+                                      !isCustomPrefix && detectedCountry.code === c.code ? "bg-primary/5 text-primary" : "text-foreground"
+                                    )}
+                                    onClick={() => {
+                                      setDetectedCountry(c);
+                                      setIsCustomPrefix(false);
+                                      setCustomPrefix('');
+                                    }}
+                                  >
+                                    <span className="text-lg leading-none">{c.flag}</span>
+                                    <span className="flex-1 text-[13px] font-bold">{c.label}</span>
+                                    <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
+                                  </button>
+                                ))
+                              ) : (
+                                <div className="p-4 text-center text-xs text-muted-foreground">لا توجد نتائج مطابقة</div>
+                              )}
                             </div>
                           </div>
                         </PopoverContent>
