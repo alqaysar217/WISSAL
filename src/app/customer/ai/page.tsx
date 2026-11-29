@@ -159,7 +159,7 @@ export default function AIChat() {
           <Button 
             variant="outline" 
             size="icon" 
-            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5 bg-white"
+            className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary hover:bg-primary/5 hover:text-primary active:text-primary bg-white"
             onClick={toggleNav}
           >
             {isNavVisible ? (
