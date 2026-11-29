@@ -15,7 +15,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border bottom-nav-height z-50 flex justify-around items-center px-2 pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-xl border-t border-primary/10 bottom-nav-height z-50 flex justify-around items-center px-4 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.04)]">
       {navItems.map((item) => {
         const isActive = pathname === item.href || (item.href !== '/customer' && pathname.startsWith(item.href));
         const Icon = item.icon;
@@ -25,13 +25,38 @@ export function BottomNav() {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex flex-col items-center justify-center flex-1 gap-1 transition-colors",
-              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              "relative flex flex-col items-center justify-center flex-1 py-1.5 transition-all duration-300",
+              isActive ? "text-primary scale-105" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <Icon className={cn("w-5 h-5", isActive && "fill-primary/10")} />
-            <span className="text-[10px] font-medium">{item.label}</span>
-            {isActive && <div className="w-1 h-1 rounded-full bg-primary" />}
+            {/* Active Indicator Top Line */}
+            {isActive && (
+              <div className="absolute top-0 w-8 h-0.5 bg-primary rounded-full animate-in fade-in slide-in-from-top-1 duration-500" />
+            )}
+
+            <div className={cn(
+              "p-1.5 rounded-xl transition-all duration-300 mb-0.5",
+              isActive && "bg-primary/10 shadow-inner"
+            )}>
+              <Icon 
+                className={cn(
+                  "w-5 h-5 transition-all duration-300", 
+                  isActive && "fill-primary/20"
+                )} 
+              />
+            </div>
+            
+            <span className={cn(
+              "text-[9px] font-bold transition-all duration-300 tracking-tight",
+              isActive ? "opacity-100 transform translate-y-0" : "opacity-70"
+            )}>
+              {item.label}
+            </span>
+
+            {/* Subtle glow for active item */}
+            {isActive && (
+              <div className="absolute inset-0 bg-primary/5 blur-xl -z-10 rounded-full" />
+            )}
           </Link>
         );
       })}
