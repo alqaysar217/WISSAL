@@ -20,7 +20,9 @@ import {
   Eye,
   UserX,
   Trash2,
-  Key
+  Key,
+  User as UserIcon,
+  CheckCircle2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -47,13 +49,21 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Label } from '@/components/ui/label';
 
 const mockSessions = [
-  { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'Safari Mobile' },
-  { id: '2', customer: 'فاطمة باوزير', device: 'Samsung Galaxy S24', os: 'android', location: 'Seiyun, Yemen', ip: '172.16.0.42', time: '2024-05-20 09:12', browser: 'Chrome Mobile' },
-  { id: '3', customer: 'خالد اليافعي', device: 'Windows 11 Pro', os: 'windows', location: 'Aden, Yemen', ip: '10.0.0.8', time: '2024-05-19 22:45', browser: 'Edge Desktop' },
-  { id: '4', customer: 'سعيد بن ماضي', device: 'MacBook Air M2', os: 'macos', location: 'Sana\'a, Yemen', ip: '192.168.0.55', time: '2024-05-19 15:20', browser: 'Safari Desktop' },
-  { id: '5', customer: 'أحمد المطور', device: 'Ubuntu Linux', os: 'linux', location: 'Remote', ip: '127.0.0.1', time: '2024-05-19 12:00', browser: 'Firefox' },
+  { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'Safari Mobile', email: 'salem@example.com', phone: '777000111' },
+  { id: '2', customer: 'فاطمة باوزير', device: 'Samsung Galaxy S24', os: 'android', location: 'Seiyun, Yemen', ip: '172.16.0.42', time: '2024-05-20 09:12', browser: 'Chrome Mobile', email: 'fatima.b@example.com', phone: '777222333' },
+  { id: '3', customer: 'خالد اليافعي', device: 'Windows 11 Pro', os: 'windows', location: 'Aden, Yemen', ip: '10.0.0.8', time: '2024-05-19 22:45', browser: 'Edge Desktop', email: 'khaled.y@example.com', phone: '770111222' },
+  { id: '4', customer: 'سعيد بن ماضي', device: 'MacBook Air M2', os: 'macos', location: 'Sana\'a, Yemen', ip: '192.168.0.55', time: '2024-05-19 15:20', browser: 'Safari Desktop', email: 'saeed.m@example.com', phone: '771444555' },
+  { id: '5', customer: 'أحمد المطور', device: 'Ubuntu Linux', os: 'linux', location: 'Remote', ip: '127.0.0.1', time: '2024-05-19 12:00', browser: 'Firefox', email: 'admin@bindowal.com', phone: '777111222' },
 ];
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
@@ -73,6 +83,10 @@ export default function LoginSessions() {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+
+  // State for Viewing Customer from Session
+  const [viewUser, setViewUser] = useState<any>(null);
+  const [isViewOpen, setIsViewOpen] = useState(false);
   
   const isRtl = lang === 'ar';
 
@@ -110,7 +124,6 @@ export default function LoginSessions() {
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -127,7 +140,6 @@ export default function LoginSessions() {
             />
           </div>
 
-          {/* 2. Period Selection Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -143,27 +155,16 @@ export default function LoginSessions() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input 
-                    type="date" 
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
-                  />
+                  <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input 
-                    type="date" 
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
-                  />
+                  <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
-          {/* 3. Filters Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -184,12 +185,10 @@ export default function LoginSessions() {
             </PopoverContent>
           </Popover>
 
-          {/* 4. Export */}
           <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          {/* 5. Reset */}
           <Button 
             variant="ghost" 
             size="icon" 
@@ -254,7 +253,10 @@ export default function LoginSessions() {
                        </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                       <DropdownMenuItem 
+                          onClick={() => { setViewUser({ name: s.customer, email: s.email, phone: s.phone, status: 'active', verified: true, joined: '2023-11-20' }); setIsViewOpen(true); }}
+                          className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
+                        >
                           <Eye className="w-4 h-4 text-blue-500" /> 
                           {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
                        </DropdownMenuItem>
@@ -283,6 +285,71 @@ export default function LoginSessions() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* Customer View Dialog */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-xl bg-card">
+          <div className="bg-premium-gradient p-8 text-white relative">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+            <div className="flex items-center gap-5 relative z-10">
+               <Avatar className="h-20 w-20 rounded-xl border-4 border-white/20 shadow-2xl">
+                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-black">{viewUser?.name?.charAt(0)}</AvatarFallback>
+               </Avatar>
+               <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
+                  <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge className="text-[10px] font-black border-none bg-green-500 text-white">حساب نشط</Badge>
+                    <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">عميل موثق</Badge>
+                  </div>
+               </div>
+            </div>
+          </div>
+
+          <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
+             <div className="space-y-6">
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-primary" /> رقم التواصل
+                   </Label>
+                   <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
+                </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                   </Label>
+                   <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-primary" /> تاريخ الانضمام
+                   </Label>
+                   <p className="font-bold text-sm">{viewUser?.joined}</p>
+                </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> حالة التوثيق
+                   </Label>
+                   <p className="font-bold text-sm text-muted-foreground">موثق بالهوية الوطنية</p>
+                </div>
+             </div>
+
+             <div className="md:col-span-2 pt-6 border-t">
+                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
+                   <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
+                   <div className="space-y-1">
+                      <p className="text-xs font-black">سجل الأمان</p>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                         هذا العميل قام بـ ١٢ عملية دخول ناجحة خلال الأسبوع الحالي من ٣ أجهزة مختلفة. لا توجد بلاغات أمنية مسجلة على الحساب حتى الآن.
+                      </p>
+                   </div>
+                </div>
+             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

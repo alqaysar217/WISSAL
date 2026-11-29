@@ -16,7 +16,8 @@ import {
   Calendar,
   RotateCcw,
   Eye,
-  Trash2
+  Trash2,
+  User as UserIcon
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 const mockUsers = [
   { id: '1', name: 'سالم بن علي', phone: '777000111', email: 'salem@example.com', status: 'active', verified: true, joined: '2024-01-15' },
@@ -66,6 +74,10 @@ export default function CustomerAccounts() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [status, setStatus] = useState('all');
+
+  // State for User Details View
+  const [viewUser, setViewUser] = useState<any>(null);
+  const [isViewOpen, setIsViewOpen] = useState(false);
 
   const isRtl = lang === 'ar';
 
@@ -125,7 +137,6 @@ export default function CustomerAccounts() {
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* 1. Search */}
           <div className="relative flex-1 min-w-[200px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -142,7 +153,6 @@ export default function CustomerAccounts() {
             />
           </div>
 
-          {/* 2. Period Selection Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -158,27 +168,16 @@ export default function CustomerAccounts() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input 
-                    type="date" 
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
-                  />
+                  <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input 
-                    type="date" 
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none dark:invert dark:hue-rotate-180"
-                  />
+                  <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
-          {/* 3. Filters Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -194,9 +193,9 @@ export default function CustomerAccounts() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all" className="font-bold">كل الحالات</SelectItem>
-                      <SelectItem value="active" className="font-bold">نشط</SelectItem>
-                      <SelectItem value="banned" className="font-bold">محظور</SelectItem>
+                      <SelectItem value="all">كل الحالات</SelectItem>
+                      <SelectItem value="active">نشط</SelectItem>
+                      <SelectItem value="banned">محظور</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -204,18 +203,11 @@ export default function CustomerAccounts() {
             </PopoverContent>
           </Popover>
 
-          {/* 4. Export */}
           <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          {/* 5. Reset */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
-            onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setStatus('all'); }}
-          >
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setStatus('all'); }}>
             <RotateCcw className="w-4 h-4" />
           </Button>
 
@@ -279,7 +271,10 @@ export default function CustomerAccounts() {
                        </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                       <DropdownMenuItem 
+                         onClick={() => { setViewUser(u); setIsViewOpen(true); }}
+                         className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
+                        >
                           <Eye className="w-4 h-4 text-blue-500" /> 
                           {lang === 'ar' ? 'عرض بيانات العميل' : 'View Customer Details'}
                        </DropdownMenuItem>
@@ -308,6 +303,79 @@ export default function CustomerAccounts() {
           </TableBody>
         </Table>
       </Card>
+
+      {/* User Details Dialog */}
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-xl bg-card">
+          <div className="bg-premium-gradient p-8 text-white relative">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+            <DialogHeader className="relative z-10">
+              <div className="flex items-center gap-5">
+                 <Avatar className="h-20 w-20 rounded-xl border-4 border-white/20 shadow-2xl">
+                    <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-black">{viewUser?.name?.charAt(0)}</AvatarFallback>
+                 </Avatar>
+                 <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
+                    <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
+                    <div className="flex items-center gap-2">
+                      <Badge className={cn("text-[10px] font-black border-none", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
+                         {viewUser?.status === 'active' ? 'حساب نشط' : 'حساب محظور'}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">
+                         {viewUser?.verified ? 'عميل موثق' : 'غير موثق'}
+                      </Badge>
+                    </div>
+                 </div>
+              </div>
+            </DialogHeader>
+          </div>
+
+          <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
+             <div className="space-y-6">
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-primary" /> رقم التواصل المعتمد
+                   </Label>
+                   <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
+                </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                   </Label>
+                   <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
+                </div>
+             </div>
+
+             <div className="space-y-6">
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <Calendar className="w-3.5 h-3.5 text-primary" /> تاريخ التسجيل في وصال
+                   </Label>
+                   <p className="font-bold text-sm">{viewUser?.joined}</p>
+                </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> نظام التحقق من الهوية
+                   </Label>
+                   <p className="font-bold text-sm text-muted-foreground">
+                      {viewUser?.verified ? 'تم التحقق عبر الوثائق الرسمية' : 'بانتظار رفع وثائق الهوية'}
+                   </p>
+                </div>
+             </div>
+
+             <div className="md:col-span-2 pt-6 border-t">
+                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
+                   <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
+                   <div className="space-y-1">
+                      <p className="text-xs font-black">ملاحظة أمنية</p>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                         يتم تتبع كافة العمليات التي يقوم بها هذا العميل لضمان أمان الحساب. يمكنك حظر الحساب فوراً في حال الاشتباه بأي نشاط غير قانوني.
+                      </p>
+                   </div>
+                </div>
+             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
