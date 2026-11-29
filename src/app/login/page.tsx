@@ -56,7 +56,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
 
-  // التعرف التلقائي على الدولة بناءً على المدخلات
   useEffect(() => {
     const cleanPhone = phone.replace(/\D/g, '');
     if (cleanPhone.length >= 1) {
@@ -71,7 +70,6 @@ export default function LoginPage() {
     }
   }, [phone, isCustomPrefix]);
 
-  // تصفية الدول بناءً على البحث
   const filteredCountries = COUNTRY_DATA.filter(c => 
     c.label.includes(customPrefix) || 
     c.code.includes(customPrefix) || 
@@ -111,32 +109,41 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Decorative Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px]" />
+      {/* Mesh/Grid Background Pattern */}
+      <div className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none" 
+        style={{ 
+          backgroundImage: `radial-gradient(circle at 1px 1px, #000 1px, transparent 0)`,
+          backgroundSize: '32px 32px' 
+        }} 
+      />
+      
+      {/* Decorative Glow Elements */}
+      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
 
-      <div className="w-full max-w-sm flex flex-col items-center gap-8 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
-        {/* Logo Section */}
-        <div className="flex flex-col items-center gap-2">
-          <div className="relative w-48 h-20">
-            <Image
-              src={placeholderImages.appLogo.src}
-              alt="Bin Dowal Bank Logo"
-              fill
-              className="object-contain"
-              priority
-            />
-          </div>
-          <div className="flex items-center gap-1.5 mt-2">
-            <span className="w-1 h-1 bg-primary rounded-full" />
-            <p className="text-[10px] font-bold text-primary uppercase tracking-[0.2em]">مصرفية إسلامية رائدة</p>
-            <span className="w-1 h-1 bg-primary rounded-full" />
-          </div>
-        </div>
-
-        <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white overflow-hidden">
+        <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <CardContent className="p-8 flex flex-col gap-6">
+            
+            {/* Logo Inside Form */}
+            <div className="flex flex-col items-center gap-4 mb-2">
+              <div className="relative w-44 h-16">
+                <Image
+                  src={placeholderImages.appLogo.src}
+                  alt="Bin Dowal Bank Logo"
+                  fill
+                  className="object-contain"
+                  priority
+                />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
+                <p className="text-[9px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
+                <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
+              </div>
+            </div>
+
             <div className="text-center space-y-1.5">
               <h1 className="text-xl font-bold text-foreground tracking-tight">
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
@@ -157,12 +164,11 @@ export default function LoginPage() {
                     </Label>
                     <div className="relative group flex items-center">
                       
-                      {/* Country Selector Popover */}
                       <Popover open={openPopover} onOpenChange={setOpenPopover}>
                         <PopoverTrigger asChild>
                           <button 
                             type="button"
-                            className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50 z-20 rounded-r-md border-input hover:bg-slate-100 transition-colors focus:outline-none"
+                            className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50/50 z-20 rounded-r-md border-input hover:bg-slate-100 transition-colors focus:outline-none"
                           >
                             <div className="flex items-center gap-2">
                               {currentFlag}
@@ -183,7 +189,6 @@ export default function LoginPage() {
                                    onChange={(e) => {
                                      const val = e.target.value;
                                      setCustomPrefix(val);
-                                     // إذا بدأ المستخدم بـ + أو رقم، نعتبره مفتاح يدوي
                                      if (val.startsWith('+') || /^\d/.test(val)) {
                                         setIsCustomPrefix(true);
                                      } else {
@@ -207,7 +212,7 @@ export default function LoginPage() {
                                       setDetectedCountry(c);
                                       setIsCustomPrefix(false);
                                       setCustomPrefix('');
-                                      setOpenPopover(false); // إغلاق القائمة عند الاختيار
+                                      setOpenPopover(false);
                                     }}
                                   >
                                     <span className="text-lg leading-none">{c.flag}</span>
