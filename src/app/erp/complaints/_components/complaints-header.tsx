@@ -154,10 +154,11 @@ export function ComplaintsHeader() {
                   <Plus className="w-4 h-4" /> {t('add')}
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl">
+              <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl">
                 <div className="bg-premium-gradient p-6 text-white relative shrink-0">
                   <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-                  <DialogHeader className="relative z-10">
+                  {/* Reversing text alignment here: text-left in Arabic, text-right in English */}
+                  <DialogHeader className={cn("relative z-10", isRtl ? "text-left" : "text-right")}>
                     <DialogTitle className="text-xl font-black text-white">{t('new_complaint')}</DialogTitle>
                     <DialogDescription className="text-white/70 text-xs font-medium">
                       {t('new_complaint_desc')}
@@ -199,7 +200,7 @@ export function ComplaintsHeader() {
                       <SelectTrigger className="h-12 font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
                         <SelectValue placeholder={lang === 'ar' ? 'اختر المجال...' : 'Select Category...'} />
                       </SelectTrigger>
-                      <SelectContent className="rounded-xl shadow-2xl">
+                      <SelectContent className="rounded-xl shadow-2xl max-h-60 overflow-y-auto">
                         {COMPLAINT_CATEGORIES.map(cat => (
                           <SelectItem key={cat.id} value={cat.id} className="font-bold text-xs">{lang === 'ar' ? cat.nameAr : cat.nameEn}</SelectItem>
                         ))}
@@ -214,7 +215,7 @@ export function ComplaintsHeader() {
                       <SelectTrigger className="h-12 font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
                         <SelectValue placeholder={lang === 'ar' ? 'حدد نوع المشكلة...' : 'Select Type...'} />
                       </SelectTrigger>
-                      <SelectContent className="rounded-xl shadow-2xl">
+                      <SelectContent className="rounded-xl shadow-2xl max-h-60 overflow-y-auto">
                         {selectedCategory?.types.map(type => (
                           <SelectItem key={type.id} value={type.id} className="font-bold text-xs">{lang === 'ar' ? type.nameAr : type.nameEn}</SelectItem>
                         ))}
