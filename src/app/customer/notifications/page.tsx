@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -59,14 +58,14 @@ const notifications = [
 
 export default function NotificationsPage() {
   return (
-    <div className="flex flex-col gap-5 p-4 animate-in fade-in duration-500">
+    <div className="flex flex-col gap-4 p-4 animate-in fade-in duration-500">
       {/* Page Header - Compact */}
       <div className="flex justify-between items-center px-1">
         <div className="flex flex-col">
           <h1 className="text-xl font-bold tracking-tight">الإشعارات</h1>
           <p className="text-muted-foreground text-[11px]">ابقَ على اطلاع بآخر تحديثات طلباتك</p>
         </div>
-        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 hover:bg-primary/10 text-primary rounded-lg transition-colors group">
+        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 hover:bg-primary/10 text-primary rounded-md transition-colors group">
           <CheckCheck className="w-3.5 h-3.5" />
           <span className="text-[10px] font-bold uppercase tracking-tight">تحديد الكل كمقروء</span>
         </button>
@@ -80,19 +79,19 @@ export default function NotificationsPage() {
             <Card 
               key={notif.id} 
               className={cn(
-                "border-none shadow-sm transition-all active:scale-[0.98] relative overflow-hidden rounded-lg",
+                "border-none shadow-sm transition-all active:scale-[0.98] relative overflow-hidden rounded-md",
                 !notif.isRead ? "bg-white ring-1 ring-primary/5" : "bg-white/60 opacity-80"
               )}
             >
               <CardContent className="p-4 flex gap-4">
                 {/* Icon Container with Unified Radius */}
                 <div className={cn(
-                  "shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative",
+                  "shrink-0 w-12 h-12 rounded-md flex items-center justify-center relative",
                   !notif.isRead ? "bg-premium-gradient text-white shadow-lg shadow-primary/20" : notif.color
                 )}>
                   <Icon className={cn("w-5.5 h-5.5", !notif.isRead ? "text-white" : "")} />
                   {!notif.isRead && (
-                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-white rounded-full" />
+                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-white rounded-md" />
                   )}
                 </div>
                 
@@ -129,7 +128,7 @@ export default function NotificationsPage() {
 
         {notifications.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center gap-4 animate-in zoom-in-95 duration-500">
-            <div className="w-20 h-20 bg-primary/5 rounded-lg flex items-center justify-center">
+            <div className="w-20 h-20 bg-primary/5 rounded-md flex items-center justify-center">
               <Bell className="w-9 h-9 text-primary/20" />
             </div>
             <div className="space-y-1">
@@ -143,7 +142,7 @@ export default function NotificationsPage() {
       </div>
       
       {/* Security Disclaimer */}
-      <div className="mt-4 px-4 py-3 bg-secondary/30 rounded-lg border border-dashed border-primary/10">
+      <div className="mt-4 px-4 py-3 bg-secondary/30 rounded-md border border-dashed border-primary/10">
         <p className="text-[9px] text-muted-foreground leading-relaxed text-center">
           إشعارات "وصال" مشفرة ومؤمنة. لا نقوم بإرسال أي روابط لطلب أرقام سرية أو بيانات بنكية حساسة عبر الإشعارات.
         </p>

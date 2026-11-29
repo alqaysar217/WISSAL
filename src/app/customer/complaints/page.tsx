@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -48,7 +47,7 @@ export default function ComplaintsList() {
   const [searchQuery, setSearchQuery] = useState('');
 
   return (
-    <div className="p-4 flex flex-col gap-5 animate-in fade-in duration-500 pb-20">
+    <div className="p-4 flex flex-col gap-4 animate-in fade-in duration-500 pb-20">
       {/* Header - Compact */}
       <div className="flex justify-between items-center px-1">
         <div className="flex flex-col gap-0.5">
@@ -56,25 +55,25 @@ export default function ComplaintsList() {
           <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
         </div>
         <Link href="/customer/complaints/new">
-          <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-lg shadow-lg shadow-primary/20 active:scale-95 transition-all">
+          <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-md shadow-lg shadow-primary/20 active:scale-95 transition-all">
             <Plus className="w-4 h-4" />
             <span className="text-[11px] font-bold">بلاغ جديد</span>
           </button>
         </Link>
       </div>
 
-      {/* Search & Filter - Unified Radius */}
+      {/* Search & Filter */}
       <div className="flex gap-2">
         <div className="relative flex-1 group">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <input 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pr-10 pl-4 bg-white border border-primary/10 rounded-lg text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
+            className="w-full h-12 pr-10 pl-4 bg-white border border-primary/10 rounded-md text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
             placeholder="بحث برقم البلاغ..."
           />
         </div>
-        <button className="h-12 w-12 flex items-center justify-center bg-white border border-primary/10 rounded-lg text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
+        <button className="h-12 w-12 flex items-center justify-center bg-white border border-primary/10 rounded-md text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
           <Filter className="w-5 h-5" />
         </button>
       </div>
@@ -84,7 +83,7 @@ export default function ComplaintsList() {
         {mockComplaints.map((comp) => (
           <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
             <Card className={cn(
-              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-lg",
+              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-md",
               comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
             )}>
               <CardContent className="p-4 flex flex-col gap-4">
@@ -102,7 +101,7 @@ export default function ComplaintsList() {
                       {comp.type}
                     </h3>
                   </div>
-                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-lg text-[9px] font-bold border-none", statusColorMap[comp.status])}>
+                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-md text-[9px] font-bold border-none", statusColorMap[comp.status])}>
                     {comp.status}
                   </Badge>
                 </div>
@@ -140,7 +139,7 @@ export default function ComplaintsList() {
 
         {mockComplaints.length === 0 && (
           <div className="py-24 flex flex-col items-center text-center gap-4">
-             <div className="w-20 h-20 bg-primary/5 rounded-lg flex items-center justify-center">
+             <div className="w-20 h-20 bg-primary/5 rounded-md flex items-center justify-center">
                <AlertCircle className="w-8 h-8 text-primary/20" />
              </div>
              <div className="space-y-1">
@@ -154,7 +153,7 @@ export default function ComplaintsList() {
       </div>
 
       {/* Trust Badge */}
-      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-lg border border-dashed border-primary/10 text-center">
+      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-md border border-dashed border-primary/10 text-center">
         <p className="text-[9px] text-muted-foreground leading-relaxed italic">
           نحن نلتزم بالسرية التامة في معالجة طلباتكم. يتم تشفير كافة المحادثات والمرفقات لضمان أمان بياناتكم المصرفية.
         </p>

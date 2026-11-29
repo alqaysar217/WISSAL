@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -57,14 +56,14 @@ export default function Profile() {
   return (
     <div className="flex flex-col gap-6 p-4 pb-12 animate-in fade-in duration-500">
       {/* Profile Header - Compact Horizontal */}
-      <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/20 min-h-[120px]">
+      <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/20 min-h-[120px]">
         {/* Decorative elements */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/20 rounded-full translate-y-1/2 -translate-x-1/2 blur-xl opacity-50" />
+        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
+        <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/20 rounded-md translate-y-1/2 -translate-x-1/2 blur-xl opacity-50" />
         
         {/* Avatar Section */}
         <div className="relative z-10 shrink-0">
-          <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-lg overflow-hidden">
+          <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden">
             <AvatarImage src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop" data-ai-hint="user profile avatar" />
             <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
               {profile?.name?.charAt(0) || <User className="w-9 h-9" />}
@@ -96,10 +95,10 @@ export default function Profile() {
         
         {/* Personal Info */}
         <Link href="/customer/profile/edit">
-          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-lg overflow-hidden">
+          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden">
             <CardContent className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="p-2.5 rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <User className="w-4.5 h-4.5" />
                 </div>
                 <div className="flex flex-col gap-0.5 text-right">
@@ -115,10 +114,10 @@ export default function Profile() {
         </Link>
 
         {/* App Mode */}
-        <Card className="border-none shadow-sm bg-white rounded-lg overflow-hidden">
+        <Card className="border-none shadow-sm bg-white rounded-md overflow-hidden">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/10">
+              <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Moon className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col gap-0.5 text-right">
@@ -130,7 +129,7 @@ export default function Profile() {
               variant="secondary" 
               size="sm" 
               onClick={toggleMode}
-              className="h-9 gap-2 rounded-lg bg-secondary/80 hover:bg-secondary text-[11px] font-bold border border-primary/5 px-3"
+              className="h-9 gap-2 rounded-md bg-secondary/80 hover:bg-secondary text-[11px] font-bold border border-primary/5 px-3"
             >
               {appMode === 'light' && <Sun className="w-3.5 h-3.5 text-orange-500" />}
               {appMode === 'dark' && <Moon className="w-3.5 h-3.5 text-primary" />}
@@ -141,10 +140,10 @@ export default function Profile() {
         </Card>
 
         {/* Language */}
-        <Card className="border-none shadow-sm bg-white rounded-lg overflow-hidden">
+        <Card className="border-none shadow-sm bg-white rounded-md overflow-hidden">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/10">
+              <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Languages className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col gap-0.5 text-right">
@@ -152,11 +151,11 @@ export default function Profile() {
                 <span className="text-[11px] text-muted-foreground">Ar / En</span>
               </div>
             </div>
-            <div className="flex bg-secondary/50 p-1 rounded-lg border border-primary/5">
+            <div className="flex bg-secondary/50 p-1 rounded-md border border-primary/5">
               <button 
                 onClick={() => setLanguage('ar')}
                 className={cn(
-                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-lg transition-all",
+                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
                   language === 'ar' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
@@ -165,7 +164,7 @@ export default function Profile() {
               <button 
                 onClick={() => setLanguage('en')}
                 className={cn(
-                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-lg transition-all",
+                  "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
                   language === 'en' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
@@ -176,10 +175,10 @@ export default function Profile() {
         </Card>
 
         {/* Notifications */}
-        <Card className="border-none shadow-sm bg-white rounded-lg overflow-hidden">
+        <Card className="border-none shadow-sm bg-white rounded-md overflow-hidden">
           <CardContent className="p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <div className="p-2.5 rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/10">
+              <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                 <Bell className="w-4.5 h-4.5" />
               </div>
               <div className="flex flex-col gap-0.5 text-right">
@@ -197,10 +196,10 @@ export default function Profile() {
 
         {/* About */}
         <Link href="/customer/profile/about">
-          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-lg overflow-hidden">
+          <Card className="border-none shadow-sm hover:shadow-md bg-white transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden">
             <CardContent className="p-3.5 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="p-2.5 rounded-lg bg-premium-gradient text-white shadow-lg shadow-primary/10">
+                <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Info className="w-4.5 h-4.5" />
                 </div>
                 <div className="flex flex-col gap-0.5 text-right">
@@ -220,7 +219,7 @@ export default function Profile() {
       <Button 
         variant="outline" 
         onClick={() => router.push('/login')}
-        className="text-destructive font-bold gap-2 h-14 rounded-lg hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-white shadow-sm"
+        className="text-destructive font-bold gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-white shadow-sm"
       >
         <LogOut className="w-5 h-5" /> تسجيل الخروج من النظام
       </Button>
