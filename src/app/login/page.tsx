@@ -109,38 +109,44 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Mesh/Grid Background Pattern */}
-      <div className="absolute inset-0 z-0 opacity-[0.03] pointer-events-none" 
-        style={{ 
-          backgroundImage: `radial-gradient(circle at 1px 1px, #000 1px, transparent 0)`,
-          backgroundSize: '32px 32px' 
-        }} 
-      />
-      
-      {/* Decorative Glow Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
+      {/* Premium Luxury Background with Hexagons and Gradients */}
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        {/* Modern Hexagonal Grid Pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" 
+          style={{ 
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E")`,
+            backgroundSize: '52px 45px'
+          }} 
+        />
+        
+        {/* Luxury Blue Glow Elements */}
+        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
+        <div className="absolute top-[20%] right-[10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[100px]" />
+      </div>
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
         <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <CardContent className="p-8 flex flex-col gap-6">
             
-            {/* Logo Inside Form */}
+            {/* Logo Section - Distinguished with its own container */}
             <div className="flex flex-col items-center gap-4 mb-2">
-              <div className="relative w-44 h-16">
+              <div className="relative w-48 h-20 p-2 bg-white rounded-md shadow-sm border border-primary/5 flex items-center justify-center transition-transform hover:scale-[1.02]">
                 <Image
                   src={placeholderImages.appLogo.src}
                   alt="Bin Dowal Bank Logo"
                   fill
-                  className="object-contain"
+                  className="object-contain p-2"
                   priority
                 />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
-                <p className="text-[9px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
-                <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
+              <div className="flex flex-col items-center gap-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
+                  <p className="text-[9px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
+                  <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
+                </div>
               </div>
             </div>
 
