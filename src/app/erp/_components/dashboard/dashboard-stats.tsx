@@ -1,6 +1,6 @@
-
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   AlertCircle, 
@@ -15,6 +15,15 @@ import { cn } from '@/lib/utils';
 
 export function DashboardStats() {
   const { t } = useERP();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return (
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 h-24 animate-pulse bg-muted/20 rounded-md" />
+  );
 
   const stats = [
     { title: t('unassigned_complaints'), value: '12', icon: Plus, color: 'text-purple-600', bg: 'bg-purple-500/10', trend: 'High', up: true },

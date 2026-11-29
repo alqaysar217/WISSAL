@@ -1,6 +1,6 @@
-
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,11 +8,18 @@ import { useERP } from '@/context/erp-context';
 
 export function SecurityAlerts() {
   const { t } = useERP();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const alerts = [
     { ref: 'WD-2023-9110', type: t('security'), time: '10m', customer: 'Khaled' },
     { ref: 'WD-2023-8842', type: t('security'), time: '25m', customer: 'Salem' },
   ];
+
+  if (!mounted) return null;
 
   return (
     <Card className="border-none shadow-sm bg-card rounded-md">
