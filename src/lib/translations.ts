@@ -144,6 +144,8 @@ export const translations = {
     manage_staff: "إدارة الطاقم",
     select_staff: "اختر الموظف",
     select_shift: "اختر الوردية",
+    scheduled: "مجدول",
+    shift_activity_log: "سجل المناوبات والتحركات",
     
     // Reports
     reports: "التقارير والإحصائيات",
@@ -340,6 +342,8 @@ export const translations = {
     manage_staff: "Manage Staff",
     select_staff: "Select Staff",
     select_shift: "Select Shift",
+    scheduled: "Scheduled",
+    shift_activity_log: "Shift Activity Log",
 
     // Reports
     reports: "Reports & KPIs",
