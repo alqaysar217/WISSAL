@@ -39,6 +39,11 @@ export const translations = {
     departments: "الأقسام",
     roles: "الأدوار",
     permissions: "الصلاحيات",
+    permission_matrix: "مصفوفة الصلاحيات",
+    view: "رؤية",
+    create: "إضافة",
+    update: "تعديل",
+    delete: "حذف",
     
     // Settings & System
     system: "النظام والذكاء الاصطناعي",
@@ -55,8 +60,6 @@ export const translations = {
     save: "حفظ التغييرات",
     cancel: "إلغاء",
     edit: "تعديل",
-    delete: "حذف",
-    view: "عرض",
     add: "إضافة",
     logout: "تسجيل الخروج",
     
@@ -114,6 +117,11 @@ export const translations = {
     departments: "Departments",
     roles: "Roles",
     permissions: "Permissions",
+    permission_matrix: "Permission Matrix",
+    view: "View",
+    create: "Add",
+    update: "Edit",
+    delete: "Delete",
 
     // Settings & System
     system: "SYSTEM & AI",
@@ -130,8 +138,6 @@ export const translations = {
     save: "Save Changes",
     cancel: "Cancel",
     edit: "Edit",
-    delete: "Delete",
-    view: "View",
     add: "Add",
     logout: "Logout",
 
