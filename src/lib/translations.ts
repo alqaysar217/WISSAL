@@ -16,9 +16,11 @@ export const translations = {
     online_staff: "المناوبون حالياً",
     handle_critical: "معالجة الحالات الحرجة",
     
-    // Complaints
+    // Complaints Box (New Structure)
     complaints_box: "صندوق الشكاوى",
-    all_complaints: "كافة البلاغات",
+    all_complaints: "كل الشكاوى",
+    archived_complaints: "الشكاوى المؤرشفة",
+    my_operations: "عملياتي (تقييمي)",
     new_complaint: "تسجيل بلاغ جديد",
     new_complaint_desc: "تسجيل بلاغ جديد بالنيابة عن العميل (كول سنتر / زيارة فرع)",
     search_placeholder: "بحث سريع برقم المرجع أو العميل...",
@@ -54,8 +56,17 @@ export const translations = {
     attachments_desc: "يمكنك إرفاق حتى 6 صور كحد أقصى",
     description_placeholder: "اشرح هنا ما ذكره العميل بالتفصيل...",
     
-    // Management
-    management: "الإدارة والورديات",
+    // App Users (New Module)
+    app_users: "مستخدمي التطبيق",
+    customer_accounts: "حسابات العملاء",
+    login_and_devices: "سجلات الدخول والأجهزة",
+    ban_user: "حظر المستخدم",
+    reset_pass_link: "إرسال رابط كلمة السر",
+    device_type: "نوع الجهاز",
+
+    // Staff & Management
+    management: "إدارة الموظفين",
+    staff_team: "فريق العمل والصلاحيات",
     shifts: "إدارة الورديات",
     handover: "تسليم المناوبة",
     users: "إدارة الموظفين",
@@ -92,31 +103,20 @@ export const translations = {
     handover_status: "حالة التسليم",
     confirm_receipt: "تأكيد الاستلام",
     
-    // CRM & Compliance
-    customers: "قاعدة بيانات العملاء",
-    escalations: "مركز التصعيد الرقابي",
-    sla_breach: "تجاوز زمن الخدمة",
-    customer_history: "سجل تعاملات العميل",
-    identity_status: "حالة التحقق",
-    verified: "موثق",
-    unverified: "غير موثق",
-    templates: "قوالب التنبيهات",
-
-    // System & AI
-    system: "النظام والذكاء الاصطناعي",
-    settings: "إعدادات النظام",
-    general_settings: "الإعدادات العامة",
-    ai_assistant: "مساعد الذكاء الاصطناعي",
-    knowledge_base: "قاعدة المعرفة",
-    audit_log: "سجل التدقيق",
-    ai_status: "حالة الذكاء الاصطناعي",
-    enable_ai: "تفعيل المجيب الآلي",
-    disable_ai: "إيقاف المجيب الآلي",
+    // Reports (New Structure)
     reports: "التقارير والإحصائيات",
-    action_type: "نوع الإجراء",
-    actor: "المنفذ",
-    timestamp: "الوقت والتاريخ",
-    details: "التفاصيل",
+    problem_analysis: "تحليل المشاكل (المصادر)",
+    staff_performance: "أداء العاملين",
+    dept_performance: "إحصائيات الأقسام",
+    customer_satisfaction: "رضا العملاء",
+    
+    // System Administration
+    system_admin: "إدارة النظام",
+    settings: "الإعدادات العامة",
+    knowledge_base: "قاعدة المعرفة",
+    notification_templates: "قوالب التنبيهات",
+    audit_log: "سجل التدقيق",
+    staff_sessions: "سجلات دخول الموظفين",
     
     // Actions
     save: "حفظ",
@@ -166,11 +166,13 @@ export const translations = {
     online_staff: "Staff on Duty",
     handle_critical: "Handle Critical Cases",
 
-    // Complaints
+    // Complaints Box
     complaints_box: "Complaints Box",
     all_complaints: "All Complaints",
+    archived_complaints: "Archived",
+    my_operations: "My Operations",
     new_complaint: "New Complaint",
-    new_complaint_desc: "Register a new complaint on behalf of a customer (Call Center / Branch Visit)",
+    new_complaint_desc: "Register a new complaint on behalf of a customer",
     search_placeholder: "Quick search by ref or customer...",
     export: "Export",
     filters: "Filter",
@@ -204,9 +206,18 @@ export const translations = {
     attachments_desc: "You can attach up to 6 images maximum",
     description_placeholder: "Detailed description of the customer issue...",
 
-    // Management
-    management: "MANAGEMENT",
-    shifts: "Shift Management",
+    // App Users
+    app_users: "App Users",
+    customer_accounts: "Customer Accounts",
+    login_and_devices: "Login Logs & Devices",
+    ban_user: "Ban User",
+    reset_pass_link: "Reset Password Link",
+    device_type: "Device Type",
+
+    // Staff & Management
+    management: "Staff Management",
+    staff_team: "Team & Permissions",
+    shifts: "Shifts Management",
     handover: "Handover",
     users: "Staff Management",
     add_user: "Add New Employee",
@@ -242,31 +253,20 @@ export const translations = {
     handover_status: "Handover Status",
     confirm_receipt: "Confirm Receipt",
 
-    // CRM & Compliance
-    customers: "Customer Registry",
-    escalations: "Escalation Hub",
-    sla_breach: "SLA Breach",
-    customer_history: "Customer History",
-    identity_status: "Identity Status",
-    verified: "Verified",
-    unverified: "Unverified",
-    templates: "Notification Templates",
-
-    // Settings & System
-    system: "SYSTEM & AI",
-    settings: "System Settings",
-    general_settings: "General Settings",
-    ai_assistant: "AI Assistant",
-    knowledge_base: "Knowledge Base",
-    audit_log: "Audit Log",
-    ai_status: "AI Status",
-    enable_ai: "Enable AI Bot",
-    disable_ai: "Disable AI Bot",
+    // Reports
     reports: "Reports & KPIs",
-    action_type: "Action Type",
-    actor: "Actor",
-    timestamp: "Timestamp",
-    details: "Details",
+    problem_analysis: "Problem Analysis",
+    staff_performance: "Staff Performance",
+    dept_performance: "Dept Stats",
+    customer_satisfaction: "Satisfaction",
+
+    // System Administration
+    system_admin: "System Admin",
+    settings: "General Settings",
+    knowledge_base: "Knowledge Base",
+    notification_templates: "Notification Templates",
+    audit_log: "Audit Log",
+    staff_sessions: "Staff Session Logs",
 
     // Actions
     save: "Save",

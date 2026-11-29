@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -20,7 +19,15 @@ import {
   BarChart3,
   Users2,
   AlertTriangle,
-  Mail
+  Mail,
+  Archive,
+  UserCheck,
+  History,
+  ShieldAlert,
+  Zap,
+  Activity,
+  BellRing,
+  Lock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -62,39 +69,82 @@ export function Sidebar() {
       group: t('main'), 
       items: [
         { icon: LayoutDashboard, label: t('dashboard'), href: '/erp' },
-        { icon: Inbox, label: t('complaints_box'), href: '/erp/complaints' },
-        { icon: AlertTriangle, label: t('escalations'), href: '/erp/escalations' },
+      ]
+    },
+    { 
+      group: t('complaints_box'), 
+      items: [
+        { 
+          icon: Inbox, 
+          label: t('complaints_box'), 
+          href: '/erp/complaints',
+          subItems: [
+            { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints' },
+            { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived' },
+            { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops' },
+          ]
+        },
       ]
     },
     { 
       group: t('customer_service'), 
       items: [
-        { icon: Users2, label: t('customers'), href: '/erp/customers' },
-        { icon: BarChart3, label: t('reports'), href: '/erp/reports' },
+        { 
+          icon: Users2, 
+          label: t('app_users'), 
+          href: '/erp/app-users',
+          subItems: [
+            { icon: Users, label: t('customer_accounts'), href: '/erp/app-users/accounts' },
+            { icon: History, label: t('login_and_devices'), href: '/erp/app-users/sessions' },
+          ]
+        },
       ]
     },
     { 
       group: t('management'), 
       items: [
-        { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
-        { icon: ArrowLeftRight, label: t('handover'), href: '/erp/handover' },
-        { icon: Users, label: t('users'), href: '/erp/users' },
+        { 
+          icon: ShieldCheck, 
+          label: t('management'), 
+          href: '/erp/management',
+          subItems: [
+            { icon: Users, label: t('staff_team'), href: '/erp/users' },
+            { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
+            { icon: ArrowLeftRight, label: t('handover'), href: '/erp/handover' },
+          ]
+        },
       ]
     },
     { 
-      group: t('system'), 
+      group: t('reports'), 
+      items: [
+        { 
+          icon: BarChart3, 
+          label: t('reports'), 
+          href: '/erp/reports',
+          subItems: [
+            { icon: Activity, label: t('problem_analysis'), href: '/erp/reports/analysis' },
+            { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
+            { icon: BarChart3, label: t('dept_performance'), href: '/erp/reports/departments' },
+          ]
+        },
+      ]
+    },
+    { 
+      group: t('system_admin'), 
       items: [
         { 
           icon: Settings, 
-          label: t('settings'), 
+          label: t('system_admin'), 
           href: '/erp/settings',
           subItems: [
-            { icon: Sliders, label: t('general_settings'), href: '/erp/settings/general' },
+            { icon: Sliders, label: t('settings'), href: '/erp/settings/general' },
             { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
-            { icon: Mail, label: t('templates'), href: '/erp/settings/notifications' },
+            { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
+            { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
+            { icon: LogOut, label: t('staff_sessions'), href: '/erp/staff-sessions' },
           ]
         },
-        { icon: ShieldCheck, label: t('audit_log'), href: '/erp/audit' },
       ]
     }
   ];
