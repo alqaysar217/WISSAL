@@ -15,40 +15,41 @@ import placeholderImages from '@/lib/placeholder-images.json';
 
 export default function CustomerHome() {
   return (
-    <div className="flex flex-col gap-6 p-4 pt-6">
+    <div className="flex flex-col gap-5 p-4 pt-4">
       {/* Welcome Banner */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">أهلاً بك في وصال</h1>
-        <p className="text-muted-foreground text-sm">نحن هنا لخدمتك والاستماع لملاحظاتك</p>
+      <div className="flex flex-col gap-0.5">
+        <h1 className="text-xl font-bold tracking-tight">أهلاً بك في وصال</h1>
+        <p className="text-muted-foreground text-[13px]">نحن هنا لخدمتك والاستماع لملاحظاتك</p>
       </div>
 
-      {/* Main Action Card */}
+      {/* Main Action Card - Premium Look */}
       <Link href="/customer/complaints/new">
-        <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200">
-          <CardContent className="p-6">
+        <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20">
+          <CardContent className="p-5">
             <div className="flex justify-between items-center relative z-10">
-              <div className="flex flex-col gap-2">
-                <h2 className="text-xl font-bold">تقديم شكوى جديدة</h2>
-                <p className="text-white/80 text-xs">أخبرنا بالتفاصيل وسنقوم بمتابعتها فوراً</p>
-                <div className="mt-2 inline-flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider">
+              <div className="flex flex-col gap-1.5">
+                <h2 className="text-lg font-bold">تقديم شكوى جديدة</h2>
+                <p className="text-white/80 text-[11px] max-w-[180px]">أخبرنا بالتفاصيل وسنقوم بمتابعتها فوراً ومعالجتها بأسرع وقت.</p>
+                <div className="mt-1 inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold">
                   إبدأ الآن <ArrowRight className="w-3 h-3" />
                 </div>
               </div>
-              <div className="bg-white/20 p-4 rounded-2xl">
-                <PlusCircle className="w-10 h-10" />
+              <div className="bg-white/15 p-3 rounded-2xl backdrop-blur-md border border-white/10">
+                <PlusCircle className="w-8 h-8" />
               </div>
             </div>
-            <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-white/10 rounded-full blur-3xl group-hover:bg-white/15 transition-colors" />
+            {/* Decorative Glow */}
+            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors" />
           </CardContent>
         </Card>
       </Link>
 
-      {/* Grid Actions */}
-      <div className="grid grid-cols-2 gap-4">
+      {/* Grid Actions - Professional Layout */}
+      <div className="grid grid-cols-2 gap-3">
         <Link href="/customer/ai">
-          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97]">
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden">
             <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
-              <div className="relative w-16 h-16 mb-1">
+              <div className="relative w-14 h-14">
                 <Image 
                   src={placeholderImages.aiChatIcon.src} 
                   alt="Wissal AI" 
@@ -56,17 +57,17 @@ export default function CustomerHome() {
                   className="object-contain"
                 />
               </div>
-              <div className="space-y-1">
-                <h3 className="font-bold text-sm">وصال الذكي</h3>
-                <p className="text-[10px] text-muted-foreground leading-tight">استفسارات سريعة ومعالجة آلية فورية</p>
+              <div className="space-y-0.5">
+                <h3 className="font-bold text-[13px]">وصال الذكي</h3>
+                <p className="text-[10px] text-muted-foreground leading-tight">معالجة آلية فورية لاستفساراتك</p>
               </div>
             </CardContent>
           </Card>
         </Link>
         <Link href="/customer/complaints">
-          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97]">
+          <Card className="bg-white border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden">
             <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
-              <div className="relative w-16 h-16 mb-1">
+              <div className="relative w-14 h-14">
                 <Image 
                   src={placeholderImages.callCenterIcon.src} 
                   alt="Complaints List" 
@@ -74,8 +75,8 @@ export default function CustomerHome() {
                   className="object-contain"
                 />
               </div>
-              <div className="space-y-1">
-                <h3 className="font-bold text-sm">متابعة الشكاوى</h3>
+              <div className="space-y-0.5">
+                <h3 className="font-bold text-[13px]">متابعة الشكاوى</h3>
                 <p className="text-[10px] text-muted-foreground leading-tight">تتبع حالة طلباتك الحالية والسابقة</p>
               </div>
             </CardContent>
@@ -84,45 +85,40 @@ export default function CustomerHome() {
       </div>
 
       {/* Status Summary Section */}
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between items-center">
-          <h3 className="font-bold">نشاطك الأخير</h3>
-          <Link href="/customer/complaints" className="text-primary text-xs flex items-center gap-1 font-medium">
+      <div className="flex flex-col gap-3 mt-1">
+        <div className="flex justify-between items-center px-1">
+          <h3 className="font-bold text-[15px]">نشاطك الأخير</h3>
+          <Link href="/customer/complaints" className="text-primary text-[11px] flex items-center gap-0.5 font-bold">
             عرض السجل
             <ChevronLeft className="w-3 h-3" />
           </Link>
         </div>
         
-        <Card className="border-dashed border-2 bg-white">
-          <CardContent className="p-8 flex flex-col items-center text-center gap-4">
-            <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-muted-foreground" />
+        <Card className="border-dashed border-2 bg-secondary/10">
+          <CardContent className="p-6 flex flex-col items-center text-center gap-3">
+            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm">
+              <AlertCircle className="w-5 h-5 text-muted-foreground/50" />
             </div>
-            <div className="flex flex-col gap-1">
-              <p className="font-bold text-sm">لا توجد طلبات نشطة حالياً</p>
-              <p className="text-[11px] text-muted-foreground px-4">
-                عند تقديمك لأي شكوى أو استفسار، ستتمكن من متابعة مراحله هنا بكل شفافية.
+            <div className="flex flex-col gap-0.5">
+              <p className="font-bold text-[13px]">لا توجد طلبات نشطة</p>
+              <p className="text-[10px] text-muted-foreground px-2">
+                سيظهر سجل تفاعلك هنا عند تقديم أول شكوى.
               </p>
             </div>
-            <Link href="/customer/complaints/new">
-              <Button variant="outline" size="sm" className="rounded-full text-xs h-8">
-                تقديم أول شكوى
-              </Button>
-            </Link>
           </CardContent>
         </Card>
       </div>
 
-      {/* Security Banner */}
-      <Card className="bg-primary/5 border-none">
-        <CardContent className="p-4 flex gap-4 items-start">
-          <div className="p-2 bg-white rounded-lg shadow-sm">
-            <ShieldCheck className="w-5 h-5 text-primary" />
+      {/* Security Banner - Minimalist */}
+      <Card className="bg-primary/5 border-none mt-auto">
+        <CardContent className="p-3.5 flex gap-3 items-center">
+          <div className="p-2 bg-white rounded-xl shadow-sm shrink-0">
+            <ShieldCheck className="w-4 h-4 text-primary" />
           </div>
-          <div className="flex flex-col gap-1">
-            <h4 className="text-[12px] font-bold">أمانك يهمنا</h4>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
-              بنك بن دول يلتزم بأعلى معايير الخصوصية. لن يطلب منك فريق "وصال" أبداً الرموز السرية أو كلمات المرور الخاصة بك.
+          <div className="flex flex-col">
+            <h4 className="text-[11px] font-bold">أمانك يهمنا</h4>
+            <p className="text-[9px] text-muted-foreground leading-relaxed">
+              بنك بن دول يلتزم بأعلى معايير الخصوصية. لا تشارك بياناتك السرية مع أحد.
             </p>
           </div>
         </CardContent>
