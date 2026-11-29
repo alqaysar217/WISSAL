@@ -49,32 +49,32 @@ export default function ComplaintsList() {
 
   return (
     <div className="p-4 flex flex-col gap-5 animate-in fade-in duration-500 pb-20">
-      {/* Header - Compact and Professional */}
-      <div className="flex justify-between items-center px-1 pt-1">
+      {/* Header - Compact */}
+      <div className="flex justify-between items-center px-1">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-xl font-bold tracking-tight">شكاواي وطلباتي</h1>
-          <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك وتفاعل مع البنك</p>
+          <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
         </div>
         <Link href="/customer/complaints/new">
-          <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-xl shadow-lg shadow-primary/20 active:scale-95 transition-all">
+          <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-lg shadow-lg shadow-primary/20 active:scale-95 transition-all">
             <Plus className="w-4 h-4" />
             <span className="text-[11px] font-bold">بلاغ جديد</span>
           </button>
         </Link>
       </div>
 
-      {/* Search & Filter - Modern Minimalist */}
+      {/* Search & Filter - Unified Radius */}
       <div className="flex gap-2">
         <div className="relative flex-1 group">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
           <input 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-12 pr-10 pl-4 bg-white border border-primary/10 rounded-xl text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm shadow-black/[0.02]"
+            className="w-full h-12 pr-10 pl-4 bg-white border border-primary/10 rounded-lg text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
             placeholder="بحث برقم البلاغ..."
           />
         </div>
-        <button className="h-12 w-12 flex items-center justify-center bg-white border border-primary/10 rounded-xl text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm shadow-black/[0.02]">
+        <button className="h-12 w-12 flex items-center justify-center bg-white border border-primary/10 rounded-lg text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
           <Filter className="w-5 h-5" />
         </button>
       </div>
@@ -84,14 +84,14 @@ export default function ComplaintsList() {
         {mockComplaints.map((comp) => (
           <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
             <Card className={cn(
-              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-xl",
+              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-lg",
               comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
             )}>
               <CardContent className="p-4 flex flex-col gap-4">
                 <div className="flex justify-between items-start">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
-                       <div className="p-1 bg-primary/5 rounded-lg">
+                       <div className="p-1 bg-primary/5 rounded-md">
                          <Hash className="w-3 h-3 text-primary" />
                        </div>
                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
@@ -102,7 +102,7 @@ export default function ComplaintsList() {
                       {comp.type}
                     </h3>
                   </div>
-                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-xl text-[9px] font-bold border-none", statusColorMap[comp.status])}>
+                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-lg text-[9px] font-bold border-none", statusColorMap[comp.status])}>
                     {comp.status}
                   </Badge>
                 </div>
@@ -111,7 +111,7 @@ export default function ComplaintsList() {
                   <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
                       <Clock className="w-3 h-3" />
-                      {comp.date}
+                      2023-11-28
                     </div>
                     <span className="w-1 h-1 bg-muted rounded-full" />
                     <span className="text-[10px] text-muted-foreground font-medium">
@@ -139,14 +139,14 @@ export default function ComplaintsList() {
         ))}
 
         {mockComplaints.length === 0 && (
-          <div className="py-24 flex flex-col items-center text-center gap-4 animate-in zoom-in-95 duration-700">
-             <div className="w-24 h-24 bg-primary/5 rounded-xl flex items-center justify-center shadow-inner">
-               <AlertCircle className="w-10 h-10 text-primary/10" />
+          <div className="py-24 flex flex-col items-center text-center gap-4">
+             <div className="w-20 h-20 bg-primary/5 rounded-lg flex items-center justify-center">
+               <AlertCircle className="w-8 h-8 text-primary/20" />
              </div>
              <div className="space-y-1">
                <p className="text-[15px] font-bold text-foreground">لا توجد بلاغات مسجلة</p>
                <p className="text-[11px] text-muted-foreground px-12 leading-relaxed">
-                 عند قيامك بتقديم شكوى أو استفسار، ستتمكن من متابعة حالتها والتواصل معنا هنا.
+                 ستظهر بلاغاتك هنا عند تقديم أول شكوى أو استفسار.
                </p>
              </div>
           </div>
@@ -154,7 +154,7 @@ export default function ComplaintsList() {
       </div>
 
       {/* Trust Badge */}
-      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-xl border border-dashed border-primary/10 text-center">
+      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-lg border border-dashed border-primary/10 text-center">
         <p className="text-[9px] text-muted-foreground leading-relaxed italic">
           نحن نلتزم بالسرية التامة في معالجة طلباتكم. يتم تشفير كافة المحادثات والمرفقات لضمان أمان بياناتكم المصرفية.
         </p>
