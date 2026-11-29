@@ -38,7 +38,6 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -166,22 +165,19 @@ export function Sidebar() {
                 priority
               />
           </div>
-          <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+          <div className={cn(
+            "flex flex-col truncate group-data-[collapsible=icon]:hidden",
+            isRtl ? "text-right" : "text-left"
+          )}>
             <span className="text-sm font-black text-primary leading-tight tracking-tight">نظام وصال</span>
             <span className="text-[8px] font-bold text-muted-foreground uppercase">المصرفية الإسلامية</span>
           </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="py-6 px-3 space-y-4">
+      <SidebarContent className="py-6 px-3 space-y-2">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className={cn(
-              "text-[10px] font-bold text-muted-foreground/40 uppercase tracking-[0.2em] px-4 mb-3 group-data-[collapsible=icon]:hidden",
-              isRtl ? "text-right" : "text-left"
-            )}>
-              {group.group}
-            </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
                 const isActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
@@ -193,7 +189,8 @@ export function Sidebar() {
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5"
+                            isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
+                            isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
                             <item.icon className="w-5 h-5 shrink-0" />
                             <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
@@ -201,11 +198,14 @@ export function Sidebar() {
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
-                          <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4" : "border-l ml-4")}>
+                          <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
                             {item.subItems.map((sub) => (
                               <SidebarMenuSubItem key={sub.href}>
                                 <SidebarMenuSubButton asChild isActive={pathname === sub.href}>
-                                  <Link href={sub.href} className="flex items-center gap-3 text-[12px] font-bold">
+                                  <Link href={sub.href} className={cn(
+                                    "flex items-center gap-3 text-[12px] font-bold",
+                                    isRtl ? "text-right" : "text-left"
+                                  )}>
                                     <sub.icon className="w-3.5 h-3.5" />
                                     <span>{sub.label}</span>
                                   </Link>
@@ -229,6 +229,7 @@ export function Sidebar() {
                           isActive 
                             ? "bg-premium-gradient text-white shadow-lg border-none" 
                             : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
+                          isRtl ? "text-right" : "text-left"
                         )}
                       >
                         <item.icon className={cn("w-5 h-5 shrink-0")} />
@@ -244,7 +245,10 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button className="w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold">
+        <button className={cn(
+          "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold",
+          isRtl ? "text-right" : "text-left"
+        )}>
           <LogOut className={cn("w-5 h-5", isRtl && "rotate-180")} />
           <span className="group-data-[collapsible=icon]:hidden">{t('logout')}</span>
         </button>
