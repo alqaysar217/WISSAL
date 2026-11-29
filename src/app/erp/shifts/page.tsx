@@ -18,7 +18,8 @@ import {
   ArrowRight,
   Search,
   Check,
-  Loader2
+  Loader2,
+  Phone
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -209,13 +210,14 @@ export default function ShiftsManagement() {
                   <TableHead className={cn("text-[10px] font-black uppercase", isRtl ? "text-right" : "text-left")}>{t('shift_name')}</TableHead>
                   <TableHead className={cn("text-[10px] font-black uppercase", isRtl ? "text-right" : "text-left")}>{t('login_time')}</TableHead>
                   <TableHead className="text-center font-black uppercase text-[10px]">{t('status')}</TableHead>
+                  <TableHead className="text-center font-black uppercase text-[10px]">{t('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {[
-                  { name: 'أحمد المطور', dept: 'IT DEPT', shift: t('morning_shift'), time: '08:02 AM', status: 'active' },
-                  { name: 'سارة محمد', dept: 'Customer Service', shift: t('morning_shift'), time: '07:55 AM', status: 'active' },
-                  { name: 'عمر المختار', dept: 'Transfers', shift: t('evening_shift'), time: '---', status: 'scheduled' },
+                  { name: 'أحمد المطور', phone: '777111222', dept: 'IT DEPT', shift: t('morning_shift'), time: '08:02 AM', status: 'active' },
+                  { name: 'سارة محمد', phone: '777333444', dept: 'Customer Service', shift: t('morning_shift'), time: '07:55 AM', status: 'active' },
+                  { name: 'عمر المختار', phone: '777555666', dept: 'Transfers', shift: t('evening_shift'), time: '---', status: 'scheduled' },
                 ].map((item, i) => (
                   <TableRow key={i} className="hover:bg-muted/10 transition-colors h-16 border-b-border/30 last:border-0">
                     <TableCell>
@@ -223,7 +225,12 @@ export default function ShiftsManagement() {
                          <Avatar className="w-9 h-9 rounded-lg">
                            <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{item.name.charAt(0)}</AvatarFallback>
                          </Avatar>
-                         <span className="text-xs font-black">{item.name}</span>
+                         <div className="flex flex-col">
+                            <span className="text-xs font-black">{item.name}</span>
+                            <span className="text-[9px] text-muted-foreground font-bold ltr flex items-center gap-1">
+                               <Phone className="w-2.5 h-2.5 opacity-50" /> {item.phone}
+                            </span>
+                         </div>
                       </div>
                     </TableCell>
                     <TableCell><Badge variant="outline" className="text-[9px] font-bold bg-muted/40 border-none uppercase">{item.dept}</Badge></TableCell>
@@ -237,6 +244,16 @@ export default function ShiftsManagement() {
                          {item.status === 'active' ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Timer className="w-3.5 h-3.5" />}
                          {t(item.status as any)}
                       </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                       <div className="flex items-center justify-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-500 hover:bg-blue-50">
+                             <Edit className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/5">
+                             <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                       </div>
                     </TableCell>
                   </TableRow>
                 ))}
