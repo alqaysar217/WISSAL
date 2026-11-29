@@ -136,20 +136,20 @@ export default function Profile() {
               <button 
                 onClick={() => setLanguage('ar')}
                 className={cn(
-                  "px-3 py-1.5 text-[10px] font-bold rounded-md transition-all",
+                  "px-3.5 py-1.5 text-[11px] font-bold rounded-md transition-all",
                   language === 'ar' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
-                العربية
+                Ar
               </button>
               <button 
                 onClick={() => setLanguage('en')}
                 className={cn(
-                  "px-3 py-1.5 text-[10px] font-bold rounded-md transition-all",
+                  "px-3.5 py-1.5 text-[11px] font-bold rounded-md transition-all",
                   language === 'en' ? "bg-white shadow-sm text-primary" : "text-muted-foreground"
                 )}
               >
-                EN
+                En
               </button>
             </div>
           </CardContent>
