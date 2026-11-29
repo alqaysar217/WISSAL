@@ -20,7 +20,8 @@ import {
   Camera,
   ShieldCheck,
   Eye,
-  Check
+  Check,
+  Phone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,9 +63,9 @@ import {
 import { cn } from '@/lib/utils';
 
 const mockUsers = [
-  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', role: 'top_management', dept: 'it', status: 'active', img: '' },
-  { id: '2', name: 'سارة محمد', email: 'sarah.m@bindowal.com', role: 'manager', dept: 'customer_service', status: 'active', img: '' },
-  { id: '3', name: 'عمر المختار', email: 'omar.k@bindowal.com', role: 'employee', dept: 'transfers', status: 'inactive', img: '' },
+  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', phone: '777111222', role: 'top_management', dept: 'it', status: 'active', img: '' },
+  { id: '2', name: 'سارة محمد', email: 'sarah.m@bindowal.com', phone: '777333444', role: 'manager', dept: 'customer_service', status: 'active', img: '' },
+  { id: '3', name: 'عمر المختار', email: 'omar.k@bindowal.com', phone: '777555666', role: 'employee', dept: 'transfers', status: 'inactive', img: '' },
 ];
 
 const featureList = [
@@ -157,13 +158,19 @@ export default function UsersManagement() {
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
                         <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
                       </Label>
-                      <Input type="email" placeholder="example@bindowal.com" className="h-12 rounded-lg font-bold ltr" />
+                      <Input type="email" placeholder="example@bindowal.com" className="h-12 rounded-lg font-bold ltr text-left" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
+                        <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
+                      </Label>
+                      <Input placeholder="7XXXXXXXX" className="h-12 rounded-lg font-bold ltr text-left" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
                         <Lock className="w-3.5 h-3.5 text-primary" /> {t('password')}
                       </Label>
-                      <Input type="password" placeholder="••••••••" className="h-12 rounded-lg font-bold ltr" />
+                      <Input type="password" placeholder="••••••••" className="h-12 rounded-lg font-bold ltr text-left" />
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
@@ -180,7 +187,7 @@ export default function UsersManagement() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2 md:col-span-2">
+                    <div className="space-y-2">
                       <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 px-1">
                         <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
                       </Label>
@@ -280,7 +287,7 @@ export default function UsersManagement() {
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow>
-              <TableHead className={cn("w-[300px] font-black uppercase text-[10px] tracking-widest", lang === 'ar' ? "text-right" : "text-left")}>{t('customer')}</TableHead>
+              <TableHead className={cn("w-[350px] font-black uppercase text-[10px] tracking-widest", lang === 'ar' ? "text-right" : "text-left")}>{t('customer')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", lang === 'ar' ? "text-right" : "text-left")}>{t('departments')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", lang === 'ar' ? "text-right" : "text-left")}>{t('roles')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", lang === 'ar' ? "text-right" : "text-left")}>{t('status')}</TableHead>
@@ -298,9 +305,14 @@ export default function UsersManagement() {
                         {user.name.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="flex flex-col">
-                      <span className="text-xs font-black text-foreground">{user.name}</span>
-                      <span className="text-[10px] text-muted-foreground font-medium ltr text-right opacity-70">{user.email}</span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-xs font-black text-foreground truncate">{user.name}</span>
+                      <div className="flex flex-col gap-0.5 mt-0.5">
+                        <span className="text-[10px] text-muted-foreground font-medium ltr text-left opacity-70 truncate">{user.email}</span>
+                        <span className="text-[10px] text-primary font-bold ltr text-left flex items-center gap-1">
+                          <Phone className="w-2.5 h-2.5 opacity-60" /> {user.phone}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </TableCell>
