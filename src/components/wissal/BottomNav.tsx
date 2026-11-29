@@ -41,7 +41,7 @@ export function BottomNav() {
     )}>
       {/* Main Nav Bar */}
       <nav className={cn(
-        "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-2 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative"
+        "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-1 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative"
       )}>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/customer' && pathname.startsWith(item.href));
@@ -52,7 +52,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center justify-center flex-1 h-full transition-all duration-300",
+                "relative flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 gap-0.5",
                 isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -62,18 +62,26 @@ export function BottomNav() {
               )}
 
               <div className={cn(
-                "p-2.5 transition-all duration-300",
+                "p-1.5 transition-all duration-300",
                 isActive 
                   ? "bg-premium-gradient shadow-lg shadow-primary/20 rounded-md" 
                   : "bg-transparent rounded-md"
               )}>
                 <Icon 
                   className={cn(
-                    "w-6 h-6 transition-all duration-300", 
+                    "w-5 h-5 transition-all duration-300", 
                     isActive ? "text-white" : "text-current"
                   )}
                 />
               </div>
+
+              {/* Navigation Label */}
+              <span className={cn(
+                "text-[9px] font-bold transition-all duration-300 truncate px-1",
+                isActive ? "text-primary opacity-100" : "text-muted-foreground/80 opacity-80"
+              )}>
+                {item.label}
+              </span>
 
               {/* Glow for active item */}
               {isActive && (
