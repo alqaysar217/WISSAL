@@ -14,7 +14,6 @@ import {
   Lock,
   ChevronLeft,
   Globe,
-  Plus,
   Search
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
@@ -55,6 +54,7 @@ export default function LoginPage() {
   const [isCustomPrefix, setIsCustomPrefix] = useState(false);
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
+  const [openPopover, setOpenPopover] = useState(false);
 
   // التعرف التلقائي على الدولة بناءً على المدخلات
   useEffect(() => {
@@ -158,7 +158,7 @@ export default function LoginPage() {
                     <div className="relative group flex items-center">
                       
                       {/* Country Selector Popover */}
-                      <Popover>
+                      <Popover open={openPopover} onOpenChange={setOpenPopover}>
                         <PopoverTrigger asChild>
                           <button 
                             type="button"
@@ -207,6 +207,7 @@ export default function LoginPage() {
                                       setDetectedCountry(c);
                                       setIsCustomPrefix(false);
                                       setCustomPrefix('');
+                                      setOpenPopover(false); // إغلاق القائمة عند الاختيار
                                     }}
                                   >
                                     <span className="text-lg leading-none">{c.flag}</span>
