@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -67,7 +68,7 @@ export function Sidebar() {
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="relative w-8 h-8 shrink-0 transition-transform duration-500 hover:scale-110">
             <Image 
-              src={placeholderImages.appLogo.src} 
+              src="/logo.png" 
               alt="Logo" 
               fill 
               className="object-contain" 
@@ -75,10 +76,7 @@ export function Sidebar() {
             />
           </div>
           <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
-            <span className="text-[12px] font-black text-primary leading-tight">وصال – WISSAL</span>
-            <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground/60">
-              ERP System
-            </span>
+            <span className="text-[14px] font-black text-primary leading-tight">نظام وصال</span>
           </div>
         </div>
       </SidebarHeader>
