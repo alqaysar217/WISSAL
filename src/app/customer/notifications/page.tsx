@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -60,12 +61,12 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col gap-5 p-4 animate-in fade-in duration-500">
       {/* Page Header - Compact */}
-      <div className="flex justify-between items-center px-1">
+      <div className="flex justify-between items-center px-1 pt-1">
         <div className="flex flex-col">
           <h1 className="text-xl font-bold tracking-tight">الإشعارات</h1>
           <p className="text-muted-foreground text-[11px]">تابع آخر مستجدات طلباتك</p>
         </div>
-        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 hover:bg-primary/10 text-primary rounded-full transition-colors group">
+        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 hover:bg-primary/10 text-primary rounded-xl transition-colors group">
           <CheckCheck className="w-3.5 h-3.5" />
           <span className="text-[10px] font-bold uppercase tracking-tight">تحديد الكل</span>
         </button>
@@ -79,14 +80,14 @@ export default function NotificationsPage() {
             <Card 
               key={notif.id} 
               className={cn(
-                "border-none shadow-sm transition-all active:scale-[0.98] relative overflow-hidden",
+                "border-none shadow-sm transition-all active:scale-[0.98] relative overflow-hidden rounded-xl",
                 !notif.isRead ? "bg-white ring-1 ring-primary/5" : "bg-white/60 opacity-80"
               )}
             >
               <CardContent className="p-4 flex gap-4">
                 {/* Icon Container with Premium Touch */}
                 <div className={cn(
-                  "shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center relative",
+                  "shrink-0 w-12 h-12 rounded-xl flex items-center justify-center relative",
                   !notif.isRead ? "bg-premium-gradient text-white shadow-lg shadow-primary/20" : notif.color
                 )}>
                   <Icon className={cn("w-5.5 h-5.5", !notif.isRead ? "text-white" : "")} />
@@ -128,7 +129,7 @@ export default function NotificationsPage() {
 
         {notifications.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center gap-4 animate-in zoom-in-95 duration-500">
-            <div className="w-24 h-24 bg-primary/5 rounded-full flex items-center justify-center shadow-inner">
+            <div className="w-24 h-24 bg-primary/5 rounded-xl flex items-center justify-center shadow-inner">
               <Bell className="w-10 h-10 text-primary/20" />
             </div>
             <div className="space-y-1">

@@ -50,7 +50,7 @@ export default function ComplaintsList() {
   return (
     <div className="p-4 flex flex-col gap-5 animate-in fade-in duration-500 pb-20">
       {/* Header - Compact and Professional */}
-      <div className="flex justify-between items-center px-1 pt-2">
+      <div className="flex justify-between items-center px-1 pt-1">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-xl font-bold tracking-tight">شكاواي وطلباتي</h1>
           <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك وتفاعل مع البنك</p>
@@ -84,14 +84,14 @@ export default function ComplaintsList() {
         {mockComplaints.map((comp) => (
           <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
             <Card className={cn(
-              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group",
+              "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.98] relative overflow-hidden group rounded-xl",
               comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
             )}>
               <CardContent className="p-4 flex flex-col gap-4">
                 <div className="flex justify-between items-start">
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-1.5">
-                       <div className="p-1 bg-primary/5 rounded-md">
+                       <div className="p-1 bg-primary/5 rounded-lg">
                          <Hash className="w-3 h-3 text-primary" />
                        </div>
                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
@@ -102,7 +102,7 @@ export default function ComplaintsList() {
                       {comp.type}
                     </h3>
                   </div>
-                  <Badge variant="outline" className={cn("px-2.5 py-0.5 rounded-full text-[9px] font-bold", statusColorMap[comp.status])}>
+                  <Badge variant="outline" className={cn("px-2.5 py-1 rounded-xl text-[9px] font-bold border-none", statusColorMap[comp.status])}>
                     {comp.status}
                   </Badge>
                 </div>
@@ -140,7 +140,7 @@ export default function ComplaintsList() {
 
         {mockComplaints.length === 0 && (
           <div className="py-24 flex flex-col items-center text-center gap-4 animate-in zoom-in-95 duration-700">
-             <div className="w-24 h-24 bg-primary/5 rounded-full flex items-center justify-center shadow-inner">
+             <div className="w-24 h-24 bg-primary/5 rounded-xl flex items-center justify-center shadow-inner">
                <AlertCircle className="w-10 h-10 text-primary/10" />
              </div>
              <div className="space-y-1">
@@ -154,7 +154,7 @@ export default function ComplaintsList() {
       </div>
 
       {/* Trust Badge */}
-      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-2xl border border-dashed border-primary/10 text-center">
+      <div className="mt-4 px-6 py-4 bg-secondary/30 rounded-xl border border-dashed border-primary/10 text-center">
         <p className="text-[9px] text-muted-foreground leading-relaxed italic">
           نحن نلتزم بالسرية التامة في معالجة طلباتكم. يتم تشفير كافة المحادثات والمرفقات لضمان أمان بياناتكم المصرفية.
         </p>
