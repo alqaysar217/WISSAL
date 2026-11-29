@@ -21,16 +21,16 @@ service cloud.firestore {
       // السماح بإنشاء شكوى لأي مستخدم مسجل
       allow create: if isSignedIn();
       
-      // السماح بالقراءة والتحديث إذا كان المستخدم هو صاحب الشكوى
-      // ملاحظة: في النسخة النهائية، سيتم إضافة صلاحيات الموظفين هنا أيضاً
+      // السماح بالقراءة والتحديث إذا كان المستخدم هو صاحب الشكوى أو موظف بنك
       allow read, update: if isSignedIn() && (
-        resource == null || resource.data.customerId == request.auth.uid
+        resource == null || 
+        resource.data.customerId == request.auth.uid ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER']
       );
 
       // قواعد الرسائل داخل الشكوى
       match /messages/{messageId} {
         allow read, create: if isSignedIn();
-        // في الإنتاج، يتم التحقق من ملكية الشكوى الأب
       }
     }
 

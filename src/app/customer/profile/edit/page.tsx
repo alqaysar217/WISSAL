@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,8 +15,7 @@ import {
   Check, 
   Loader2,
   Phone,
-  Mail,
-  X
+  Mail
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -61,15 +59,17 @@ export default function EditProfile() {
   };
 
   const handleSave = () => {
-    if (!userProfileRef) return;
+    if (!userProfileRef || !user) return;
     setIsSaving(true);
     
-    updateDocumentNonBlocking(userProfileRef, {
+    // استخدام setDocumentNonBlocking مع merge: true لضمان إنشاء المستند إذا لم يكن موجوداً
+    setDocumentNonBlocking(userProfileRef, {
       name,
       phone,
       photoURL: photoPreview,
+      role: profile?.role || 'CUSTOMER', // الحفاظ على الدور الحالي أو تعيينه كعميل
       updatedAt: new Date().toISOString()
-    });
+    }, { merge: true });
 
     setTimeout(() => {
       setIsSaving(false);
@@ -90,7 +90,7 @@ export default function EditProfile() {
   }
 
   return (
-    <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20">
+    <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20 max-w-md mx-auto">
       <div className="flex items-center gap-4 mt-4">
         <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl">
           <ArrowRight className="w-6 h-6" />
@@ -156,7 +156,7 @@ export default function EditProfile() {
           </Label>
           <Input 
             disabled
-            value={user?.email || 'customer@bindowal.com'}
+            value={user?.email || user?.phoneNumber || 'customer@bindowal.com'}
             className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-md font-medium opacity-70"
           />
         </div>
