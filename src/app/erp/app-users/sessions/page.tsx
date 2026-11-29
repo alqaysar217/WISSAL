@@ -22,7 +22,9 @@ import {
   Trash2,
   Key,
   User as UserIcon,
-  CheckCircle2
+  CheckCircle2,
+  Phone,
+  Mail
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
