@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Plus, 
   Search, 
@@ -21,7 +21,9 @@ import {
   Eye,
   Check,
   Phone,
-  RotateCcw
+  RotateCcw,
+  Calendar,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,21 +53,26 @@ import {
   DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { cn } from '@/lib/utils';
 
 const mockUsers = [
-  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', phone: '777111222', role: 'top_management', dept: 'it', status: 'active', img: '' },
-  { id: '2', name: 'سارة محمد', email: 'sarah.m@bindowal.com', phone: '777333444', role: 'manager', dept: 'customer_service', status: 'active', img: '' },
-  { id: '3', name: 'عمر المختار', email: 'omar.k@bindowal.com', phone: '777555666', role: 'employee', dept: 'transfers', status: 'inactive', img: '' },
+  { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', phone: '777111222', role: 'top_management', dept: 'it', status: 'active', joined: '2023-01-10' },
+  { id: '2', name: 'سارة محمد', email: 'sarah.m@bindowal.com', phone: '777333444', role: 'manager', dept: 'customer_service', status: 'active', joined: '2023-03-15' },
+  { id: '3', name: 'عمر المختار', email: 'omar.k@bindowal.com', phone: '777555666', role: 'employee', dept: 'transfers', status: 'inactive', joined: '2024-01-20' },
 ];
 
 const featureList = [
@@ -78,9 +85,16 @@ const featureList = [
 
 export default function UsersManagement() {
   const { t, lang } = useERP();
-  const [search, setSearch] = useState('');
-  const [isNewUserOpen, setIsNewUserOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  
+  // Filter States
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  
+  const [isNewUserOpen, setIsNewUserOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -92,6 +106,43 @@ export default function UsersManagement() {
   ];
 
   const rolesList = ['top_management', 'manager', 'employee'];
+
+  const filteredUsers = useMemo(() => {
+    return mockUsers.filter(u => {
+      const matchesSearch = u.name.includes(search) || u.email.toLowerCase().includes(search.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
+      const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+      
+      const userDate = new Date(u.joined);
+      const matchesDateFrom = !dateFrom || userDate >= new Date(dateFrom);
+      const matchesDateTo = !dateTo || userDate <= new Date(dateTo);
+
+      return matchesSearch && matchesStatus && matchesRole && matchesDateFrom && matchesDateTo;
+    });
+  }, [search, statusFilter, roleFilter, dateFrom, dateTo]);
+
+  const handleExport = () => {
+    const headers = "Name,Email,Role,Department,Status,JoinedDate\n";
+    const rows = filteredUsers.map(u => 
+      `"${u.name}",${u.email},${u.role},${u.dept},${u.status},${u.joined}`
+    ).join("\n");
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `staff_report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleReset = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setRoleFilter('all');
+    setDateFrom('');
+    setDateTo('');
+  };
 
   if (!mounted) return null;
 
@@ -107,11 +158,11 @@ export default function UsersManagement() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('staff_team')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{lang === 'ar' ? 'إدارة حسابات الموظفين وصلاحيات الوصول للنظام' : 'Manage employee accounts and system access permissions'}</p>
+            <p className="text-muted-foreground text-xs font-medium">{t('add_user_desc')}</p>
           </div>
         </div>
 
-        <Button onClick={() => setIsNewUserOpen(true)} className="h-11 px-6 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2">
+        <Button onClick={() => setIsNewUserOpen(true)} className="h-11 px-6 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 text-white">
            <Plus className="w-4 h-4" /> {t('add_user')}
         </Button>
       </div>
@@ -119,6 +170,8 @@ export default function UsersManagement() {
       {/* Unified Filters Bar */}
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
+          
+          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -134,16 +187,70 @@ export default function UsersManagement() {
               placeholder={t('search_placeholder')} 
             />
           </div>
+
+          {/* 2. Period */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+                {(dateFrom || dateTo) && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">!</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* 3. Filters */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('account_status')}</Label>
+                  <Select value={statusFilter} onValueChange={setStatusFilter} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('all_statuses')}</SelectItem>
+                      <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value="inactive">{t('banned_status')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('roles')}</Label>
+                  <Select value={roleFilter} onValueChange={setRoleFilter} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t('all_priorities')}</SelectItem>
+                      {rolesList.map(r => <SelectItem key={role} value={r} className="font-bold">{t(r as any)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
           
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
-            <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-          </Button>
-          
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
+          {/* 4. Export */}
+          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={() => setSearch('')}>
+          {/* 5. Reset */}
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
@@ -162,7 +269,7 @@ export default function UsersManagement() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockUsers.map((user) => (
+            {filteredUsers.length > 0 ? filteredUsers.map((user) => (
               <TableRow key={user.id} className="hover:bg-muted/10 transition-colors border-b-border/30 h-16">
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -211,7 +318,13 @@ export default function UsersManagement() {
                   </DropdownMenu>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
+                   {lang === 'ar' ? 'لا يوجد نتائج مطابقة للبحث...' : 'No matching results found...'}
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </div>
@@ -323,7 +436,7 @@ export default function UsersManagement() {
 
           <DialogFooter className="p-8 bg-muted/20 border-t gap-3">
              <Button variant="ghost" onClick={() => setIsNewUserOpen(false)} className="h-12 px-8 font-black text-xs">{t('cancel')}</Button>
-             <Button className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20">{t('save_and_complete')}</Button>
+             <Button className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white">{t('save_and_complete')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
