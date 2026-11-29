@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -16,7 +17,10 @@ import {
   Bot,
   Database,
   Sliders,
-  BarChart3
+  BarChart3,
+  Users2,
+  AlertTriangle,
+  Mail
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -59,6 +63,13 @@ export function Sidebar() {
       items: [
         { icon: LayoutDashboard, label: t('dashboard'), href: '/erp' },
         { icon: Inbox, label: t('complaints_box'), href: '/erp/complaints' },
+        { icon: AlertTriangle, label: t('escalations'), href: '/erp/escalations' },
+      ]
+    },
+    { 
+      group: t('customer_service'), 
+      items: [
+        { icon: Users2, label: t('customers'), href: '/erp/customers' },
         { icon: BarChart3, label: t('reports'), href: '/erp/reports' },
       ]
     },
@@ -80,6 +91,7 @@ export function Sidebar() {
           subItems: [
             { icon: Sliders, label: t('general_settings'), href: '/erp/settings/general' },
             { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
+            { icon: Mail, label: t('templates'), href: '/erp/settings/notifications' },
           ]
         },
         { icon: ShieldCheck, label: t('audit_log'), href: '/erp/audit' },
@@ -96,13 +108,13 @@ export function Sidebar() {
       <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden w-full">
           <div className="relative w-10 h-10 shrink-0">
-            <Image 
-              src="/logo.png" 
-              alt="Logo" 
-              fill 
-              className="object-contain" 
-              priority
-            />
+             <Image 
+                src="/logo.png" 
+                alt="Logo" 
+                fill 
+                className="object-contain" 
+                priority
+              />
           </div>
           <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
             <span className="text-sm font-black text-primary leading-tight tracking-tight">نظام وصال</span>

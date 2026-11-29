@@ -83,6 +83,16 @@ export const translations = {
     handover_status: "حالة التسليم",
     confirm_receipt: "تأكيد الاستلام",
     
+    // CRM & Compliance
+    customers: "قاعدة بيانات العملاء",
+    escalations: "مركز التصعيد الرقابي",
+    sla_breach: "تجاوز زمن الخدمة",
+    customer_history: "سجل تعاملات العميل",
+    identity_status: "حالة التحقق",
+    verified: "موثق",
+    unverified: "غير موثق",
+    templates: "قوالب التنبيهات",
+
     // System & AI
     system: "النظام والذكاء الاصطناعي",
     settings: "إعدادات النظام",
@@ -212,6 +222,16 @@ export const translations = {
     pending_tasks: "Pending Tasks",
     handover_status: "Handover Status",
     confirm_receipt: "Confirm Receipt",
+
+    // CRM & Compliance
+    customers: "Customer Registry",
+    escalations: "Escalation Hub",
+    sla_breach: "SLA Breach",
+    customer_history: "Customer History",
+    identity_status: "Identity Status",
+    verified: "Verified",
+    unverified: "Unverified",
+    templates: "Notification Templates",
 
     // Settings & System
     system: "SYSTEM & AI",
