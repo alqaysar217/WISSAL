@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -20,7 +19,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
         dir={lang === 'ar' ? 'rtl' : 'ltr'}
       >
         <Sidebar />
-        <SidebarInset className="flex-1 flex flex-col min-w-0 bg-transparent overflow-hidden">
+        <SidebarInset className="flex-1 flex flex-col min-w-0 bg-transparent overflow-hidden h-screen">
           <Header />
           <main className="flex-1 overflow-y-auto relative p-4 lg:p-8 scroll-smooth">
             {/* Hexagonal Tech Background - Reactive to Theme */}

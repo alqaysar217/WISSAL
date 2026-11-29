@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -61,11 +60,12 @@ export function Sidebar() {
   return (
     <SidebarComponent 
       side={lang === 'ar' ? 'right' : 'left'} 
+      collapsible="icon"
       className="border-inline bg-card text-card-foreground shadow-xl transition-colors duration-300"
     >
-      <SidebarHeader className="p-6 border-b border-border/50">
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative w-32 h-14 transition-transform duration-500 hover:scale-105">
+      <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
+        <div className="flex items-center gap-3 overflow-hidden">
+          <div className="relative w-8 h-8 shrink-0 transition-transform duration-500 hover:scale-110">
             <Image 
               src={placeholderImages.appLogo.src} 
               alt="Logo" 
@@ -74,16 +74,19 @@ export function Sidebar() {
               priority
             />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/60">
-            Wissal ERP System
-          </span>
+          <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+            <span className="text-[12px] font-black text-primary leading-tight">وصال – WISSAL</span>
+            <span className="text-[8px] font-bold uppercase tracking-widest text-muted-foreground/60">
+              ERP System
+            </span>
+          </div>
         </div>
       </SidebarHeader>
 
-      <SidebarContent className="py-6 px-3 space-y-6">
+      <SidebarContent className="py-4 px-2 space-y-4">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-[0.15em] px-4 mb-2">
+            <SidebarGroupLabel className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-[0.15em] px-4 mb-2 group-data-[collapsible=icon]:hidden">
               {group.group}
             </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
@@ -91,18 +94,18 @@ export function Sidebar() {
                 const isActive = pathname === item.href;
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isActive} className="p-0 h-auto">
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.label} className="p-0 h-auto">
                       <Link 
                         href={item.href}
                         className={cn(
-                          "flex items-center gap-3 px-4 py-2.5 rounded-md text-[13px] font-bold transition-all duration-200 group w-full",
+                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-200 group w-full",
                           isActive 
                             ? "bg-premium-gradient text-white shadow-md shadow-primary/20" 
                             : "text-muted-foreground hover:bg-primary/5 hover:text-primary"
                         )}
                       >
-                        <item.icon className={cn("w-4.5 h-4.5 transition-colors", isActive ? "text-white" : "text-muted-foreground/40 group-hover:text-primary")} />
-                        <span className="flex-1">{item.label}</span>
+                        <item.icon className={cn("w-5 h-5 shrink-0 transition-colors", isActive ? "text-white" : "text-muted-foreground/40 group-hover:text-primary")} />
+                        <span className="flex-1 truncate group-data-[collapsible=icon]:hidden">{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -113,10 +116,10 @@ export function Sidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-border/50 bg-muted/10">
-        <button className="w-full flex items-center gap-3 px-4 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 text-xs font-bold">
-          <LogOut className="w-4 h-4" />
-          {t('logout')}
+      <SidebarFooter className="p-2 border-t border-border/50 bg-muted/10">
+        <button className="w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-200 text-xs font-bold overflow-hidden">
+          <LogOut className="w-5 h-5 shrink-0" />
+          <span className="group-data-[collapsible=icon]:hidden truncate">{t('logout')}</span>
         </button>
       </SidebarFooter>
     </SidebarComponent>

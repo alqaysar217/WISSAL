@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -28,10 +27,10 @@ export function Header() {
     : '';
 
   return (
-    <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-6 border-border/50 transition-colors duration-300">
+    <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-6 border-border/50 transition-colors duration-300 shrink-0">
       {/* Start Section: Sidebar Toggle & Search */}
       <div className="flex items-center gap-4 flex-1">
-        <SidebarTrigger className="text-primary hover:bg-primary/5 h-9 w-9 rounded-md transition-colors" />
+        <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
         
         <div className="relative max-w-md w-full hidden md:block group">
           <Search className={cn(
