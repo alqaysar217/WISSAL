@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -10,7 +11,11 @@ import {
   Settings, 
   LogOut,
   Clock,
-  BellRing
+  BellRing,
+  ChevronDown,
+  Bot,
+  Database,
+  Sliders
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -25,7 +30,15 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton,
 } from "@/components/ui/sidebar"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -51,8 +64,17 @@ export function Sidebar() {
     { 
       group: t('system'), 
       items: [
+        { 
+          icon: Settings, 
+          label: t('settings'), 
+          href: '/erp/settings',
+          subItems: [
+            { icon: Sliders, label: t('general_settings'), href: '/erp/settings/general' },
+            { icon: Bot, label: t('ai_assistant'), href: '/erp/settings/ai' },
+            { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
+          ]
+        },
         { icon: ShieldCheck, label: t('audit_log'), href: '/erp/audit' },
-        { icon: Settings, label: t('settings'), href: '/erp/settings' },
       ]
     }
   ];
@@ -91,30 +113,55 @@ export function Sidebar() {
             </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
+                
+                if (item.subItems) {
+                  return (
+                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isActive}>
+                      <SidebarMenuItem>
+                        <CollapsibleTrigger asChild>
+                          <SidebarMenuButton tooltip={item.label} className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
+                            isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5"
+                          )}>
+                            <item.icon className="w-5 h-5 shrink-0" />
+                            <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
+                            <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                          </SidebarMenuButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                          <SidebarMenuSub>
+                            {item.subItems.map((sub) => (
+                              <SidebarMenuSubItem key={sub.href}>
+                                <SidebarMenuSubButton asChild isActive={pathname === sub.href}>
+                                  <Link href={sub.href} className="flex items-center gap-3 text-[12px]">
+                                    <sub.icon className="w-4 h-4" />
+                                    <span>{sub.label}</span>
+                                  </Link>
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            ))}
+                          </SidebarMenuSub>
+                        </CollapsibleContent>
+                      </SidebarMenuItem>
+                    </Collapsible>
+                  );
+                }
+
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.label} className="p-0 h-auto">
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
                       <Link 
                         href={item.href}
                         className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 group w-full",
+                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
                           isActive 
                             ? "bg-premium-gradient text-white shadow-lg border-none" 
                             : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
                         )}
                       >
-                        <item.icon className={cn(
-                          "w-5 h-5 shrink-0 transition-colors duration-300", 
-                          isActive ? "text-white" : "text-muted-foreground/40 group-hover:text-primary"
-                        )} />
-                        <span className={cn(
-                          "truncate group-data-[collapsible=icon]:hidden transition-all duration-300",
-                          isActive ? "text-white" : "",
-                          isRtl ? "text-right" : "text-left"
-                        )}>
-                          {item.label}
-                        </span>
+                        <item.icon className={cn("w-5 h-5 shrink-0")} />
+                        <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -126,17 +173,9 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button className={cn(
-          "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 hover:text-destructive transition-all duration-300 text-xs font-bold overflow-hidden group",
-          isRtl ? "flex-row" : "flex-row"
-        )}>
-          <LogOut className={cn("w-5 h-5 shrink-0 transition-transform group-hover:scale-110", isRtl && "rotate-180")} />
-          <span className={cn(
-            "group-data-[collapsible=icon]:hidden truncate flex-1",
-            isRtl ? "text-right" : "text-left"
-          )}>
-            {t('logout')}
-          </span>
+        <button className="w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold">
+          <LogOut className={cn("w-5 h-5", isRtl && "rotate-180")} />
+          <span className="group-data-[collapsible=icon]:hidden">{t('logout')}</span>
         </button>
       </SidebarFooter>
     </SidebarComponent>

@@ -1,6 +1,7 @@
 
 export const translations = {
   ar: {
+    // Main
     dashboard: "لوحة التحكم",
     dashboard_overview: "نظرة عامة على العمليات",
     welcome_msg: "مرحباً أحمد، الوردية الصباحية مستمرة منذ ٤ ساعات.",
@@ -15,6 +16,8 @@ export const translations = {
     urgent_security_alerts: "بلاغات أمنية عاجلة",
     online_staff: "المناوبون حالياً",
     handle_critical: "معالجة الحالات الحرجة",
+    
+    // Complaints
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كافة البلاغات",
     new_complaint: "تسجيل بلاغ جديد",
@@ -23,42 +26,57 @@ export const translations = {
     filters: "التصفية المتقدمة",
     status: "الحالة",
     priority: "الأولوية",
-    date_range: "الفترة الزمنية",
-    apply: "تطبيق",
-    reset: "إعادة تعيين",
     customer: "العميل",
     reference: "المرجع",
     assignee: "المسؤول",
-    actions: "الإجراءات",
-    morning_shift: "الوردية الصباحية",
-    settings: "الإعدادات",
-    logout: "تسجيل الخروج",
-    unassigned: "غير مسند",
-    critical: "حرجة",
-    high: "عالية",
-    medium: "متوسطة",
-    low: "منخفضة",
-    new: "جديد",
-    in_review: "قيد المراجعة",
-    solved: "تم الحل",
-    main: "الرئيسية",
+    
+    // Management
     management: "الإدارة والورديات",
-    system: "النظام والتدقيق",
-    audit_log: "سجل التدقيق",
-    users: "الموظفون والأدوار",
     shifts: "إدارة الورديات",
     handover: "تسليم المناوبة",
-    active_complaints: "البلاغات النشطة",
-    pending_info: "بانتظار معلومات",
-    total: "الإجمالي",
+    users: "إدارة الموظفين",
+    add_user: "إضافة موظف جديد",
+    departments: "الأقسام",
+    roles: "الأدوار",
+    permissions: "الصلاحيات",
+    
+    // Settings & System
+    system: "النظام والذكاء الاصطناعي",
+    settings: "إعدادات النظام",
+    general_settings: "الإعدادات العامة",
+    ai_assistant: "مساعد الذكاء الاصطناعي",
+    knowledge_base: "قاعدة المعرفة",
+    audit_log: "سجل التدقيق",
+    ai_status: "حالة الذكاء الاصطناعي",
+    enable_ai: "تفعيل المجيب الآلي",
+    disable_ai: "إيقاف المجيب الآلي",
+    
+    // Actions
+    save: "حفظ التغييرات",
+    cancel: "إلغاء",
+    edit: "تعديل",
+    delete: "حذف",
+    view: "عرض",
+    add: "إضافة",
+    logout: "تسجيل الخروج",
+    
+    // Roles & Depts
+    admin: "مدير عام",
+    manager: "مدير قسم",
+    employee: "موظف",
+    it: "تقنية المعلومات",
+    customer_service: "خدمة العملاء",
+    finance: "المالية",
     accounts: "الحسابات",
     app: "التطبيق",
     transfers: "الحوالات",
     cards: "البطاقات",
     financing: "التمويل",
-    security: "الأمن"
+    security: "الأمن",
+    main: "الرئيسية"
   },
   en: {
+    // Main
     dashboard: "Dashboard",
     dashboard_overview: "Operations Overview",
     welcome_msg: "Welcome back, Ahmed. Morning shift is 4h in.",
@@ -73,6 +91,8 @@ export const translations = {
     urgent_security_alerts: "Urgent Security Alerts",
     online_staff: "Staff on Duty",
     handle_critical: "Handle Critical Cases",
+
+    // Complaints
     complaints_box: "Complaints Box",
     all_complaints: "All Complaints",
     new_complaint: "New Complaint",
@@ -81,40 +101,54 @@ export const translations = {
     filters: "Advanced Filters",
     status: "Status",
     priority: "Priority",
-    date_range: "Date Range",
-    apply: "Apply",
-    reset: "Reset",
     customer: "Customer",
     reference: "Reference",
     assignee: "Assignee",
-    actions: "Actions",
-    morning_shift: "Morning Shift",
-    settings: "Settings",
-    logout: "Logout",
-    unassigned: "Unassigned",
-    critical: "Critical",
-    high: "High",
-    medium: "Medium",
-    low: "Low",
-    new: "New",
-    in_review: "In Review",
-    solved: "Solved",
-    main: "MAIN",
+
+    // Management
     management: "MANAGEMENT",
-    system: "SYSTEM",
-    audit_log: "Audit Log",
-    users: "Users & Roles",
     shifts: "Shift Management",
     handover: "Handover",
-    active_complaints: "Active Complaints",
-    pending_info: "Pending Info",
-    total: "Total",
+    users: "Staff Management",
+    add_user: "Add New Employee",
+    departments: "Departments",
+    roles: "Roles",
+    permissions: "Permissions",
+
+    // Settings & System
+    system: "SYSTEM & AI",
+    settings: "System Settings",
+    general_settings: "General Settings",
+    ai_assistant: "AI Assistant",
+    knowledge_base: "Knowledge Base",
+    audit_log: "Audit Log",
+    ai_status: "AI Status",
+    enable_ai: "Enable AI Bot",
+    disable_ai: "Disable AI Bot",
+
+    // Actions
+    save: "Save Changes",
+    cancel: "Cancel",
+    edit: "Edit",
+    delete: "Delete",
+    view: "View",
+    add: "Add",
+    logout: "Logout",
+
+    // Roles & Depts
+    admin: "General Manager",
+    manager: "Dept Manager",
+    employee: "Employee",
+    it: "IT Dept",
+    customer_service: "Customer Service",
+    finance: "Finance",
     accounts: "Accounts",
     app: "App",
     transfers: "Transfers",
     cards: "Cards",
     financing: "Financing",
-    security: "Security"
+    security: "Security",
+    main: "MAIN"
   }
 };
 

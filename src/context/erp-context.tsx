@@ -9,6 +9,8 @@ interface ERPContextType {
   setLang: (lang: Language) => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
+  isAIEnabled: boolean;
+  setIsAIEnabled: (v: boolean) => void;
   t: (key: keyof typeof translations['ar']) => string;
   permissions: {
     canCreate: boolean;
@@ -23,6 +25,7 @@ const ERPContext = createContext<ERPContextType | undefined>(undefined);
 export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Language>('ar');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [isAIEnabled, setIsAIEnabled] = useState(true);
 
   const permissions = {
     canCreate: true,
@@ -43,19 +46,15 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dir = direction;
     document.documentElement.lang = lang;
     
-    // Apply font change based on language
-    if (lang === 'en') {
-      document.body.style.fontFamily = "'Inter', sans-serif";
-    } else {
-      document.body.style.fontFamily = "'Cairo', sans-serif";
-    }
-
     if (theme === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   }, [lang, theme]);
 
   return (
-    <ERPContext.Provider value={{ lang, setLang, theme, toggleTheme, t, permissions }}>
+    <ERPContext.Provider value={{ 
+      lang, setLang, theme, toggleTheme, t, permissions, 
+      isAIEnabled, setIsAIEnabled 
+    }}>
       {children}
     </ERPContext.Provider>
   );
