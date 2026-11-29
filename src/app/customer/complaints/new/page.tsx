@@ -81,27 +81,27 @@ export default function NewComplaint() {
         <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
       </div>
 
-      {/* 1. User Info Section - Redesigned for Premium Feel */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* 1. User Info Section - Redesigned for Premium Feel - Stacked Version */}
+      <div className="flex flex-col gap-3">
         <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
-          <CardContent className="p-3 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-              <User className="w-4 h-4" />
+          <CardContent className="p-3 flex items-center gap-4">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <User className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tight">الاسم</span>
-              <span className="text-[12px] font-bold text-foreground truncate">{user?.displayName || 'عميل وصال'}</span>
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">اسم العميل</span>
+              <span className="text-[14px] font-bold text-foreground truncate">{user?.displayName || 'عميل وصال'}</span>
             </div>
           </CardContent>
         </Card>
         <Card className="border-none shadow-sm bg-white rounded-xl overflow-hidden border-t-2 border-primary/20">
-          <CardContent className="p-3 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-              <Phone className="w-4 h-4" />
+          <CardContent className="p-3 flex items-center gap-4">
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
+              <Phone className="w-5 h-5" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tight">الهاتف</span>
-              <span className="text-[12px] font-bold text-foreground ltr">{user?.phoneNumber || '05XXXXXXXX'}</span>
+              <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">رقم الهاتف</span>
+              <span className="text-[14px] font-bold text-foreground ltr">{user?.phoneNumber || '05XXXXXXXX'}</span>
             </div>
           </CardContent>
         </Card>
@@ -173,7 +173,7 @@ export default function NewComplaint() {
                   رقم الحوالة / مرجع التحويل
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/5 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل رقم الحوالة" 
                 />
               </div>
@@ -185,7 +185,7 @@ export default function NewComplaint() {
                   رقم الحساب أو معرف المحفظة
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/5 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل رقم الحساب" 
                 />
               </div>
@@ -197,7 +197,7 @@ export default function NewComplaint() {
                   رقم البطاقة (آخر 4 أرقام)
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/5 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="XXXX" 
                   maxLength={4} 
                 />
@@ -210,7 +210,7 @@ export default function NewComplaint() {
                   اسم الموظف أو الفرع
                 </Label>
                 <Input 
-                  className="rounded-xl h-12 bg-secondary/30 border border-primary/5 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
+                  className="rounded-xl h-12 bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all text-sm font-medium" 
                   placeholder="أدخل اسم الموظف أو الفرع" 
                 />
               </div>
@@ -222,7 +222,7 @@ export default function NewComplaint() {
                 وصف المشكلة بالتفصيل
               </Label>
               <Textarea 
-                className="rounded-xl min-h-[140px] bg-secondary/30 border border-primary/5 focus:bg-white focus:border-primary focus:ring-0 transition-all resize-none text-sm leading-relaxed"
+                className="rounded-xl min-h-[140px] bg-secondary/30 border border-primary/10 focus:bg-white focus:border-primary focus:ring-0 transition-all resize-none text-sm leading-relaxed"
                 placeholder="اشرح ما حدث معك بوضوح لنتمكن من مساعدتك..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
