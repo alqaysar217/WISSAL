@@ -45,7 +45,7 @@ export default function NotificationManagement() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 max-w-6xl mx-auto">
+    <div className="space-y-8 animate-in fade-in duration-700 max-w-6xl mx-auto" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -62,13 +62,13 @@ export default function NotificationManagement() {
         </Button>
       </div>
 
-      <Tabs defaultValue="channels" className="w-full">
+      <Tabs defaultValue="channels" className="w-full" dir={isRtl ? 'rtl' : 'ltr'}>
          <TabsList className="bg-card border h-14 p-1.5 justify-start gap-2 shadow-sm rounded-xl mb-6">
             <TabsTrigger value="channels" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-               <Zap className="w-4 h-4 ml-2" /> {t('notification_rules')}
+               <Zap className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('notification_rules')}
             </TabsTrigger>
             <TabsTrigger value="templates" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-               <FileCode className="w-4 h-4 ml-2" /> {isRtl ? 'قوالب الرسائل' : 'Message Templates'}
+               <FileCode className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {isRtl ? 'قوالب الرسائل' : 'Message Templates'}
             </TabsTrigger>
          </TabsList>
 
@@ -82,7 +82,7 @@ export default function NotificationManagement() {
             <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl">
                <CardHeader className="bg-muted/30 border-b">
                   <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                     <Settings2 className="w-4 h-4 text-primary" /> {isRtl ? 'قواعد التوجيه التلقائي' : 'Auto-Routing Rules'}
+                     <Settings2 className={cn("w-4 h-4 text-primary", isRtl ? "ml-1" : "mr-1")} /> {isRtl ? 'قواعد التوجيه التلقائي' : 'Auto-Routing Rules'}
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-6 space-y-6">
@@ -100,7 +100,7 @@ export default function NotificationManagement() {
                <TemplateCard title="رسالة تأكيد الحل" lang="AR" content="يسرنا إبلاغك بأنه تم حل بلاغك رقم {{ref}}. نأمل أن نكون قد نلنا رضاك..." />
             </div>
             <Button variant="ghost" className="w-full mt-6 h-12 border-dashed border-2 hover:bg-primary/5 text-primary font-black uppercase text-xs">
-               <Plus className="w-4 h-4 ml-2" /> {isRtl ? 'إضافة قالب مخصص جديد' : 'Add New Custom Template'}
+               <Plus className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {isRtl ? 'إضافة قالب مخصص جديد' : 'Add New Custom Template'}
             </Button>
          </TabsContent>
       </Tabs>
@@ -123,6 +123,8 @@ export default function NotificationManagement() {
 }
 
 function ChannelConfig({ title, desc, icon: Icon, active }: any) {
+  const { lang } = useERP();
+  const isRtl = lang === 'ar';
   return (
     <Card className="border-none shadow-sm bg-card hover:shadow-md transition-all rounded-xl border border-border/50">
       <CardContent className="p-5 flex items-center justify-between">
@@ -149,6 +151,8 @@ function RuleItem({ label }: { label: string }) {
 }
 
 function TemplateCard({ title, lang, content }: any) {
+  const { lang: appLang } = useERP();
+  const isRtl = appLang === 'ar';
   return (
     <Card className="border-none shadow-sm bg-card overflow-hidden rounded-xl border border-border/50">
        <CardHeader className="bg-muted/20 pb-3 flex flex-row items-center justify-between">
@@ -157,8 +161,10 @@ function TemplateCard({ title, lang, content }: any) {
        </CardHeader>
        <CardContent className="p-4">
           <p className="text-[11px] leading-relaxed font-medium bg-muted/40 p-4 rounded-lg border border-dashed border-border/60">{content}</p>
-          <div className="flex justify-end gap-2 mt-4">
-             <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase"><RefreshCcw className="w-3 h-3 ml-1" /> تعديل</Button>
+          <div className={cn("flex gap-2 mt-4", isRtl ? "justify-start" : "justify-end")}>
+             <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase">
+               <RefreshCcw className={cn("w-3 h-3", isRtl ? "ml-1" : "mr-1")} /> {isRtl ? 'تعديل' : 'Edit'}
+             </Button>
           </div>
        </CardContent>
     </Card>
