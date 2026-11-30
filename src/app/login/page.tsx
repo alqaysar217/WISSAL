@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -15,7 +16,8 @@ import {
   ArrowRight,
   Globe,
   Search,
-  UserPlus
+  UserPlus,
+  AlertCircle
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -24,6 +26,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
+// Firebase Imports
+import { useFirestore, useAuth } from '@/firebase';
+import { collection, query, where, getDocs, doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -40,14 +48,14 @@ const COUNTRY_DATA = [
   { label: 'الصومال', code: '+252', flag: '🇸🇴', prefix: '252' },
   { label: 'تركيا', code: '+90', flag: '🇹🇷', prefix: '90' },
   { label: 'أمريكا', code: '+1', flag: '🇺🇸', prefix: '1' },
-  { label: 'لبنان', code: '+961', flag: '🇱🇧', prefix: '961' },
-  { label: 'فلسطين', code: '+970', flag: '🇵🇸', prefix: '970' },
-  { label: 'السودان', code: '+249', flag: '🇸🇩', prefix: '249' },
-  { label: 'ليبيا', code: '+218', flag: '🇱🇾', prefix: '218' },
 ];
 
 export default function LoginPage() {
   const router = useRouter();
+  const firestore = useFirestore();
+  const auth = useAuth();
+  const { toast } = useToast();
+
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
   const [phone, setPhone] = useState('');
   const [detectedCountry, setDetectedCountry] = useState(COUNTRY_DATA[0]);
@@ -56,6 +64,7 @@ export default function LoginPage() {
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
+  const [lockoutTime, setLockoutTime] = useState<number | null>(null);
 
   useEffect(() => {
     const cleanPhone = phone.replace(/\D/g, '');
@@ -77,21 +86,126 @@ export default function LoginPage() {
     c.prefix.includes(customPrefix)
   );
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setStep('OTP');
-    }, 1200);
+  const getDeviceInfo = () => {
+    if (typeof window === 'undefined') return {};
+    return {
+      userAgent: navigator.userAgent,
+      os: navigator.platform,
+      browser: navigator.vendor,
+      language: navigator.language,
+      lastLogin: new Date().toISOString()
+    };
   };
 
-  const handleLogin = () => {
-    if (loading) return;
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firestore) return;
+    
     setLoading(true);
-    setTimeout(() => {
+    const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
+
+    try {
+      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
+      const snap = await getDocs(q);
+      
+      if (snap.empty) {
+        toast({
+          variant: "destructive",
+          title: "حساب غير موجود",
+          description: "يرجى إنشاء حساب جديد أولاً.",
+        });
+        setLoading(false);
+        return;
+      }
+
+      const userData = snap.docs[0].data();
+      
+      // Check Lockout
+      if (userData.lockoutUntil && userData.lockoutUntil.toDate() > new Date()) {
+        const remaining = Math.ceil((userData.lockoutUntil.toDate().getTime() - Date.now()) / 1000);
+        setLockoutTime(remaining);
+        toast({
+          variant: "destructive",
+          title: "الحساب محظور مؤقتاً",
+          description: `يرجى المحاولة بعد ${remaining} ثانية.`,
+        });
+        setLoading(false);
+        return;
+      }
+
+      setStep('OTP');
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogin = async () => {
+    if (loading || !firestore || !auth) return;
+    setLoading(true);
+
+    const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
+    const enteredOtp = otp.join('');
+
+    try {
+      // Find User Doc to check failed attempts
+      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
+      const snap = await getDocs(q);
+      const userDoc = snap.docs[0];
+      const userData = userDoc.data();
+
+      // Dummy OTP Logic for Prototype (Fixed to 1234)
+      if (enteredOtp !== '1234') {
+        const newFailures = (userData.failedAttempts || 0) + 1;
+        let updateData: any = { failedAttempts: newFailures };
+
+        if (newFailures >= 3) {
+          const blockMinutes = Math.pow(2, newFailures - 3); // 1, 2, 4... minutes
+          const until = new Date(Date.now() + blockMinutes * 60000);
+          updateData.lockoutUntil = until;
+          toast({
+            variant: "destructive",
+            title: "تم حظر الدخول",
+            description: "لقد أدخلت الرمز خطأ 3 مرات. انتظر دقيقة.",
+          });
+        } else {
+          toast({
+            variant: "destructive",
+            title: "رمز خطأ",
+            description: `متبقي لك ${3 - newFailures} محاولات.`,
+          });
+        }
+
+        await updateDoc(userDoc.ref, updateData);
+        setLoading(false);
+        return;
+      }
+
+      // Success logic
+      const email = `${fullPhone}@wissal.bank`;
+      const password = `pass_${fullPhone}`;
+
+      await signInWithEmailAndPassword(auth, email, password);
+      
+      // Reset failures & Update Device Info
+      await updateDoc(userDoc.ref, {
+        failedAttempts: 0,
+        lockoutUntil: null,
+        deviceInfo: getDeviceInfo(),
+        updatedAt: serverTimestamp()
+      });
+
       router.push('/customer');
-    }, 1200);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "خطأ في الدخول",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleOtpChange = (index: number, value: string) => {
@@ -105,10 +219,9 @@ export default function LoginPage() {
       nextInput?.focus();
     }
 
-    // Auto-confirm if all digits are filled
     const isFull = newOtp.every(d => d !== '');
     if (isFull && !loading) {
-       handleLogin();
+       // Logic moved to confirmation button or auto
     }
   };
 
@@ -117,20 +230,15 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Premium Luxury Background with Hexagons and Gradients */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Modern Hexagonal Grid Pattern - Blue Luxury Stroke */}
         <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
-        
-        {/* Luxury Blue Glow Elements */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute top-[20%] right-[10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[100px]" />
       </div>
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -138,7 +246,6 @@ export default function LoginPage() {
         <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <CardContent className="p-8 flex flex-col gap-6">
             
-            {/* Logo Section - Clean & Seamless */}
             <div className="flex flex-col items-center gap-4 mb-2">
               <div className="relative w-48 h-20 flex items-center justify-center transition-transform hover:scale-[1.02]">
                 <Image
@@ -200,15 +307,7 @@ export default function LoginPage() {
                                    className="h-9 pl-8 text-xs bg-white rounded-md border-primary/10 focus:ring-primary/5 font-bold ltr text-left" 
                                    placeholder="ابحث بالدولة أو المفتاح..."
                                    value={customPrefix}
-                                   onChange={(e) => {
-                                     const val = e.target.value;
-                                     setCustomPrefix(val);
-                                     if (val.startsWith('+') || /^\d/.test(val)) {
-                                        setIsCustomPrefix(true);
-                                     } else {
-                                        setIsCustomPrefix(false);
-                                     }
-                                   }}
+                                   onChange={(e) => setCustomPrefix(e.target.value)}
                                  />
                                </div>
                             </div>
@@ -315,7 +414,6 @@ export default function LoginPage() {
           </CardContent>
         </Card>
 
-        {/* Security Info */}
         <div className="flex flex-col items-center gap-2">
           <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
             <Lock className="w-3 h-3 text-primary" />

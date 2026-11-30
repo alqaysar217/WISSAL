@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -26,6 +27,12 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
+// Firebase Imports
+import { useFirestore, useAuth } from '@/firebase';
+import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
   { label: 'السعودية', code: '+966', flag: '🇸🇦', prefix: '966' },
@@ -45,6 +52,10 @@ const COUNTRY_DATA = [
 
 export default function RegisterPage() {
   const router = useRouter();
+  const firestore = useFirestore();
+  const auth = useAuth();
+  const { toast } = useToast();
+
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [detectedCountry, setDetectedCountry] = useState(COUNTRY_DATA[0]);
@@ -73,13 +84,87 @@ export default function RegisterPage() {
     c.prefix.includes(customPrefix)
   );
 
-  const handleRegister = (e: React.FormEvent) => {
+  const getDeviceInfo = () => {
+    if (typeof window === 'undefined') return {};
+    const ua = navigator.userAgent;
+    let os = "Unknown OS";
+    if (ua.indexOf("Win") !== -1) os = "Windows";
+    if (ua.indexOf("Mac") !== -1) os = "MacOS";
+    if (ua.indexOf("Linux") !== -1) os = "Linux";
+    if (ua.indexOf("Android") !== -1) os = "Android";
+    if (ua.indexOf("like Mac") !== -1) os = "iOS";
+
+    return {
+      userAgent: ua,
+      os: os,
+      browser: navigator.vendor || 'Unknown Browser',
+      platform: navigator.platform,
+      language: navigator.language
+    };
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firestore || !auth) return;
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+
+    // 1. Clean Phone Number (Remove spaces and special chars)
+    const cleanPhone = phone.replace(/\D/g, '');
+    const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
+
+    try {
+      // 2. Check if phone exists
+      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
+      const querySnapshot = await getDocs(q);
+      
+      if (!querySnapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "خطأ في التسجيل",
+          description: "هذا الرقم مسجل مسبقاً في النظام.",
+        });
+        setLoading(false);
+        return;
+      }
+
+      // 3. Create Auth User (Internal Email format)
+      const email = `${fullPhone}@wissal.bank`;
+      const password = `pass_${fullPhone}`; // Default pass, user can change later
+
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+
+      // 4. Create Firestore User Doc
+      await setDoc(doc(firestore, 'users', user.uid), {
+        uid: user.uid,
+        name: name.trim(),
+        phone: fullPhone,
+        email: email, // Default
+        role: 'CUSTOMER',
+        status: 'active',
+        verified: false,
+        deviceInfo: getDeviceInfo(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
+      toast({
+        title: "تم إنشاء الحساب بنجاح",
+        description: "أهلاً بك في منصة وصال.",
+      });
+
       router.push('/customer');
-    }, 1500);
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "فشل في إنشاء الحساب",
+        description: error.message || "حدث خطأ غير متوقع.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const currentKey = isCustomPrefix ? (customPrefix.startsWith('+') ? customPrefix : `+${customPrefix}`) : detectedCountry.code;
@@ -87,17 +172,13 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* Premium Hexagonal Tech Background */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Modern Hexagonal Grid Pattern - Blue Luxury Stroke */}
         <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
-        
-        {/* Luxury Blue Glow Elements */}
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
       </div>
@@ -107,7 +188,6 @@ export default function RegisterPage() {
         <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <CardContent className="p-8 flex flex-col gap-6">
             
-            {/* Logo Section */}
             <div className="flex flex-col items-center gap-4 mb-2">
               <div className="relative w-48 h-20 flex items-center justify-center transition-transform hover:scale-[1.02]">
                 <Image
@@ -132,7 +212,6 @@ export default function RegisterPage() {
 
             <form onSubmit={handleRegister} className="space-y-5">
               <div className="space-y-4">
-                {/* Full Name */}
                 <div className="space-y-2">
                   <Label htmlFor="name" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <User className="w-3 h-3 text-primary" /> الاسم الكامل
@@ -147,7 +226,6 @@ export default function RegisterPage() {
                   />
                 </div>
 
-                {/* Phone Number with Intelligence */}
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <Smartphone className="w-3 h-3 text-primary" /> رقم الجوال
@@ -250,7 +328,6 @@ export default function RegisterPage() {
           </CardContent>
         </Card>
 
-        {/* Brand Footer */}
         <div className="flex flex-col items-center gap-2">
           <p className="text-[9px] text-muted-foreground/60 text-center uppercase tracking-widest font-bold">
             وصال – بنك بن دول
