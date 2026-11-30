@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,7 +23,8 @@ import {
   BellRing,
   Lock,
   ArrowRightLeft,
-  Trash2
+  Trash2,
+  Zap
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
