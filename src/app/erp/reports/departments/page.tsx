@@ -13,7 +13,8 @@ import {
   Filter, 
   Download, 
   Zap, 
-  LayoutGrid
+  LayoutGrid,
+  Calendar
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -75,20 +76,20 @@ export default function DepartmentEfficiencyReport() {
           </div>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 border-primary/10 bg-card h-11"><Filter className="w-4 h-4" /> {t('filters')}</Button>
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white"><Download className="w-4 h-4" /> {t('export')}</Button>
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 border-primary/10 bg-card h-11 rounded-md shadow-sm"><Filter className="w-4 h-4" /> {t('filters')}</Button>
+          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white rounded-md text-xs"><Download className="w-4 h-4" /> {t('export')}</Button>
         </div>
       </div>
 
       {/* Department Breakdown Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {deptData.map((dept, i) => (
-          <Card key={i} className="border-none shadow-sm overflow-hidden bg-card hover:shadow-md transition-all">
+          <Card key={i} className="border-none shadow-sm overflow-hidden bg-card hover:shadow-md transition-all rounded-xl border border-border/50">
             <div className="h-1.5 w-full" style={{ backgroundColor: dept.color }} />
             <CardHeader className="pb-4">
               <div className="flex justify-between items-start">
                  <CardTitle className="text-sm font-black uppercase tracking-tight truncate ml-2">{t(dept.name as any)}</CardTitle>
-                 <Badge variant="outline" className="text-[9px] font-black uppercase font-mono border-muted-foreground/20 shrink-0">{dept.avgTime}</Badge>
+                 <Badge variant="outline" className="text-[9px] font-black uppercase font-mono border-muted-foreground/20 rounded-md">{dept.avgTime}</Badge>
               </div>
               <CardDescription className="text-[10px] font-bold uppercase tracking-widest">{t('avg_stay_time')}</CardDescription>
             </CardHeader>
@@ -109,7 +110,7 @@ export default function DepartmentEfficiencyReport() {
                      <span>{t('dept_efficiency')}</span>
                      <span className={cn(dept.efficiency < 80 ? "text-destructive" : "text-primary")}>{dept.efficiency}%</span>
                   </div>
-                  <Progress value={dept.efficiency} className={cn("h-1.5", dept.efficiency < 80 ? "[&>div]:bg-destructive" : "")} />
+                  <Progress value={dept.efficiency} className={cn("h-1.5 rounded-full", dept.efficiency < 80 ? "[&>div]:bg-destructive" : "")} />
                </div>
 
                {dept.efficiency < 80 && (
@@ -124,11 +125,23 @@ export default function DepartmentEfficiencyReport() {
       </div>
 
       {/* Department Load Comparison Chart */}
-      <Card className="border-none shadow-sm bg-card overflow-hidden rounded-2xl">
+      <Card className="border-none shadow-sm bg-card overflow-hidden rounded-xl border border-border/50">
          <CardHeader className="border-b bg-muted/20 pb-4">
-            <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-               <BarChart3 className="w-4 h-4 text-primary" /> {t('total_load_comparison')}
-            </CardTitle>
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Calendar className="w-3.5 h-3.5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Filter className="w-3.5 h-3.5" />
+                   </Button>
+                </div>
+                <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                   <BarChart3 className="w-4 h-4 text-primary" /> {t('total_load_comparison')}
+                </CardTitle>
+              </div>
+            </div>
          </CardHeader>
          <CardContent className="pt-8">
             <div className="h-[550px] w-full">
@@ -183,7 +196,7 @@ export default function DepartmentEfficiencyReport() {
                </div>
             </div>
          </div>
-         <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32" />
+         <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32 opacity-10" />
       </div>
     </div>
   );

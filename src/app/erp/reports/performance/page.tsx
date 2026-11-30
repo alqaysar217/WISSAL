@@ -122,7 +122,7 @@ export default function StaffPerformanceReport() {
         {/* Toggle View Mode Button */}
         <Button 
           onClick={() => setViewMode(viewMode === 'table' ? 'chart' : 'table')}
-          className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform"
+          className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform rounded-md"
         >
           {viewMode === 'table' ? (
             <><BarChart3 className="w-4 h-4" /> {t('view_analytics')}</>
@@ -132,8 +132,8 @@ export default function StaffPerformanceReport() {
         </Button>
       </div>
 
-      {/* Compact KPI Stats Strip - Horizontal Icons + Text + Numbers */}
-      <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm">
+      {/* Compact KPI Stats Strip */}
+      <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm border-border/50">
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
           <CompactStat label={t('in_progress')} value="49" color="text-blue-500" icon={Clock} />
@@ -205,7 +205,7 @@ export default function StaffPerformanceReport() {
 
       {/* Main View Area */}
       {viewMode === 'table' ? (
-        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl animate-in slide-in-from-bottom-2 duration-500">
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl animate-in slide-in-from-bottom-2 duration-500 border border-border/50">
           <Table>
             <TableHeader className="bg-muted/30">
               <TableRow className="h-14 border-b-border/30">
@@ -236,11 +236,11 @@ export default function StaffPerformanceReport() {
                   <TableCell className="text-center">
                     <div className="flex flex-col gap-1 items-center px-4">
                       <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
-                      <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500")} />
+                      <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500 rounded-full")} />
                     </div>
                   </TableCell>
                   <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group transition-all">
                         <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
                     </Button>
                   </TableCell>
@@ -250,11 +250,23 @@ export default function StaffPerformanceReport() {
           </Table>
         </Card>
       ) : (
-        <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500">
+        <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500 border border-border/50">
            <CardHeader className="border-b bg-muted/20 pb-4">
-              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                 <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
-              </CardTitle>
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-3">
+                   <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                         <Calendar className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                         <Filter className="w-3.5 h-3.5" />
+                      </Button>
+                   </div>
+                   <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
+                   </CardTitle>
+                </div>
+              </div>
            </CardHeader>
            <CardContent className="pt-10">
               <div className="h-[450px] w-full">
@@ -283,7 +295,7 @@ export default function StaffPerformanceReport() {
                          align="right" 
                          iconType="circle"
                          wrapperStyle={{ paddingTop: 10, paddingBottom: 20 }}
-                         formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2">{t(value as any)}</span>}
+                         formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2 ltr:ml-2">{t(value as any)}</span>}
                       />
                       <Bar dataKey="solved" fill="#22c55e" radius={[4, 4, 0, 0]} name="solved" />
                       <Bar dataKey="inProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} name="in_progress" />
@@ -298,7 +310,7 @@ export default function StaffPerformanceReport() {
       )}
 
       {/* Regulatory Note */}
-      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start">
+      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start shadow-sm">
          <div className="p-3 bg-white rounded-xl shadow-sm text-primary">
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
          </div>

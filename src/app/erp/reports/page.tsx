@@ -88,7 +88,7 @@ export default function SystemReports() {
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
             <BarChart3 className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
@@ -98,13 +98,13 @@ export default function SystemReports() {
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs">
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs rounded-md shadow-sm">
             <Calendar className="w-4 h-4 text-primary" /> {t('period')}
           </Button>
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs">
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs rounded-md shadow-sm">
             <Filter className="w-4 h-4 text-primary" /> {t('filters')}
           </Button>
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-10 px-6 shadow-xl shadow-primary/20 text-white text-xs">
+          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs rounded-md">
             <Download className="w-4 h-4" /> {t('export')}
           </Button>
         </div>
@@ -121,14 +121,25 @@ export default function SystemReports() {
       {/* Main Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* volume Trend Chart */}
-        <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card">
+        <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
-              <div>
-                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('weekly_volume')}</CardTitle>
-                <CardDescription className="text-[10px] font-bold">{t('volume_comparison_desc')}</CardDescription>
+              <div className="flex items-center gap-3">
+                {/* Individual Chart Controls */}
+                <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Calendar className="w-3.5 h-3.5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Filter className="w-3.5 h-3.5" />
+                   </Button>
+                </div>
+                <div className="flex flex-col">
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('weekly_volume')}</CardTitle>
+                  <CardDescription className="text-[10px] font-bold">{t('volume_comparison_desc')}</CardDescription>
+                </div>
               </div>
-              <div className="flex items-center gap-4 text-[9px] font-black uppercase">
+              <div className="flex items-center gap-4 text-[9px] font-black uppercase hidden sm:flex">
                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> {t('complaints_count')}</div>
                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> {t('solved_count')}</div>
               </div>
@@ -174,10 +185,22 @@ export default function SystemReports() {
         </Card>
 
         {/* Distribution Pie Chart */}
-        <Card className="lg:col-span-4 border-none shadow-sm overflow-hidden bg-card">
+        <Card className="lg:col-span-4 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
-            <CardTitle className="text-sm font-black uppercase tracking-tight">{t('by_channel')}</CardTitle>
-            <CardDescription className="text-[10px] font-bold">{t('channel_dist_desc')}</CardDescription>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                 <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                    <Calendar className="w-3.5 h-3.5" />
+                 </Button>
+                 <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                    <Filter className="w-3.5 h-3.5" />
+                 </Button>
+              </div>
+              <div className="flex flex-col">
+                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('by_channel')}</CardTitle>
+                <CardDescription className="text-[10px] font-bold">{t('channel_dist_desc')}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="pt-8 flex flex-col items-center">
             <div className="h-[240px] w-full">
@@ -203,12 +226,12 @@ export default function SystemReports() {
                     verticalAlign="bottom" 
                     align="center"
                     iconType="circle"
-                    formatter={(value) => <span className="text-[10px] font-bold text-muted-foreground mr-2">{value}</span>}
+                    formatter={(value) => <span className="text-[10px] font-bold text-muted-foreground mr-2 ltr:ml-2">{value}</span>}
                   />
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-4 p-3 bg-muted/30 rounded-xl w-full flex items-center justify-between">
+            <div className="mt-4 p-3 bg-muted/30 rounded-xl w-full flex items-center justify-between border border-border/20 shadow-inner">
                <div className="flex flex-col gap-0.5">
                   <span className="text-[9px] font-black text-muted-foreground uppercase">{t('most_used')}</span>
                   <span className="text-xs font-black text-primary">{t('channel_app')}</span>
@@ -218,15 +241,25 @@ export default function SystemReports() {
           </CardContent>
         </Card>
 
-        {/* Department Performance Chart - Expanded for all depts */}
-        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card">
+        {/* Department Performance Chart */}
+        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
-              <div>
-                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_performance')}</CardTitle>
-                <CardDescription className="text-[10px] font-bold">{t('dept_performance_desc')}</CardDescription>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                      <Calendar className="w-3.5 h-3.5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                      <Filter className="w-3.5 h-3.5" />
+                   </Button>
+                </div>
+                <div className="flex flex-col">
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_performance')}</CardTitle>
+                  <CardDescription className="text-[10px] font-bold">{t('dept_performance_desc')}</CardDescription>
+                </div>
               </div>
-              <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5">
+              <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-md">
                 <RefreshCcw className="w-3.5 h-3.5" /> {t('update_data')}
               </Button>
             </div>
@@ -278,11 +311,11 @@ export default function SystemReports() {
                   </p>
                </div>
             </div>
-            <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-11 shadow-2xl transition-transform active:scale-95 text-xs">
+            <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-11 shadow-2xl transition-transform active:scale-95 text-xs rounded-md">
                {t('view_analysis')}
             </Button>
          </div>
-         <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32" />
+         <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32 opacity-20" />
       </div>
     </div>
   );
@@ -291,7 +324,7 @@ export default function SystemReports() {
 function KPIItem({ title, value, trend, up, icon: Icon, color, bg }: any) {
   const { t } = useERP();
   return (
-    <Card className="border-none shadow-sm relative group overflow-hidden bg-card/80 backdrop-blur-sm transition-all hover:shadow-md border border-border/50">
+    <Card className="border-none shadow-sm relative group overflow-hidden bg-card/80 backdrop-blur-sm transition-all hover:shadow-md border border-border/50 rounded-xl">
       <CardContent className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className={cn("p-2 rounded-lg shadow-sm transition-transform group-hover:scale-105", bg)}>
