@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Building2, 
   Clock, 
@@ -33,24 +33,6 @@ import {
   Cell
 } from 'recharts';
 
-const deptData = [
-  { name: 'it', total: 185, handled: 172, avgTime: '4h', efficiency: 93, color: '#6366f1' },
-  { name: 'customer_service', total: 420, handled: 380, avgTime: '12h', efficiency: 90, color: '#3b82f6' },
-  { name: 'finance', total: 110, handled: 105, avgTime: '8h', efficiency: 95, color: '#10b981' },
-  { name: 'accounts', total: 290, handled: 245, avgTime: '24h', efficiency: 84, color: '#8b5cf6' },
-  { name: 'app', total: 580, handled: 450, avgTime: '36h', efficiency: 77, color: '#ef4444' },
-  { name: 'wallets', total: 310, handled: 285, avgTime: '6h', efficiency: 92, color: '#f59e0b' },
-  { name: 'transfers', total: 310, handled: 295, avgTime: '6h', efficiency: 95, color: '#10b981' },
-  { name: 'cards', total: 240, handled: 210, avgTime: '18h', efficiency: 85, color: '#f59e0b' },
-  { name: 'financing', total: 120, handled: 100, avgTime: '48h', efficiency: 83, color: '#ec4899' },
-  { name: 'security', total: 120, handled: 118, avgTime: '2h', efficiency: 98, color: '#06b6d4' },
-  { name: 'branches', total: 150, handled: 140, avgTime: '24h', efficiency: 93, color: '#84cc16' },
-  { name: 'hr', total: 45, handled: 45, avgTime: '12h', efficiency: 100, color: '#14b8a6' },
-  { name: 'agents', total: 95, handled: 88, avgTime: '12h', efficiency: 92, color: '#f97316' },
-  { name: 'call_center', total: 850, handled: 840, avgTime: '1h', efficiency: 99, color: '#3b82f6' },
-  { name: 'compliance', total: 60, handled: 58, avgTime: '4h', efficiency: 96, color: '#64748b' },
-];
-
 export default function DepartmentEfficiencyReport() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
@@ -59,6 +41,24 @@ export default function DepartmentEfficiencyReport() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const deptData = useMemo(() => [
+    { name: 'it', total: 185, handled: 172, avgTime: '4h', efficiency: 93, color: '#6366f1' },
+    { name: 'customer_service', total: 420, handled: 380, avgTime: '12h', efficiency: 90, color: '#3b82f6' },
+    { name: 'finance', total: 110, handled: 105, avgTime: '8h', efficiency: 95, color: '#10b981' },
+    { name: 'accounts', total: 290, handled: 245, avgTime: '24h', efficiency: 84, color: '#8b5cf6' },
+    { name: 'app', total: 580, handled: 450, avgTime: '36h', efficiency: 77, color: '#ef4444' },
+    { name: 'wallets', total: 310, handled: 285, avgTime: '6h', efficiency: 92, color: '#f59e0b' },
+    { name: 'transfers', total: 310, handled: 295, avgTime: '6h', efficiency: 95, color: '#10b981' },
+    { name: 'cards', total: 240, handled: 210, avgTime: '18h', efficiency: 85, color: '#f59e0b' },
+    { name: 'financing', total: 120, handled: 100, avgTime: '48h', efficiency: 83, color: '#ec4899' },
+    { name: 'security', total: 120, handled: 118, avgTime: '2h', efficiency: 98, color: '#06b6d4' },
+    { name: 'branches', total: 150, handled: 140, avgTime: '24h', efficiency: 93, color: '#84cc16' },
+    { name: 'hr', total: 45, handled: 45, avgTime: '12h', efficiency: 100, color: '#14b8a6' },
+    { name: 'agents', total: 95, handled: 88, avgTime: '12h', efficiency: 92, color: '#f97316' },
+    { name: 'call_center', total: 850, handled: 840, avgTime: '1h', efficiency: 99, color: '#3b82f6' },
+    { name: 'compliance', total: 60, handled: 58, avgTime: '4h', efficiency: 96, color: '#64748b' },
+  ].sort((a, b) => b.total - a.total), [t]); // Sorted Descending
 
   if (!mounted) return null;
 
@@ -76,8 +76,7 @@ export default function DepartmentEfficiencyReport() {
           </div>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 border-primary/10 bg-card h-11 rounded-md shadow-sm"><Filter className="w-4 h-4" /> {t('filters')}</Button>
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white rounded-md text-xs"><Download className="w-4 h-4" /> {t('export')}</Button>
+          <Button variant="outline" className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white rounded-md text-xs"><Download className="w-4 h-4" /> {t('export')}</Button>
         </div>
       </div>
 
@@ -144,7 +143,7 @@ export default function DepartmentEfficiencyReport() {
             </div>
          </CardHeader>
          <CardContent className="pt-8">
-            <div className="h-[550px] w-full">
+            <div className="h-[650px] w-full">
                <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={deptData} layout="vertical" margin={{ top: 10, right: 40, left: 10, bottom: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
@@ -170,7 +169,7 @@ export default function DepartmentEfficiencyReport() {
                       contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
                       formatter={(value: any, name: any, props: any) => [value, t(props.payload.name as any)]}
                     />
-                    <Bar dataKey="total" radius={[0, 4, 4, 0]} barSize={20}>
+                    <Bar dataKey="total" radius={[0, 4, 4, 0]} barSize={16}>
                        {deptData.map((entry, index) => (
                          <Cell key={`cell-${index}`} fill={entry.color} fillOpacity={0.8} />
                        ))}

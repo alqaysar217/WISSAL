@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   BarChart3, 
   TrendingUp, 
@@ -46,9 +46,7 @@ export default function SystemReports() {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
-
-  const volumeData = [
+  const volumeData = useMemo(() => [
     { name: t('sun'), complaints: 45, solved: 38 },
     { name: t('mon'), complaints: 52, solved: 48 },
     { name: t('tue'), complaints: 61, solved: 42 },
@@ -56,16 +54,16 @@ export default function SystemReports() {
     { name: t('thu'), complaints: 48, solved: 45 },
     { name: t('fri'), complaints: 12, solved: 10 },
     { name: t('sat'), complaints: 25, solved: 20 },
-  ];
+  ], [t]);
 
-  const channelData = [
+  const channelData = useMemo(() => [
     { name: t('channel_app'), value: 400, color: 'hsl(var(--primary))' },
     { name: t('channel_whatsapp'), value: 300, color: '#25D366' },
     { name: t('channel_call'), value: 200, color: '#f59e0b' },
     { name: t('channel_branch'), value: 100, color: '#ef4444' },
-  ];
+  ], [t]);
 
-  const deptLoadData = [
+  const deptLoadData = useMemo(() => [
     { name: t('it'), incoming: 45, solved: 40 },
     { name: t('customer_service'), incoming: 120, solved: 110 },
     { name: t('finance'), incoming: 30, solved: 28 },
@@ -81,7 +79,9 @@ export default function SystemReports() {
     { name: t('agents'), incoming: 50, solved: 45 },
     { name: t('call_center'), incoming: 180, solved: 175 },
     { name: t('compliance'), incoming: 25, solved: 24 },
-  ];
+  ].sort((a, b) => b.incoming - a.incoming), [t]); // Sorted Descending
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 pb-10">
@@ -98,12 +98,6 @@ export default function SystemReports() {
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs rounded-md shadow-sm">
-            <Calendar className="w-4 h-4 text-primary" /> {t('period')}
-          </Button>
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs rounded-md shadow-sm">
-            <Filter className="w-4 h-4 text-primary" /> {t('filters')}
-          </Button>
           <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs rounded-md">
             <Download className="w-4 h-4" /> {t('export')}
           </Button>
@@ -112,8 +106,8 @@ export default function SystemReports() {
 
       {/* KPI Cards Row - Horizontal Compact */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPIItem title={t('complaints_count')} value="1,240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
-        <KPIItem title={t('solved_count')} value="1,120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
+        <KPIItem title={t('complaints_count')} value="1240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
+        <KPIItem title={t('solved_count')} value="1120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
         <KPIItem title={t('avg_resolution_time')} value="14.2h" trend="-2.5h" up={true} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
         <KPIItem title={t('growth_rate')} value="9.4%" trend="+4%" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
       </div>
@@ -125,7 +119,6 @@ export default function SystemReports() {
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
-                {/* Individual Chart Controls */}
                 <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
                       <Calendar className="w-3.5 h-3.5" />
@@ -246,7 +239,7 @@ export default function SystemReports() {
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
                       <Calendar className="w-3.5 h-3.5" />
                    </Button>
@@ -265,7 +258,7 @@ export default function SystemReports() {
             </div>
           </CardHeader>
           <CardContent className="pt-8">
-            <div className="h-[500px] w-full">
+            <div className="h-[550px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
