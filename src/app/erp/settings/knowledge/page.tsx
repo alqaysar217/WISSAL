@@ -173,16 +173,16 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      <Tabs defaultValue="source" value={activeTab} onValueChange={setActiveTab} className="w-full">
-         {/* Unified Control Row: Tabs + Search + Add Button - ONE ROW */}
+      <Tabs defaultValue="source" value={activeTab} onValueChange={setActiveTab} className="w-full" dir={isRtl ? 'rtl' : 'ltr'}>
+         {/* Unified Control Row: Tabs + Search + Add Button - ONE ROW flipped */}
          <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-card/80 backdrop-blur-md p-2 rounded-xl border border-border shadow-sm mb-6 transition-all">
             <TabsList className="bg-transparent border-none h-10 p-0 gap-1 shadow-none rounded-lg w-full lg:w-auto flex-nowrap overflow-x-auto justify-start shrink-0">
                 <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
-                   <FileText className="w-3.5 h-3.5" /> 
+                   <FileText className={cn("w-3.5 h-3.5", isRtl ? "ml-1" : "mr-1")} /> 
                    <span>{t('knowledge_source')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
-                   <Zap className="w-3.5 h-3.5" /> 
+                   <Zap className={cn("w-3.5 h-3.5", isRtl ? "ml-1" : "mr-1")} /> 
                    <span>{t('faq_shortcuts')}</span>
                 </TabsTrigger>
             </TabsList>
@@ -229,7 +229,7 @@ export default function KnowledgeBase() {
                         value={knowledgeText}
                         onChange={(e) => setKnowledgeText(e.target.value)}
                      />
-                     <div className="absolute bottom-4 left-4 ltr:right-4 ltr:left-auto hidden sm:flex items-center gap-2 text-[9px] font-black text-muted-foreground/60 bg-card/60 backdrop-blur-md px-2.5 py-1.5 rounded-lg border shadow-sm group-focus-within:opacity-100 transition-opacity">
+                     <div className={cn("absolute bottom-4 hidden sm:flex items-center gap-2 text-[9px] font-black text-muted-foreground/60 bg-card/60 backdrop-blur-md px-2.5 py-1.5 rounded-lg border shadow-sm group-focus-within:opacity-100 transition-opacity", isRtl ? "left-4" : "right-4")}>
                         <Info className="w-3.5 h-3.5" /> {isRtl ? 'يتم تحديث المحرك فور الحفظ' : 'Engine updates on save'}
                      </div>
                   </div>
@@ -253,7 +253,7 @@ export default function KnowledgeBase() {
                   </div>
                   <div className="flex flex-col gap-0.5 min-w-0">
                      <h3 className="text-md md:text-lg font-black uppercase tracking-widest">{isRtl ? 'بروتوكول الإجابة الموحد' : 'Unified Answer Protocol'}</h3>
-                     <p className="text-white/50 text-[10px] md:text-[11px] font-medium max-w-2xl leading-relaxed">
+                     <p className="text-white/50 text-[10px] md:text-[11px] font-medium max-w-xl leading-relaxed">
                         {isRtl 
                           ? 'يلتزم مساعد وصال بالإجابة من خلال النصوص المذكورة في الحقل أعلاه فقط. في حال عدم توفر المعلومة، سيقوم المساعد بتحويل العميل لموظف الخدمة آلياً لضمان دقة المعلومات المصرفية.' 
                           : 'Wissal assistant is strictly restricted to answer based on the text provided above. If information is missing, it will automatically route the customer to a staff member.'}
@@ -298,13 +298,13 @@ export default function KnowledgeBase() {
                                     onClick={() => openEditDialog(faq)}
                                     className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
                                   >
-                                    <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
+                                    <Edit className={cn("w-4 h-4 text-blue-500", isRtl ? "ml-2" : "mr-2")} /> {t('edit')}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem 
                                     onClick={() => handleDeleteFaq(faq.id)}
                                     className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
                                   >
-                                    <Trash2 className="w-4 h-4" /> {t('delete')}
+                                    <Trash2 className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('delete')}
                                   </DropdownMenuItem>
                                 </DropdownMenuContent>
                               </DropdownMenu>
