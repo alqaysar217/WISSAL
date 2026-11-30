@@ -70,7 +70,8 @@ export default function KnowledgeBase() {
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
 
-  const [activeTab, setActiveTab] = useState('source');
+  // Changed default state to 'faq'
+  const [activeTab, setActiveTab] = useState('faq');
   const [knowledgeText, setKnowledgeText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -173,8 +174,9 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      <Tabs defaultValue="source" value={activeTab} onValueChange={setActiveTab} className="w-full" dir={isRtl ? 'rtl' : 'ltr'}>
-         {/* Unified Control Row: Tabs + Search + Add Button - ONE ROW flipped */}
+      {/* Changed defaultValue to 'faq' */}
+      <Tabs defaultValue="faq" value={activeTab} onValueChange={setActiveTab} className="w-full" dir={isRtl ? 'rtl' : 'ltr'}>
+         {/* Unified Control Row: Tabs + Search + Add Button */}
          <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-card/80 backdrop-blur-md p-2 rounded-xl border border-border shadow-sm mb-6 transition-all">
             <TabsList className="bg-transparent border-none h-10 p-0 gap-1 shadow-none rounded-lg w-full lg:w-auto flex-nowrap overflow-x-auto justify-start shrink-0">
                 <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
