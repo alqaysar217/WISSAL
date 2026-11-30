@@ -17,7 +17,9 @@ import {
   MessageSquare,
   Sparkles,
   Zap,
-  Info
+  Info,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,10 +41,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 
-const mockFAQs = [
-  { id: '1', question: 'كيف يمكنني فتح حساب توفير؟', answer: 'يمكنك فتح حساب توفير بزيارة أقرب فرع مع الهوية الوطنية وصورة شخصية، أو عبر التطبيق مباشرة.' },
-  { id: '2', question: 'ماذا أفعل في حال فقدان البطاقة؟', answer: 'يجب عليك إيقاف البطاقة فوراً من خيار "البطاقات" في التطبيق أو الاتصال بمركز الخدمة 24/7.' },
-];
+type FAQItem = {
+  id: string;
+  question: string;
+  answer: string;
+};
 
 export default function KnowledgeBase() {
   const { t, lang } = useERP();
@@ -52,114 +55,156 @@ export default function KnowledgeBase() {
 
   const [knowledgeText, setKnowledgeText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [faqs, setFaqs] = useState<FAQItem[]>([
+    { id: '1', question: isRtl ? 'كيف يمكنني فتح حساب توفير؟' : 'How can I open a savings account?', answer: isRtl ? 'يمكنك فتح حساب توفير بزيارة أقرب فرع مع الهوية الوطنية وصورة شخصية، أو عبر التطبيق مباشرة.' : 'You can open a savings account by visiting the nearest branch with your national ID and a personal photo, or directly via the app.' },
+    { id: '2', question: isRtl ? 'ماذا أفعل في حال فقدان البطاقة؟' : 'What should I do if I lose my card?', answer: isRtl ? 'يجب عليك إيقاف البطاقة فوراً من خيار "البطاقات" في التطبيق أو الاتصال بمركز الخدمة 24/7.' : 'You must stop the card immediately via the "Cards" option in the app or call the service center 24/7.' },
+  ]);
+
+  // Dialog State
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingFaq, setEditingFaq] = useState<FAQItem | null>(null);
+  const [tempQuestion, setTempQuestion] = useState('');
+  const [tempAnswer, setTempAnswer] = useState('');
 
   useEffect(() => {
     setMounted(true);
-    // Simulate loading existing knowledge source
-    setKnowledgeText("هنا توضع كافة السياسات والإجراءات البنكية الخاصة ببنك بن دول...");
-  }, []);
+    setKnowledgeText(isRtl 
+      ? "هنا توضع كافة السياسات والإجراءات البنكية الخاصة ببنك بن دول. سيلتزم الذكاء الاصطناعي بهذا النص المرجعي حصرياً عند الإجابة على استفسارات العملاء لضمان الدقة القانونية والمصرفية..." 
+      : "Paste all bank policies, procedures, and official documents here. AI will strictly use this text to answer customers to ensure legal and banking accuracy...");
+  }, [isRtl]);
 
   const handleSaveKnowledge = () => {
     setIsSaving(true);
     setTimeout(() => {
       setIsSaving(false);
       toast({
-        title: isRtl ? 'تم الحفظ' : 'Saved',
+        title: t('save'),
         description: isRtl ? 'تم تحديث مصدر المعرفة العام بنجاح' : 'General knowledge source updated successfully',
       });
-    }, 1500);
+    }, 1200);
+  };
+
+  const openAddDialog = () => {
+    setEditingFaq(null);
+    setTempQuestion('');
+    setTempAnswer('');
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (faq: FAQItem) => {
+    setEditingFaq(faq);
+    setTempQuestion(faq.question);
+    setTempAnswer(faq.answer);
+    setIsDialogOpen(true);
+  };
+
+  const handleSaveFaq = () => {
+    if (!tempQuestion.trim() || !tempAnswer.trim()) return;
+
+    if (editingFaq) {
+      setFaqs(prev => prev.map(f => f.id === editingFaq.id ? { ...f, question: tempQuestion, answer: tempAnswer } : f));
+      toast({ title: t('edit'), description: isRtl ? 'تم تعديل السؤال بنجاح' : 'FAQ item updated successfully' });
+    } else {
+      const newFaq: FAQItem = {
+        id: Date.now().toString(),
+        question: tempQuestion,
+        answer: tempAnswer
+      };
+      setFaqs(prev => [...prev, newFaq]);
+      toast({ title: t('add'), description: isRtl ? 'تم إضافة السؤال الجديد' : 'New FAQ item added' });
+    }
+    setIsDialogOpen(false);
+  };
+
+  const handleDeleteFaq = (id: string) => {
+    setFaqs(prev => prev.filter(f => f.id !== id));
+    toast({ variant: "destructive", title: t('delete'), description: isRtl ? 'تم حذف العنصر بنجاح' : 'Item deleted successfully' });
   };
 
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-6 animate-in fade-in duration-700 pb-10">
       {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm shrink-0">
             <BookOpen className="w-6 h-6" />
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('knowledge_base')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'إدارة النصوص المرجعية واختصارات الردود الذكية لمساعد وصال' : 'Manage reference texts and smart FAQ shortcuts for Wissal Assistant'}</p>
+          <div className="flex flex-col min-w-0">
+            <h1 className="text-2xl font-black text-foreground tracking-tight truncate">{t('knowledge_base')}</h1>
+            <p className="text-muted-foreground text-xs font-medium truncate max-w-md">
+              {isRtl ? 'إدارة المراجع واختصارات الردود لمساعد وصال الذكي' : 'Manage references and shortcuts for Wissal Assistant'}
+            </p>
           </div>
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 text-xs h-11 border-primary/10 px-5 group">
-            <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-500" /> {t('train_ai')}
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 text-xs h-10 border-primary/10 px-5 group hover:bg-primary/5 transition-all">
+            <RefreshCcw className="w-4 h-4 text-primary group-hover:rotate-180 transition-transform duration-700" /> {t('train_ai')}
           </Button>
         </div>
       </div>
 
-      {/* Stats Summary - Compact & Unified */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-         <KnowledgeKPI icon={Database} value="12,450" label={isRtl ? 'كلمة مرجعية' : 'Ref Words'} color="text-primary" />
-         <KnowledgeKPI icon={CheckCircle2} value="98.5%" label={isRtl ? 'دقة الإجابات' : 'AI Accuracy'} color="text-green-600" />
-         <KnowledgeKPI icon={MessageSquare} value="24" label={isRtl ? 'اختصار شائع' : 'FAQ Shortcuts'} color="text-purple-600" />
-         <KnowledgeKPI icon={Bot} value="1,240" label={isRtl ? 'إجابة آلية' : 'AI Responses'} color="text-blue-600" />
-      </div>
-
       <Tabs defaultValue="source" className="w-full">
-         <TabsList className="bg-card border h-14 p-1.5 justify-start gap-2 shadow-sm rounded-xl mb-6">
-            <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-               <FileText className="w-4 h-4 ml-2" /> {t('knowledge_source')}
+         <TabsList className="bg-card border h-12 p-1 justify-start gap-1 shadow-sm rounded-lg mb-6 w-full md:w-auto flex-nowrap overflow-x-auto">
+            <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
+               <FileText className="w-3.5 h-3.5 ml-2" /> {t('knowledge_source')}
             </TabsTrigger>
-            <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-               <Zap className="w-4 h-4 ml-2" /> {t('faq_shortcuts')}
+            <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
+               <Zap className="w-3.5 h-3.5 ml-2" /> {t('faq_shortcuts')}
             </TabsTrigger>
          </TabsList>
 
-         {/* Tab 1: General Knowledge Source (The Big Field) */}
-         <TabsContent value="source" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
-            <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden border border-border/50">
-               <CardHeader className="bg-muted/30 border-b pb-6">
-                  <div className="flex justify-between items-center">
-                     <div className="space-y-1">
+         {/* Tab 1: General Knowledge Source */}
+         <TabsContent value="source" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none">
+            <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-border/50">
+               <CardHeader className="bg-muted/10 border-b pb-4">
+                  <div className="flex justify-between items-center gap-4">
+                     <div className="space-y-0.5">
                         <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
                            <Sparkles className="w-4 h-4 text-primary" /> {t('knowledge_source')}
                         </CardTitle>
-                        <CardDescription className="text-[10px] font-bold">{t('knowledge_source_desc')}</CardDescription>
+                        <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{t('knowledge_source_desc')}</CardDescription>
                      </div>
-                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase px-3 py-1">
-                        {isRtl ? 'المصدر الموثق' : 'Official Source'}
+                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] font-black uppercase px-2 py-0.5 shrink-0">
+                        {isRtl ? 'المصدر المعتمد' : 'Trusted Source'}
                      </Badge>
                   </div>
                </CardHeader>
-               <CardContent className="p-6">
-                  <div className="relative">
+               <CardContent className="p-4 md:p-6">
+                  <div className="relative group">
                      <Textarea 
-                        className="min-h-[500px] resize-none text-sm font-medium leading-relaxed bg-muted/20 border-border/60 focus:bg-white transition-all p-6 rounded-xl shadow-inner"
+                        className="min-h-[400px] md:min-h-[550px] resize-none text-sm font-medium leading-relaxed bg-muted/5 border-border/60 focus:bg-background focus:ring-4 focus:ring-primary/5 transition-all p-4 md:p-6 rounded-xl shadow-inner text-foreground placeholder:text-muted-foreground/40"
                         placeholder={t('source_placeholder')}
                         value={knowledgeText}
                         onChange={(e) => setKnowledgeText(e.target.value)}
                      />
-                     <div className="absolute bottom-4 left-4 ltr:right-4 ltr:left-auto flex items-center gap-2 text-[10px] font-bold text-muted-foreground bg-card/80 backdrop-blur px-3 py-1.5 rounded-md border shadow-sm">
+                     <div className="absolute bottom-4 left-4 ltr:right-4 ltr:left-auto hidden sm:flex items-center gap-2 text-[9px] font-black text-muted-foreground/60 bg-card/60 backdrop-blur-md px-2.5 py-1.5 rounded-lg border shadow-sm group-focus-within:opacity-100 transition-opacity">
                         <Info className="w-3.5 h-3.5" /> {isRtl ? 'يتم تحديث المحرك فور الحفظ' : 'Engine updates on save'}
                      </div>
                   </div>
                   
-                  <div className="mt-8 flex justify-end">
+                  <div className="mt-6 flex justify-end">
                      <Button 
                         onClick={handleSaveKnowledge}
                         disabled={isSaving}
-                        className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 text-white rounded-md text-sm active:scale-95 transition-all"
+                        className="w-full md:w-auto bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-lg shadow-primary/20 text-white rounded-md text-sm active:scale-95 transition-all"
                      >
-                        {isSaving ? <RefreshCcw className="w-5 h-5 animate-spin" /> : <><Save className="w-5 h-5" /> {t('publish_now')}</>}
+                        {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Save className="w-5 h-5" /> {t('publish_now')}</>}
                      </Button>
                   </div>
                </CardContent>
             </Card>
 
-            <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary">
+            <div className="bg-[#0a192f] p-5 md:p-6 rounded-xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary">
                <div className="relative z-10 flex items-center gap-5">
-                  <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
-                     <Bot className="w-8 h-8 text-primary" />
+                  <div className="w-14 h-14 md:w-16 md:h-16 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20 shrink-0">
+                     <Bot className="w-7 h-7 md:w-8 md:h-8 text-primary" />
                   </div>
-                  <div className="flex flex-col gap-1">
-                     <h3 className="text-lg font-black uppercase tracking-widest">{isRtl ? 'بروتوكول الإجابة الموحد' : 'Unified Answer Protocol'}</h3>
-                     <p className="text-white/60 text-[11px] font-medium max-w-2xl leading-relaxed">
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                     <h3 className="text-md md:text-lg font-black uppercase tracking-widest">{isRtl ? 'بروتوكول الإجابة الموحد' : 'Unified Answer Protocol'}</h3>
+                     <p className="text-white/50 text-[10px] md:text-[11px] font-medium max-w-2xl leading-relaxed">
                         {isRtl 
                           ? 'يلتزم مساعد وصال بالإجابة من خلال النصوص المذكورة في الحقل أعلاه فقط. في حال عدم توفر المعلومة، سيقوم المساعد بتحويل العميل لموظف الخدمة آلياً لضمان دقة المعلومات المصرفية.' 
                           : 'Wissal assistant is strictly restricted to answer based on the text provided above. If information is missing, it will automatically route the customer to a staff member.'}
@@ -169,87 +214,106 @@ export default function KnowledgeBase() {
             </div>
          </TabsContent>
 
-         {/* Tab 2: FAQ Shortcuts (The List) */}
-         <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/80 backdrop-blur-md p-4 rounded-xl border border-border shadow-sm">
+         {/* Tab 2: FAQ Shortcuts */}
+         <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/50 backdrop-blur-sm p-4 rounded-xl border border-border shadow-sm">
                <div className="flex flex-col">
                   <h3 className="text-sm font-black uppercase tracking-widest text-primary">{t('faq_shortcuts')}</h3>
                   <p className="text-[10px] text-muted-foreground font-bold">{t('faq_shortcuts_desc')}</p>
                </div>
                
-               <Dialog>
-                  <DialogTrigger asChild>
-                     <Button className="bg-premium-gradient border-none font-black gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs">
-                        <Plus className="w-4 h-4" /> {t('add_faq')}
-                     </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card">
-                     <div className="bg-premium-gradient p-6 text-white relative">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-                        <DialogHeader className="relative z-10">
-                           <DialogTitle className="text-xl font-black">{t('add_faq')}</DialogTitle>
-                           <DialogDescription className="text-white/70 font-medium">{isRtl ? 'إضافة سؤال وإجابة لتظهر كاختصار سريع للعملاء' : 'Add Q&A to appear as quick shortcuts for customers'}</DialogDescription>
-                        </DialogHeader>
-                     </div>
-                     <div className="p-8 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('question')}</Label>
-                           <Input placeholder={isRtl ? 'اكتب السؤال هنا...' : 'Type question here...'} className="h-12 font-bold bg-muted/30 border-primary/5 rounded-lg" />
-                        </div>
-                        <div className="space-y-2">
-                           <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('answer')}</Label>
-                           <Textarea placeholder={isRtl ? 'اكتب الإجابة النموذجية...' : 'Type answer here...'} className="min-h-[120px] font-medium bg-muted/30 border-primary/5 rounded-lg resize-none" />
-                        </div>
-                     </div>
-                     <DialogFooter className="p-6 bg-muted/20 border-t gap-3">
-                        <Button variant="ghost" className="font-black text-xs h-10 px-6">{t('cancel')}</Button>
-                        <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-10 text-xs text-white">{t('save')}</Button>
-                     </DialogFooter>
-                  </DialogContent>
-               </Dialog>
+               <Button onClick={openAddDialog} className="w-full md:w-auto bg-premium-gradient border-none font-black gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs hover:scale-[1.02] active:scale-95 transition-all">
+                  <Plus className="w-4 h-4" /> {t('add_faq')}
+               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-4">
-               {mockFAQs.map((faq) => (
-                  <Card key={faq.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden bg-card border border-border/20 rounded-xl">
-                     <CardContent className="p-5 flex flex-col md:flex-row items-center justify-between gap-6">
-                        <div className="flex items-start gap-4 flex-1">
-                           <div className="p-3 bg-primary/5 rounded-xl text-primary shrink-0 group-hover:bg-primary/10 transition-colors">
-                              <MessageSquare className="w-6 h-6" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {faqs.length > 0 ? faqs.map((faq) => (
+                  <Card key={faq.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden bg-card border border-border/20 rounded-xl relative">
+                     <CardContent className="p-5 flex flex-col gap-4">
+                        <div className="flex items-start gap-3">
+                           <div className="p-2.5 bg-primary/5 rounded-lg text-primary shrink-0 group-hover:bg-primary/10 transition-colors">
+                              <MessageSquare className="w-5 h-5" />
                            </div>
-                           <div className="space-y-2">
-                              <h4 className="text-sm font-black text-foreground">{faq.question}</h4>
-                              <p className="text-[11px] text-muted-foreground font-medium leading-relaxed italic">{faq.answer}</p>
+                           <div className="space-y-1.5 min-w-0">
+                              <h4 className="text-xs md:text-sm font-black text-foreground truncate">{faq.question}</h4>
+                              <p className="text-[10px] md:text-[11px] text-muted-foreground font-medium leading-relaxed italic line-clamp-2">{faq.answer}</p>
                            </div>
                         </div>
                         
-                        <div className="flex items-center gap-2 shrink-0 border-r pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4 border-border/50">
-                           <Button variant="ghost" size="icon" className="h-9 w-9 text-blue-500 hover:bg-blue-50"><Edit className="w-4 h-4" /></Button>
-                           <Button variant="ghost" size="icon" className="h-9 w-9 text-destructive hover:bg-destructive/5"><Trash2 className="w-4 h-4" /></Button>
+                        <div className="flex items-center justify-end gap-1 pt-3 border-t border-border/40">
+                           <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => openEditDialog(faq)}
+                              className="h-8 px-3 text-[10px] font-black gap-1.5 text-blue-500 hover:bg-blue-500/5 hover:text-blue-600 rounded-md"
+                           >
+                              <Edit className="w-3.5 h-3.5" /> {t('edit')}
+                           </Button>
+                           <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => handleDeleteFaq(faq.id)}
+                              className="h-8 px-3 text-[10px] font-black gap-1.5 text-destructive hover:bg-destructive/5 hover:text-destructive rounded-md"
+                           >
+                              <Trash2 className="w-3.5 h-3.5" /> {t('delete')}
+                           </Button>
                         </div>
                      </CardContent>
                   </Card>
-               ))}
+               )) : (
+                  <div className="md:col-span-2 py-20 flex flex-col items-center justify-center gap-4 text-muted-foreground/40 italic">
+                     <AlertTriangle className="w-12 h-12" />
+                     <p className="text-sm font-bold">{isRtl ? 'لا توجد اختصارات مضافة حالياً' : 'No shortcuts added yet'}</p>
+                  </div>
+               )}
             </div>
          </TabsContent>
       </Tabs>
-    </div>
-  );
-}
 
-function KnowledgeKPI({ icon: Icon, value, label, color }: any) {
-  return (
-    <Card className="border-none shadow-sm relative group overflow-hidden bg-card/80 backdrop-blur-sm transition-all hover:shadow-md border border-border/50 rounded-xl">
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={cn("p-2 rounded-lg shadow-sm transition-transform group-hover:scale-105", color.replace('text-', 'bg-') + '/10')}>
-          <Icon className={cn("w-4.5 h-4.5", color)} />
-        </div>
-        <div className="flex flex-col">
-          <p className="text-lg font-black tracking-tight font-mono ltr">{value}</p>
-          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{label}</span>
-        </div>
-      </CardContent>
-      <div className={cn("absolute bottom-0 left-0 w-full h-0.5 opacity-30", color.replace('text-', 'bg-'))} />
-    </Card>
+      {/* Dialog for Add/Edit FAQ */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-xl rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card">
+           <div className="bg-premium-gradient p-6 text-white relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+              <DialogHeader className="relative z-10">
+                 <DialogTitle className="text-xl font-black">{editingFaq ? (isRtl ? 'تعديل الاختصار' : 'Edit Shortcut') : t('add_faq')}</DialogTitle>
+                 <DialogDescription className="text-white/70 font-medium">
+                    {isRtl ? 'إضافة سؤال وإجابة لتظهر كاختصار سريع للعملاء' : 'Add Q&A to appear as quick shortcuts for customers'}
+                 </DialogDescription>
+              </DialogHeader>
+           </div>
+           <div className="p-6 md:p-8 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('question')}</Label>
+                 <Input 
+                    placeholder={isRtl ? 'اكتب السؤال هنا...' : 'Type question here...'} 
+                    className="h-12 font-bold bg-muted/10 border-primary/5 rounded-lg focus:bg-background transition-all" 
+                    value={tempQuestion}
+                    onChange={e => setTempQuestion(e.target.value)}
+                 />
+              </div>
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('answer')}</Label>
+                 <Textarea 
+                    placeholder={isRtl ? 'اكتب الإجابة النموذجية...' : 'Type answer here...'} 
+                    className="min-h-[120px] font-medium bg-muted/10 border-primary/5 rounded-lg resize-none focus:bg-background transition-all p-4" 
+                    value={tempAnswer}
+                    onChange={e => setTempAnswer(e.target.value)}
+                 />
+              </div>
+           </div>
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-2 sm:gap-3 flex flex-row justify-end shrink-0">
+              <Button variant="ghost" onClick={() => setIsDialogOpen(false)} className="font-black text-xs h-10 px-6 rounded-md">{t('cancel')}</Button>
+              <Button 
+                 onClick={handleSaveFaq}
+                 className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-10 text-xs text-white rounded-md active:scale-95 transition-all"
+              >
+                 {t('save')}
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
