@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -176,18 +177,19 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
+            {/* تم إزالة SidebarGroupLabel بطلب من المستخدم لتقليل الزحمة */}
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
-                const isActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
+                const isMainActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
                 
                 if (item.subItems) {
                   return (
-                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isActive}>
+                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isMainActive}>
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
+                            isMainActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
                             isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
                             <item.icon className="w-5 h-5 shrink-0" />
@@ -206,15 +208,16 @@ export function Sidebar() {
                                     isActive={isSubActive}
                                     className={cn(
                                       "transition-all duration-300 rounded-md",
-                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none" : ""
+                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : ""
                                     )}
                                   >
                                     <Link href={sub.href} className={cn(
                                       "flex items-center gap-3 text-[12px] font-bold",
-                                      isRtl ? "text-right" : "text-left"
+                                      isRtl ? "text-right" : "text-left",
+                                      isSubActive ? "!text-white" : ""
                                     )}>
-                                      <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "text-white" : "")} />
-                                      <span>{sub.label}</span>
+                                      <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "!text-white" : "")} />
+                                      <span className={isSubActive ? "!text-white" : ""}>{sub.label}</span>
                                     </Link>
                                   </SidebarMenuSubButton>
                                 </SidebarMenuSubItem>
@@ -229,19 +232,19 @@ export function Sidebar() {
 
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+                    <SidebarMenuButton asChild isActive={isMainActive} tooltip={item.label}>
                       <Link 
                         href={item.href}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
-                          isActive 
-                            ? "bg-premium-gradient text-white shadow-lg border-none" 
+                          isMainActive 
+                            ? "bg-premium-gradient text-white shadow-lg border-none hover:bg-premium-gradient hover:text-white !text-white" 
                             : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
                           isRtl ? "text-right" : "text-left"
                         )}
                       >
-                        <item.icon className={cn("w-5 h-5 shrink-0")} />
-                        <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
+                        <item.icon className={cn("w-5 h-5 shrink-0", isMainActive ? "!text-white" : "")} />
+                        <span className={cn("group-data-[collapsible=icon]:hidden", isMainActive ? "!text-white" : "")}>{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
