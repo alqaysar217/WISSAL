@@ -8,16 +8,17 @@ import {
   BarChart3, 
   TrendingDown, 
   Users, 
-  CheckCircle2,
-  ArrowRightLeft,
-  Filter,
-  Download,
-  Zap,
+  CheckCircle2, 
+  ArrowRightLeft, 
+  Filter, 
+  Download, 
+  Zap, 
   LayoutGrid
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { Badge } from '@/components/ui/badge';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { 
@@ -60,7 +61,7 @@ export default function DepartmentEfficiencyReport() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('dept_performance')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">تحليل حمولة العمل وسرعة الاستجابة لكل قسم مختص في البنك</p>
+            <p className="text-muted-foreground text-xs font-medium">{t('dept_performance_desc')}</p>
           </div>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
@@ -158,7 +159,7 @@ export default function DepartmentEfficiencyReport() {
                <div className="flex flex-col gap-1">
                   <h3 className="text-lg font-black uppercase tracking-widest">{t('revenue_impact')}</h3>
                   <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
-                     التأخير الحاصل في قسم "تطبيق البنك" يؤدي إلى زيادة بنسبة 15% في المكالمات المتكررة لمركز الاتصال. تحسين زمن الحل في هذا القسم سيوفر ما يقارب 40 ساعة عمل أسبوعياً لفريق الدعم الهاتفي.
+                     {t('dept_insight_desc')}
                   </p>
                </div>
             </div>
@@ -168,4 +169,3 @@ export default function DepartmentEfficiencyReport() {
     </div>
   );
 }
-

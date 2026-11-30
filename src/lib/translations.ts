@@ -196,6 +196,7 @@ export const translations = {
     bottleneck_alert: "تحذير اختناق",
     revenue_impact: "التأثير التشغيلي",
     avg_response_time: "زمن الاستجابة",
+    dept_insight_desc: "التأخير الحاصل في قسم \"تطبيق البنك\" يؤدي إلى زيادة بنسبة 15% في المكالمات المتكررة لمركز الاتصال. تحسين زمن الحل في هذا القسم سيوفر ما يقارب 40 ساعة عمل أسبوعياً لفريق الدعم الهاتفي.",
     
     // System Administration
     system_admin: "إدارة النظام",
@@ -437,6 +438,7 @@ export const translations = {
     bottleneck_alert: "Bottleneck Alert",
     revenue_impact: "Operational Impact",
     avg_response_time: "Response Time",
+    dept_insight_desc: "Delays in the 'Banking App' department lead to a 15% increase in repeated calls to the call center. Improving resolution time will save approx. 40 work hours per week.",
 
     // System Administration
     system_admin: "System Admin",
