@@ -107,6 +107,7 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
+            { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions' },
           ]
         },
       ]
