@@ -64,6 +64,7 @@ export default function KnowledgeBase() {
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
 
+  const [activeTab, setActiveTab] = useState('source');
   const [knowledgeText, setKnowledgeText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -166,9 +167,10 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      <Tabs defaultValue="source" className="w-full">
-         <div className="flex justify-start mb-6">
-            <TabsList className="bg-card border h-12 p-1 gap-1 shadow-sm rounded-lg w-full md:w-auto flex-nowrap overflow-x-auto">
+      <Tabs defaultValue="source" value={activeTab} onValueChange={setActiveTab} className="w-full">
+         {/* Unified Control Row: Tabs + Search + Add Button */}
+         <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-card/80 backdrop-blur-md p-2 rounded-xl border border-border shadow-sm mb-6 transition-all">
+            <TabsList className="bg-transparent border-none h-10 p-0 gap-1 shadow-none rounded-lg w-full lg:w-auto flex-nowrap overflow-x-auto justify-start shrink-0">
                 <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2">
                    <FileText className="w-3.5 h-3.5" /> 
                    <span>{t('knowledge_source')}</span>
@@ -178,6 +180,23 @@ export default function KnowledgeBase() {
                    <span>{t('faq_shortcuts')}</span>
                 </TabsTrigger>
             </TabsList>
+
+            {activeTab === 'faq' && (
+               <div className="flex flex-1 items-center gap-3 w-full lg:max-w-xl animate-in slide-in-from-top-1 duration-300">
+                  <div className="relative flex-1 group">
+                     <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+                     <Input 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className={cn("h-10 bg-background/50 border-border/50 text-[11px] font-bold w-full focus:ring-4 focus:ring-primary/5 transition-all shadow-inner", isRtl ? "pr-10" : "pl-10")} 
+                        placeholder={isRtl ? 'البحث في الأسئلة أو الأجوبة...' : 'Search in questions or answers...'} 
+                     />
+                  </div>
+                  <Button onClick={openAddDialog} className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-lg shadow-primary/20 text-white text-[10px] hover:scale-[1.02] active:scale-95 transition-all shrink-0">
+                     <Plus className="w-4 h-4" /> {t('add_faq')}
+                  </Button>
+               </div>
+            )}
          </div>
 
          {/* Tab 1: General Knowledge Source */}
@@ -186,8 +205,8 @@ export default function KnowledgeBase() {
                <CardHeader className="bg-muted/10 border-b pb-4">
                   <div className="flex justify-between items-center gap-4">
                      <div className="space-y-0.5">
-                        <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                           <Sparkles className="w-4 h-4 text-primary" /> {t('knowledge_source')}
+                        <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
+                           <Sparkles className="w-4 h-4" /> {t('knowledge_source')}
                         </CardTitle>
                         <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{t('knowledge_source_desc')}</CardDescription>
                      </div>
@@ -240,27 +259,6 @@ export default function KnowledgeBase() {
 
          {/* Tab 2: FAQ Shortcuts (Table View) */}
          <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-card/50 backdrop-blur-sm p-3 rounded-xl border border-border shadow-sm">
-               <div className="relative flex-1 w-full group">
-                  <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-                  <Input 
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className={cn("h-11 bg-background border-border/50 text-xs font-bold w-full focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "pr-10" : "pl-10")} 
-                    placeholder={isRtl ? 'البحث في الأسئلة أو الأجوبة...' : 'Search in questions or answers...'} 
-                  />
-                  {searchTerm && (
-                    <button onClick={() => setSearchTerm('')} className={cn("absolute top-1/2 -translate-y-1/2 p-1.5 hover:bg-muted rounded-md transition-all text-muted-foreground", isRtl ? "left-2" : "right-2")}>
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-               </div>
-               
-               <Button onClick={openAddDialog} className="w-full md:w-auto bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-lg shadow-primary/20 text-white text-xs hover:scale-[1.02] active:scale-95 transition-all">
-                  <Plus className="w-4 h-4" /> {t('add_faq')}
-               </Button>
-            </div>
-
             <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
                <Table>
                   <TableHeader className="bg-muted/30">
