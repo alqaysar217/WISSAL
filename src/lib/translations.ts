@@ -176,8 +176,8 @@ export const translations = {
     sat: "السبت",
 
     // Advanced Reports & Performance
-    staff_performance: "أداء العاملين",
-    staff_performance_desc: "مراقبة الإنتاجية الفردية للعاملين وفصل أنواع التحويلات لضمان دقة الرقابة",
+    staff_performance: "أداء الموظفين",
+    staff_performance_desc: "مراقبة الإنتاجية الفردية للموظفين وفصل أنواع التحويلات لضمان دقة الرقابة",
     performance_score: "مؤشر الكفاءة",
     commissionable_ops: "عمليات العمولة",
     in_progress: "قيد التنفيذ",
