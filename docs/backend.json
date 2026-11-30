@@ -8,62 +8,71 @@
       "properties": {
         "name": { "type": "string" },
         "phone": { "type": "string" },
+        "email": { "type": "string" },
         "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "ADMIN", "SUPPORT", "MANAGER"] },
-        "department": { "type": "string" },
+        "department": { "type": "string", "description": "خاص بالموظفين" },
         "branch": { "type": "string" },
+        "photoURL": { "type": "string" },
         "isOnline": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "permissions": { "type": "object", "description": "مصفوفة الصلاحيات التفصيلية" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["name", "phone", "role"]
+      "required": ["name", "role"]
     },
     "Complaint": {
       "title": "Complaint",
-      "description": "سجل الشكوى أو الاستفسار",
+      "description": "سجل الشكوى الرئيسي",
       "type": "object",
       "properties": {
-        "referenceNumber": { "type": "string" },
+        "referenceNumber": { "type": "string", "description": "رقم مرجعي فريد" },
         "customerId": { "type": "string" },
         "customerName": { "type": "string" },
-        "status": { "type": "string" },
-        "priority": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "IN_REVIEW", "SOLVED", "CLOSED", "TRANSFERRED"] },
+        "priority": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
         "categoryId": { "type": "string" },
         "typeId": { "type": "string" },
         "description": { "type": "string" },
-        "dynamicFields": { "type": "object" },
+        "dynamicFields": { "type": "object", "description": "الحقول المتغيرة حسب النوع" },
+        "assignedTo": { "type": "string", "description": "الموظف المباشر" },
+        "assignedDepartment": { "type": "string", "description": "القسم المالك حالياً" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["referenceNumber", "customerId", "status", "categoryId", "typeId"]
     },
-    "Message": {
-      "title": "Message",
-      "description": "رسائل المحادثة داخل الشكوى",
+    "ComplaintEvent": {
+      "title": "Complaint Event",
+      "description": "سجل الحركات (Timeline) للشكوى",
       "type": "object",
       "properties": {
-        "complaintId": { "type": "string" },
-        "senderId": { "type": "string" },
-        "senderType": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "SYSTEM", "AI"] },
-        "content": { "type": "string" },
-        "isInternal": { "type": "boolean" },
+        "type": { "type": "string", "enum": ["CREATE", "STATUS_CHANGE", "ASSIGN", "TRANSFER", "MESSAGE", "INTERNAL_NOTE"] },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorType": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "SYSTEM", "AI"] },
+        "descriptionAr": { "type": "string" },
+        "descriptionEn": { "type": "string" },
+        "metadata": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
     }
   },
   "auth": {
-    "providers": ["anonymous", "phone"]
+    "providers": ["phone", "password", "anonymous"]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "UserProfile",
-      "description": "ملفات المستخدمين"
+      "description": "ملفات المستخدمين والصلاحيات"
     },
     "/complaints/{complaintId}": {
       "schema": "Complaint",
-      "description": "قائمة الشكاوى"
+      "description": "سجلات الشكاوى النشطة"
     },
-    "/complaints/{complaintId}/messages/{messageId}": {
-      "schema": "Message",
-      "description": "المحادثات الخاصة بالشكوى"
+    "/complaints/{complaintId}/events/{eventId}": {
+      "schema": "ComplaintEvent",
+      "description": "التسلسل الزمني لكل شكوى"
     }
   }
 }

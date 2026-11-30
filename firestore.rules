@@ -1,42 +1,61 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // التحقق مما إذا كان المستخدم مسجلاً للدخول
+    
+    // دالة للتحقق من تسجيل الدخول
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // التحقق مما إذا كان المستخدم هو صاحب البيانات
+    // دالة للتحقق من ملكية الحساب
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // دالة للتحقق مما إذا كان المستخدم موظفاً
+    function isStaff() {
+      return isSignedIn() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER'];
+    }
+
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isStaff();
     }
 
     // قواعد الشكاوى
     match /complaints/{complaintId} {
-      // السماح بإنشاء شكوى لأي مستخدم مسجل
+      // العميل ينشئ شكواه الخاصة، الموظف ينشئ بالنيابة عن العميل
       allow create: if isSignedIn();
       
-      // السماح بالقراءة والتحديث إذا كان المستخدم هو صاحب الشكوى أو موظف بنك
-      allow read, update: if isSignedIn() && (
+      // العميل يرى شكواه فقط، الموظف يرى كل شيء (أو حسب القسم لاحقاً)
+      allow read: if isSignedIn() && (
         resource == null || 
-        resource.data.customerId == request.auth.uid ||
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER']
+        resource.data.customerId == request.auth.uid || 
+        isStaff()
+      );
+      
+      // التحديث مسموح للموظف وللعميل في حالات محددة (مثل إضافة رد)
+      allow update: if isSignedIn() && (
+        isStaff() || 
+        resource.data.customerId == request.auth.uid
       );
 
-      // قواعد الرسائل داخل الشكوى
-      match /messages/{messageId} {
-        allow read, create: if isSignedIn();
+      // سجل الأحداث يتبع صلاحيات الشكوى الأب
+      match /events/{eventId} {
+        allow read: if isSignedIn() && (
+          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid || 
+          isStaff()
+        );
+        allow create: if isSignedIn();
       }
     }
 
-    // منع الوصول لأي شيء آخر افتراضياً
+    // منع الحذف النهائي لأي سجل مصرفي
     match /{document=**} {
-      allow read, write: if false;
+      allow delete: if false;
     }
   }
 }
