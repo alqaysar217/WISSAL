@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -11,6 +10,8 @@ interface ERPContextType {
   toggleTheme: () => void;
   isAIEnabled: boolean;
   setIsAIEnabled: (v: boolean) => void;
+  isAutoClassificationEnabled: boolean;
+  setIsAutoClassificationEnabled: (v: boolean) => void;
   t: (key: keyof typeof translations['ar']) => string;
   permissions: {
     canCreate: boolean;
@@ -26,6 +27,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Language>('ar');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isAIEnabled, setIsAIEnabled] = useState(true);
+  const [isAutoClassificationEnabled, setIsAutoClassificationEnabled] = useState(true);
 
   const permissions = {
     canCreate: true,
@@ -53,7 +55,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   return (
     <ERPContext.Provider value={{ 
       lang, setLang, theme, toggleTheme, t, permissions, 
-      isAIEnabled, setIsAIEnabled 
+      isAIEnabled, setIsAIEnabled,
+      isAutoClassificationEnabled, setIsAutoClassificationEnabled
     }}>
       {children}
     </ERPContext.Provider>
