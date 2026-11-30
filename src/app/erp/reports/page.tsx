@@ -66,11 +66,21 @@ export default function SystemReports() {
   ];
 
   const deptLoadData = [
-    { name: t('accounts'), incoming: 120, solved: 95 },
-    { name: t('cards'), incoming: 80, solved: 70 },
-    { name: t('transfers'), incoming: 60, solved: 58 },
-    { name: t('financing'), incoming: 40, solved: 30 },
-    { name: t('security'), incoming: 25, solved: 24 },
+    { name: t('it'), incoming: 45, solved: 40 },
+    { name: t('customer_service'), incoming: 120, solved: 110 },
+    { name: t('finance'), incoming: 30, solved: 28 },
+    { name: t('accounts'), incoming: 95, solved: 85 },
+    { name: t('app'), incoming: 150, solved: 130 },
+    { name: t('wallets'), incoming: 75, solved: 65 },
+    { name: t('transfers'), incoming: 110, solved: 105 },
+    { name: t('cards'), incoming: 85, solved: 75 },
+    { name: t('financing'), incoming: 55, solved: 45 },
+    { name: t('security'), incoming: 40, solved: 38 },
+    { name: t('branches'), incoming: 65, solved: 60 },
+    { name: t('hr'), incoming: 20, solved: 20 },
+    { name: t('agents'), incoming: 50, solved: 45 },
+    { name: t('call_center'), incoming: 180, solved: 175 },
+    { name: t('compliance'), incoming: 25, solved: 24 },
   ];
 
   return (
@@ -143,13 +153,13 @@ export default function SystemReports() {
                     dataKey="name" 
                     axisLine={{ stroke: 'hsl(var(--border))' }}
                     tickLine={false} 
-                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
                     dy={10}
                   />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
                     dx={isRtl ? 10 : -10}
                   />
                   <Tooltip 
@@ -208,7 +218,7 @@ export default function SystemReports() {
           </CardContent>
         </Card>
 
-        {/* Department Performance Chart */}
+        {/* Department Performance Chart - Expanded for all depts */}
         <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
@@ -222,26 +232,31 @@ export default function SystemReports() {
             </div>
           </CardHeader>
           <CardContent className="pt-8">
-            <div className="h-[300px] w-full">
+            <div className="h-[500px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptLoadData} barGap={12} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                   <XAxis 
-                    dataKey="name" 
+                    type="number"
                     axisLine={{ stroke: 'hsl(var(--border))' }}
                     tickLine={false} 
-                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                    dy={10}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
                   />
                   <YAxis 
+                    dataKey="name" 
+                    type="category"
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                    dx={isRtl ? 10 : -10}
+                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    width={140}
+                    orientation={isRtl ? 'right' : 'left'}
                   />
-                  <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} />
-                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} name={t('complaints_count')} />
-                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name={t('solved_count')} />
+                  <Tooltip 
+                    cursor={{fill: 'hsl(var(--primary)/0.05)'}}
+                    contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                  />
+                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name={t('complaints_count')} barSize={12} />
+                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name={t('solved_count')} barSize={12} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
