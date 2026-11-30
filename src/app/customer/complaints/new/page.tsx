@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc } from 'firebase/firestore';
@@ -11,12 +11,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { 
   Check, 
   Upload, 
@@ -24,10 +22,13 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  Search,
+  ChevronDown
 } from 'lucide-react';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
+import { cn } from '@/lib/utils';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -54,19 +55,38 @@ export default function NewComplaint() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [refNumber, setRefNumber] = useState('');
 
-  const handleCategoryChange = (catId: string) => {
-    const category = COMPLAINT_CATEGORIES.find(c => c.id === catId);
-    setSelectedCategory(category || null);
-    if (category) {
-      setSelectedType(category.types[0] || null);
-    }
+  // States for search
+  const [catSearch, setCatSearch] = useState('');
+  const [typeSearch, setTypeSearch] = useState('');
+  const [isCatOpen, setIsCatOpen] = useState(false);
+  const [isTypeOpen, setIsTypeOpen] = useState(false);
+
+  const filteredCategories = useMemo(() => {
+    return COMPLAINT_CATEGORIES.filter(c => 
+      c.nameAr.includes(catSearch) || c.nameEn.toLowerCase().includes(catSearch.toLowerCase())
+    );
+  }, [catSearch]);
+
+  const filteredTypes = useMemo(() => {
+    if (!selectedCategory) return [];
+    return selectedCategory.types.filter(t => 
+      t.nameAr.includes(typeSearch) || t.nameEn.toLowerCase().includes(typeSearch.toLowerCase())
+    );
+  }, [selectedCategory, typeSearch]);
+
+  const handleCategoryChange = (category: Category) => {
+    setSelectedCategory(category);
+    setSelectedType(category.types[0] || null);
     setDynamicValues({});
+    setCatSearch('');
+    setIsCatOpen(false);
   };
 
-  const handleTypeChange = (typeId: string) => {
-    const type = selectedCategory?.types.find(t => t.id === typeId);
-    setSelectedType(type || null);
+  const handleTypeChange = (type: ComplaintType) => {
+    setSelectedType(type);
     setDynamicValues({});
+    setTypeSearch('');
+    setIsTypeOpen(false);
   };
 
   const handleDynamicChange = (fieldId: string, value: string) => {
@@ -169,7 +189,7 @@ export default function NewComplaint() {
         <div className="flex justify-between items-start mt-2 px-1">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl font-bold text-foreground tracking-tight">تقديم بلاغ جديد</h1>
-            <p className="text-[11px] text-muted-foreground">نسعد بخدمتكم في بنك بن دول</p>
+            <p className="text-[11px] text-muted-foreground">يرجى تعبئة البيانات التالية بدقة</p>
           </div>
           <div className="flex flex-col items-end gap-0.5 text-right border-r-2 border-primary/20 pr-3">
             <span className="text-[12px] font-bold text-foreground truncate max-w-[140px]">
@@ -181,25 +201,52 @@ export default function NewComplaint() {
           </div>
         </div>
 
-        {/* اختيارات المجال والنوع */}
+        {/* اختيارات المجال والنوع مع ميزة البحث */}
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
             <Label className="text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider">
               <LayoutGrid className="w-3.5 h-3.5 text-primary" />
               مجال الخدمة
             </Label>
-            <Select dir="rtl" value={selectedCategory?.id} onValueChange={handleCategoryChange}>
-              <SelectTrigger className="h-12 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right font-bold text-xs">
-                <SelectValue placeholder="اختر المجال..." />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border shadow-2xl p-1">
-                {COMPLAINT_CATEGORIES.map(cat => (
-                  <SelectItem key={cat.id} value={cat.id} className="rounded-lg py-2.5">
-                    <span className="text-[12px] font-bold">{cat.nameAr}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
+              <PopoverTrigger asChild>
+                <button className="flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm text-right">
+                  <span className="text-xs font-bold">{selectedCategory?.nameAr || "اختر المجال..."}</span>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none" align="start">
+                <div className="p-3 border-b bg-muted/20">
+                  <div className="relative group">
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary" />
+                    <Input 
+                      placeholder="ابحث عن مجال..." 
+                      className="h-9 pr-9 text-xs font-bold rounded-lg border-primary/10" 
+                      value={catSearch}
+                      onChange={e => setCatSearch(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="max-h-64 overflow-y-auto py-1 bg-white">
+                  {filteredCategories.length > 0 ? (
+                    filteredCategories.map(cat => (
+                      <button 
+                        key={cat.id} 
+                        className={cn(
+                          "w-full text-right px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          selectedCategory?.id === cat.id ? "bg-primary/5 text-primary" : "text-foreground"
+                        )}
+                        onClick={() => handleCategoryChange(cat)}
+                      >
+                        {cat.nameAr}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-4 text-center text-xs text-muted-foreground italic">لا توجد نتائج</div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <div className="space-y-2">
@@ -207,18 +254,48 @@ export default function NewComplaint() {
               <Check className="w-3.5 h-3.5 text-primary" />
               نوع المشكلة
             </Label>
-            <Select dir="rtl" value={selectedType?.id} onValueChange={handleTypeChange}>
-              <SelectTrigger className="h-12 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right font-bold text-xs">
-                <SelectValue placeholder="حدد النوع..." />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border shadow-2xl p-1">
-                {selectedCategory?.types.map(type => (
-                  <SelectItem key={type.id} value={type.id} className="rounded-lg py-2.5">
-                    <span className="text-[12px] font-bold">{type.nameAr}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
+              <PopoverTrigger asChild>
+                <button 
+                  disabled={!selectedCategory}
+                  className="flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm text-right disabled:opacity-50"
+                >
+                  <span className="text-xs font-bold">{selectedType?.nameAr || "حدد النوع..."}</span>
+                  <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none" align="start">
+                <div className="p-3 border-b bg-muted/20">
+                  <div className="relative group">
+                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary" />
+                    <Input 
+                      placeholder="ابحث عن نوع المشكلة..." 
+                      className="h-9 pr-9 text-xs font-bold rounded-lg border-primary/10" 
+                      value={typeSearch}
+                      onChange={e => setTypeSearch(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="max-h-64 overflow-y-auto py-1 bg-white">
+                  {filteredTypes.length > 0 ? (
+                    filteredTypes.map(type => (
+                      <button 
+                        key={type.id} 
+                        className={cn(
+                          "w-full text-right px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          selectedType?.id === type.id ? "bg-primary/5 text-primary" : "text-foreground"
+                        )}
+                        onClick={() => handleTypeChange(type)}
+                      >
+                        {type.nameAr}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="p-4 text-center text-xs text-muted-foreground italic">لا توجد نتائج</div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
