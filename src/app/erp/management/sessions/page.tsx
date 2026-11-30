@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   History, 
   Smartphone, 
@@ -62,15 +62,38 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 export default function StaffSessions() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
+  
+  // Filter States
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [osFilter, setOsFilter] = useState('all');
   
   const isRtl = lang === 'ar';
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const filteredSessions = useMemo(() => {
+    return mockStaffSessions.filter(s => {
+      const matchesSearch = s.staff.toLowerCase().includes(search.toLowerCase()) || s.device.toLowerCase().includes(search.toLowerCase());
+      const matchesOS = osFilter === 'all' || s.os === osFilter;
+      
+      const sessionDate = new Date(s.login.split(' ')[0]);
+      const matchesFrom = !dateFrom || sessionDate >= new Date(dateFrom);
+      const matchesTo = !dateTo || sessionDate <= new Date(dateTo);
+
+      return matchesSearch && matchesOS && matchesFrom && matchesTo;
+    });
+  }, [search, osFilter, dateFrom, dateTo]);
+
+  const handleReset = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setOsFilter('all');
+  };
 
   if (!mounted) return null;
 
@@ -84,7 +107,7 @@ export default function StaffSessions() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('staff_sessions')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">مراقبة سجلات الدخول والخروج والنشاط العملياتي لموظفي النظام</p>
+            <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'مراقبة سجلات الدخول والخروج والنشاط العملياتي لموظفي النظام' : 'Monitor login/logout logs and operational activity of system staff'}</p>
           </div>
         </div>
       </div>
@@ -95,9 +118,11 @@ export default function StaffSessions() {
             <ShieldCheck className="w-5 h-5" />
          </div>
          <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">بروتوكول حماية جلسات الموظفين</p>
+            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول حماية جلسات الموظفين' : 'Staff Session Protection Protocol'}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              يتم توثيق كافة الجلسات الإدارية آلياً مع تسجيل الموقع الجغرافي وبصمة الجهاز لضمان أعلى مستويات الأمان البنكي والامتثال للرقابة الداخلية.
+              {isRtl 
+                ? 'يتم توثيق كافة الجلسات الإدارية آلياً مع تسجيل الموقع الجغرافي وبصمة الجهاز لضمان أعلى مستويات الأمان البنكي والامتثال للرقابة الداخلية.'
+                : 'All administrative sessions are automatically documented with geo-location and device fingerprinting to ensure maximum banking security and compliance.'}
             </p>
          </div>
       </div>
@@ -106,6 +131,7 @@ export default function StaffSessions() {
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-xl border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
+          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -118,35 +144,65 @@ export default function StaffSessions() {
                 "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )} 
-              placeholder="البحث باسم الموظف..." 
+              placeholder={isRtl ? 'البحث باسم الموظف أو الجهاز...' : 'Search by staff or device...'} 
             />
           </div>
 
+          {/* 2. Period Selection */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+                {(dateFrom || dateTo) && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">!</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
+          {/* 3. OS Filter */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                {osFilter !== 'all' && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">1</span>}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+               <p className="text-[9px] font-black uppercase text-muted-foreground p-2 border-b">{isRtl ? 'نظام التشغيل' : 'Operating System'}</p>
+               {['all', 'ios', 'android', 'windows', 'macos'].map(os => (
+                 <button 
+                  key={os} 
+                  onClick={() => setOsFilter(os)}
+                  className={cn(
+                    "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors rounded-md flex items-center justify-between",
+                    osFilter === os ? "bg-primary/5 text-primary" : "text-foreground"
+                  )}
+                 >
+                    {os === 'all' ? (isRtl ? 'كل الأنظمة' : 'All OS') : os.toUpperCase()}
+                    {os !== 'all' && <OSIcon os={os} className="w-3 h-3 opacity-50" />}
+                 </button>
+               ))}
+            </PopoverContent>
+          </Popover>
+
+          {/* 4. Export */}
           <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); }}>
+          {/* 5. Reset */}
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-all" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
@@ -166,7 +222,7 @@ export default function StaffSessions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockStaffSessions.map((s) => (
+            {filteredSessions.length > 0 ? filteredSessions.map((s) => (
               <TableRow key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -208,7 +264,16 @@ export default function StaffSessions() {
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
+            )) : (
+              <TableRow>
+                <TableCell colSpan={6} className="h-48 text-center">
+                  <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
+                    <History className="w-12 h-12" />
+                    <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات مطابقة لخيارات التصفية' : 'No logs matching filter options'}</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </Card>
