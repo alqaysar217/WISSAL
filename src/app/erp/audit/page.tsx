@@ -138,9 +138,7 @@ export default function AuditLog() {
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('audit_log')}</h1>
             <p className="text-muted-foreground text-xs font-medium max-w-2xl leading-relaxed">
-               {isRtl 
-                ? 'سجل غير قابل للتعديل يوثق كافة العمليات الإدارية والتحركات داخل النظام لضمان الامتثال والشفافية المصرفية.' 
-                : 'Immutable record documenting all administrative operations and movements within the system to ensure compliance and transparency.'}
+               {t('audit_description')}
             </p>
           </div>
         </div>
@@ -163,7 +161,7 @@ export default function AuditLog() {
                 "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )} 
-              placeholder={isRtl ? 'بحث بالمنفذ أو الإجراء أو الهدف...' : 'Search by actor, action or target...'} 
+              placeholder={t('search_audit_placeholder')} 
             />
           </div>
 
@@ -213,13 +211,13 @@ export default function AuditLog() {
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'نوع الإجراء' : 'Action Type'}</label>
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('action_type')}</label>
                   <Select value={typeFilter} onValueChange={setTypeFilter} dir={isRtl ? 'rtl' : 'ltr'}>
                     <SelectTrigger className="h-9 font-bold text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="font-bold">
-                      <SelectItem value="all">{isRtl ? 'كل العمليات' : 'All Actions'}</SelectItem>
+                      <SelectItem value="all">{t('all_actions')}</SelectItem>
                       {actionTypes.map(type => (
                         <SelectItem key={type} value={type}>{type}</SelectItem>
                       ))}
@@ -261,7 +259,7 @@ export default function AuditLog() {
               <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('action_type')}</TableHead>
               <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('details')}</TableHead>
               <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('timestamp')}</TableHead>
-              <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">الأمان</TableHead>
+              <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('security_level')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -272,7 +270,7 @@ export default function AuditLog() {
                     <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{log.actor.charAt(0)}</div>
                     <div className="flex flex-col">
                        <span className="text-xs font-black">{log.actor}</span>
-                       <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">Staff User</span>
+                       <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t('staff_user')}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -297,7 +295,7 @@ export default function AuditLog() {
                 <TableCell>
                    <div className="flex justify-center items-center gap-2">
                       <div className={cn("w-2 h-2 rounded-full", getSeverityColor(log.severity))} />
-                      <span className="text-[9px] font-black uppercase text-muted-foreground/60">{log.severity}</span>
+                      <span className="text-[9px] font-black uppercase text-muted-foreground/60">{t(log.severity as any)}</span>
                    </div>
                 </TableCell>
               </TableRow>
@@ -321,11 +319,9 @@ export default function AuditLog() {
             <Lock className="w-5 h-5" />
          </div>
          <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول حماية سجلات التدقيق' : 'Audit Logs Protection Protocol'}</p>
+            <p className="text-xs font-black uppercase tracking-tight">{t('audit_protocol')}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {isRtl 
-                ? 'هذا السجل هو أصل رقابي لا يمكن حذفه أو تعديله حتى من قبل مديري النظام. يتم تشفير كل سطر وتوقيعه رقمياً لضمان سلامة البيانات وفقاً للمعايير الدولية للرقابة المصرفية والامتثال.' 
-                : 'This log is a supervisory asset that cannot be deleted or modified even by system administrators. Each entry is encrypted and digitally signed to ensure data integrity according to international banking supervision and compliance standards.'}
+              {t('audit_protocol_desc')}
             </p>
          </div>
       </div>

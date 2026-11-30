@@ -242,6 +242,19 @@ export const translations = {
     light_mode: "فاتح",
     dark_mode: "داكن",
     
+    // Audit Log Specific
+    actor: "المنفذ",
+    action_type: "نوع الإجراء",
+    details: "التفاصيل",
+    timestamp: "وقت العملية",
+    security_level: "الأمان",
+    staff_user: "موظف النظام",
+    audit_description: "سجل غير قابل للتعديل يوثق كافة العمليات الإدارية والتحركات داخل النظام لضمان الامتثال والشفافية المصرفية.",
+    audit_protocol: "بروتوكول حماية سجلات التدقيق",
+    audit_protocol_desc: "هذا السجل هو أصل رقابي لا يمكن حذفه أو تعديله حتى من قبل مديري النظام. يتم تشفير كل سطر وتوقيعه رقمياً لضمان سلامة البيانات وفقاً للمعايير الدولية للرقابة المصرفية والامتثال.",
+    all_actions: "كل العمليات",
+    search_audit_placeholder: "بحث بالمنفذ أو الإجراء أو الهدف...",
+
     // Knowledge Base Specific
     knowledge_source: "مصدر المعرفة العام",
     knowledge_source_desc: "النص المرجعي الذي يعتمد عليه الذكاء الاصطناعي في صياغة الإجابات.",
@@ -531,6 +544,19 @@ export const translations = {
     auto_classification_desc: "Analyze content; if general, AI answers. If private, it identifies Dept/Priority and routes to system.",
     light_mode: "Light",
     dark_mode: "Dark",
+
+    // Audit Log Specific
+    actor: "Actor",
+    action_type: "Action Type",
+    details: "Details",
+    timestamp: "Timestamp",
+    security_level: "Security",
+    staff_user: "Staff User",
+    audit_description: "Immutable record documenting all administrative operations and movements within the system to ensure compliance.",
+    audit_protocol: "Audit Log Protection Protocol",
+    audit_protocol_desc: "This log is a supervisory asset that cannot be deleted or modified. Each entry is encrypted and digitally signed.",
+    all_actions: "All Actions",
+    search_audit_placeholder: "Search by actor, action or target...",
 
     // Knowledge Base Specific
     knowledge_source: "General Knowledge Source",
