@@ -1,11 +1,20 @@
 'use client';
 
-import { Bell, Sun, Moon, Languages } from 'lucide-react';
+import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useERP } from '@/context/erp-context';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export function Header() {
   const { lang, setLang, theme, toggleTheme } = useERP();
@@ -50,16 +59,92 @@ export function Header() {
 
         <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
 
-        {/* Profile (Name, Role, Avatar) */}
-        <div className="flex items-center gap-3">
-          <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
-            <span className="text-[11px] font-black text-foreground leading-tight uppercase">أحمد المطور</span>
-            <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">مدير النظام</span>
-          </div>
-          <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform hover:scale-105">
-            <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">أ</AvatarFallback>
-          </Avatar>
-        </div>
+        {/* Profile (Name, Role, Avatar) - Clickable for details */}
+        <Dialog>
+          <DialogTrigger asChild>
+            <div className="flex items-center gap-3 cursor-pointer group hover:bg-primary/5 p-1.5 px-3 rounded-md transition-all">
+              <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
+                <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">أحمد المطور</span>
+                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">مدير النظام</span>
+              </div>
+              <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform group-hover:scale-105">
+                <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">أ</AvatarFallback>
+              </Avatar>
+            </div>
+          </DialogTrigger>
+          <DialogContent className="max-w-md p-0 border-none shadow-2xl rounded-xl overflow-hidden bg-card">
+            {/* Modal Header with Gradient Background */}
+            <div className="bg-premium-gradient p-8 text-white relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+              <div className="flex flex-col items-center gap-4 relative z-10">
+                <Avatar className="w-24 h-24 border-4 border-white/20 shadow-2xl rounded-xl">
+                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">أ</AvatarFallback>
+                </Avatar>
+                <div className="text-center space-y-1">
+                  <DialogTitle className="text-2xl font-black">أحمد المطور</DialogTitle>
+                  <p className="text-white/70 text-sm font-bold uppercase tracking-wider">مدير النظام (IT Department)</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Body - Read Only Information */}
+            <div className="p-6 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+               <div className="grid grid-cols-1 gap-5">
+                  {/* Full Name */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                       <User className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الاسم الكامل' : 'Full Name'}
+                    </Label>
+                    <Input disabled value="أحمد المطور" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100" />
+                  </div>
+
+                  {/* Email */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                       <Mail className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'البريد الإلكتروني' : 'Email Address'}
+                    </Label>
+                    <Input disabled value="admin@bindowal.com" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
+                  </div>
+
+                  {/* Phone */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                       <Phone className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'رقم الهاتف' : 'Phone Number'}
+                    </Label>
+                    <Input disabled value="+967 777111222" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
+                  </div>
+
+                  {/* Department & Role Info */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                         <Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم' : 'Department'}
+                      </Label>
+                      <Input disabled value={isRtl ? 'تقنية المعلومات' : 'IT'} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                         <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'المستوى' : 'Level'}
+                      </Label>
+                      <Input disabled value={isRtl ? 'مدير نظام' : 'System Admin'} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
+                    </div>
+                  </div>
+               </div>
+
+               {/* Admin Notice */}
+               <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm">
+                  <div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0">
+                     <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                    {isRtl 
+                      ? 'هذه البيانات للقراءة فقط. لتعديل معلومات ملفك الشخصي، يرجى مراجعة إدارة الموارد البشرية أو مسؤول النظام.' 
+                      : 'These details are read-only. To update your profile information, please contact HR or a System Administrator.'}
+                  </p>
+               </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </header>
   );
