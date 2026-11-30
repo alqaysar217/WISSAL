@@ -156,7 +156,7 @@ export function Sidebar() {
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
       <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 px-4 group-data-[collapsible=icon]:px-0 transition-all duration-300">
-        <div className="flex items-center gap-3 overflow-hidden w-full group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 transition-all duration-300">
+        <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300">
           <div className="relative w-10 h-10 shrink-0 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 transition-all duration-300">
              <Image 
                 src="/logo.png" 
@@ -181,19 +181,22 @@ export function Sidebar() {
           <SidebarGroup key={group.group} className="p-0">
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
-                const isMainActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
+                // Exact match for direct highlighting
+                const isExactActive = pathname === item.href;
+                // If it has sub-items, we check if one of them is active but we DON'T give the parent blue background
+                const isAnySubActive = item.subItems?.some(sub => pathname === sub.href);
                 
                 if (item.subItems) {
                   return (
-                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isMainActive}>
+                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isAnySubActive}>
                       <SidebarMenuItem>
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isMainActive ? "text-white bg-premium-gradient shadow-lg !text-white" : "text-muted-foreground hover:bg-primary/5",
+                            isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
                             isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
-                            <item.icon className={cn("w-5 h-5 shrink-0", isMainActive ? "text-white" : "")} />
+                            <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
                             <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
                             <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
                           </SidebarMenuButton>
@@ -233,19 +236,19 @@ export function Sidebar() {
 
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isMainActive} tooltip={item.label}>
+                    <SidebarMenuButton asChild isActive={isExactActive} tooltip={item.label}>
                       <Link 
                         href={item.href}
                         className={cn(
                           "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
-                          isMainActive 
+                          isExactActive 
                             ? "bg-premium-gradient text-white shadow-lg border-none hover:bg-premium-gradient hover:text-white !text-white" 
                             : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
                           isRtl ? "text-right" : "text-left"
                         )}
                       >
-                        <item.icon className={cn("w-5 h-5 shrink-0", isMainActive ? "!text-white" : "")} />
-                        <span className={cn("group-data-[collapsible=icon]:hidden", isMainActive ? "!text-white" : "")}>{item.label}</span>
+                        <item.icon className={cn("w-5 h-5 shrink-0", isExactActive ? "!text-white" : "")} />
+                        <span className={cn("group-data-[collapsible=icon]:hidden", isExactActive ? "!text-white" : "")}>{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
