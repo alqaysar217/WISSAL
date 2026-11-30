@@ -97,23 +97,23 @@ export function PermissionTable() {
        <div className="bg-white rounded-2xl border border-primary/5 overflow-hidden shadow-sm">
           <Table>
              <TableHeader className="bg-muted/50">
-               <TableRow className="h-14 border-b-border/30">
-                 <TableHead className={cn("font-black text-[11px] uppercase tracking-widest text-muted-foreground", isRtl ? "text-right" : "text-left")}>
+               <TableRow className="h-16 border-b-border/30">
+                 <TableHead className={cn("font-black text-[11px] uppercase tracking-widest text-muted-foreground min-w-[200px]", isRtl ? "text-right" : "text-left")}>
                    {t('feature_interface')}
                  </TableHead>
                  
-                 {/* Column Headers with Bulk Toggles */}
+                 {/* Column Headers with Bulk Toggles - Forced Centering and Fixed Width */}
                  {[
                    { key: 'v', label: 'view' },
                    { key: 'c', label: 'create' },
                    { key: 'u', label: 'update' },
                    { key: 'd', label: 'delete' }
                  ].map((op) => (
-                   <TableHead key={op.key} className="text-center">
-                     <div className="flex flex-col items-center gap-1.5 py-2">
-                        <span className="font-black text-[9px] uppercase tracking-widest text-muted-foreground">{t(op.label as any)}</span>
+                   <TableHead key={op.key} className="p-0 w-24">
+                     <div className="flex flex-col items-center justify-center gap-2 w-full text-center">
+                        <span className="font-black text-[10px] uppercase tracking-widest text-muted-foreground h-4 flex items-center justify-center">{t(op.label as any)}</span>
                         <Checkbox 
-                          className="h-3.5 w-3.5 rounded-sm border-primary/20" 
+                          className="h-4 w-4 rounded-sm border-primary/20 shadow-none" 
                           onCheckedChange={(checked) => toggleCol(op.key, !!checked)}
                         />
                      </div>
@@ -121,9 +121,9 @@ export function PermissionTable() {
                  ))}
                  
                  {/* Row Master Column */}
-                 <TableHead className="text-center">
-                    <div className="flex flex-col items-center gap-1.5 py-2">
-                       <span className="font-black text-[9px] uppercase tracking-widest text-primary/60">{isRtl ? 'الكل' : 'ALL'}</span>
+                 <TableHead className="p-0 w-24">
+                    <div className="flex flex-col items-center justify-center gap-2 w-full text-center">
+                       <span className="font-black text-[10px] uppercase tracking-widest text-primary/60 h-4 flex items-center justify-center">{isRtl ? 'الكل' : 'ALL'}</span>
                        <Zap className="w-3.5 h-3.5 text-primary/30" />
                     </div>
                  </TableHead>
@@ -135,10 +135,10 @@ export function PermissionTable() {
                    <TableCell className="font-bold text-xs text-foreground/80 py-4">{t(f.labelKey as any)}</TableCell>
                    
                    {['v', 'c', 'u', 'd'].map((op) => (
-                     <TableCell key={op} className="text-center p-0">
-                       <div className="flex justify-center items-center h-full">
+                     <TableCell key={op} className="p-0 w-24">
+                       <div className="flex justify-center items-center h-full w-full">
                           <Checkbox 
-                            className="rounded-md border-primary/20 data-[state=checked]:bg-primary" 
+                            className="h-4 w-4 rounded-md border-primary/20 data-[state=checked]:bg-primary shadow-none" 
                             checked={permissions[`${f.id}-${op}`] || false}
                             onCheckedChange={(checked) => handleCheck(`${f.id}-${op}`, !!checked)}
                           />
@@ -147,10 +147,10 @@ export function PermissionTable() {
                    ))}
 
                    {/* Row Specific Toggle */}
-                   <TableCell className="text-center p-0">
-                      <div className="flex justify-center items-center h-full">
+                   <TableCell className="p-0 w-24">
+                      <div className="flex justify-center items-center h-full w-full">
                         <Checkbox 
-                          className="rounded-md border-primary/10 bg-muted/40" 
+                          className="h-4 w-4 rounded-md border-primary/10 bg-muted/40 shadow-none" 
                           onCheckedChange={(checked) => toggleRow(f.id, !!checked)}
                         />
                       </div>
