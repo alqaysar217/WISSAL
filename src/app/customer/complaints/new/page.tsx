@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
+import { collection, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,42 +64,45 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     
-    try {
-      // 1. Create Complaint Document
-      const complaintRef = await addDoc(collection(firestore, 'complaints'), {
-        referenceNumber: newRef,
-        customerId: user.uid,
-        customerName: user.displayName || 'عميل وصال',
-        customerPhone: user.phoneNumber || '',
-        categoryId: selectedCategory.id,
-        typeId: selectedType.id,
-        status: 'NEW',
-        priority: selectedType.defaultPriority,
-        description,
-        dynamicFields: dynamicValues,
-        assignedDepartment: selectedCategory.id, // توجيه تلقائي للقسم المالك للمجال
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+    // 1. Create Complaint Document (Non-blocking)
+    const complaintData = {
+      referenceNumber: newRef,
+      customerId: user.uid,
+      customerName: user.displayName || 'عميل وصال',
+      customerPhone: user.phoneNumber || '',
+      categoryId: selectedCategory.id,
+      typeId: selectedType.id,
+      status: 'NEW',
+      priority: selectedType.defaultPriority,
+      description,
+      dynamicFields: dynamicValues,
+      assignedDepartment: selectedCategory.id, 
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
 
-      // 2. Create Initial Event (Timeline)
-      await addDoc(collection(firestore, 'complaints', complaintRef.id, 'events'), {
-        type: 'CREATE',
-        actorId: user.uid,
-        actorName: user.displayName || 'عميل وصال',
-        actorType: 'CUSTOMER',
-        descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
-        descriptionEn: 'Complaint created via Wissal App',
-        createdAt: serverTimestamp(),
-      });
-      
-      setRefNumber(newRef);
+    const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
+
+    complaintRefPromise?.then((ref) => {
+      if (ref) {
+        // 2. Create Initial Event (Timeline)
+        addDocumentNonBlocking(collection(firestore, 'complaints', ref.id, 'events'), {
+          type: 'CREATE',
+          actorId: user.uid,
+          actorName: user.displayName || 'عميل وصال',
+          actorType: 'CUSTOMER',
+          descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
+          descriptionEn: 'Complaint created via Wissal App',
+          createdAt: serverTimestamp(),
+        });
+      }
+    });
+    
+    setRefNumber(newRef);
+    setTimeout(() => {
       setIsSuccess(true);
-    } catch (error) {
-      console.error("Error submitting complaint:", error);
-    } finally {
       setIsSubmitting(false);
-    }
+    }, 800);
   };
 
   const backgroundPattern = (

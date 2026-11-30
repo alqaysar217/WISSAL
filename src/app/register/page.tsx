@@ -32,6 +32,8 @@ import { useFirestore, useAuth } from '@/firebase';
 import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -109,12 +111,11 @@ export default function RegisterPage() {
 
     setLoading(true);
 
-    // 1. Clean Phone Number (Remove spaces and special chars)
     const cleanPhone = phone.replace(/\D/g, '');
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
     try {
-      // 2. Check if phone exists
+      // 1. Check if phone exists
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const querySnapshot = await getDocs(q);
       
@@ -128,19 +129,19 @@ export default function RegisterPage() {
         return;
       }
 
-      // 3. Create Auth User (Internal Email format)
+      // 2. Create Auth User
       const email = `${fullPhone}@wissal.bank`;
-      const password = `pass_${fullPhone}`; // Default pass, user can change later
+      const password = `pass_${fullPhone}`; 
 
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // 4. Create Firestore User Doc
+      // 3. Create Firestore User Doc
       await setDoc(doc(firestore, 'users', user.uid), {
         uid: user.uid,
         name: name.trim(),
         phone: fullPhone,
-        email: email, // Default
+        email: email, 
         role: 'CUSTOMER',
         status: 'active',
         verified: false,
@@ -156,12 +157,10 @@ export default function RegisterPage() {
 
       router.push('/customer');
     } catch (error: any) {
-      console.error(error);
-      toast({
-        variant: "destructive",
-        title: "فشل في إنشاء الحساب",
-        description: error.message || "حدث خطأ غير متوقع.",
-      });
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'users',
+        operation: 'create'
+      }));
     } finally {
       setLoading(false);
     }

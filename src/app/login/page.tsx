@@ -29,9 +29,11 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -120,7 +122,6 @@ export default function LoginPage() {
 
       const userData = snap.docs[0].data();
       
-      // Check Lockout
       if (userData.lockoutUntil && userData.lockoutUntil.toDate() > new Date()) {
         const remaining = Math.ceil((userData.lockoutUntil.toDate().getTime() - Date.now()) / 1000);
         setLockoutTime(remaining);
@@ -134,8 +135,11 @@ export default function LoginPage() {
       }
 
       setStep('OTP');
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'users',
+        operation: 'list'
+      }));
     } finally {
       setLoading(false);
     }
@@ -149,19 +153,17 @@ export default function LoginPage() {
     const enteredOtp = otp.join('');
 
     try {
-      // Find User Doc to check failed attempts
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const snap = await getDocs(q);
       const userDoc = snap.docs[0];
       const userData = userDoc.data();
 
-      // Dummy OTP Logic for Prototype (Fixed to 1234)
       if (enteredOtp !== '1234') {
         const newFailures = (userData.failedAttempts || 0) + 1;
         let updateData: any = { failedAttempts: newFailures };
 
         if (newFailures >= 3) {
-          const blockMinutes = Math.pow(2, newFailures - 3); // 1, 2, 4... minutes
+          const blockMinutes = Math.pow(2, newFailures - 3); 
           const until = new Date(Date.now() + blockMinutes * 60000);
           updateData.lockoutUntil = until;
           toast({
@@ -182,13 +184,11 @@ export default function LoginPage() {
         return;
       }
 
-      // Success logic
       const email = `${fullPhone}@wissal.bank`;
       const password = `pass_${fullPhone}`;
 
       await signInWithEmailAndPassword(auth, email, password);
       
-      // Reset failures & Update Device Info
       await updateDoc(userDoc.ref, {
         failedAttempts: 0,
         lockoutUntil: null,
@@ -198,11 +198,10 @@ export default function LoginPage() {
 
       router.push('/customer');
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "خطأ في الدخول",
-        description: error.message,
-      });
+      errorEmitter.emit('permission-error', new FirestorePermissionError({
+        path: 'users',
+        operation: 'update'
+      }));
     } finally {
       setLoading(false);
     }
@@ -217,11 +216,6 @@ export default function LoginPage() {
     if (value && index < 3) {
       const nextInput = document.getElementById(`otp-${index + 1}`);
       nextInput?.focus();
-    }
-
-    const isFull = newOtp.every(d => d !== '');
-    if (isFull && !loading) {
-       // Logic moved to confirmation button or auto
     }
   };
 

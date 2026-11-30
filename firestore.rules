@@ -28,11 +28,12 @@ service cloud.firestore {
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin() || request.auth.uid == userId;
+      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل
+      allow read: if true; 
+      allow write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
     }
 
-    // قواعد الشكاوى (القلب النابض للنظام)
+    // قواعد الشكاوى
     match /complaints/{complaintId} {
       // العميل ينشئ، الموظف ينشئ بالنيابة
       allow create: if isSignedIn();
