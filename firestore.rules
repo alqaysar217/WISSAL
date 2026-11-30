@@ -8,52 +8,63 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // دالة للتحقق من ملكية الحساب
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+    // الحصول على بيانات المستخدم الحالي
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    // دالة للتحقق مما إذا كان المستخدم موظفاً
+    // التحقق من الأدوار
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'ADMIN';
+    }
+
+    function isManager() {
+      return isSignedIn() && getUserData().role == 'MANAGER';
+    }
+
     function isStaff() {
-      return isSignedIn() && 
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER'];
+      return isSignedIn() && getUserData().role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER'];
     }
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow write: if isOwner(userId) || isStaff();
+      allow write: if isAdmin() || request.auth.uid == userId;
     }
 
-    // قواعد الشكاوى
+    // قواعد الشكاوى (القلب النابض للنظام)
     match /complaints/{complaintId} {
-      // العميل ينشئ شكواه الخاصة، الموظف ينشئ بالنيابة عن العميل
+      // العميل ينشئ، الموظف ينشئ بالنيابة
       allow create: if isSignedIn();
       
-      // العميل يرى شكواه فقط، الموظف يرى كل شيء (أو حسب القسم لاحقاً)
+      // منطق العزل:
+      // 1. العميل يرى فقط ما أنشأه
+      // 2. الموظف/المدير يرى فقط ما يخص قسمه (إلا لو كان أدمن)
       allow read: if isSignedIn() && (
-        resource == null || 
-        resource.data.customerId == request.auth.uid || 
-        isStaff()
+        isAdmin() || 
+        resource.data.customerId == request.auth.uid ||
+        (isStaff() && resource.data.assignedDepartment == getUserData().department)
       );
       
-      // التحديث مسموح للموظف وللعميل في حالات محددة (مثل إضافة رد)
+      // التحديث مسموح حسب القسم أو لو كان أدمن
       allow update: if isSignedIn() && (
-        isStaff() || 
-        resource.data.customerId == request.auth.uid
+        isAdmin() || 
+        (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
+        (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
       );
 
-      // سجل الأحداث يتبع صلاحيات الشكوى الأب
+      // سجل الأحداث يتبع نفس صلاحيات البلاغ الأب
       match /events/{eventId} {
         allow read: if isSignedIn() && (
-          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid || 
-          isStaff()
+          isAdmin() || 
+          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid ||
+          (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getUserData().department)
         );
         allow create: if isSignedIn();
       }
     }
 
-    // منع الحذف النهائي لأي سجل مصرفي
+    // منع الحذف النهائي منعاً باتاً للامتثال المصرفي
     match /{document=**} {
       allow delete: if false;
     }

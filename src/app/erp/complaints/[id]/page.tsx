@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,8 +20,7 @@ import {
   FileText,
   Smartphone,
   ShieldAlert,
-  Loader2,
-  RefreshCcw
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -91,23 +91,6 @@ export default function ComplaintDetails() {
     });
   };
 
-  const handleHandover = async () => {
-    if (!complaintRef || !user) return;
-    
-    // Handover logic: Change status and add special note
-    await updateDoc(complaintRef, { status: 'TRANSFERRED', updatedAt: serverTimestamp() });
-    
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'TRANSFER',
-      actorId: user.uid,
-      actorName: user.displayName || 'موظف وصال',
-      actorType: 'EMPLOYEE',
-      descriptionAr: 'تم تسليم البلاغ للوردية التالية لمتابعة الحل',
-      descriptionEn: 'Complaint handed over to next shift',
-      createdAt: serverTimestamp(),
-    });
-  };
-
   if (isCompLoading) return <div className="flex items-center justify-center h-screen"><Loader2 className="animate-spin text-primary" /></div>;
   if (!complaint) return <div className="p-8 text-center">{t('not_found' as any)}</div>;
 
@@ -122,11 +105,8 @@ export default function ComplaintDetails() {
           <div className="flex flex-col">
              <div className="flex items-center gap-2">
                 <h1 className="text-lg font-black text-primary uppercase">{complaint.referenceNumber}</h1>
-                <Badge variant="outline" className={cn(
-                  "text-[10px] font-black uppercase py-1 px-3 border-none",
-                  complaint.status === 'TRANSFERRED' ? "bg-orange-500/10 text-orange-600" : "bg-blue-500/10 text-blue-600"
-                )}>
-                  {complaint.status === 'TRANSFERRED' ? t('handover_status_label') : t(complaint.status.toLowerCase() as any)}
+                <Badge variant="outline" className="text-[10px] font-black uppercase py-1 px-3 bg-blue-500/10 text-blue-600 border-none">
+                  {t(complaint.status.toLowerCase() as any)}
                 </Badge>
                 <Badge className={cn(
                   "text-white border-none text-[10px] font-black px-3",
@@ -141,9 +121,6 @@ export default function ComplaintDetails() {
         <div className="flex gap-2">
           <Button variant="outline" className="h-10 text-[11px] font-black gap-2 border-primary/10 bg-muted/20" onClick={() => handleStatusChange('IN_REVIEW', t('in_review'))}>
             <ShieldAlert className="w-4 h-4 text-blue-500" /> {t('in_review')}
-          </Button>
-          <Button variant="outline" className="h-10 text-[11px] font-black gap-2 border-orange-500/20 bg-orange-500/5 text-orange-600" onClick={handleHandover}>
-            <RefreshCcw className="w-4 h-4" /> {t('handover_action')}
           </Button>
           <Button className="h-10 text-[11px] font-black gap-2 bg-green-600 hover:bg-green-700 border-none shadow-lg shadow-green-500/20" onClick={() => handleStatusChange('SOLVED', t('solved'))}>
             <CheckCircle2 className="w-4 h-4" /> {t('solved')}
@@ -172,7 +149,7 @@ export default function ComplaintDetails() {
                  </div>
                  <div className="grid grid-cols-2 gap-3 pt-2">
                     <div className="flex flex-col gap-1 p-3 bg-muted/20 rounded-xl border border-border/30">
-                       <span className="text-[9px] text-muted-foreground font-black uppercase">{lang === 'ar' ? 'رقم الهوية' : 'ID REF'}</span>
+                       <span className="text-[9px] text-muted-foreground font-black uppercase">ID REF</span>
                        <span className="text-xs font-black font-mono">{complaint.customerId.substring(0, 8)}</span>
                     </div>
                     <div className="flex flex-col gap-1 p-3 bg-muted/20 rounded-xl border border-border/30">
@@ -188,7 +165,7 @@ export default function ComplaintDetails() {
            <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl">
               <CardHeader className="pb-3 border-b bg-muted/30">
                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-primary" /> {lang === 'ar' ? 'الحقول التفصيلية' : 'Case Details'}
+                  <FileText className="w-4 h-4 text-primary" /> Case Details
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-5 space-y-4">
@@ -199,7 +176,7 @@ export default function ComplaintDetails() {
                    </div>
                  ))}
                  <div className="pt-2">
-                    <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-2 block">{lang === 'ar' ? 'وصف المشكلة' : 'Description'}</span>
+                    <span className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mb-2 block">Description</span>
                     <p className="text-xs leading-relaxed text-foreground/80 bg-primary/5 p-4 rounded-xl border border-primary/10 shadow-inner">
                       {complaint.description}
                     </p>
@@ -213,10 +190,10 @@ export default function ComplaintDetails() {
            <Tabs defaultValue="interaction" className="w-full">
               <TabsList className="w-full bg-card border h-14 p-1.5 justify-start gap-2 shadow-sm mb-4 rounded-xl">
                  <TabsTrigger value="interaction" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-                   <MessageSquare className="w-4 h-4 ml-2" /> {lang === 'ar' ? 'المحادثة والحل' : 'Interaction & Solution'}
+                   <MessageSquare className="w-4 h-4 ml-2" /> المحادثة والحل
                  </TabsTrigger>
                  <TabsTrigger value="timeline" className="data-[state=active]:bg-primary data-[state=active]:text-white text-xs font-black rounded-lg px-8 transition-all">
-                   <History className="w-4 h-4 ml-2" /> {t('audit_log')}
+                   <History className="w-4 h-4 ml-2" /> سجل العمليات والتحويلات
                  </TabsTrigger>
               </TabsList>
 
@@ -227,11 +204,11 @@ export default function ComplaintDetails() {
                           <button 
                             onClick={() => setIsInternalMode(false)}
                             className={cn("text-[10px] font-black px-4 py-2 rounded-lg transition-all", !isInternalMode ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted-foreground hover:bg-muted/50")}
-                          >{lang === 'ar' ? 'رسالة للعميل' : 'Customer Message'}</button>
+                          >رسالة للعميل</button>
                           <button 
                             onClick={() => setIsInternalMode(true)}
                             className={cn("text-[10px] font-black px-4 py-2 rounded-lg transition-all", isInternalMode ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "text-muted-foreground hover:bg-muted/50")}
-                          >{lang === 'ar' ? 'ملاحظة داخلية' : 'Internal Note'}</button>
+                          >ملاحظة داخلية</button>
                        </div>
                        <Badge variant="outline" className="text-[9px] font-black text-muted-foreground border-border uppercase">
                           {isInternalMode ? 'Confidential' : 'Public'}
@@ -239,12 +216,11 @@ export default function ComplaintDetails() {
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/5">
-                       {events?.filter(e => e.type === 'MESSAGE' || e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER').map(event => (
+                       {events?.map(event => (
                          <div key={event.id} className={cn("flex flex-col gap-2 max-w-[85%]", event.actorType === 'CUSTOMER' ? "mr-auto items-end text-right" : "items-start text-left")}>
                             <div className={cn(
                               "p-4 rounded-2xl text-[13px] leading-relaxed shadow-sm transition-all",
                               event.type === 'INTERNAL_NOTE' ? "bg-orange-50 dark:bg-orange-950/20 border border-orange-200/50 dark:border-orange-800 text-orange-800 dark:text-orange-400 italic" : 
-                              event.type === 'TRANSFER' ? "bg-blue-50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-800 text-blue-800 dark:text-blue-400 font-bold" :
                               event.actorType === 'CUSTOMER' ? "bg-primary text-white shadow-md" : "bg-card border border-border text-foreground"
                             )}>
                               {event.descriptionAr}
@@ -283,7 +259,7 @@ export default function ComplaintDetails() {
               <TabsContent value="timeline" className="m-0 animate-in fade-in duration-500">
                  <Card className="border-none shadow-sm bg-card overflow-hidden min-h-[600px] rounded-2xl">
                     <CardHeader className="border-b bg-muted/10">
-                       <CardTitle className="text-sm font-black uppercase tracking-widest">{lang === 'ar' ? 'التسلسل الزمني للأحداث' : 'Audit Trail'}</CardTitle>
+                       <CardTitle className="text-sm font-black uppercase tracking-widest">التسلسل الزمني للأحداث</CardTitle>
                     </CardHeader>
                     <CardContent className="p-8 relative">
                        <div className="absolute right-11 top-10 bottom-10 w-0.5 bg-border/40" />
@@ -294,7 +270,7 @@ export default function ComplaintDetails() {
                                  "w-6 h-6 rounded-full flex items-center justify-center shadow-lg border-4 border-card shrink-0 transition-transform group-hover:scale-125",
                                  event.type === 'CREATE' ? "bg-purple-500" :
                                  event.type === 'STATUS_CHANGE' ? "bg-green-500" :
-                                 event.type === 'TRANSFER' ? "bg-orange-500" : "bg-blue-500"
+                                 "bg-blue-500"
                                )}>
                                   <div className="w-1.5 h-1.5 bg-white rounded-full" />
                                </div>

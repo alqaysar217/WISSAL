@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,16 +20,11 @@ import {
 import { 
   Check, 
   Upload, 
-  User, 
-  Phone, 
   LayoutGrid,
   FileText,
-  Camera,
   Image as ImageIcon,
-  Loader2,
-  ArrowRight
+  Loader2
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
 
@@ -63,13 +58,14 @@ export default function NewComplaint() {
   };
 
   const handleSubmit = async () => {
-    if (!selectedCategory || !selectedType || !user) return;
+    if (!selectedCategory || !selectedType || !user || !firestore) return;
     
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     
     try {
-      await addDoc(collection(firestore, 'complaints'), {
+      // 1. Create Complaint Document
+      const complaintRef = await addDoc(collection(firestore, 'complaints'), {
         referenceNumber: newRef,
         customerId: user.uid,
         customerName: user.displayName || 'عميل وصال',
@@ -80,11 +76,21 @@ export default function NewComplaint() {
         priority: selectedType.defaultPriority,
         description,
         dynamicFields: dynamicValues,
+        assignedDepartment: selectedCategory.id, // توجيه تلقائي للقسم المالك للمجال
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
 
-      // تسجيل حدث الإنشاء في Timeline الشكوى (داخلياً سيتم عبر Cloud Functions أو يدوياً هنا للتبسيط)
+      // 2. Create Initial Event (Timeline)
+      await addDoc(collection(firestore, 'complaints', complaintRef.id, 'events'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: user.displayName || 'عميل وصال',
+        actorType: 'CUSTOMER',
+        descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
+        descriptionEn: 'Complaint created via Wissal App',
+        createdAt: serverTimestamp(),
+      });
       
       setRefNumber(newRef);
       setIsSuccess(true);
@@ -147,7 +153,6 @@ export default function NewComplaint() {
           <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
         </div>
 
-        {/* 1. Category Selection */}
         <div className="space-y-3">
           <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
             <LayoutGrid className="w-4 h-4 text-primary" />
@@ -167,7 +172,6 @@ export default function NewComplaint() {
           </Select>
         </div>
 
-        {/* 2. Type Selection (Dynamic based on Category) */}
         {selectedCategory && (
           <div className="space-y-3 animate-in slide-in-from-top-2 duration-300">
             <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
@@ -189,7 +193,6 @@ export default function NewComplaint() {
           </div>
         )}
 
-        {/* 3. Dynamic Fields based on Selected Type (4.2 Requirement) */}
         {selectedType && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-white/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6">
@@ -199,25 +202,12 @@ export default function NewComplaint() {
                     {field.labelAr}
                     {field.required && <span className="text-destructive">*</span>}
                   </Label>
-                  {field.type === 'select' ? (
-                    <Select dir="rtl" onValueChange={(v) => handleDynamicChange(field.id, v)}>
-                      <SelectTrigger className="h-12 rounded-xl bg-secondary/30 border-primary/5">
-                        <SelectValue placeholder={`اختر ${field.labelAr}...`} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {field.options?.map(opt => (
-                          <SelectItem key={opt.value} value={opt.value}>{opt.labelAr}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <Input 
-                      className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-sm" 
-                      placeholder={`أدخل ${field.labelAr}`}
-                      value={dynamicValues[field.id] || ''}
-                      onChange={(e) => handleDynamicChange(field.id, e.target.value)}
-                    />
-                  )}
+                  <Input 
+                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-sm" 
+                    placeholder={`أدخل ${field.labelAr}`}
+                    value={dynamicValues[field.id] || ''}
+                    onChange={(e) => handleDynamicChange(field.id, e.target.value)}
+                  />
                 </div>
               ))}
 
@@ -235,7 +225,6 @@ export default function NewComplaint() {
               </div>
             </div>
 
-            {/* Attachments Section */}
             <div className="space-y-4">
               <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
                 <Upload className="w-4 h-4 text-primary" />
