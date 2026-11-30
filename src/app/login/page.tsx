@@ -77,13 +77,6 @@ export default function LoginPage() {
     };
   };
 
-  const getMaskedPhone = () => {
-    if (phone.length < 4) return phone;
-    const start = phone.substring(0, 2);
-    const end = phone.substring(phone.length - 2);
-    return `${start}******${end}`;
-  };
-
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firestore) return;
@@ -245,7 +238,7 @@ export default function LoginPage() {
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
               <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4">
-                {step === 'PHONE' ? 'أدخل رقم جوالك للمتابعة مع وصال' : `أدخل الرمز المرسل لهاتفك ${getMaskedPhone()}`}
+                {step === 'PHONE' ? 'أدخل رقم جوالك للمتابعة مع وصال' : 'أدخل الرمز الذي أرسلناه لك'}
               </p>
             </div>
 
