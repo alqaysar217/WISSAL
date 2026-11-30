@@ -242,6 +242,18 @@ export const translations = {
     light_mode: "فاتح",
     dark_mode: "داكن",
     
+    // Knowledge Base Specific
+    knowledge_source: "مصدر المعرفة العام",
+    knowledge_source_desc: "النص المرجعي الذي يعتمد عليه الذكاء الاصطناعي في صياغة الإجابات.",
+    faq_shortcuts: "اختصارات الأسئلة الشائعة",
+    faq_shortcuts_desc: "الأسئلة التي تظهر كأزرار سريعة للعميل في واجهة المحادثة.",
+    question: "السؤال",
+    answer: "الإجابة",
+    add_faq: "إضافة سؤال شائع",
+    publish_now: "نشر التحديثات",
+    train_ai: "إعادة تدريب المحرك",
+    source_placeholder: "اكتب هنا كافة النصوص، السياسات، الإجراءات والتعليمات البنكية المعتمدة. سيلتزم المساعد الذكي بهذا النص فقط عند الإجابة على العملاء...",
+
     // Actions
     save: "حفظ",
     cancel: "إلغاء",
@@ -519,6 +531,18 @@ export const translations = {
     auto_classification_desc: "Analyze content; if general, AI answers. If private, it identifies Dept/Priority and routes to system.",
     light_mode: "Light",
     dark_mode: "Dark",
+
+    // Knowledge Base Specific
+    knowledge_source: "General Knowledge Source",
+    knowledge_source_desc: "The reference text that AI relies on for generating answers.",
+    faq_shortcuts: "FAQ Shortcuts",
+    faq_shortcuts_desc: "Questions that appear as quick buttons in customer chat interface.",
+    question: "Question",
+    answer: "Answer",
+    add_faq: "Add FAQ Item",
+    publish_now: "Publish Updates",
+    train_ai: "Re-train AI Engine",
+    source_placeholder: "Paste all bank policies, procedures, and official documents here. AI will strictly use this text to answer customers...",
 
     // Actions
     save: "Save",
