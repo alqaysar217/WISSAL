@@ -182,8 +182,8 @@ export const translations = {
     commissionable_ops: "عمليات العمولة",
     in_progress: "قيد التنفيذ",
     rejected: "مرفوض",
-    transferred_dept: "محول (أقسام)",
-    transferred_shift: "محول (ورديات)",
+    transferred_dept: "محالة",
+    transferred_shift: "وردية",
     total_ops: "إجمالي العمليات",
     period_comparison: "مقارنة الفترات الزمنية",
     period_comparison_desc: "أداة تحليلية للمقارنة بين أداء النظام في فترتين مختلفتين",
@@ -195,6 +195,7 @@ export const translations = {
     avg_stay_time: "متوسط زمن البقاء",
     bottleneck_alert: "تحذير اختناق",
     revenue_impact: "التأثير التشغيلي",
+    avg_response_time: "زمن الاستجابة",
     
     // System Administration
     system_admin: "إدارة النظام",
@@ -422,8 +423,8 @@ export const translations = {
     commissionable_ops: "Commissionable Ops",
     in_progress: "In Progress",
     rejected: "Rejected",
-    transferred_dept: "Transferred (Dept)",
-    transferred_shift: "Transferred (Shift)",
+    transferred_dept: "Referred",
+    transferred_shift: "Shift",
     total_ops: "Total Operations",
     period_comparison: "Historical Comparison",
     period_comparison_desc: "Analytical tool to compare system performance between two periods",
@@ -435,6 +436,7 @@ export const translations = {
     avg_stay_time: "Avg. Stay Time",
     bottleneck_alert: "Bottleneck Alert",
     revenue_impact: "Operational Impact",
+    avg_response_time: "Response Time",
 
     // System Administration
     system_admin: "System Admin",
