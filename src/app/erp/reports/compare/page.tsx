@@ -12,7 +12,9 @@ import {
   PieChart as PieIcon,
   LayoutGrid,
   Users,
-  Target
+  Target,
+  ChevronDown,
+  Clock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,6 +33,12 @@ import {
   Legend,
   Cell
 } from 'recharts';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Label } from '@/components/ui/label';
 
 const volumeComparisonData = [
   { name: 'Jan', periodA: 120, periodB: 95 },
@@ -102,43 +110,93 @@ export default function ComparisonEngine() {
         </div>
       </div>
 
-      {/* Advanced Period Selectors */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-         <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm border-r-4 border-primary rtl:border-l-4 rtl:border-r-0">
-            <CardHeader className="pb-3">
-               <CardTitle className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5" /> {t('baseline_period')}
-               </CardTitle>
-            </CardHeader>
-            <CardContent className="flex gap-3">
-               <div className="flex-1 space-y-1">
-                  <span className="text-[8px] font-black text-muted-foreground uppercase">{t('date_from')}</span>
-                  <input type="date" className="w-full h-9 px-3 rounded-md bg-muted/30 border-none font-bold text-xs" defaultValue="2023-01-01" />
-               </div>
-               <div className="flex-1 space-y-1">
-                  <span className="text-[8px] font-black text-muted-foreground uppercase">{t('date_to')}</span>
-                  <input type="date" className="w-full h-9 px-3 rounded-md bg-muted/30 border-none font-bold text-xs" defaultValue="2023-12-31" />
-               </div>
-            </CardContent>
-         </Card>
+      {/* Advanced Period Selectors - COMPACT INTERACTIVE VERSION */}
+      <div className="flex justify-center">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Card className="w-full max-w-4xl border-none shadow-sm bg-card/80 backdrop-blur-sm cursor-pointer hover:bg-card transition-all border border-primary/10 group">
+              <CardContent className="p-4 flex items-center justify-between gap-6">
+                {/* Baseline Period A View */}
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="p-2 bg-primary/10 rounded-lg text-primary group-hover:scale-110 transition-transform">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                  <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
+                    <span className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('baseline_period')} (A)</span>
+                    <span className="text-xs font-black font-mono ltr tracking-tighter">2023-01-01 &rarr; 2023-12-31</span>
+                  </div>
+                </div>
 
-         <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm border-r-4 border-purple-500 rtl:border-l-4 rtl:border-r-0">
-            <CardHeader className="pb-3">
-               <CardTitle className="text-[10px] font-black uppercase tracking-widest text-purple-600 flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5" /> {t('comparison_period')}
-               </CardTitle>
-            </CardHeader>
-            <CardContent className="flex gap-3">
-               <div className="flex-1 space-y-1">
-                  <span className="text-[8px] font-black text-muted-foreground uppercase">{t('date_from')}</span>
-                  <input type="date" className="w-full h-9 px-3 rounded-md bg-muted/30 border-none font-bold text-xs" defaultValue="2024-01-01" />
-               </div>
-               <div className="flex-1 space-y-1">
-                  <span className="text-[8px] font-black text-muted-foreground uppercase">{t('date_to')}</span>
-                  <input type="date" className="w-full h-9 px-3 rounded-md bg-muted/30 border-none font-bold text-xs" defaultValue="2024-12-31" />
-               </div>
-            </CardContent>
-         </Card>
+                {/* Divider Arrow */}
+                <div className="w-10 h-10 rounded-full bg-muted/50 flex items-center justify-center text-muted-foreground/30">
+                  <ArrowRightLeft className="w-4 h-4" />
+                </div>
+
+                {/* Comparison Period B View */}
+                <div className="flex items-center gap-4 flex-1 justify-end">
+                  <div className={cn("flex flex-col gap-0.5", isRtl ? "text-left" : "text-right")}>
+                    <span className="text-[10px] font-black uppercase text-purple-600 tracking-widest">{t('comparison_period')} (B)</span>
+                    <span className="text-xs font-black font-mono ltr tracking-tighter">2024-01-01 &rarr; 2024-12-31</span>
+                  </div>
+                  <div className="p-2 bg-purple-500/10 rounded-lg text-purple-600 group-hover:scale-110 transition-transform">
+                    <Calendar className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="h-8 w-px bg-border/50 mx-2" />
+                <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50 group-hover:text-primary transition-colors" />
+              </CardContent>
+            </Card>
+          </PopoverTrigger>
+          <PopoverContent className="w-[500px] p-0 shadow-2xl rounded-xl border-none overflow-hidden bg-card" align="center" sideOffset={10}>
+            <div className="bg-muted/30 p-4 border-b">
+               <p className="text-xs font-black uppercase tracking-widest text-foreground">{isRtl ? 'إعداد فترات المقارنة' : 'Configure Comparison Periods'}</p>
+            </div>
+            <div className="p-6 grid grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
+              {/* Period A Inputs */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 border-b pb-2 border-primary/20">
+                  <div className="w-2 h-2 rounded-full bg-primary" />
+                  <span className="text-[11px] font-black uppercase tracking-tight text-primary">{t('baseline_period')}</span>
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{t('date_from')}</Label>
+                    <input type="date" className="w-full h-10 px-3 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 focus:ring-primary/20 outline-none" defaultValue="2023-01-01" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{t('date_to')}</Label>
+                    <input type="date" className="w-full h-10 px-3 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 focus:ring-primary/20 outline-none" defaultValue="2023-12-31" />
+                  </div>
+                </div>
+              </div>
+              
+              {/* Period B Inputs */}
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 border-b pb-2 border-purple-200">
+                  <div className="w-2 h-2 rounded-full bg-purple-500" />
+                  <span className="text-[11px] font-black uppercase tracking-tight text-purple-600">{t('comparison_period')}</span>
+                </div>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{t('date_from')}</Label>
+                    <input type="date" className="w-full h-10 px-3 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 focus:ring-purple-200 outline-none" defaultValue="2024-01-01" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[9px] font-black uppercase text-muted-foreground tracking-widest">{t('date_to')}</Label>
+                    <input type="date" className="w-full h-10 px-3 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 focus:ring-purple-200 outline-none" defaultValue="2024-12-31" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="p-4 bg-muted/30 border-t flex justify-between items-center">
+               <p className="text-[10px] text-muted-foreground font-medium italic">{isRtl ? '* كافة الأرقام تظهر بالتنسيق اللاتيني' : '* All dates use Latin format'}</p>
+               <Button className="h-9 px-8 text-xs font-black bg-premium-gradient border-none shadow-lg shadow-primary/20 rounded-md">
+                 {t('save')}
+               </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {/* KPI Comparison Grid */}
@@ -310,7 +368,7 @@ function CompareKPI({ title, valA, valB, trend, isUp }: any) {
         <div className="flex items-end justify-between">
            <div className="flex flex-col">
               <span className="text-[8px] font-bold text-primary opacity-60">A: {valA}</span>
-              <span className="text-lg font-black tracking-tight font-mono">{valB}</span>
+              <span className="text-lg font-black tracking-tight font-mono ltr">{valB}</span>
            </div>
            <div className={cn(
              "flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-md",
