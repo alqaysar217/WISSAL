@@ -35,6 +35,7 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -120,7 +121,6 @@ export function Sidebar() {
           subItems: [
             { icon: Activity, label: t('dashboard'), href: '/erp/reports' },
             { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
-            { icon: LayoutGrid, label: t('dept_performance'), href: '/erp/reports/departments' },
             { icon: ArrowRightLeft, label: t('period_comparison'), href: '/erp/reports/compare' },
           ]
         },
@@ -174,6 +174,9 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
+              {group.group}
+            </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
                 const isActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
