@@ -20,7 +20,6 @@ import {
   Archive,
   UserCheck,
   History,
-  Zap,
   Activity,
   BellRing,
   Lock,
@@ -36,7 +35,6 @@ import {
   SidebarHeader,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -157,9 +155,9 @@ export function Sidebar() {
       collapsible="icon"
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
-      <SidebarHeader className="h-16 flex items-center px-4 border-b border-border/50 shrink-0">
-        <div className="flex items-center gap-3 overflow-hidden w-full">
-          <div className="relative w-10 h-10 shrink-0">
+      <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 px-4 group-data-[collapsible=icon]:px-0 transition-all duration-300">
+        <div className="flex items-center gap-3 overflow-hidden w-full group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 transition-all duration-300">
+          <div className="relative w-10 h-10 shrink-0 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 transition-all duration-300">
              <Image 
                 src="/logo.png" 
                 alt="Logo" 
@@ -192,10 +190,10 @@ export function Sidebar() {
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isMainActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
+                            isMainActive ? "text-white bg-premium-gradient shadow-lg !text-white" : "text-muted-foreground hover:bg-primary/5",
                             isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
-                            <item.icon className="w-5 h-5 shrink-0" />
+                            <item.icon className={cn("w-5 h-5 shrink-0", isMainActive ? "text-white" : "")} />
                             <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
                             <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
                           </SidebarMenuButton>
