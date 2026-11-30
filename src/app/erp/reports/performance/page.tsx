@@ -9,18 +9,15 @@ import {
   CheckCircle2, 
   AlertCircle, 
   Clock, 
-  ArrowRightLeft, 
   Download,
   Filter,
   Search,
   ChevronLeft,
-  User,
   Calendar,
   RotateCcw,
-  RefreshCcw,
   ArrowUpRight
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -41,12 +38,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-// Mock data updated to match the new regulatory requirements
 const mockStaffStats = [
-  { id: '1', name: 'Ahmed Developer', solved: 142, inProgress: 8, rejected: 2, transferred: 12, efficiency: 98 },
-  { id: '2', name: 'Sarah Mohammed', solved: 125, inProgress: 12, rejected: 5, transferred: 15, efficiency: 94 },
-  { id: '3', name: 'Omar Al-Mukhtar', solved: 98, inProgress: 24, rejected: 1, transferred: 8, efficiency: 88 },
-  { id: '4', name: 'Khaled Bin Ali', solved: 110, inProgress: 5, rejected: 0, transferred: 20, efficiency: 96 },
+  { id: '1', name: 'Ahmed Developer', solved: 142, inProgress: 8, rejected: 2, transferredDept: 10, transferredShift: 2, efficiency: 98 },
+  { id: '2', name: 'Sarah Mohammed', solved: 125, inProgress: 12, rejected: 5, transferredDept: 8, transferredShift: 7, efficiency: 94 },
+  { id: '3', name: 'Omar Al-Mukhtar', solved: 98, inProgress: 24, rejected: 1, transferredDept: 5, transferredShift: 3, efficiency: 88 },
+  { id: '4', name: 'Khaled Bin Ali', solved: 110, inProgress: 5, rejected: 0, transferredDept: 15, transferredShift: 5, efficiency: 96 },
 ];
 
 export default function StaffPerformanceReport() {
@@ -70,9 +66,9 @@ export default function StaffPerformanceReport() {
   }, [search]);
 
   const handleExport = () => {
-    const headers = "Staff Name,Solved,In Progress,Rejected,Transferred,Efficiency Score\n";
+    const headers = "Staff Name,Solved,In Progress,Rejected,Transferred Dept,Transferred Shift,Efficiency Score\n";
     const rows = filteredStaff.map(s => 
-      `"${s.name}",${s.solved},${s.inProgress},${s.rejected},${s.transferred},${s.efficiency}%`
+      `"${s.name}",${s.solved},${s.inProgress},${s.rejected},${s.transferredDept},${s.transferredShift},${s.efficiency}%`
     ).join("\n");
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -110,7 +106,7 @@ export default function StaffPerformanceReport() {
         </Button>
       </div>
 
-      {/* KPI Cards Row - Clean version without Commission */}
+      {/* KPI Cards Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="bg-card shadow-sm border-none overflow-hidden relative group">
            <CardContent className="p-6">
@@ -209,7 +205,6 @@ export default function StaffPerformanceReport() {
             </PopoverContent>
           </Popover>
 
-          {/* Filters (Generic for this page) */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -221,7 +216,7 @@ export default function StaffPerformanceReport() {
                 <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{lang === 'ar' ? 'تصفية حسب القسم' : 'Filter by Dept'}</p>
                 <div className="flex flex-col gap-1">
                    {['IT', 'Customer Service', 'Finance', 'Security'].map(dept => (
-                     <button key={dept} className="text-right px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-md transition-all">{dept}</button>
+                     <button key={dept} className={cn("px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-md transition-all", isRtl ? "text-right" : "text-left")}>{dept}</button>
                    ))}
                 </div>
               </div>
@@ -253,7 +248,8 @@ export default function StaffPerformanceReport() {
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('solved')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('in_progress')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('rejected')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('transferred')}</TableHead>
+              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('transferred_dept')}</TableHead>
+              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('transferred_shift')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('performance_score')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
             </TableRow>
@@ -270,7 +266,8 @@ export default function StaffPerformanceReport() {
                 <TableCell className="text-center font-black text-xs text-green-600 font-mono">{s.solved}</TableCell>
                 <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</TableCell>
                 <TableCell className="text-center font-bold text-xs text-destructive font-mono">{s.rejected}</TableCell>
-                <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.transferred}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.transferredDept}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">{s.transferredShift}</TableCell>
                 <TableCell className="text-center">
                   <div className="flex flex-col gap-1 items-center px-4">
                     <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
@@ -295,8 +292,8 @@ export default function StaffPerformanceReport() {
             <p className="text-xs font-black uppercase tracking-tight">{lang === 'ar' ? 'بروتوكول قياس الكفاءة التشغيلية' : 'Efficiency Measurement Protocol'}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
               {lang === 'ar' 
-                ? 'يتم احتساب مؤشر الكفاءة بناءً على عدد البلاغات المحلولة مقارنة بالبلاغات المرفوضة أو المحولة دون إجراء حقيقي. يتم رصد كافة التحركات عبر سجل التدقيق لضمان دقة التقارير الرقابية.' 
-                : 'Efficiency score is calculated based on solved cases vs rejected/transferred cases without action. All movements are recorded in the Audit Log to ensure regulatory accuracy.'}
+                ? 'يتم احتساب مؤشر الكفاءة بناءً على عدد البلاغات المحلولة مقارنة بالبلاغات المرفوضة أو المحولة. يتم رصد كافة التحركات عبر سجل التدقيق لضمان دقة التقارير الرقابية وفصل تسليم الورديات عن التوجيه الفني بين الأقسام.' 
+                : 'Efficiency score is calculated based on solved cases vs rejected or transferred cases. All movements are recorded in the Audit Log to ensure regulatory accuracy and distinguish between shift handovers and technical routing between departments.'}
             </p>
          </div>
       </div>
