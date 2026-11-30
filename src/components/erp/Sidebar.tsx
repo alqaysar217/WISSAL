@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -125,7 +126,6 @@ export function Sidebar() {
           label: t('reports'), 
           href: '/erp/reports',
           subItems: [
-            { icon: Activity, label: t('dashboard'), href: '/erp/reports' },
             { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
             { icon: ArrowRightLeft, label: t('period_comparison'), href: '/erp/reports/compare' },
           ]
