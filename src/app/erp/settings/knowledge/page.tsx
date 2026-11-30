@@ -51,6 +51,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type FAQItem = {
   id: string;
@@ -168,14 +174,14 @@ export default function KnowledgeBase() {
       </div>
 
       <Tabs defaultValue="source" value={activeTab} onValueChange={setActiveTab} className="w-full">
-         {/* Unified Control Row: Tabs + Search + Add Button */}
+         {/* Unified Control Row: Tabs + Search + Add Button - ONE ROW */}
          <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-card/80 backdrop-blur-md p-2 rounded-xl border border-border shadow-sm mb-6 transition-all">
             <TabsList className="bg-transparent border-none h-10 p-0 gap-1 shadow-none rounded-lg w-full lg:w-auto flex-nowrap overflow-x-auto justify-start shrink-0">
-                <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2">
+                <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
                    <FileText className="w-3.5 h-3.5" /> 
                    <span>{t('knowledge_source')}</span>
                 </TabsTrigger>
-                <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2">
+                <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
                    <Zap className="w-3.5 h-3.5" /> 
                    <span>{t('faq_shortcuts')}</span>
                 </TabsTrigger>
@@ -206,7 +212,7 @@ export default function KnowledgeBase() {
                   <div className="flex justify-between items-center gap-4">
                      <div className="space-y-0.5">
                         <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
-                           <Sparkles className="w-4 h-4" /> {t('knowledge_source')}
+                           <Sparkles className="w-4 h-4 text-primary" /> {t('knowledge_source')}
                         </CardTitle>
                         <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{t('knowledge_source_desc')}</CardDescription>
                      </div>
@@ -265,7 +271,7 @@ export default function KnowledgeBase() {
                      <TableRow className="h-14 hover:bg-transparent border-b-border/30">
                         <TableHead className={cn("font-black text-[10px] uppercase tracking-widest text-foreground/70", isRtl ? "text-right" : "text-left")}>{t('question')}</TableHead>
                         <TableHead className={cn("font-black text-[10px] uppercase tracking-widest text-foreground/70", isRtl ? "text-right" : "text-left")}>{t('answer')}</TableHead>
-                        <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-foreground/70 w-32">{t('actions')}</TableHead>
+                        <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-foreground/70 w-24">{t('actions')}</TableHead>
                      </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -281,24 +287,27 @@ export default function KnowledgeBase() {
                               <p className="line-clamp-2 italic">{faq.answer}</p>
                            </TableCell>
                            <TableCell className="text-center">
-                              <div className="flex items-center justify-center gap-1">
-                                 <Button 
-                                    variant="ghost" 
-                                    size="icon" 
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted transition-colors">
+                                    <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                                  <DropdownMenuItem 
                                     onClick={() => openEditDialog(faq)}
-                                    className="h-8 w-8 text-blue-500 hover:bg-blue-500/5 rounded-md"
-                                 >
-                                    <Edit className="w-4 h-4" />
-                                 </Button>
-                                 <Button 
-                                    variant="ghost" 
-                                    size="icon" 
+                                    className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
+                                  >
+                                    <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem 
                                     onClick={() => handleDeleteFaq(faq.id)}
-                                    className="h-8 w-8 text-destructive hover:bg-destructive/5 rounded-md"
-                                 >
-                                    <Trash2 className="w-4 h-4" />
-                                 </Button>
-                              </div>
+                                    className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-4 h-4" /> {t('delete')}
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
                            </TableCell>
                         </TableRow>
                      )) : (
