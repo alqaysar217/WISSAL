@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -58,10 +59,9 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
 
-  // دالة لتوليد رمز التحقق الديناميكي (آخر رقمين + أول رقمين)
   const getDynamicOtp = () => {
     const clean = phone.replace(/\D/g, '');
-    if (clean.length < 4) return '1234'; // احتياطي
+    if (clean.length < 4) return '1234';
     const firstTwo = clean.substring(0, 2);
     const lastTwo = clean.substring(clean.length - 2);
     return `${lastTwo}${firstTwo}`;
@@ -85,7 +85,6 @@ export default function LoginPage() {
     const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
 
     try {
-      // التحقق من وجود الحساب
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const snap = await getDocs(q);
       
@@ -101,7 +100,6 @@ export default function LoginPage() {
 
       const userData = snap.docs[0].data();
       
-      // التحقق من الحظر المؤقت
       if (userData.lockoutUntil && userData.lockoutUntil.toDate() > new Date()) {
         const remaining = Math.ceil((userData.lockoutUntil.toDate().getTime() - Date.now()) / 1000);
         toast({
@@ -113,7 +111,6 @@ export default function LoginPage() {
         return;
       }
 
-      // محاكاة إرسال الرمز الديناميكي
       const dynamicOtp = getDynamicOtp();
       setTimeout(() => {
         setStep('OTP');
@@ -141,19 +138,21 @@ export default function LoginPage() {
     const enteredOtp = otp.join('');
     const expectedOtp = getDynamicOtp();
 
+    let userDocRef: any = null;
+
     try {
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const snap = await getDocs(q);
       const userDoc = snap.docs[0];
+      userDocRef = userDoc.ref;
       const userData = userDoc.data();
 
-      // التحقق من الرمز الديناميكي
       if (enteredOtp !== expectedOtp) {
         const newFailures = (userData.failedAttempts || 0) + 1;
-        let updateData: any = { failedAttempts: newFailures };
+        let updateData: any = { failedAttempts: newFailures, updatedAt: serverTimestamp() };
 
         if (newFailures >= 3) {
-          const blockUntil = new Date(Date.now() + 60000); // حظر لمدة دقيقة
+          const blockUntil = new Date(Date.now() + 60000);
           updateData.lockoutUntil = blockUntil;
           toast({
             variant: "destructive",
@@ -174,13 +173,11 @@ export default function LoginPage() {
         return;
       }
 
-      // تسجيل الدخول الفعلي (باستخدام البريد الافتراضي)
       const email = `${fullPhone}@wissal.bank`;
       const password = `pass_${fullPhone}`;
 
       await signInWithEmailAndPassword(auth, email, password);
       
-      // تحديث بيانات الجلسة والجهاز
       await updateDoc(userDoc.ref, {
         failedAttempts: 0,
         lockoutUntil: null,
@@ -191,7 +188,7 @@ export default function LoginPage() {
       router.push('/customer');
     } catch (error: any) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'users',
+        path: userDocRef?.path || 'users',
         operation: 'update'
       }));
       setLoading(false);
@@ -212,7 +209,6 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      {/* الخلفية التقنية */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
@@ -238,7 +234,7 @@ export default function LoginPage() {
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
               <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4">
-                {step === 'PHONE' ? 'أدخل رقم جوالك للمتابعة مع وصال' : 'أدخل الرمز الذي أرسلناه لك'}
+                أدخل الرمز الذي أرسلناه لك
               </p>
             </div>
 

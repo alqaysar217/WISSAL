@@ -43,13 +43,6 @@ const COUNTRY_DATA = [
   { label: 'قطر', code: '+974', flag: '🇶🇦', prefix: '974' },
   { label: 'البحرين', code: '+973', flag: '🇧🇭', prefix: '973' },
   { label: 'الكويت', code: '+965', flag: '🇰🇼', prefix: '965' },
-  { label: 'الأردن', code: '+962', flag: '🇯🇴', prefix: '962' },
-  { label: 'مصر', code: '+20', flag: '🇪🇬', prefix: '20' },
-  { label: 'العراق', code: '+964', flag: '🇮🇶', prefix: '964' },
-  { label: 'سوريا', code: '+963', flag: '🇸🇾', prefix: '963' },
-  { label: 'الصومال', code: '+252', flag: '🇸🇴', prefix: '252' },
-  { label: 'تركيا', code: '+90', flag: '🇹🇷', prefix: '90' },
-  { label: 'أمريكا', code: '+1', flag: '🇺🇸', prefix: '1' },
 ];
 
 export default function RegisterPage() {
@@ -88,18 +81,10 @@ export default function RegisterPage() {
 
   const getDeviceInfo = () => {
     if (typeof window === 'undefined') return {};
-    const ua = navigator.userAgent;
-    let os = "Unknown OS";
-    if (ua.indexOf("Win") !== -1) os = "Windows";
-    if (ua.indexOf("Mac") !== -1) os = "MacOS";
-    if (ua.indexOf("Linux") !== -1) os = "Linux";
-    if (ua.indexOf("Android") !== -1) os = "Android";
-    if (ua.indexOf("like Mac") !== -1) os = "iOS";
-
     return {
-      userAgent: ua,
-      os: os,
-      browser: navigator.vendor || 'Unknown Browser',
+      userAgent: navigator.userAgent,
+      os: navigator.platform,
+      browser: navigator.vendor,
       platform: navigator.platform,
       language: navigator.language
     };
@@ -114,8 +99,9 @@ export default function RegisterPage() {
     const cleanPhone = phone.replace(/\D/g, '');
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
+    let newUserDocPath = 'users';
+
     try {
-      // 1. Check if phone exists
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const querySnapshot = await getDocs(q);
       
@@ -129,14 +115,13 @@ export default function RegisterPage() {
         return;
       }
 
-      // 2. Create Auth User
       const email = `${fullPhone}@wissal.bank`;
       const password = `pass_${fullPhone}`; 
 
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+      newUserDocPath = `users/${user.uid}`;
 
-      // 3. Create Firestore User Doc
       await setDoc(doc(firestore, 'users', user.uid), {
         uid: user.uid,
         name: name.trim(),
@@ -151,6 +136,7 @@ export default function RegisterPage() {
       });
 
       toast({
+        variant: "success",
         title: "تم إنشاء الحساب بنجاح",
         description: "أهلاً بك في منصة وصال.",
       });
@@ -158,7 +144,7 @@ export default function RegisterPage() {
       router.push('/customer');
     } catch (error: any) {
       errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'users',
+        path: newUserDocPath,
         operation: 'create'
       }));
     } finally {
@@ -179,7 +165,6 @@ export default function RegisterPage() {
           }} 
         />
         <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
       </div>
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -188,14 +173,8 @@ export default function RegisterPage() {
           <CardContent className="p-8 flex flex-col gap-6">
             
             <div className="flex flex-col items-center gap-4 mb-2">
-              <div className="relative w-48 h-20 flex items-center justify-center transition-transform hover:scale-[1.02]">
-                <Image
-                  src={placeholderImages.appLogo.src}
-                  alt="Bin Dowal Bank Logo"
-                  fill
-                  className="object-contain"
-                  priority
-                />
+              <div className="relative w-48 h-20 flex items-center justify-center">
+                <Image src={placeholderImages.appLogo.src} alt="Bin Dowal Bank Logo" fill className="object-contain" priority />
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />

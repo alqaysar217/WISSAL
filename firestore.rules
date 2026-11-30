@@ -28,9 +28,17 @@ service cloud.firestore {
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل (محدود للبحث)
+      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل
       allow read: if true; 
-      allow write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      
+      // السماح بالتحديث لحقول محددة (لمنطق الحماية من الاختراق) أو لو كان صاحب الحساب أو أدمن
+      allow update: if 
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['failedAttempts', 'lockoutUntil', 'updatedAt', 'deviceInfo'])) ||
+        isAdmin() || 
+        (isSignedIn() && request.auth.uid == userId);
+        
+      // السماح بالإنشاء للكل لدعم التسجيل الجديد
+      allow create: if true;
     }
 
     // قواعد الشكاوى
