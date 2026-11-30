@@ -46,14 +46,20 @@ export default function SystemReports() {
     setMounted(true);
   }, []);
 
+  // Updated to Monthly Data (Jan - Dec)
   const volumeData = useMemo(() => [
-    { name: t('sun'), complaints: 45, solved: 38 },
-    { name: t('mon'), complaints: 52, solved: 48 },
-    { name: t('tue'), complaints: 61, solved: 42 },
-    { name: t('wed'), complaints: 38, solved: 55 },
-    { name: t('thu'), complaints: 48, solved: 45 },
-    { name: t('fri'), complaints: 12, solved: 10 },
-    { name: t('sat'), complaints: 25, solved: 20 },
+    { name: t('jan'), complaints: 450, solved: 380 },
+    { name: t('feb'), complaints: 520, solved: 480 },
+    { name: t('mar'), complaints: 610, solved: 420 },
+    { name: t('apr'), complaints: 380, solved: 550 },
+    { name: t('may'), complaints: 480, solved: 450 },
+    { name: t('jun'), complaints: 550, solved: 500 },
+    { name: t('jul'), complaints: 600, solved: 580 },
+    { name: t('aug'), complaints: 720, solved: 680 },
+    { name: t('sep'), complaints: 680, solved: 640 },
+    { name: t('oct'), complaints: 590, solved: 540 },
+    { name: t('nov'), complaints: 620, solved: 590 },
+    { name: t('dec'), complaints: 750, solved: 710 },
   ], [t]);
 
   const channelData = useMemo(() => [
@@ -122,8 +128,8 @@ export default function SystemReports() {
 
       {/* KPI Cards Row - Compact Design */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPIItem title={t('complaints_count')} value="1240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
-        <KPIItem title={t('solved_count')} value="1120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
+        <KPIItem title={t('complaints_count')} value="1,240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
+        <KPIItem title={t('solved_count')} value="1,120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
         <KPIItem title={t('avg_resolution_time')} value="14.2h" trend="-2.5h" up={true} icon={Clock} color="text-blue-600" bg="bg-blue-500/10" />
         <KPIItem title={t('growth_rate')} value="9.4%" trend="+4%" up={true} icon={TrendingUp} color="text-purple-600" bg="bg-purple-500/10" />
       </div>
@@ -131,8 +137,8 @@ export default function SystemReports() {
       {/* Main Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* 1. Volume Trend Chart */}
-        <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+        {/* 1. Monthly Volume Trend Chart */}
+        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -145,7 +151,7 @@ export default function SystemReports() {
                    </Button>
                 </div>
                 <div className="flex flex-col">
-                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('weekly_volume')}</CardTitle>
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('monthly_volume')}</CardTitle>
                   <CardDescription className="text-[10px] font-bold">{t('volume_comparison_desc')}</CardDescription>
                 </div>
               </div>
@@ -156,7 +162,7 @@ export default function SystemReports() {
             </div>
           </CardHeader>
           <CardContent className="pt-8">
-            <div className="h-[320px] w-full">
+            <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={volumeData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <defs>
@@ -251,8 +257,8 @@ export default function SystemReports() {
           </CardContent>
         </Card>
 
-        {/* 3. Volume by Status Chart (NEW) */}
-        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+        {/* 3. Volume by Status Chart (Order: Volume, Channel, THEN Status) */}
+        <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -272,9 +278,9 @@ export default function SystemReports() {
             </div>
           </CardHeader>
           <CardContent className="pt-10">
-             <div className="h-[300px] w-full">
+             <div className="h-[240px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                   <BarChart data={statusData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                   <BarChart data={statusData} margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis dataKey="name" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
                       <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
@@ -300,7 +306,7 @@ export default function SystemReports() {
                       <Calendar className="w-3.5 h-3.5" />
                    </Button>
                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
-                      <Filter className="w-3.5 h-3.5" />
+                    <Filter className="w-3.5 h-3.5" />
                    </Button>
                 </div>
                 <div className="flex flex-col">
@@ -314,7 +320,7 @@ export default function SystemReports() {
             </div>
           </CardHeader>
           <CardContent className="pt-8">
-            <div className="h-[550px] w-full">
+            <div className="h-[600px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
