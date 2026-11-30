@@ -41,6 +41,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubItem,
   SidebarMenuSubButton,
+  useSidebar
 } from "@/components/ui/sidebar"
 import {
   Collapsible,
@@ -52,6 +53,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { t, lang } = useERP();
+  const { state } = useSidebar();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
@@ -155,9 +157,9 @@ export function Sidebar() {
       collapsible="icon"
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
-      <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 px-4 group-data-[collapsible=icon]:px-0 transition-all duration-300">
+      <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 px-4 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden">
         <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300">
-          <div className="relative w-10 h-10 shrink-0 group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:h-8 transition-all duration-300">
+          <div className="relative w-10 h-10 shrink-0 transition-all duration-300">
              <Image 
                 src="/logo.png" 
                 alt="Logo" 
@@ -181,9 +183,7 @@ export function Sidebar() {
           <SidebarGroup key={group.group} className="p-0">
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
-                // Exact match for direct highlighting
                 const isExactActive = pathname === item.href;
-                // If it has sub-items, we check if one of them is active but we DON'T give the parent blue background
                 const isAnySubActive = item.subItems?.some(sub => pathname === sub.href);
                 
                 if (item.subItems) {
@@ -193,7 +193,7 @@ export function Sidebar() {
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
+                            isAnySubActive ? "text-primary" : "text-muted-foreground hover:bg-primary/5",
                             isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
                             <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
@@ -201,6 +201,26 @@ export function Sidebar() {
                             <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
+
+                        {/* Quick Action Icons when Collapsed */}
+                        {state === "collapsed" && (
+                          <div className="flex flex-col items-center gap-1.5 mt-1 animate-in fade-in duration-500">
+                             {item.subItems.map((sub) => {
+                               const isSubActive = pathname === sub.href;
+                               return (
+                                 <Link key={sub.href} href={sub.href}>
+                                   <div className={cn(
+                                     "p-1.5 rounded-md transition-all shadow-sm",
+                                     isSubActive ? "bg-premium-gradient text-white" : "text-muted-foreground/30 hover:text-primary hover:bg-primary/5"
+                                   )}>
+                                     <sub.icon className="w-3.5 h-3.5" />
+                                   </div>
+                                 </Link>
+                               );
+                             })}
+                          </div>
+                        )}
+
                         <CollapsibleContent>
                           <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
                             {item.subItems.map((sub) => {
