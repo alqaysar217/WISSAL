@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Inbox, 
@@ -52,6 +51,7 @@ import {
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
@@ -61,6 +61,10 @@ export function Sidebar() {
   }, []);
 
   if (!mounted) return null;
+
+  const handleLogout = () => {
+    router.push('/erp/login');
+  };
 
   const menuItems = [
     { 
@@ -177,7 +181,6 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            {/* تم إزالة SidebarGroupLabel بطلب من المستخدم لتقليل الزحمة */}
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
                 const isMainActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
@@ -256,10 +259,13 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button className={cn(
-          "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold",
-          isRtl ? "text-right" : "text-left"
-        )}>
+        <button 
+          onClick={handleLogout}
+          className={cn(
+            "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold",
+            isRtl ? "text-right" : "text-left"
+          )}
+        >
           <LogOut className={cn("w-5 h-5", isRtl && "rotate-180")} />
           <span className="group-data-[collapsible=icon]:hidden">{t('logout')}</span>
         </button>
