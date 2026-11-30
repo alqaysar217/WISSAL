@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, serverTimestamp, doc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,7 +23,9 @@ import {
   LayoutGrid,
   FileText,
   Image as ImageIcon,
-  Loader2
+  Loader2,
+  User as UserIcon,
+  Phone
 } from 'lucide-react';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
@@ -33,6 +34,14 @@ export default function NewComplaint() {
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
+
+  // جلب بيانات ملف المستخدم من Firestore لعرض الاسم والهاتف الصحيحين
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user?.uid]);
+
+  const { data: profile } = useDoc(userProfileRef);
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
@@ -68,8 +77,8 @@ export default function NewComplaint() {
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
-      customerName: user.displayName || 'عميل وصال',
-      customerPhone: user.phoneNumber || '',
+      customerName: profile?.name || user.displayName || 'عميل وصال',
+      customerPhone: profile?.phone || user.phoneNumber || '',
       categoryId: selectedCategory.id,
       typeId: selectedType.id,
       status: 'NEW',
@@ -89,7 +98,7 @@ export default function NewComplaint() {
         addDocumentNonBlocking(collection(firestore, 'complaints', ref.id, 'events'), {
           type: 'CREATE',
           actorId: user.uid,
-          actorName: user.displayName || 'عميل وصال',
+          actorName: profile?.name || user.displayName || 'عميل وصال',
           actorType: 'CUSTOMER',
           descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
           descriptionEn: 'Complaint created via Wissal App',
@@ -152,9 +161,19 @@ export default function NewComplaint() {
       {backgroundPattern}
       
       <div className="relative z-10 p-4 flex flex-col gap-5 pb-24 animate-in fade-in duration-500 max-w-md mx-auto">
-        <div className="flex flex-col gap-1 mt-4 px-1">
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">تقديم بلاغ جديد</h1>
-          <p className="text-muted-foreground text-[13px]">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
+        <div className="flex flex-col gap-2 mt-4 px-1">
+          <div className="flex justify-between items-start">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">تقديم بلاغ جديد</h1>
+            <div className="flex flex-col items-end gap-0.5 text-right border-r-2 border-primary/20 pr-3">
+              <span className="text-[12px] font-bold text-foreground truncate max-w-[120px]">
+                {profile?.name || '...'}
+              </span>
+              <span className="text-[10px] text-muted-foreground ltr font-medium opacity-80">
+                {profile?.phone || '...'}
+              </span>
+            </div>
+          </div>
+          <p className="text-muted-foreground text-[13px] mt-1">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
         </div>
 
         <div className="space-y-3">
