@@ -15,9 +15,11 @@ import {
   ArrowRightLeft,
   History,
   XCircle,
-  Timer
+  Timer,
+  BarChart3,
+  Table as TableIcon
 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +39,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { 
+  Bar, 
+  BarChart, 
+  CartesianGrid, 
+  XAxis, 
+  YAxis, 
+  Tooltip, 
+  ResponsiveContainer,
+  Legend,
+  Cell
+} from 'recharts';
 
 const mockStaffStats = [
   { id: '1', name: 'أحمد المطور', solved: 142, inProgress: 8, rejected: 2, referred: 10, shift: 2, efficiency: 98 },
@@ -48,6 +61,7 @@ const mockStaffStats = [
 export default function StaffPerformanceReport() {
   const { t, lang } = useERP();
   const [mounted, setMounted] = useState(false);
+  const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
   const isRtl = lang === 'ar';
 
   // Filter States
@@ -104,12 +118,21 @@ export default function StaffPerformanceReport() {
             <p className="text-muted-foreground text-xs font-medium">{t('staff_performance_desc')}</p>
           </div>
         </div>
-        <Button onClick={handleExport} className="bg-premium-gradient border-none font-black gap-2 h-11 px-6 shadow-xl shadow-primary/20 text-white text-xs">
-          <Download className="w-4 h-4" /> {t('export')}
+        
+        {/* Toggle View Mode Button */}
+        <Button 
+          onClick={() => setViewMode(viewMode === 'table' ? 'chart' : 'table')}
+          className="bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform"
+        >
+          {viewMode === 'table' ? (
+            <><BarChart3 className="w-4 h-4" /> {lang === 'ar' ? 'التحليل البياني' : 'View Analytics'}</>
+          ) : (
+            <><TableIcon className="w-4 h-4" /> {lang === 'ar' ? 'عرض الجدول' : 'View Table'}</>
+          )}
         </Button>
       </div>
 
-      {/* Compact KPI Stats Strip - Horizontal Side-by-Side with Icons */}
+      {/* Compact KPI Stats Strip */}
       <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm">
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
@@ -221,51 +244,92 @@ export default function StaffPerformanceReport() {
         </div>
       </div>
 
-      {/* Main Performance Table */}
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            <TableRow className="h-14 border-b-border/30">
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('solved')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('in_progress')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('rejected')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('referred')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('shift')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('performance_score')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredStaff.map((s) => (
-              <TableRow key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
-                    <span className="text-xs font-black">{s.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-center font-black text-xs text-green-600 font-mono">{s.solved}</TableCell>
-                <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</TableCell>
-                <TableCell className="text-center font-bold text-xs text-destructive font-mono">{s.rejected}</TableCell>
-                <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</TableCell>
-                <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</TableCell>
-                <TableCell className="text-center">
-                  <div className="flex flex-col gap-1 items-center px-4">
-                    <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
-                    <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500")} />
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                   <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group">
-                      <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
-                   </Button>
-                </TableCell>
+      {/* Main View Area */}
+      {viewMode === 'table' ? (
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl animate-in slide-in-from-bottom-2 duration-500">
+          <Table>
+            <TableHeader className="bg-muted/30">
+              <TableRow className="h-14 border-b-border/30">
+                <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('solved')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('in_progress')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('rejected')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('referred')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('shift')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('performance_score')}</TableHead>
+                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+            </TableHeader>
+            <TableBody>
+              {filteredStaff.map((s) => (
+                <TableRow key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
+                      <span className="text-xs font-black">{s.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center font-black text-xs text-green-600 font-mono">{s.solved}</TableCell>
+                  <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</TableCell>
+                  <TableCell className="text-center font-bold text-xs text-destructive font-mono">{s.rejected}</TableCell>
+                  <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</TableCell>
+                  <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</TableCell>
+                  <TableCell className="text-center">
+                    <div className="flex flex-col gap-1 items-center px-4">
+                      <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
+                      <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500")} />
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group">
+                        <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      ) : (
+        <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500">
+           <CardHeader className="border-b bg-muted/20 pb-4">
+              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
+                 <BarChart3 className="w-4 h-4 text-primary" /> {lang === 'ar' ? 'مقارنة أداء العاملين' : 'Staff Performance Chart'}
+              </CardTitle>
+           </CardHeader>
+           <CardContent className="pt-10">
+              <div className="h-[450px] w-full">
+                 <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={filteredStaff} barGap={8}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                      <XAxis 
+                        dataKey="name" 
+                        axisLine={false} 
+                        tickLine={false} 
+                        tick={{fontSize: 11, fontWeight: 900, fill: 'currentColor'}} 
+                      />
+                      <YAxis hide />
+                      <Tooltip 
+                        cursor={{fill: 'hsl(var(--primary)/0.05)'}}
+                        contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                      />
+                      <Legend 
+                         verticalAlign="top" 
+                         align="right" 
+                         iconType="circle"
+                         formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2">{t(value as any)}</span>}
+                      />
+                      <Bar dataKey="solved" fill="#22c55e" radius={[4, 4, 0, 0]} name="solved" />
+                      <Bar dataKey="inProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} name="in_progress" />
+                      <Bar dataKey="rejected" fill="#ef4444" radius={[4, 4, 0, 0]} name="rejected" />
+                      <Bar dataKey="referred" fill="#f59e0b" radius={[4, 4, 0, 0]} name="referred" />
+                      <Bar dataKey="shift" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="shift" />
+                    </BarChart>
+                 </ResponsiveContainer>
+              </div>
+           </CardContent>
+        </Card>
+      )}
 
       {/* Regulatory Note */}
       <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start">
