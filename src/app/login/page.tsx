@@ -58,8 +58,14 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
 
-  // الكود التجريبي الحالي
-  const DEMO_OTP = '1234';
+  // دالة لتوليد رمز التحقق الديناميكي (آخر رقمين + أول رقمين)
+  const getDynamicOtp = () => {
+    const clean = phone.replace(/\D/g, '');
+    if (clean.length < 4) return '1234'; // احتياطي
+    const firstTwo = clean.substring(0, 2);
+    const lastTwo = clean.substring(clean.length - 2);
+    return `${lastTwo}${firstTwo}`;
+  };
 
   const getDeviceInfo = () => {
     if (typeof window === 'undefined') return {};
@@ -107,20 +113,21 @@ export default function LoginPage() {
         const remaining = Math.ceil((userData.lockoutUntil.toDate().getTime() - Date.now()) / 1000);
         toast({
           variant: "destructive",
-          title: "محاولات كثرة خاطئة",
+          title: "محاولات كثيرة خاطئة",
           description: `تم حظر الدخول مؤقتاً. حاول بعد ${remaining} ثانية.`,
         });
         setLoading(false);
         return;
       }
 
-      // محاكاة إرسال الرمز
+      // محاكاة إرسال الرمز الديناميكي
+      const dynamicOtp = getDynamicOtp();
       setTimeout(() => {
         setStep('OTP');
         setLoading(false);
         toast({
           title: "تم إرسال الرمز",
-          description: `أدخل الرمز المرسل للهاتف المنتهي بـ ${phone.substring(phone.length - 2)}`,
+          description: `أدخل رمز التحقق: ${dynamicOtp}`,
         });
       }, 1500);
 
@@ -139,6 +146,7 @@ export default function LoginPage() {
 
     const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
     const enteredOtp = otp.join('');
+    const expectedOtp = getDynamicOtp();
 
     try {
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
@@ -146,8 +154,8 @@ export default function LoginPage() {
       const userDoc = snap.docs[0];
       const userData = userDoc.data();
 
-      // التحقق من الرمز (المحاكي)
-      if (enteredOtp !== DEMO_OTP) {
+      // التحقق من الرمز الديناميكي
+      if (enteredOtp !== expectedOtp) {
         const newFailures = (userData.failedAttempts || 0) + 1;
         let updateData: any = { failedAttempts: newFailures };
 
