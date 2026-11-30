@@ -254,6 +254,13 @@ export const translations = {
     audit_protocol_desc: "هذا السجل هو أصل رقابي لا يمكن حذفه أو تعديله حتى من قبل مديري النظام. يتم تشفير كل سطر وتوقيعه رقمياً لضمان سلامة البيانات وفقاً للمعايير الدولية للرقابة المصرفية والامتثال.",
     all_actions: "كل العمليات",
     search_audit_placeholder: "بحث بالمنفذ أو الإجراء أو الهدف...",
+    LOGIN: "تسجيل دخول",
+    UPDATE_COMPLAINT: "تحديث بلاغ",
+    DELETE_ITEM: "حذف عنصر",
+    VIEW_SENSITIVE: "عرض بيانات حساسة",
+    CHANGE_PERMISSION: "تغيير صلاحيات",
+    EXPORT_DATA: "تصدير بيانات",
+    SETTINGS_CHANGE: "تغيير إعدادات",
 
     // Knowledge Base Specific
     knowledge_source: "مصدر المعرفة العام",
@@ -557,6 +564,13 @@ export const translations = {
     audit_protocol_desc: "This log is a supervisory asset that cannot be deleted or modified. Each entry is encrypted and digitally signed.",
     all_actions: "All Actions",
     search_audit_placeholder: "Search by actor, action or target...",
+    LOGIN: "Login",
+    UPDATE_COMPLAINT: "Update Complaint",
+    DELETE_ITEM: "Delete Item",
+    VIEW_SENSITIVE: "View Sensitive Data",
+    CHANGE_PERMISSION: "Change Permission",
+    EXPORT_DATA: "Export Data",
+    SETTINGS_CHANGE: "Settings Change",
 
     // Knowledge Base Specific
     knowledge_source: "General Knowledge Source",

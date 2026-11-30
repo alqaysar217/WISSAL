@@ -165,7 +165,7 @@ export default function AuditLog() {
             />
           </div>
 
-          {/* 2. Period Selection */}
+          {/* 2. Period Selection Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -219,7 +219,7 @@ export default function AuditLog() {
                     <SelectContent className="font-bold">
                       <SelectItem value="all">{t('all_actions')}</SelectItem>
                       {actionTypes.map(type => (
-                        <SelectItem key={type} value={type}>{type}</SelectItem>
+                        <SelectItem key={type} value={type}>{t(type as any)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -276,7 +276,7 @@ export default function AuditLog() {
                 </TableCell>
                 <TableCell>
                    <Badge variant="outline" className="text-[9px] font-black border-primary/10 bg-primary/5 text-primary rounded-md uppercase py-1">
-                      {log.type}
+                      {t(log.type as any)}
                    </Badge>
                 </TableCell>
                 <TableCell>
