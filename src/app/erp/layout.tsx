@@ -6,9 +6,11 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   const { lang, theme } = useERP();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -17,6 +19,23 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 
   if (!mounted) {
     return <div className="min-h-screen bg-background" />;
+  }
+
+  const isLoginPage = pathname === '/erp/login';
+
+  // If it's the login page, don't show the sidebar and header
+  if (isLoginPage) {
+    return (
+      <div 
+        className={cn(
+          "min-h-screen bg-background text-foreground w-full font-body transition-colors duration-500",
+          theme === 'dark' ? 'dark' : ''
+        )} 
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      >
+        {children}
+      </div>
+    );
   }
   
   return (

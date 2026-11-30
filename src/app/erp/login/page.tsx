@@ -13,16 +13,21 @@ import {
   Loader2, 
   ShieldCheck,
   Building2,
-  ChevronLeft
+  Sun,
+  Moon
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
+import { useERP } from '@/context/erp-context';
 
 export default function ERPLoginPage() {
   const router = useRouter();
+  const { theme, toggleTheme, lang } = useERP();
   const [loading, setLoading] = useState(false);
   const [employeeId, setEmployeeId] = useState('');
   const [password, setPassword] = useState('');
+
+  const isDark = theme === 'dark';
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,12 +40,30 @@ export default function ERPLoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+    <main className={cn(
+      "min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden transition-colors duration-500",
+      isDark ? "bg-slate-950" : "bg-slate-50"
+    )}>
+      {/* Theme Toggle in Login Page */}
+      <div className="absolute top-6 right-6 z-50">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={toggleTheme}
+          className={cn(
+            "rounded-full h-12 w-12 shadow-lg backdrop-blur-md border",
+            isDark ? "bg-white/5 border-white/10 text-yellow-400 hover:bg-white/10" : "bg-white border-black/5 text-primary hover:bg-slate-100"
+          )}
+        >
+          {isDark ? <Sun className="w-6 h-6" /> : <Moon className="w-6 h-6" />}
+        </Button>
+      </div>
+
       {/* Premium Tech Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-20">
         <div className="absolute inset-0" 
           style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%233b82f6' stroke-width='1'/%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='${isDark ? '%233b82f6' : '%230c46b1'}' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
@@ -57,26 +80,32 @@ export default function ERPLoginPage() {
                 src={placeholderImages.appLogo.src} 
                 alt="Bin Dowal Bank" 
                 fill 
-                className="object-contain brightness-0 invert" 
+                className={cn("object-contain", isDark ? "brightness-0 invert" : "")} 
                 priority
               />
           </div>
           <div className="space-y-1">
-            <h1 className="text-2xl font-black text-white tracking-tight uppercase">نظام وصال الإداري</h1>
-            <p className="text-blue-400/60 text-[10px] font-bold uppercase tracking-[0.3em]">بوابة الموظفين والامتثال الرقابي</p>
+            <h1 className={cn("text-2xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>نظام وصال الإداري</h1>
+            <p className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>بوابة الموظفين والامتثال الرقابي</p>
           </div>
         </div>
 
         {/* Login Card */}
-        <Card className="border-white/5 bg-white/5 backdrop-blur-2xl shadow-2xl overflow-hidden rounded-2xl">
+        <Card className={cn(
+          "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500",
+          isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/90 backdrop-blur-md border-black/5"
+        )}>
           <div className="h-1.5 w-full bg-premium-gradient" />
           <CardContent className="p-8">
             <form onSubmit={handleLogin} className="space-y-6">
               <div className="space-y-5">
                 {/* Employee ID / Email */}
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-blue-300/50 tracking-widest px-1 flex items-center gap-2">
-                    <User className="w-3.5 h-3.5" /> الرقم الوظيفي / البريد
+                  <Label className={cn(
+                    "text-[10px] font-black uppercase tracking-widest px-1 flex items-center gap-2",
+                    isDark ? "text-blue-300/50" : "text-muted-foreground"
+                  )}>
+                    <User className="w-3.5 h-3.5 text-primary" /> الرقم الوظيفي / البريد
                   </Label>
                   <div className="relative group">
                     <Input 
@@ -84,9 +113,12 @@ export default function ERPLoginPage() {
                       placeholder="EMP-XXXXX"
                       value={employeeId}
                       onChange={(e) => setEmployeeId(e.target.value)}
-                      className="h-14 bg-white/5 border-white/10 text-white font-bold placeholder:text-white/20 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left"
+                      className={cn(
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left border-none shadow-inner",
+                        isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
+                      )}
                     />
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-primary transition-colors">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/30 group-focus-within:text-primary transition-colors">
                        <User className="w-5 h-5" />
                     </div>
                   </div>
@@ -95,10 +127,13 @@ export default function ERPLoginPage() {
                 {/* Password Input */}
                 <div className="space-y-2">
                    <div className="flex justify-between items-center px-1">
-                      <Label className="text-[10px] font-black uppercase text-blue-300/50 tracking-widest flex items-center gap-2">
-                        <Lock className="w-3.5 h-3.5" /> كلمة المرور
+                      <Label className={cn(
+                        "text-[10px] font-black uppercase tracking-widest flex items-center gap-2",
+                        isDark ? "text-blue-300/50" : "text-muted-foreground"
+                      )}>
+                        <Lock className="w-3.5 h-3.5 text-primary" /> كلمة المرور
                       </Label>
-                      <button type="button" className="text-[9px] font-bold text-blue-400 hover:text-blue-300 transition-colors uppercase">نسيت كلمة السر؟</button>
+                      <button type="button" className="text-[9px] font-bold text-primary hover:opacity-70 transition-colors uppercase">نسيت كلمة السر؟</button>
                    </div>
                   <div className="relative group">
                     <Input 
@@ -107,9 +142,12 @@ export default function ERPLoginPage() {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="h-14 bg-white/5 border-white/10 text-white font-bold placeholder:text-white/20 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left"
+                      className={cn(
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left border-none shadow-inner",
+                        isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
+                      )}
                     />
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-primary transition-colors">
+                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/30 group-focus-within:text-primary transition-colors">
                        <Lock className="w-5 h-5" />
                     </div>
                   </div>
@@ -131,25 +169,25 @@ export default function ERPLoginPage() {
         {/* Technical Footer Details */}
         <div className="flex flex-col items-center gap-6">
            <div className="flex items-center gap-8 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
-              <div className="flex items-center gap-2 text-white text-[10px] font-bold">
+              <div className={cn("flex items-center gap-2 text-[10px] font-bold", isDark ? "text-white" : "text-primary")}>
                  <ShieldCheck className="w-4 h-4 text-blue-500" />
                  <span>تشفير AES-256</span>
               </div>
-              <div className="w-px h-3 bg-white/10" />
-              <div className="flex items-center gap-2 text-white text-[10px] font-bold">
+              <div className="w-px h-3 bg-muted mx-1" />
+              <div className={cn("flex items-center gap-2 text-[10px] font-bold", isDark ? "text-white" : "text-primary")}>
                  <Building2 className="w-4 h-4 text-blue-500" />
                  <span>امتثال KYC</span>
               </div>
            </div>
 
            <div className="text-center space-y-2">
-              <p className="text-[9px] text-white/30 font-bold uppercase tracking-[0.2em]">تم التطوير بواسطة الإدارة التقنية - بنك بن دول © 2026</p>
-              <div className="flex items-center justify-center gap-4 text-[9px] text-white/20">
-                 <button className="hover:text-white/40 transition-colors">اتفاقية الاستخدام</button>
-                 <span className="w-1 h-1 bg-white/10 rounded-full" />
-                 <button className="hover:text-white/40 transition-colors">سياسة الخصوصية</button>
-                 <span className="w-1 h-1 bg-white/10 rounded-full" />
-                 <button className="hover:text-white/40 transition-colors">دعم الموظفين</button>
+              <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-white/30" : "text-muted-foreground/60")}>تم التطوير بواسطة الإدارة التقنية - بنك بن دول © 2026</p>
+              <div className={cn("flex items-center justify-center gap-4 text-[9px]", isDark ? "text-white/20" : "text-muted-foreground/40")}>
+                 <button className="hover:text-primary transition-colors">اتفاقية الاستخدام</button>
+                 <span className="w-1 h-1 bg-current rounded-full" />
+                 <button className="hover:text-primary transition-colors">سياسة الخصوصية</button>
+                 <span className="w-1 h-1 bg-current rounded-full" />
+                 <button className="hover:text-primary transition-colors">دعم الموظفين</button>
               </div>
            </div>
         </div>
