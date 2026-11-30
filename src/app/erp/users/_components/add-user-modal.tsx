@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -7,12 +6,12 @@ import {
   User, 
   Building2, 
   ShieldCheck, 
-  Lock, 
   Camera, 
   ChevronDown, 
   Search,
   Key,
-  Send
+  Send,
+  Loader2
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -49,6 +48,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
   const { t, lang } = useERP();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('basic');
+  const [isSaving, setIsSaving] = useState(false);
   const isRtl = lang === 'ar';
 
   const [selectedDept, setSelectedDept] = useState('');
@@ -59,8 +59,12 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
   const [isRoleOpen, setIsRoleOpen] = useState(false);
 
   const handleSave = () => {
-    toast({ title: t('save'), description: isRtl ? 'تم حفظ بيانات الموظف والصلاحيات بنجاح' : 'Staff data and permissions saved successfully' });
-    setIsOpen(false);
+    setIsSaving(true);
+    setTimeout(() => {
+      setIsSaving(false);
+      toast({ title: t('save'), description: isRtl ? 'تم حفظ بيانات الموظف والصلاحيات بنجاح' : 'Staff data and permissions saved successfully' });
+      setIsOpen(false);
+    }, 1000);
   };
 
   const handleResetPassword = () => {
@@ -69,8 +73,9 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden p-0 border-none shadow-2xl rounded-2xl bg-card">
-        <div className="bg-premium-gradient p-6 text-white relative">
+      <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 border-none shadow-2xl rounded-2xl bg-card overflow-hidden">
+        {/* Header - Fixed Height */}
+        <div className="bg-premium-gradient p-6 text-white relative shrink-0">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
           <DialogHeader className="relative z-10">
              <div className="flex items-center gap-5">
@@ -85,8 +90,10 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
           </DialogHeader>
         </div>
         
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="px-8 border-b bg-muted/20">
+        {/* Main Content with Tabs - Flexible & Scrollable */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+          {/* Tabs Trigger Bar - Fixed Height */}
+          <div className="px-8 border-b bg-muted/20 shrink-0">
              <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
                 <TabsTrigger value="basic" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
                   <User className="w-4 h-4" /> {isRtl ? 'المعلومات الشخصية والأمان' : 'Basic Info & Security'}
@@ -100,13 +107,14 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
              </TabsList>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
-             {/* Tab 1: Basic Info & Security */}
-             <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+          {/* Scrollable Area for Tab Content */}
+          <div className="flex-1 overflow-y-auto p-8 custom-scrollbar min-h-0 bg-slate-50/30">
+             {/* Tab 1: Basic Info & Security combined */}
+             <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
                    <div className="md:col-span-3 flex flex-col items-center gap-4">
                       <div className="relative group cursor-pointer">
-                         <Avatar className="w-36 h-36 rounded-2xl border-4 border-muted shadow-sm hover:brightness-90 transition-all">
+                         <Avatar className="w-36 h-36 rounded-2xl border-4 border-white shadow-sm hover:brightness-90 transition-all overflow-hidden bg-muted">
                            <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-16 h-12" /></AvatarFallback>
                          </Avatar>
                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-2xl">
@@ -115,26 +123,26 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                       </div>
                       <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
                    </div>
-                   <div className="md:col-span-9 space-y-6">
+                   <div className="md:col-span-9 space-y-8">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                          <div className="space-y-2">
                             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('full_name')}</Label>
-                            <Input placeholder={t('full_name')} className="h-12 rounded-xl font-bold bg-muted/30 border-primary/5" />
+                            <Input placeholder={t('full_name')} className="h-12 rounded-xl font-bold bg-white border-primary/5 shadow-sm" />
                          </div>
                          <div className="space-y-2">
                             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
-                            <Input placeholder="example@bindowal.com" className="h-12 rounded-xl font-bold ltr text-left bg-muted/30 border-primary/5" />
+                            <Input placeholder="example@bindowal.com" className="h-12 rounded-xl font-bold ltr text-left bg-white border-primary/5 shadow-sm" />
                          </div>
                          <div className="space-y-2">
                             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('phone')}</Label>
-                            <Input placeholder="7XXXXXXXX" className="h-12 rounded-xl font-bold ltr text-left bg-muted/30 border-primary/5" />
+                            <Input placeholder="7XXXXXXXX" className="h-12 rounded-xl font-bold ltr text-left bg-white border-primary/5 shadow-sm" />
                          </div>
                          <div className="space-y-2">
                             <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('password')}</Label>
                             <div className="flex gap-2">
-                               <Input type="password" placeholder="••••••••" className="h-12 rounded-xl font-bold bg-muted/30 border-primary/5" />
+                               <Input type="password" placeholder="••••••••" className="h-12 rounded-xl font-bold bg-white border-primary/5 shadow-sm" />
                                <Button variant="outline" className="h-12 rounded-xl border-primary/10 gap-2 shrink-0 text-primary font-bold text-xs" onClick={handleResetPassword}>
-                                  <Send className="w-4 h-4" /> {isRtl ? 'رابط إعادة التعيين' : 'Reset Link'}
+                                  <Key className="w-4 h-4" /> {isRtl ? 'إرسال رابط' : 'Send Link'}
                                </Button>
                             </div>
                          </div>
@@ -144,18 +152,18 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
              </TabsContent>
 
              {/* Tab 2: Employment */}
-             <TabsContent value="employment" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+             <TabsContent value="employment" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                    <div className="space-y-2">
                       <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
                       <Popover open={isDeptOpen} onOpenChange={setIsDeptOpen}>
                          <PopoverTrigger asChild>
-                           <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-muted/30 border-primary/5">
+                           <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-white border-primary/5 shadow-sm">
                              {selectedDept ? t(selectedDept as any) : t('select_dept')}
                              <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                            </Button>
                          </PopoverTrigger>
-                         <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                         <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-none" align="start">
                            <div className="p-2 border-b bg-muted/10">
                              <div className="relative">
                                <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
@@ -176,12 +184,12 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                       <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('roles')}</Label>
                       <Popover open={isRoleOpen} onOpenChange={setIsRoleOpen}>
                          <PopoverTrigger asChild>
-                           <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-muted/30 border-primary/5">
+                           <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-white border-primary/5 shadow-sm">
                              {selectedRole ? t(selectedRole as any) : t('select_role')}
                              <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                            </Button>
                          </PopoverTrigger>
-                         <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                         <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-none" align="start">
                            <div className="p-2 border-b bg-muted/10">
                              <div className="relative">
                                <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
@@ -201,16 +209,17 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                 </div>
              </TabsContent>
 
-             {/* Tab 3: Permissions Matrix */}
-             <TabsContent value="permissions" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+             {/* Tab 3: Permissions Matrix - Fixed scrollable container */}
+             <TabsContent value="permissions" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none pb-4">
                 <PermissionTable />
              </TabsContent>
           </div>
 
-          <DialogFooter className="p-8 bg-muted/20 border-t gap-3 shrink-0">
+          {/* Footer - Fixed Height */}
+          <DialogFooter className="p-6 md:p-8 bg-muted/20 border-t gap-3 shrink-0">
              <Button variant="ghost" onClick={() => setIsOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-muted/50 rounded-xl transition-all">{t('cancel')}</Button>
-             <Button onClick={handleSave} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
-                {t('save_and_complete')}
+             <Button onClick={handleSave} disabled={isSaving} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
+                {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : t('save_and_complete')}
              </Button>
           </DialogFooter>
         </Tabs>
