@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,7 +13,6 @@ import {
   User, 
   Loader2, 
   ShieldCheck,
-  Building2,
   Sun,
   Moon
 } from 'lucide-react';
@@ -168,18 +168,6 @@ export default function ERPLoginPage() {
 
         {/* Technical Footer Details */}
         <div className="flex flex-col items-center gap-6">
-           <div className="flex items-center gap-8 opacity-40 grayscale hover:grayscale-0 transition-all duration-500">
-              <div className={cn("flex items-center gap-2 text-[10px] font-bold", isDark ? "text-white" : "text-primary")}>
-                 <ShieldCheck className="w-4 h-4 text-blue-500" />
-                 <span>تشفير AES-256</span>
-              </div>
-              <div className="w-px h-3 bg-muted mx-1" />
-              <div className={cn("flex items-center gap-2 text-[10px] font-bold", isDark ? "text-white" : "text-primary")}>
-                 <Building2 className="w-4 h-4 text-blue-500" />
-                 <span>امتثال KYC</span>
-              </div>
-           </div>
-
            <div className="text-center space-y-2">
               <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-white/30" : "text-muted-foreground/60")}>تم التطوير بواسطة الإدارة التقنية - بنك بن دول © 2026</p>
               <div className={cn("flex items-center justify-center gap-4 text-[9px]", isDark ? "text-white/20" : "text-muted-foreground/40")}>
