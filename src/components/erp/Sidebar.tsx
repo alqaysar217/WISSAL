@@ -24,7 +24,7 @@ import {
   BellRing,
   Lock,
   ArrowRightLeft,
-  LayoutGrid
+  Trash2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -137,6 +137,7 @@ export function Sidebar() {
             { icon: Sliders, label: t('settings'), href: '/erp/settings/general' },
             { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
             { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
+            { icon: Trash2, label: t('trash_bin'), href: '/erp/settings/trash' },
             { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
           ]
         },
