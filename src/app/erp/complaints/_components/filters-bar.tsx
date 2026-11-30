@@ -41,7 +41,7 @@ export function FiltersBar({
   const isRtl = lang === 'ar';
 
   return (
-    <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
+    <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
         
         {/* 1. Search Engine */}

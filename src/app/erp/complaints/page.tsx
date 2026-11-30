@@ -77,10 +77,10 @@ export default function ERPComplaintsList() {
   };
   
   return (
-    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
+    <div className="flex flex-col gap-2 animate-in fade-in duration-700">
       <ComplaintsHeader titleKey="all_complaints" />
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1">
         <FiltersBar 
           search={search} setSearch={setSearch}
           status={status} setStatus={setStatus}
