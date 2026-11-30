@@ -113,6 +113,7 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
+            { icon: ArrowRightLeft, label: t('handover'), href: '/erp/handover' },
             { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions' },
           ]
         },
@@ -157,7 +158,7 @@ export function Sidebar() {
       collapsible="icon"
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
-      <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 px-4 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden">
+      <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden px-4">
         <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300">
           <div className="relative w-10 h-10 shrink-0 transition-all duration-300">
              <Image 
