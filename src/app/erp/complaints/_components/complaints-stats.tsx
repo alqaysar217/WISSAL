@@ -15,22 +15,22 @@ export function ComplaintsStats() {
   ];
 
   return (
-    <div className="w-full overflow-x-auto no-scrollbar">
-      <div className="flex items-center gap-2 md:gap-4 bg-card/40 backdrop-blur-md p-2 px-4 rounded-md border border-border/40 shadow-sm w-max min-w-full md:min-w-0 md:w-fit transition-all duration-300">
+    <div className="w-full">
+      <div className="flex items-center bg-card/40 backdrop-blur-md p-3 rounded-md border border-border/40 shadow-sm w-full transition-all duration-300">
         {stats.map((stat, i) => (
           <div 
             key={i} 
-            className="flex items-center gap-2 group whitespace-nowrap border-r last:border-0 border-border/30 pr-2 md:pr-4 last:pr-0"
+            className="flex-1 flex items-center justify-center gap-2 md:gap-4 group whitespace-nowrap border-r last:border-0 border-border/30 px-1 md:px-4"
           >
             <div className={cn(
-              "p-1.5 rounded-md shrink-0 flex items-center justify-center transition-transform group-hover:scale-110", 
+              "p-2 rounded-md shrink-0 flex items-center justify-center transition-transform group-hover:scale-110 shadow-sm", 
               stat.bg
             )}>
-              <stat.icon className={cn("w-3.5 h-3.5", stat.color)} />
+              <stat.icon className={cn("w-3.5 h-3.5 md:w-4 md:h-4", stat.color)} />
             </div>
-            <div className="flex items-center gap-1.5 md:gap-2">
-              <span className="text-[9px] md:text-[10px] font-black text-muted-foreground uppercase tracking-tighter">
-                {stat.label}:
+            <div className="flex flex-col lg:flex-row items-center gap-0.5 md:gap-2">
+              <span className="text-[8px] md:text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none">
+                {stat.label}
               </span>
               <span className={cn("text-xs md:text-sm font-black font-mono leading-none", stat.color)}>
                 {stat.value}
@@ -39,16 +39,6 @@ export function ComplaintsStats() {
           </div>
         ))}
       </div>
-      
-      <style jsx>{`
-        .no-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-        .no-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-      `}</style>
     </div>
   );
 }
