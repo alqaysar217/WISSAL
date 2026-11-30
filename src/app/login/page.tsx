@@ -57,7 +57,6 @@ export default function LoginPage() {
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
-  const [customPrefix, setCustomPrefix] = useState('');
 
   // الكود التجريبي الحالي
   const DEMO_OTP = '1234';
@@ -70,6 +69,13 @@ export default function LoginPage() {
       browser: navigator.vendor,
       lastLogin: new Date().toISOString()
     };
+  };
+
+  const getMaskedPhone = () => {
+    if (phone.length < 4) return phone;
+    const start = phone.substring(0, 2);
+    const end = phone.substring(phone.length - 2);
+    return `${start}******${end}`;
   };
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
@@ -114,7 +120,7 @@ export default function LoginPage() {
         setLoading(false);
         toast({
           title: "تم إرسال الرمز",
-          description: `أدخل الرمز المرسل لهاتفك (للتجربة: ${DEMO_OTP})`,
+          description: `أدخل الرمز المرسل للهاتف المنتهي بـ ${phone.substring(phone.length - 2)}`,
         });
       }, 1500);
 
@@ -230,8 +236,8 @@ export default function LoginPage() {
               <h1 className="text-xl font-bold text-foreground">
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
-              <p className="text-[11px] text-muted-foreground font-medium">
-                {step === 'PHONE' ? 'أدخل رقم جوالك للمتابعة مع وصال' : 'أدخل الرمز المكون من 4 أرقام'}
+              <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4">
+                {step === 'PHONE' ? 'أدخل رقم جوالك للمتابعة مع وصال' : `أدخل الرمز المرسل لهاتفك ${getMaskedPhone()}`}
               </p>
             </div>
 
