@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { 
   Table, 
   TableBody, 
@@ -11,6 +12,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
+import { ShieldCheck, Zap } from 'lucide-react';
 
 const featureList = [
   { id: 'dashboard', labelKey: 'dashboard' },
@@ -36,30 +38,128 @@ export function PermissionTable() {
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
 
+  // State to track permissions interactively for the prototype
+  const [permissions, setPermissions] = useState<Record<string, boolean>>({});
+
+  // Toggle everything in the matrix
+  const toggleAll = (checked: boolean) => {
+    const next: Record<string, boolean> = {};
+    featureList.forEach(f => {
+      ['v', 'c', 'u', 'd'].forEach(op => {
+        next[`${f.id}-${op}`] = checked;
+      });
+    });
+    setPermissions(next);
+  };
+
+  // Toggle specific column (Operation)
+  const toggleCol = (op: string, checked: boolean) => {
+    const next = { ...permissions };
+    featureList.forEach(f => {
+      next[`${f.id}-${op}`] = checked;
+    });
+    setPermissions(next);
+  };
+
+  // Toggle specific row (Feature)
+  const toggleRow = (fid: string, checked: boolean) => {
+    const next = { ...permissions };
+    ['v', 'c', 'u', 'd'].forEach(op => {
+      next[`${fid}-${op}`] = checked;
+    });
+    setPermissions(next);
+  };
+
+  const handleCheck = (key: string, checked: boolean) => {
+    setPermissions(prev => ({ ...prev, [key]: checked }));
+  };
+
   return (
-    <div className="bg-white rounded-2xl border border-primary/5 overflow-hidden shadow-sm">
-       <Table>
-          <TableHeader className="bg-muted/50">
-            <TableRow className="h-14 border-b-border/30">
-              <TableHead className={cn("font-black text-[11px] uppercase tracking-widest text-muted-foreground", isRtl ? "text-right" : "text-left")}>{t('feature_interface')}</TableHead>
-              <TableHead className="text-center font-black text-[11px] uppercase tracking-widest text-muted-foreground">{t('view')}</TableHead>
-              <TableHead className="text-center font-black text-[11px] uppercase tracking-widest text-muted-foreground">{t('create')}</TableHead>
-              <TableHead className="text-center font-black text-[11px] uppercase tracking-widest text-muted-foreground">{t('update')}</TableHead>
-              <TableHead className="text-center font-black text-[11px] uppercase tracking-widest text-muted-foreground">{t('delete')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {featureList.map((f) => (
-              <TableRow key={f.id} className="hover:bg-primary/[0.01] border-b last:border-0 h-14 transition-colors">
-                <TableCell className="font-bold text-xs text-foreground/80">{t(f.labelKey as any)}</TableCell>
-                <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-                <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-       </Table>
+    <div className="space-y-4">
+       {/* 1. Global Master Toggle Card */}
+       <div className="bg-primary/5 border border-primary/10 p-5 rounded-xl flex items-center justify-between group hover:bg-primary/10 transition-all shadow-sm">
+          <div className="flex items-center gap-4">
+             <div className="w-12 h-12 rounded-xl bg-white shadow-sm flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300">
+                <ShieldCheck className="w-6 h-6" />
+             </div>
+             <div className="flex flex-col gap-0.5">
+                <span className="text-sm font-black uppercase tracking-tight">{isRtl ? 'منح كافة الصلاحيات (وصول كامل)' : 'Grant Full System Access'}</span>
+                <span className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'تفعيل كافة الواجهات والعمليات لهذا الموظف بضغطة واحدة' : 'Enable all interfaces and operations for this staff member'}</span>
+             </div>
+          </div>
+          <Checkbox 
+            className="h-6 w-6 rounded-md border-primary/20 data-[state=checked]:bg-primary transition-all scale-110" 
+            onCheckedChange={(checked) => toggleAll(!!checked)}
+          />
+       </div>
+
+       {/* 2. Detailed Matrix Table */}
+       <div className="bg-white rounded-2xl border border-primary/5 overflow-hidden shadow-sm">
+          <Table>
+             <TableHeader className="bg-muted/50">
+               <TableRow className="h-14 border-b-border/30">
+                 <TableHead className={cn("font-black text-[11px] uppercase tracking-widest text-muted-foreground", isRtl ? "text-right" : "text-left")}>
+                   {t('feature_interface')}
+                 </TableHead>
+                 
+                 {/* Column Headers with Bulk Toggles */}
+                 {[
+                   { key: 'v', label: 'view' },
+                   { key: 'c', label: 'create' },
+                   { key: 'u', label: 'update' },
+                   { key: 'd', label: 'delete' }
+                 ].map((op) => (
+                   <TableHead key={op.key} className="text-center">
+                     <div className="flex flex-col items-center gap-1.5 py-2">
+                        <span className="font-black text-[9px] uppercase tracking-widest text-muted-foreground">{t(op.label as any)}</span>
+                        <Checkbox 
+                          className="h-3.5 w-3.5 rounded-sm border-primary/20" 
+                          onCheckedChange={(checked) => toggleCol(op.key, !!checked)}
+                        />
+                     </div>
+                   </TableHead>
+                 ))}
+                 
+                 {/* Row Master Column */}
+                 <TableHead className="text-center">
+                    <div className="flex flex-col items-center gap-1.5 py-2">
+                       <span className="font-black text-[9px] uppercase tracking-widest text-primary/60">{isRtl ? 'الكل' : 'ALL'}</span>
+                       <Zap className="w-3.5 h-3.5 text-primary/30" />
+                    </div>
+                 </TableHead>
+               </TableRow>
+             </TableHeader>
+             <TableBody>
+               {featureList.map((f) => (
+                 <TableRow key={f.id} className="hover:bg-primary/[0.01] border-b last:border-0 h-14 transition-colors">
+                   <TableCell className="font-bold text-xs text-foreground/80 py-4">{t(f.labelKey as any)}</TableCell>
+                   
+                   {['v', 'c', 'u', 'd'].map((op) => (
+                     <TableCell key={op} className="text-center p-0">
+                       <div className="flex justify-center items-center h-full">
+                          <Checkbox 
+                            className="rounded-md border-primary/20 data-[state=checked]:bg-primary" 
+                            checked={permissions[`${f.id}-${op}`] || false}
+                            onCheckedChange={(checked) => handleCheck(`${f.id}-${op}`, !!checked)}
+                          />
+                       </div>
+                     </TableCell>
+                   ))}
+
+                   {/* Row Specific Toggle */}
+                   <TableCell className="text-center p-0">
+                      <div className="flex justify-center items-center h-full">
+                        <Checkbox 
+                          className="rounded-md border-primary/10 bg-muted/40" 
+                          onCheckedChange={(checked) => toggleRow(f.id, !!checked)}
+                        />
+                      </div>
+                   </TableCell>
+                 </TableRow>
+               ))}
+             </TableBody>
+          </Table>
+       </div>
     </div>
   );
 }
