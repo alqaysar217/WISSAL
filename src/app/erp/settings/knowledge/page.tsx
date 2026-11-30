@@ -19,7 +19,9 @@ import {
   Zap,
   Info,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  MoreVertical,
+  ChevronLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +42,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type FAQItem = {
   id: string;
@@ -58,6 +68,7 @@ export default function KnowledgeBase() {
   const [faqs, setFaqs] = useState<FAQItem[]>([
     { id: '1', question: isRtl ? 'كيف يمكنني فتح حساب توفير؟' : 'How can I open a savings account?', answer: isRtl ? 'يمكنك فتح حساب توفير بزيارة أقرب فرع مع الهوية الوطنية وصورة شخصية، أو عبر التطبيق مباشرة.' : 'You can open a savings account by visiting the nearest branch with your national ID and a personal photo, or directly via the app.' },
     { id: '2', question: isRtl ? 'ماذا أفعل في حال فقدان البطاقة؟' : 'What should I do if I lose my card?', answer: isRtl ? 'يجب عليك إيقاف البطاقة فوراً من خيار "البطاقات" في التطبيق أو الاتصال بمركز الخدمة 24/7.' : 'You must stop the card immediately via the "Cards" option in the app or call the service center 24/7.' },
+    { id: '3', question: isRtl ? 'ما هي مواعيد العمل الرسمية؟' : 'What are the official working hours?', answer: isRtl ? 'نعمل من الأحد إلى الخميس من الساعة 8 صباحاً وحتى 4 مساءً في كافة الفروع.' : 'We work from Sunday to Thursday from 8 AM to 4 PM in all branches.' },
   ]);
 
   // Dialog State
@@ -124,7 +135,7 @@ export default function KnowledgeBase() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-10">
+    <div className="space-y-6 animate-in fade-in duration-700 pb-10 max-w-7xl mx-auto">
       {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -147,17 +158,19 @@ export default function KnowledgeBase() {
       </div>
 
       <Tabs defaultValue="source" className="w-full">
-         <TabsList className="bg-card border h-12 p-1 justify-start gap-1 shadow-sm rounded-lg mb-6 w-full md:w-auto flex-nowrap overflow-x-auto">
-            <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
-               <FileText className="w-3.5 h-3.5 ml-2" /> {t('knowledge_source')}
-            </TabsTrigger>
-            <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
-               <Zap className="w-3.5 h-3.5 ml-2" /> {t('faq_shortcuts')}
-            </TabsTrigger>
-         </TabsList>
+         <div className="flex justify-end mb-6">
+            <TabsList className="bg-card border h-12 p-1 gap-1 shadow-sm rounded-lg w-full md:w-auto flex-nowrap overflow-x-auto">
+                <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
+                <FileText className="w-3.5 h-3.5 ml-2" /> {t('knowledge_source')}
+                </TabsTrigger>
+                <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
+                <Zap className="w-3.5 h-3.5 ml-2" /> {t('faq_shortcuts')}
+                </TabsTrigger>
+            </TabsList>
+         </div>
 
          {/* Tab 1: General Knowledge Source */}
-         <TabsContent value="source" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none">
+         <TabsContent value="source" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0">
             <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-border/50">
                <CardHeader className="bg-muted/10 border-b pb-4">
                   <div className="flex justify-between items-center gap-4">
@@ -214,8 +227,8 @@ export default function KnowledgeBase() {
             </div>
          </TabsContent>
 
-         {/* Tab 2: FAQ Shortcuts */}
-         <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none">
+         {/* Tab 2: FAQ Shortcuts (Table View) */}
+         <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/50 backdrop-blur-sm p-4 rounded-xl border border-border shadow-sm">
                <div className="flex flex-col">
                   <h3 className="text-sm font-black uppercase tracking-widest text-primary">{t('faq_shortcuts')}</h3>
@@ -227,47 +240,61 @@ export default function KnowledgeBase() {
                </Button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               {faqs.length > 0 ? faqs.map((faq) => (
-                  <Card key={faq.id} className="border-none shadow-sm hover:shadow-md transition-all group overflow-hidden bg-card border border-border/20 rounded-xl relative">
-                     <CardContent className="p-5 flex flex-col gap-4">
-                        <div className="flex items-start gap-3">
-                           <div className="p-2.5 bg-primary/5 rounded-lg text-primary shrink-0 group-hover:bg-primary/10 transition-colors">
-                              <MessageSquare className="w-5 h-5" />
-                           </div>
-                           <div className="space-y-1.5 min-w-0">
-                              <h4 className="text-xs md:text-sm font-black text-foreground truncate">{faq.question}</h4>
-                              <p className="text-[10px] md:text-[11px] text-muted-foreground font-medium leading-relaxed italic line-clamp-2">{faq.answer}</p>
-                           </div>
-                        </div>
-                        
-                        <div className="flex items-center justify-end gap-1 pt-3 border-t border-border/40">
-                           <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              onClick={() => openEditDialog(faq)}
-                              className="h-8 px-3 text-[10px] font-black gap-1.5 text-blue-500 hover:bg-blue-500/5 hover:text-blue-600 rounded-md"
-                           >
-                              <Edit className="w-3.5 h-3.5" /> {t('edit')}
-                           </Button>
-                           <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              onClick={() => handleDeleteFaq(faq.id)}
-                              className="h-8 px-3 text-[10px] font-black gap-1.5 text-destructive hover:bg-destructive/5 hover:text-destructive rounded-md"
-                           >
-                              <Trash2 className="w-3.5 h-3.5" /> {t('delete')}
-                           </Button>
-                        </div>
-                     </CardContent>
-                  </Card>
-               )) : (
-                  <div className="md:col-span-2 py-20 flex flex-col items-center justify-center gap-4 text-muted-foreground/40 italic">
-                     <AlertTriangle className="w-12 h-12" />
-                     <p className="text-sm font-bold">{isRtl ? 'لا توجد اختصارات مضافة حالياً' : 'No shortcuts added yet'}</p>
-                  </div>
-               )}
-            </div>
+            <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+               <Table>
+                  <TableHeader className="bg-muted/30">
+                     <TableRow className="h-14 hover:bg-transparent border-b-border/30">
+                        <TableHead className={cn("font-black text-[10px] uppercase tracking-widest text-foreground/70", isRtl ? "text-right" : "text-left")}>{t('question')}</TableHead>
+                        <TableHead className={cn("font-black text-[10px] uppercase tracking-widest text-foreground/70", isRtl ? "text-right" : "text-left")}>{t('answer')}</TableHead>
+                        <TableHead className="text-center font-black text-[10px] uppercase tracking-widest text-foreground/70 w-32">{t('actions')}</TableHead>
+                     </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                     {faqs.length > 0 ? faqs.map((faq) => (
+                        <TableRow key={faq.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
+                           <TableCell className={cn("font-black text-xs min-w-[200px]", isRtl ? "text-right" : "text-left")}>
+                              <div className="flex items-center gap-3">
+                                 <div className="p-1.5 bg-primary/5 rounded text-primary shrink-0"><MessageSquare className="w-3.5 h-3.5" /></div>
+                                 <span className="line-clamp-1">{faq.question}</span>
+                              </div>
+                           </TableCell>
+                           <TableCell className={cn("text-[11px] font-medium text-muted-foreground max-w-md", isRtl ? "text-right" : "text-left")}>
+                              <p className="line-clamp-2 italic">{faq.answer}</p>
+                           </TableCell>
+                           <TableCell className="text-center">
+                              <div className="flex items-center justify-center gap-1">
+                                 <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    onClick={() => openEditDialog(faq)}
+                                    className="h-8 w-8 text-blue-500 hover:bg-blue-500/5 rounded-md"
+                                 >
+                                    <Edit className="w-4 h-4" />
+                                 </Button>
+                                 <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    onClick={() => handleDeleteFaq(faq.id)}
+                                    className="h-8 w-8 text-destructive hover:bg-destructive/5 rounded-md"
+                                 >
+                                    <Trash2 className="w-4 h-4" />
+                                 </Button>
+                              </div>
+                           </TableCell>
+                        </TableRow>
+                     )) : (
+                        <TableRow>
+                           <TableCell colSpan={3} className="h-48 text-center">
+                              <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
+                                 <AlertTriangle className="w-10 h-10" />
+                                 <p className="text-sm font-bold">{isRtl ? 'لا توجد اختصارات مضافة حالياً' : 'No shortcuts added yet'}</p>
+                              </div>
+                           </TableCell>
+                        </TableRow>
+                     )}
+                  </TableBody>
+               </Table>
+            </Card>
          </TabsContent>
       </Tabs>
 
