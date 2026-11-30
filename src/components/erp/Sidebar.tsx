@@ -22,7 +22,9 @@ import {
   Zap,
   Activity,
   BellRing,
-  Lock
+  Lock,
+  ArrowRightLeft,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -118,7 +120,8 @@ export function Sidebar() {
           subItems: [
             { icon: Activity, label: t('dashboard'), href: '/erp/reports' },
             { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
-            { icon: BarChart3, label: t('dept_performance'), href: '/erp/reports/departments' },
+            { icon: LayoutGrid, label: t('dept_performance'), href: '/erp/reports/departments' },
+            { icon: ArrowRightLeft, label: t('period_comparison'), href: '/erp/reports/compare' },
           ]
         },
       ]

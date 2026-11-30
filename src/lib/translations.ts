@@ -174,6 +174,26 @@ export const translations = {
     thu: "الخميس",
     fri: "الجمعة",
     sat: "السبت",
+
+    // Advanced Reports & Performance
+    staff_performance: "أداء الموظفين والعمولات",
+    staff_performance_desc: "مراقبة الإنتاجية الفردية وحساب العمليات المستحقة للعمولات والمكافآت",
+    performance_score: "مؤشر الكفاءة",
+    commissionable_ops: "عمليات العمولة",
+    in_progress: "قيد التنفيذ",
+    rejected: "مرفوض",
+    transferred: "محول",
+    total_ops: "إجمالي العمليات",
+    period_comparison: "مقارنة الفترات الزمنية",
+    period_comparison_desc: "أداة تحليلية للمقارنة بين أداء النظام في فترتين مختلفتين",
+    baseline_period: "الفترة الأساسية",
+    comparison_period: "فترة المقارنة",
+    growth_rate: "معدل النمو",
+    top_performer: "الموظف الأكثر إنجازاً",
+    dept_efficiency: "كفاءة القسم",
+    avg_stay_time: "متوسط زمن البقاء",
+    bottleneck_alert: "تحذير اختناق",
+    revenue_impact: "التأثير التشغيلي",
     
     // System Administration
     system_admin: "إدارة النظام",
@@ -393,6 +413,26 @@ export const translations = {
     thu: "Thu",
     fri: "Fri",
     sat: "Sat",
+
+    // Advanced Reports & Performance
+    staff_performance: "Staff Performance & Commissions",
+    staff_performance_desc: "Monitor individual productivity and calculate operations eligible for commissions",
+    performance_score: "Efficiency Score",
+    commissionable_ops: "Commissionable Ops",
+    in_progress: "In Progress",
+    rejected: "Rejected",
+    transferred: "Transferred",
+    total_ops: "Total Operations",
+    period_comparison: "Historical Comparison",
+    period_comparison_desc: "Analytical tool to compare system performance between two periods",
+    baseline_period: "Baseline Period",
+    comparison_period: "Comparison Period",
+    growth_rate: "Growth Rate",
+    top_performer: "Top Performer",
+    dept_efficiency: "Dept. Efficiency",
+    avg_stay_time: "Avg. Stay Time",
+    bottleneck_alert: "Bottleneck Alert",
+    revenue_impact: "Operational Impact",
 
     // System Administration
     system_admin: "System Admin",
