@@ -1,7 +1,6 @@
 'use client';
 
 import { useERP } from '@/context/erp-context';
-import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Inbox, Clock, Timer, AlertCircle } from 'lucide-react';
 
@@ -16,19 +15,17 @@ export function ComplaintsStats() {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="flex flex-wrap items-center gap-2 md:gap-4 bg-card/40 backdrop-blur-md p-2 px-4 rounded-md border border-border/40 shadow-sm w-fit max-w-full">
       {stats.map((stat, i) => (
-        <Card key={i} className="border-none shadow-sm bg-card/60 backdrop-blur-md rounded-md border border-border/30 transition-all hover:bg-card/80">
-          <CardContent className="p-2.5 flex items-center gap-3 h-full">
-            <div className={cn("p-2 rounded-md shrink-0 flex items-center justify-center", stat.bg)}>
-              <stat.icon className={cn("w-3.5 h-3.5", stat.color)} />
-            </div>
-            <div className="flex flex-col min-w-0 justify-center">
-              <span className="text-[9px] font-black text-muted-foreground uppercase tracking-tighter truncate mb-0.5">{stat.label}</span>
-              <span className={cn("text-md font-black font-mono leading-none", stat.color)}>{stat.value}</span>
-            </div>
-          </CardContent>
-        </Card>
+        <div key={i} className="flex items-center gap-2 group whitespace-nowrap border-r last:border-0 border-border/30 pr-2 md:pr-4 last:pr-0">
+          <div className={cn("p-1.5 rounded-md shrink-0 flex items-center justify-center", stat.bg)}>
+            <stat.icon className={cn("w-3.5 h-3.5", stat.color)} />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">{stat.label}:</span>
+            <span className={cn("text-xs font-black font-mono leading-none", stat.color)}>{stat.value}</span>
+          </div>
+        </div>
       ))}
     </div>
   );
