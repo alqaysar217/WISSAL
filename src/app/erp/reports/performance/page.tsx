@@ -106,7 +106,7 @@ export default function StaffPerformanceReport() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-10">
+    <div className="space-y-4 animate-in fade-in duration-700 pb-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -153,8 +153,8 @@ export default function StaffPerformanceReport() {
         </div>
       </div>
 
-      {/* Unified Filters Bar */}
-      <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
+      {/* Unified Filters Bar - Compact py-1.5 */}
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
           <div className="relative flex-1 min-w-[250px] group">
