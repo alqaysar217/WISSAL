@@ -20,7 +20,8 @@ import {
   ShieldAlert,
   Loader2,
   XCircle,
-  Clock
+  Clock,
+  ChevronDown
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
 // أنواع البيانات المحذوفة
@@ -60,7 +67,7 @@ interface DeletedItem {
   name: string;
   type: EntityType;
   deletedBy: string;
-  date: string;
+  date: string; // ISO format or YYYY-MM-DD
   reason: string;
 }
 
@@ -75,8 +82,13 @@ export default function TrashBin() {
   const { t, lang } = useERP();
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
+  
+  // Filter States
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
   useEffect(() => {
@@ -90,10 +102,16 @@ export default function TrashBin() {
       const matchesSearch = 
         item.ref.toLowerCase().includes(search.toLowerCase()) || 
         item.name.toLowerCase().includes(search.toLowerCase());
+      
       const matchesType = typeFilter === 'all' || item.type === typeFilter;
-      return matchesSearch && matchesType;
+      
+      const itemDate = new Date(item.date);
+      const matchesDateFrom = !dateFrom || itemDate >= new Date(dateFrom);
+      const matchesDateTo = !dateTo || itemDate <= new Date(dateTo);
+
+      return matchesSearch && matchesType && matchesDateFrom && matchesDateTo;
     });
-  }, [search, typeFilter]);
+  }, [search, typeFilter, dateFrom, dateTo]);
 
   const handleRestore = (item: DeletedItem) => {
     setIsProcessing(item.id);
@@ -115,6 +133,37 @@ export default function TrashBin() {
       title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted',
       description: isRtl ? `تم حذف ${item.ref} من خوادم البنك نهائياً` : `Item ${item.ref} removed from servers permanently`,
     });
+  };
+
+  const handleExport = () => {
+    const headers = isRtl 
+      ? "المرجع,المحتوى,النوع,حذف بواسطة,التاريخ,السبب\n"
+      : "Ref,Content,Type,Deleted By,Date,Reason\n";
+    
+    const rows = filteredItems.map(item => 
+      `${item.ref},"${item.name}",${item.type},"${item.deletedBy}",${item.date},"${item.reason}"`
+    ).join("\n");
+    
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `recycle_bin_report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: isRtl ? 'تم التصدير' : 'Exported',
+      description: isRtl ? 'تم تحميل ملف البيانات بنجاح' : 'Data file downloaded successfully',
+    });
+  };
+
+  const handleReset = () => {
+    setSearch('');
+    setTypeFilter('all');
+    setDateFrom('');
+    setDateTo('');
   };
 
   const getEntityBadge = (type: EntityType) => {
@@ -145,55 +194,117 @@ export default function TrashBin() {
             <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'المركز الرقابي النهائي لاستعادة أو حذف البيانات المصرفية بشكل قطعي' : 'Final control center to restore or permanently delete banking data'}</p>
           </div>
         </div>
-        <Button variant="outline" className="font-black gap-2 h-11 px-8 shadow-sm border-primary/10 text-xs hover:bg-primary/5 transition-all">
-           <Download className="w-4 h-4 text-primary" /> {t('export')}
-        </Button>
       </div>
 
-      {/* Security Protocol Alert */}
-      <div className="p-5 bg-orange-500/5 border border-orange-500/10 rounded-2xl flex items-start gap-4 shadow-sm">
-         <div className="p-2.5 bg-white rounded-xl shadow-sm text-orange-600 shrink-0">
-            <ShieldAlert className="w-5 h-5" />
-         </div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول الحذف المنطقي والنهائي' : 'Soft & Permanent Delete Protocol'}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {isRtl 
-                ? 'أي عنصر يتم حذفه من واجهات النظام لا يُحذف فعلياً بل ينتقل لهذه السلة كأرشيف مؤقت. لا يتم الحذف القطعي من قواعد البيانات إلا من خلال هذه الواجهة لضمان سلامة السجلات البنكية.' 
-                : 'Deleted items from other interfaces are only hidden and moved here. Permanent deletion from database happens only via this interface to ensure data integrity.'}
-            </p>
-         </div>
-      </div>
+      {/* Unified Filter Bar (Search, Export, Filter, Period) */}
+      <div className="bg-card/80 backdrop-blur-md p-3 rounded-xl border border-border shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          
+          {/* 1. Search Engine */}
+          <div className="relative flex-1 min-w-[250px] group">
+            <Search className={cn(
+              "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
+              isRtl ? "right-3" : "left-3"
+            )} />
+            <Input 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={cn(
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
+                isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+              )} 
+              placeholder={isRtl ? 'بحث برقم المرجع أو الاسم...' : 'Search by ref or name...'} 
+            />
+          </div>
 
-      {/* Unified Filter Bar */}
-      <div className="bg-card/80 backdrop-blur-md p-3 rounded-xl border border-border shadow-sm flex flex-col md:flex-row gap-4 items-center">
-        <div className="relative flex-1 group w-full">
-          <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-          <Input 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={cn("h-11 bg-background border-border/50 text-xs font-bold w-full", isRtl ? "pr-10" : "pl-10")} 
-            placeholder={isRtl ? 'بحث برقم المرجع أو الاسم...' : 'Search by ref or name...'} 
-          />
-        </div>
-        
-        <div className="flex items-center gap-3 w-full md:w-auto">
-          <Select value={typeFilter} onValueChange={setTypeFilter} dir={isRtl ? 'rtl' : 'ltr'}>
-             <SelectTrigger className="h-11 w-full md:w-[180px] font-bold text-xs bg-background border-border/50">
-                <SelectValue placeholder={isRtl ? 'كل الأنواع' : 'All Types'} />
-             </SelectTrigger>
-             <SelectContent className="font-bold">
-                <SelectItem value="all">{isRtl ? 'كل الأنواع' : 'All Types'}</SelectItem>
-                <SelectItem value="COMPLAINT">{isRtl ? 'البلاغات' : 'Complaints'}</SelectItem>
-                <SelectItem value="FAQ">{isRtl ? 'الأسئلة الشائعة' : 'FAQs'}</SelectItem>
-                <SelectItem value="EMPLOYEE">{isRtl ? 'الموظفين' : 'Employees'}</SelectItem>
-                <SelectItem value="CUSTOMER">{isRtl ? 'العملاء' : 'Customers'}</SelectItem>
-             </SelectContent>
-          </Select>
+          {/* 2. Period Selection Popover */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+                {(dateFrom || dateTo) && (
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
+                    !
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                  <input 
+                    type="date" 
+                    value={dateFrom}
+                    onChange={(e) => setDateFrom(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                  <input 
+                    type="date" 
+                    value={dateTo}
+                    onChange={(e) => setDateTo(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
+                  />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
 
-          <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground hover:text-destructive rounded-xl hover:bg-destructive/5 transition-all" onClick={() => { setSearch(''); setTypeFilter('all'); }}>
+          {/* 3. Entity Type Filter */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                {typeFilter !== 'all' && (
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
+                    1
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'نوع المحتوى' : 'Content Type'}</label>
+                  <Select value={typeFilter} onValueChange={setTypeFilter} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                      <SelectItem value="all">{isRtl ? 'كل الأنواع' : 'All Types'}</SelectItem>
+                      <SelectItem value="COMPLAINT">{isRtl ? 'البلاغات' : 'Complaints'}</SelectItem>
+                      <SelectItem value="FAQ">{isRtl ? 'الأسئلة الشائعة' : 'FAQs'}</SelectItem>
+                      <SelectItem value="EMPLOYEE">{isRtl ? 'الموظفين' : 'Employees'}</SelectItem>
+                      <SelectItem value="CUSTOMER">{isRtl ? 'العملاء' : 'Customers'}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {/* 4. Export Button */}
+          <Button 
+            variant="outline" 
+            onClick={handleExport}
+            className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0"
+          >
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
+
+          {/* 5. Reset Button */}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
+            onClick={handleReset}
+          >
             <RotateCcw className="w-4 h-4" />
           </Button>
+
         </div>
       </div>
 
@@ -270,7 +381,7 @@ export default function TrashBin() {
                  <TableCell colSpan={5} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/30 opacity-60 italic">
                        <Clock className="w-12 h-12" />
-                       <p className="text-sm font-bold">{isRtl ? 'سلة المحذوفات فارغة حالياً' : 'Recycle bin is empty'}</p>
+                       <p className="text-sm font-bold">{isRtl ? 'لا توجد بيانات مطابقة للفلترة' : 'No data matching the filters'}</p>
                     </div>
                  </TableCell>
               </TableRow>
@@ -279,10 +390,19 @@ export default function TrashBin() {
         </Table>
       </Card>
 
-      <div className="text-center pt-4">
-         <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">
-            {isRtl ? 'يتم تنظيف السلة تلقائياً بعد مرور ٣٠ يوماً' : 'Trash is automatically cleared after 30 days'}
-         </p>
+      {/* Regulatory Alert */}
+      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex items-start gap-4 shadow-sm">
+         <div className="p-2.5 bg-white rounded-xl shadow-sm text-primary shrink-0">
+            <ShieldAlert className="w-5 h-5" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول الحماية والامتثال' : 'Protection & Compliance Protocol'}</p>
+            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+              {isRtl 
+                ? 'يتم تسجيل كافة عمليات الاستعادة أو الحذف النهائي في سجل التدقيق فوراً. الحذف من هنا يعني إزالة البيانات بشكل قطعي من خوادم البنك وفقاً لسياسة الخصوصية.' 
+                : 'All restoration or permanent deletion operations are recorded in the audit log immediately. Deletion from here means absolute removal from bank servers.'}
+            </p>
+         </div>
       </div>
     </div>
   );
