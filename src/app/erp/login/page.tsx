@@ -114,13 +114,10 @@ export default function ERPLoginPage() {
                       value={employeeId}
                       onChange={(e) => setEmployeeId(e.target.value)}
                       className={cn(
-                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left border-none shadow-inner",
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner",
                         isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
                       )}
                     />
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/30 group-focus-within:text-primary transition-colors">
-                       <User className="w-5 h-5" />
-                    </div>
                   </div>
                 </div>
 
@@ -143,13 +140,10 @@ export default function ERPLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={cn(
-                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl pl-12 pr-4 ltr text-left border-none shadow-inner",
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner",
                         isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
                       )}
                     />
-                    <div className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/30 group-focus-within:text-primary transition-colors">
-                       <Lock className="w-5 h-5" />
-                    </div>
                   </div>
                 </div>
               </div>
