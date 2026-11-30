@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -73,31 +72,37 @@ export default function ERPLoginPage() {
       </div>
 
       <div className="w-full max-w-md flex flex-col gap-8 z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-        {/* Brand Identity Header */}
-        <div className="flex flex-col items-center gap-4 text-center">
-          <div className="relative w-56 h-24">
-             <Image 
-                src={placeholderImages.appLogo.src} 
-                alt="Bin Dowal Bank" 
-                fill 
-                className={cn("object-contain", isDark ? "brightness-0 invert" : "")} 
-                priority
-              />
-          </div>
-          <div className="space-y-1">
-            <h1 className={cn("text-2xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>نظام وصال الإداري</h1>
-            <p className={cn("text-[10px] font-bold uppercase tracking-[0.3em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>بوابة الموظفين والامتثال الرقابي</p>
-          </div>
-        </div>
-
         {/* Login Card */}
         <Card className={cn(
           "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500",
           isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/90 backdrop-blur-md border-black/5"
         )}>
           <div className="h-1.5 w-full bg-premium-gradient" />
-          <CardContent className="p-8">
-            <form onSubmit={handleLogin} className="space-y-6">
+          <CardContent className="p-0">
+            {/* Header Section Inside Card */}
+            <div className="flex flex-col items-center gap-4 text-center p-8 pb-6">
+              <div className="relative w-48 h-20">
+                 <Image 
+                    src={placeholderImages.appLogo.src} 
+                    alt="Bin Dowal Bank" 
+                    fill 
+                    className={cn("object-contain", isDark ? "brightness-0 invert" : "")} 
+                    priority
+                  />
+              </div>
+              <div className="space-y-1">
+                <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>نظام وصال الإداري</h1>
+                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>بوابة الموظفين والامتثال الرقابي</p>
+              </div>
+            </div>
+
+            {/* Premium Separator */}
+            <div className="px-8">
+              <div className="h-px w-full bg-gradient-to-r from-transparent via-border to-transparent opacity-50" />
+            </div>
+
+            {/* Form Section */}
+            <form onSubmit={handleLogin} className="p-8 pt-6 space-y-6">
               <div className="space-y-5">
                 {/* Employee ID / Email */}
                 <div className="space-y-2">
@@ -114,7 +119,7 @@ export default function ERPLoginPage() {
                       value={employeeId}
                       onChange={(e) => setEmployeeId(e.target.value)}
                       className={cn(
-                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner",
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner text-right",
                         isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
                       )}
                     />
@@ -140,7 +145,7 @@ export default function ERPLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={cn(
-                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner",
+                        "h-14 font-bold placeholder:opacity-30 focus:ring-4 focus:ring-primary/20 transition-all rounded-xl px-4 border-none shadow-inner text-right",
                         isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground"
                       )}
                     />
