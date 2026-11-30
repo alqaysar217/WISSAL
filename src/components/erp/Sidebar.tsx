@@ -159,8 +159,8 @@ export function Sidebar() {
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
       <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden px-4">
-        <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300">
-          <div className="relative w-10 h-10 shrink-0 transition-all duration-300">
+        <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300 group-data-[collapsible=icon]:justify-center">
+          <div className="relative w-10 h-10 shrink-0">
              <Image 
                 src="/logo.png" 
                 alt="Logo" 
@@ -194,7 +194,7 @@ export function Sidebar() {
                         <CollapsibleTrigger asChild>
                           <SidebarMenuButton tooltip={item.label} className={cn(
                             "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isAnySubActive ? "text-primary" : "text-muted-foreground hover:bg-primary/5",
+                            isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
                             isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                           )}>
                             <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
@@ -203,7 +203,6 @@ export function Sidebar() {
                           </SidebarMenuButton>
                         </CollapsibleTrigger>
 
-                        {/* Quick Action Icons when Collapsed */}
                         {state === "collapsed" && (
                           <div className="flex flex-col items-center gap-1.5 mt-1 animate-in fade-in duration-500">
                              {item.subItems.map((sub) => {
@@ -233,7 +232,7 @@ export function Sidebar() {
                                     isActive={isSubActive}
                                     className={cn(
                                       "transition-all duration-300 rounded-md",
-                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : ""
+                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
                                     )}
                                   >
                                     <Link href={sub.href} className={cn(

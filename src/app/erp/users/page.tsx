@@ -23,7 +23,10 @@ import {
   Phone,
   RotateCcw,
   Calendar,
-  ChevronDown
+  ChevronDown,
+  Layout,
+  Fingerprint,
+  Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -50,7 +53,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter
 } from "@/components/ui/dialog";
 import {
@@ -60,7 +62,10 @@ import {
 } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const mockUsers = [
   { id: '1', name: 'أحمد المطور', email: 'admin@bindowal.com', phone: '777111222', role: 'top_management', dept: 'it', status: 'active', joined: '2023-01-10' },
@@ -85,6 +90,7 @@ const rolesList = ['top_management', 'manager', 'employee'];
 
 export default function UsersManagement() {
   const { t, lang } = useERP();
+  const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   
   // Filter States
@@ -95,6 +101,7 @@ export default function UsersManagement() {
   const [dateTo, setDateTo] = useState('');
   
   const [isNewUserOpen, setIsNewUserOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('basic');
 
   // New User Form States
   const [newUserName, setNewUserName] = useState('');
@@ -119,7 +126,7 @@ export default function UsersManagement() {
       
       const userDate = new Date(u.joined);
       const matchesDateFrom = !dateFrom || userDate >= new Date(dateFrom);
-      const matchesDateTo = !dateTo || userDate <= new Date(dateTo);
+      const matchesDateTo = !dateTo || itemDate <= new Date(dateTo);
 
       return matchesSearch && matchesStatus && matchesRole && matchesDateFrom && matchesDateTo;
     });
@@ -133,19 +140,12 @@ export default function UsersManagement() {
     return rolesList.filter(r => t(r as any).includes(roleSearch));
   }, [roleSearch, t]);
 
-  const handleExport = () => {
-    const headers = "Name,Email,Role,Department,Status,JoinedDate\n";
-    const rows = filteredUsers.map(u => 
-      `"${u.name}",${u.email},${u.role},${u.dept},${u.status},${u.joined}`
-    ).join("\n");
-    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `staff_report_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleSaveUser = () => {
+    toast({
+      title: t('save'),
+      description: isRtl ? 'تم حفظ بيانات الموظف والصلاحيات بنجاح' : 'Staff data and permissions saved successfully',
+    });
+    setIsNewUserOpen(false);
   };
 
   const handleReset = () => {
@@ -164,7 +164,7 @@ export default function UsersManagement() {
     <div className="space-y-3 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
             <UserCheck className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
@@ -173,7 +173,7 @@ export default function UsersManagement() {
           </div>
         </div>
 
-        <Button onClick={() => setIsNewUserOpen(true)} className="h-11 px-6 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 text-white">
+        <Button onClick={() => { setActiveTab('basic'); setIsNewUserOpen(true); }} className="h-11 px-6 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 text-white hover:scale-[1.02] transition-transform">
            <Plus className="w-4 h-4" /> {t('add_user')}
         </Button>
       </div>
@@ -201,7 +201,6 @@ export default function UsersManagement() {
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-                {(dateFrom || dateTo) && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">!</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
@@ -218,52 +217,7 @@ export default function UsersManagement() {
             </PopoverContent>
           </Popover>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('account_status')}</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full h-9 justify-between font-bold text-xs">
-                        {statusFilter === 'all' ? t('all_statuses') : t(statusFilter as any)}
-                        <ChevronDown className="w-3 h-3 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-1 shadow-xl rounded-lg">
-                       <button onClick={() => setStatusFilter('all')} className="w-full text-right px-3 py-2 text-xs font-bold hover:bg-muted rounded-md transition-colors">{t('all_statuses')}</button>
-                       <button onClick={() => setStatusFilter('active')} className="w-full text-right px-3 py-2 text-xs font-bold hover:bg-muted rounded-md transition-colors">{t('active')}</button>
-                       <button onClick={() => setStatusFilter('inactive')} className="w-full text-right px-3 py-2 text-xs font-bold hover:bg-muted rounded-md transition-colors">{t('banned_status')}</button>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('roles')}</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full h-9 justify-between font-bold text-xs">
-                        {roleFilter === 'all' ? t('all_priorities') : t(roleFilter as any)}
-                        <ChevronDown className="w-3 h-3 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-1 shadow-xl rounded-lg">
-                       <button onClick={() => setRoleFilter('all')} className="w-full text-right px-3 py-2 text-xs font-bold hover:bg-muted rounded-md transition-colors">{t('all_priorities')}</button>
-                       {rolesList.map(r => (
-                         <button key={r} onClick={() => setRoleFilter(r)} className="w-full text-right px-3 py-2 text-xs font-bold hover:bg-muted rounded-md transition-colors">{t(r as any)}</button>
-                       ))}
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-          
-          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
+          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
@@ -299,7 +253,7 @@ export default function UsersManagement() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1">
+                  <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase">
                     {t(user.dept as any)}
                   </Badge>
                 </TableCell>
@@ -345,14 +299,14 @@ export default function UsersManagement() {
         </Table>
       </div>
 
-      {/* Add User Dialog */}
+      {/* Add User Dialog with FULL TABS */}
       <Dialog open={isNewUserOpen} onOpenChange={setIsNewUserOpen}>
-        <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto p-0 border-none shadow-2xl rounded-xl">
-          <div className="bg-premium-gradient p-8 text-white relative">
+        <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden p-0 border-none shadow-2xl rounded-2xl bg-card">
+          <div className="bg-premium-gradient p-6 text-white relative">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
             <DialogHeader className="relative z-10">
-               <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20">
+               <div className="flex items-center gap-5">
+                  <div className="w-14 h-14 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20 shadow-xl">
                     <UserCheck className="w-8 h-8 text-white" />
                   </div>
                   <div className={cn(isRtl ? "text-right" : "text-left")}>
@@ -363,72 +317,66 @@ export default function UsersManagement() {
             </DialogHeader>
           </div>
           
-          <div className="p-8 space-y-8" dir={isRtl ? 'rtl' : 'ltr'}>
-             <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-                {/* Profile Photo */}
-                <div className="md:col-span-3 flex flex-col items-center gap-4">
-                   <div className="relative group cursor-pointer">
-                      <Avatar className="w-32 h-32 rounded-2xl border-4 border-muted shadow-sm hover:brightness-90 transition-all">
-                        <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-12 h-12" /></AvatarFallback>
-                      </Avatar>
-                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-2xl">
-                         <Camera className="w-8 h-8 text-white" />
-                      </div>
-                   </div>
-                   <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
-                </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col h-full" dir={isRtl ? 'rtl' : 'ltr'}>
+            <div className="px-8 border-b bg-muted/20">
+               <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
+                  <TabsTrigger value="basic" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
+                    <User className="w-4 h-4" /> {isRtl ? 'البيانات الشخصية' : 'Basic Info'}
+                  </TabsTrigger>
+                  <TabsTrigger value="employment" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
+                    <Building2 className="w-4 h-4" /> {isRtl ? 'التعيين الوظيفي' : 'Employment'}
+                  </TabsTrigger>
+                  <TabsTrigger value="permissions" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
+                    <ShieldCheck className="w-4 h-4" /> {t('permission_matrix')}
+                  </TabsTrigger>
+                  <TabsTrigger value="security" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
+                    <Lock className="w-4 h-4" /> {isRtl ? 'الأمان والدخول' : 'Security'}
+                  </TabsTrigger>
+               </TabsList>
+            </div>
 
-                {/* Form Fields Organized In Rows */}
-                <div className="md:col-span-9 space-y-6">
-                   {/* Row 1: Name and Email */}
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                           <User className="w-3.5 h-3.5 text-primary" /> {t('full_name')}
-                         </Label>
-                         <Input 
-                           value={newUserName}
-                           onChange={e => setNewUserName(e.target.value)}
-                           placeholder={t('full_name')} 
-                           className="h-12 rounded-lg font-bold bg-muted/30 border-primary/5" 
-                         />
-                      </div>
-                      <div className="space-y-2">
-                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                           <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
-                         </Label>
-                         <Input 
-                           type="email" 
-                           value={newUserEmail}
-                           onChange={e => setNewUserEmail(e.target.value)}
-                           placeholder="example@bindowal.com" 
-                           className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
-                         />
-                      </div>
-                   </div>
+            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+               {/* Tab 1: Basic Info */}
+               <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+                     <div className="md:col-span-3 flex flex-col items-center gap-4">
+                        <div className="relative group cursor-pointer">
+                           <Avatar className="w-36 h-36 rounded-2xl border-4 border-muted shadow-sm hover:brightness-90 transition-all">
+                             <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-16 h-12" /></AvatarFallback>
+                           </Avatar>
+                           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-2xl">
+                              <Camera className="w-10 h-10 text-white" />
+                           </div>
+                        </div>
+                        <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
+                     </div>
+                     <div className="md:col-span-9 space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                           <div className="space-y-2">
+                              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('full_name')}</Label>
+                              <Input placeholder={t('full_name')} className="h-12 rounded-xl font-bold bg-muted/30 border-primary/5" value={newUserName} onChange={e => setNewUserName(e.target.value)} />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
+                              <Input placeholder="example@bindowal.com" className="h-12 rounded-xl font-bold ltr text-left bg-muted/30 border-primary/5" value={newUserEmail} onChange={e => setNewUserEmail(e.target.value)} />
+                           </div>
+                           <div className="space-y-2">
+                              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('phone')}</Label>
+                              <Input placeholder="7XXXXXXXX" className="h-12 rounded-xl font-bold ltr text-left bg-muted/30 border-primary/5" value={newUserPhone} onChange={e => setNewUserPhone(e.target.value)} />
+                           </div>
+                        </div>
+                     </div>
+                  </div>
+               </TabsContent>
 
-                   {/* Row 2: Phone, Dept, and Role Side by Side */}
-                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div className="space-y-2">
-                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                           <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
-                         </Label>
-                         <Input 
-                           type="tel" 
-                           value={newUserPhone}
-                           onChange={e => setNewUserPhone(e.target.value)}
-                           placeholder="7XXXXXXXX" 
-                           className="h-12 rounded-lg font-bold ltr text-left bg-muted/30 border-primary/5" 
-                         />
-                      </div>
-                      
-                      <div className="space-y-2">
-                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                           <Building2 className="w-3.5 h-3.5 text-primary" /> {t('departments')}
-                         </Label>
-                         <Popover open={isDeptPopoverOpen} onOpenChange={setIsDeptPopoverOpen}>
+               {/* Tab 2: Employment */}
+               <TabsContent value="employment" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                     <div className="space-y-2">
+                        <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
+                        <Popover open={isDeptPopoverOpen} onOpenChange={setIsDeptPopoverOpen}>
                            <PopoverTrigger asChild>
-                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-muted/30 border-primary/5">
                                {selectedDept ? t(selectedDept as any) : t('select_dept')}
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
@@ -437,39 +385,24 @@ export default function UsersManagement() {
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
                                  <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                 <Input 
-                                   className="h-8 pr-7 text-[11px] font-bold" 
-                                   placeholder={t('search_placeholder')} 
-                                   value={deptSearch}
-                                   onChange={e => setDeptSearch(e.target.value)}
-                                 />
+                                 <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={t('search_placeholder')} value={deptSearch} onChange={e => setDeptSearch(e.target.value)} />
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1">
                                {filteredDepts.map(dept => (
-                                 <button 
-                                   key={dept} 
-                                   className={cn(
-                                     "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
-                                     selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground"
-                                   )} 
-                                   onClick={() => { setSelectedDept(dept); setIsDeptPopoverOpen(false); }}
-                                 >
+                                 <button key={dept} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept); setIsDeptPopoverOpen(false); }}>
                                    {t(dept as any)}
                                  </button>
                                ))}
                              </div>
                            </PopoverContent>
-                         </Popover>
-                      </div>
-
-                      <div className="space-y-2">
-                         <Label className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                           <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('roles')}
-                         </Label>
-                         <Popover open={isRolePopoverOpen} onOpenChange={setIsRolePopoverOpen}>
+                        </Popover>
+                     </div>
+                     <div className="space-y-2">
+                        <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('roles')}</Label>
+                        <Popover open={isRolePopoverOpen} onOpenChange={setIsRolePopoverOpen}>
                            <PopoverTrigger asChild>
-                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-muted/30 border-primary/5">
                                {selectedRole ? t(selectedRole as any) : t('select_role')}
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
@@ -478,75 +411,86 @@ export default function UsersManagement() {
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
                                  <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                 <Input 
-                                   className="h-8 pr-7 text-[11px] font-bold" 
-                                   placeholder={t('search_placeholder')} 
-                                   value={roleSearch}
-                                   onChange={e => setRoleSearch(e.target.value)}
-                                 />
+                                 <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={t('search_placeholder')} value={roleSearch} onChange={e => setRoleSearch(e.target.value)} />
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1">
                                {filteredRoles.map(role => (
-                                 <button 
-                                   key={role} 
-                                   className={cn(
-                                     "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors",
-                                     selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground"
-                                   )} 
-                                   onClick={() => { setSelectedRole(role); setIsRolePopoverOpen(false); }}
-                                 >
+                                 <button key={role} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedRole(role); setIsRolePopoverOpen(false); }}>
                                    {t(role as any)}
                                  </button>
                                ))}
                              </div>
                            </PopoverContent>
-                         </Popover>
-                      </div>
-                   </div>
-                </div>
-             </div>
+                        </Popover>
+                     </div>
+                  </div>
+               </TabsContent>
 
-             {/* Permission Matrix */}
-             <div className="space-y-4 pt-6 border-t">
-                <div className="flex items-center justify-between">
-                   <Label className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
-                      <Shield className="w-5 h-5" /> {t('permission_matrix')}
-                   </Label>
-                   <Badge variant="outline" className="text-[10px] font-black border-primary/20 text-primary">{t('full_control')}</Badge>
-                </div>
-                
-                <div className="bg-muted/30 rounded-xl border overflow-hidden">
-                   <Table>
-                      <TableHeader className="bg-muted/50">
-                        <TableRow className="h-12">
-                          <TableHead className={cn("font-black text-[11px] uppercase", isRtl ? "text-right" : "text-left")}>{t('feature_interface')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase">{t('view')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase">{t('create')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase">{t('update')}</TableHead>
-                          <TableHead className="text-center font-black text-[11px] uppercase">{t('delete')}</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {featureList.map((f) => (
-                          <TableRow key={f.id} className="hover:bg-white border-b last:border-0 h-12">
-                            <TableCell className="font-bold text-xs">{t(f.labelKey as any)}</TableCell>
-                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
-                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
-                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
-                            <TableCell className="text-center"><Checkbox className="rounded-sm border-primary/20" /></TableCell>
+               {/* Tab 3: Permissions */}
+               <TabsContent value="permissions" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="bg-muted/30 rounded-2xl border border-primary/5 overflow-hidden shadow-inner">
+                     <Table>
+                        <TableHeader className="bg-muted/50">
+                          <TableRow className="h-14 border-b-border/30">
+                            <TableHead className={cn("font-black text-[11px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('feature_interface')}</TableHead>
+                            <TableHead className="text-center font-black text-[11px] uppercase tracking-widest">{t('view')}</TableHead>
+                            <TableHead className="text-center font-black text-[11px] uppercase tracking-widest">{t('create')}</TableHead>
+                            <TableHead className="text-center font-black text-[11px] uppercase tracking-widest">{t('update')}</TableHead>
+                            <TableHead className="text-center font-black text-[11px] uppercase tracking-widest">{t('delete')}</TableHead>
                           </TableRow>
-                        ))}
-                      </TableBody>
-                   </Table>
-                </div>
-             </div>
-          </div>
+                        </TableHeader>
+                        <TableBody>
+                          {featureList.map((f) => (
+                            <TableRow key={f.id} className="hover:bg-white border-b last:border-0 h-14 transition-colors">
+                              <TableCell className="font-bold text-xs">{t(f.labelKey as any)}</TableCell>
+                              <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                              <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                              <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                              <TableCell className="text-center"><Checkbox className="rounded-md border-primary/20 data-[state=checked]:bg-primary" /></TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                     </Table>
+                  </div>
+               </TabsContent>
 
-          <DialogFooter className="p-8 bg-muted/20 border-t gap-3">
-             <Button variant="ghost" onClick={() => setIsNewUserOpen(false)} className="h-12 px-8 font-black text-xs">{t('cancel')}</Button>
-             <Button className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white">{t('save_and_complete')}</Button>
-          </DialogFooter>
+               {/* Tab 4: Security */}
+               <TabsContent value="security" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  <div className="space-y-8 max-w-2xl">
+                     <div className="space-y-4 p-6 bg-muted/20 rounded-2xl border border-primary/5">
+                        <div className="flex items-center justify-between">
+                           <div className="space-y-1">
+                              <Label className="text-sm font-black">{isRtl ? 'المصادقة الثنائية (2FA)' : 'Two-Factor Authentication'}</Label>
+                              <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'فرض رسالة تحقق SMS عند كل عملية دخول للموظف.' : 'Require SMS verification on every staff login.'}</p>
+                           </div>
+                           <Switch />
+                        </div>
+                        <div className="h-px bg-border/40" />
+                        <div className="flex items-center justify-between">
+                           <div className="space-y-1">
+                              <Label className="text-sm font-black">{isRtl ? 'فرض تغيير كلمة المرور' : 'Force Password Change'}</Label>
+                              <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'سيُطلب من الموظف تغيير كلمة المرور عند أول دخول.' : 'Staff will be prompted to change password on first login.'}</p>
+                           </div>
+                           <Switch defaultChecked />
+                        </div>
+                     </div>
+                     
+                     <div className="space-y-2">
+                        <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'كلمة المرور المؤقتة' : 'Initial Password'}</Label>
+                        <Input type="password" placeholder="••••••••" className="h-12 rounded-xl font-bold bg-muted/30 border-primary/5" />
+                     </div>
+                  </div>
+               </TabsContent>
+            </div>
+
+            <DialogFooter className="p-8 bg-muted/20 border-t gap-3 shrink-0">
+               <Button variant="ghost" onClick={() => setIsNewUserOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-muted/50 rounded-xl transition-all">{t('cancel')}</Button>
+               <Button onClick={handleSaveUser} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
+                  {t('save_and_complete')}
+               </Button>
+            </DialogFooter>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </div>
