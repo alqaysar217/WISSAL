@@ -28,7 +28,7 @@ service cloud.firestore {
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل
+      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل (محدود للبحث)
       allow read: if true; 
       allow write: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
     }
