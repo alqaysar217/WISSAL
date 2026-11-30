@@ -63,23 +63,39 @@ export default function SystemReports() {
     { name: t('channel_branch'), value: 100, color: '#ef4444' },
   ], [t]);
 
+  const statusData = useMemo(() => [
+    { name: t('new'), value: 120, color: '#A855F7' },
+    { name: t('solved'), value: 450, color: '#22C55E' },
+    { name: t('rejected'), value: 45, color: '#EF4444' },
+    { name: t('referred'), value: 85, color: '#F59E0B' },
+    { name: t('in_progress'), value: 110, color: '#3B82F6' },
+  ].sort((a, b) => b.value - a.value), [t]);
+
   const deptLoadData = useMemo(() => [
-    { name: t('it'), incoming: 45, solved: 40 },
-    { name: t('customer_service'), incoming: 120, solved: 110 },
-    { name: t('finance'), incoming: 30, solved: 28 },
-    { name: t('accounts'), incoming: 95, solved: 85 },
-    { name: t('app'), incoming: 150, solved: 130 },
-    { name: t('wallets'), incoming: 75, solved: 65 },
-    { name: t('transfers'), incoming: 110, solved: 105 },
-    { name: t('cards'), incoming: 85, solved: 75 },
-    { name: t('financing'), incoming: 55, solved: 45 },
-    { name: t('security'), incoming: 40, solved: 38 },
-    { name: t('branches'), incoming: 65, solved: 60 },
-    { name: t('hr'), incoming: 20, solved: 20 },
-    { name: t('agents'), incoming: 50, solved: 45 },
-    { name: t('call_center'), incoming: 180, solved: 175 },
-    { name: t('compliance'), incoming: 25, solved: 24 },
-  ].sort((a, b) => b.incoming - a.incoming), [t]); // Sorted Descending
+    { name: 'it', incoming: 45, solved: 40 },
+    { name: 'customer_service', incoming: 120, solved: 110 },
+    { name: 'finance', incoming: 30, solved: 28 },
+    { name: 'accounts', incoming: 95, solved: 85 },
+    { name: 'app', incoming: 150, solved: 130 },
+    { name: 'wallets', incoming: 75, solved: 65 },
+    { name: 'transfers', incoming: 110, solved: 105 },
+    { name: 'cards', incoming: 85, solved: 75 },
+    { name: 'financing', incoming: 55, solved: 45 },
+    { name: 'security', incoming: 40, solved: 38 },
+    { name: 'branches', incoming: 65, solved: 60 },
+    { name: 'hr', incoming: 20, solved: 20 },
+    { name: 'agents', incoming: 50, solved: 45 },
+    { name: 'call_center', incoming: 180, solved: 175 },
+    { name: 'compliance', incoming: 25, solved: 24 },
+  ].sort((a, b) => b.incoming - a.incoming), []);
+
+  const staffPerformanceData = useMemo(() => [
+    { name: 'Ahmed', solved: 142 },
+    { name: 'Sarah', solved: 125 },
+    { name: 'Omar', solved: 98 },
+    { name: 'Khaled', solved: 110 },
+    { name: 'Fatima', solved: 115 },
+  ].sort((a, b) => b.solved - a.solved), []);
 
   if (!mounted) return null;
 
@@ -98,13 +114,13 @@ export default function SystemReports() {
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs rounded-md">
+          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-black gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs rounded-md">
             <Download className="w-4 h-4" /> {t('export')}
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards Row - Horizontal Compact */}
+      {/* KPI Cards Row - Compact Design */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPIItem title={t('complaints_count')} value="1240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
         <KPIItem title={t('solved_count')} value="1120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
@@ -114,7 +130,8 @@ export default function SystemReports() {
 
       {/* Main Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* volume Trend Chart */}
+        
+        {/* 1. Volume Trend Chart */}
         <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
@@ -177,7 +194,7 @@ export default function SystemReports() {
           </CardContent>
         </Card>
 
-        {/* Distribution Pie Chart */}
+        {/* 2. Volume by Channel Chart */}
         <Card className="lg:col-span-4 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex items-center gap-3">
@@ -234,7 +251,46 @@ export default function SystemReports() {
           </CardContent>
         </Card>
 
-        {/* Department Performance Chart */}
+        {/* 3. Volume by Status Chart (NEW) */}
+        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Calendar className="w-3.5 h-3.5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Filter className="w-3.5 h-3.5" />
+                   </Button>
+                </div>
+                <div className="flex flex-col">
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('by_status')}</CardTitle>
+                  <CardDescription className="text-[10px] font-bold">{t('status_dist_desc')}</CardDescription>
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-10">
+             <div className="h-[300px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                   <BarChart data={statusData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                      <XAxis dataKey="name" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
+                      <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
+                      <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={40}>
+                         {statusData.map((entry, index) => (
+                           <Cell key={`cell-${index}`} fill={entry.color} fillOpacity={0.8} />
+                         ))}
+                      </Bar>
+                   </BarChart>
+                </ResponsiveContainer>
+             </div>
+          </CardContent>
+        </Card>
+
+        {/* 4. Department Performance Chart (SORTED DESC) */}
         <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
@@ -262,30 +318,68 @@ export default function SystemReports() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                  <XAxis 
-                    type="number"
-                    axisLine={{ stroke: 'hsl(var(--border))' }}
-                    tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                  />
+                  <XAxis type="number" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
                   <YAxis 
                     dataKey="name" 
                     type="category"
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={(props) => {
+                      const { x, y, payload } = props;
+                      return (
+                        <text x={x} y={y} dy={4} textAnchor={isRtl ? "start" : "end"} fill="hsl(var(--muted-foreground))" fontSize={10} fontWeight={800}>
+                          {t(payload.value as any)}
+                        </text>
+                      );
+                    }} 
                     width={140}
                     orientation={isRtl ? 'right' : 'left'}
                   />
                   <Tooltip 
                     cursor={{fill: 'hsl(var(--primary)/0.05)'}}
                     contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                    formatter={(value: any, name: any, props: any) => [value, t(name as any)]}
                   />
-                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name={t('complaints_count')} barSize={12} />
-                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name={t('solved_count')} barSize={12} />
+                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name="complaints_count" barSize={12} />
+                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="solved_count" barSize={12} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* 5. Staff Performance Chart (NEW & SORTED DESC) */}
+        <Card className="lg:col-span-12 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Calendar className="w-3.5 h-3.5" />
+                   </Button>
+                   <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary transition-all">
+                      <Filter className="w-3.5 h-3.5" />
+                   </Button>
+                </div>
+                <div className="flex flex-col">
+                  <CardTitle className="text-sm font-black uppercase tracking-tight">{t('staff_performance_chart')}</CardTitle>
+                  <CardDescription className="text-[10px] font-bold">{t('staff_perf_desc')}</CardDescription>
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-10">
+             <div className="h-[350px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                   <BarChart data={staffPerformanceData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                      <XAxis dataKey="name" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 11, fontWeight: 800, fill: 'hsl(var(--primary))' }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
+                      <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
+                      <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name={t('solved_count')} barSize={35} />
+                   </BarChart>
+                </ResponsiveContainer>
+             </div>
           </CardContent>
         </Card>
       </div>
