@@ -77,24 +77,25 @@ export default function ERPComplaintsList() {
   };
   
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-700">
+    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
       <ComplaintsHeader titleKey="all_complaints" />
 
-      <FiltersBar 
-        search={search} setSearch={setSearch}
-        status={status} setStatus={setStatus}
-        priority={priority} setPriority={setPriority}
-        dateFrom={dateFrom} setDateFrom={setDateFrom}
-        dateTo={dateTo} setDateTo={setDateTo}
-        onReset={handleReset}
-        onExport={handleExport}
-      />
-
-      <ComplaintsStats />
+      <div className="flex flex-col gap-2.5">
+        <FiltersBar 
+          search={search} setSearch={setSearch}
+          status={status} setStatus={setStatus}
+          priority={priority} setPriority={setPriority}
+          dateFrom={dateFrom} setDateFrom={setDateFrom}
+          dateTo={dateTo} setDateTo={setDateTo}
+          onReset={handleReset}
+          onExport={handleExport}
+        />
+        <ComplaintsStats />
+      </div>
 
       <DataTable data={filteredData} isLoading={isLoading} />
 
-      <div className="mt-4 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
+      <div className="mt-2 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
             <Info className="w-4.5 h-4.5 text-primary" />

@@ -16,18 +16,18 @@ export function ComplaintsStats() {
 
   return (
     <div className="w-full">
-      <div className="flex items-center bg-card/60 backdrop-blur-md p-1.5 rounded-md border border-border/40 shadow-sm w-full transition-all duration-300">
+      <div className="flex items-center bg-card/60 backdrop-blur-md p-1 rounded-md border border-border/40 shadow-sm w-full transition-all duration-300">
         {stats.map((stat, i) => (
           <div 
             key={i} 
-            className="flex-1 flex items-center justify-center gap-1.5 md:gap-3 group whitespace-nowrap border-r last:border-0 border-border/20 px-2"
+            className="flex-1 flex items-center justify-center gap-1.5 md:gap-3 group whitespace-nowrap border-r last:border-0 border-border/20 px-2 py-0.5"
           >
             {/* Icon - Smaller and Compact */}
             <div className={cn(
-              "p-1.5 rounded-md shrink-0 flex items-center justify-center transition-transform group-hover:scale-105", 
+              "p-1 rounded-md shrink-0 flex items-center justify-center transition-transform group-hover:scale-105", 
               stat.bg
             )}>
-              <stat.icon className={cn("w-3.5 h-3.5", stat.color)} />
+              <stat.icon className={cn("w-3 h-3", stat.color)} />
             </div>
             
             {/* Label and Value - Row side by side */}

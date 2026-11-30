@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
@@ -45,20 +45,21 @@ export default function ArchivedComplaints() {
   }, [rawData, search, status, priority]);
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-700">
+    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
       <ComplaintsHeader titleKey="archived_complaints" />
 
-      <FiltersBar 
-        search={search} setSearch={setSearch}
-        status={status} setStatus={setStatus}
-        priority={priority} setPriority={setPriority}
-        dateFrom={dateFrom} setDateFrom={setDateFrom}
-        dateTo={dateTo} setDateTo={setDateTo}
-        onReset={() => {}}
-        onExport={() => {}}
-      />
-
-      <ComplaintsStats />
+      <div className="flex flex-col gap-2.5">
+        <FiltersBar 
+          search={search} setSearch={setSearch}
+          status={status} setStatus={setStatus}
+          priority={priority} setPriority={setPriority}
+          dateFrom={dateFrom} setDateFrom={setDateFrom}
+          dateTo={dateTo} setDateTo={setDateTo}
+          onReset={() => {}}
+          onExport={() => {}}
+        />
+        <ComplaintsStats />
+      </div>
 
       <DataTable data={filteredData} isLoading={isLoading} />
     </div>
