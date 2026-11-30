@@ -98,7 +98,7 @@ export default function StaffSessions() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-3 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -128,7 +128,7 @@ export default function StaffSessions() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-card/80 backdrop-blur-md p-3 rounded-xl border border-border shadow-sm">
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
           {/* 1. Search */}
@@ -197,7 +197,7 @@ export default function StaffSessions() {
           </Popover>
 
           {/* 4. Export */}
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
+          <Button variant="outline" className="h-10 px-4 gap-2 border-border bg-card text-xs font-black rounded-md hover:bg-muted transition-all">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 

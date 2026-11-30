@@ -182,7 +182,7 @@ export default function TrashBin() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-4 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -197,7 +197,7 @@ export default function TrashBin() {
       </div>
 
       {/* Unified Filter Bar (Search, Export, Filter, Period) */}
-      <div className="bg-card/80 backdrop-blur-md p-3 rounded-xl border border-border shadow-sm">
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
           {/* 1. Search Engine */}

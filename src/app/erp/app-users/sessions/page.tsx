@@ -99,7 +99,7 @@ export default function LoginSessions() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700">
+    <div className="space-y-3 animate-in fade-in duration-700">
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -123,7 +123,7 @@ export default function LoginSessions() {
       </div>
 
       {/* Unified Filters Bar */}
-      <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
           <div className="relative flex-1 min-w-[250px] group">

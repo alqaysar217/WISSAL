@@ -43,7 +43,7 @@ export default function HandoverManagement() {
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 pb-10">
+    <div className="space-y-4 animate-in fade-in duration-700 pb-10">
       {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
