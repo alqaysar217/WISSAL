@@ -176,9 +176,6 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuItems.map((group) => (
           <SidebarGroup key={group.group} className="p-0">
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden px-2 mb-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground/50">
-              {group.group}
-            </SidebarGroupLabel>
             <SidebarMenu className="space-y-1">
               {group.items.map((item) => {
                 const isActive = pathname === item.href || (item.subItems && pathname.startsWith(item.href));
@@ -200,19 +197,29 @@ export function Sidebar() {
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                           <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
-                            {item.subItems.map((sub) => (
-                              <SidebarMenuSubItem key={sub.href}>
-                                <SidebarMenuSubButton asChild isActive={pathname === sub.href}>
-                                  <Link href={sub.href} className={cn(
-                                    "flex items-center gap-3 text-[12px] font-bold",
-                                    isRtl ? "text-right" : "text-left"
-                                  )}>
-                                    <sub.icon className="w-3.5 h-3.5" />
-                                    <span>{sub.label}</span>
-                                  </Link>
-                                </SidebarMenuSubButton>
-                              </SidebarMenuSubItem>
-                            ))}
+                            {item.subItems.map((sub) => {
+                              const isSubActive = pathname === sub.href;
+                              return (
+                                <SidebarMenuSubItem key={sub.href}>
+                                  <SidebarMenuSubButton 
+                                    asChild 
+                                    isActive={isSubActive}
+                                    className={cn(
+                                      "transition-all duration-300 rounded-md",
+                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none" : ""
+                                    )}
+                                  >
+                                    <Link href={sub.href} className={cn(
+                                      "flex items-center gap-3 text-[12px] font-bold",
+                                      isRtl ? "text-right" : "text-left"
+                                    )}>
+                                      <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "text-white" : "")} />
+                                      <span>{sub.label}</span>
+                                    </Link>
+                                  </SidebarMenuSubButton>
+                                </SidebarMenuSubItem>
+                              );
+                            })}
                           </SidebarMenuSub>
                         </CollapsibleContent>
                       </SidebarMenuItem>
