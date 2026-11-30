@@ -3,9 +3,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { 
   Zap, 
-  TrendingUp, 
-  Target, 
-  Award, 
   CheckCircle2, 
   AlertCircle, 
   Clock, 
@@ -15,8 +12,9 @@ import {
   ChevronLeft,
   Calendar,
   RotateCcw,
-  ArrowUpRight,
   ArrowRightLeft,
+  History,
+  XCircle,
   Timer
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -68,7 +66,10 @@ export default function StaffPerformanceReport() {
   }, [search]);
 
   const handleExport = () => {
-    const headers = "Staff Name,Solved,In Progress,Rejected,Referred,Shift,Efficiency Score\n";
+    const headers = isRtl 
+      ? "الموظف,تم الحل,قيد التنفيذ,مرفوض,محالة,وردية,مؤشر الكفاءة\n"
+      : "Staff Name,Solved,In Progress,Rejected,Referred,Shift,Efficiency Score\n";
+    
     const rows = filteredStaff.map(s => 
       `"${s.name}",${s.solved},${s.inProgress},${s.rejected},${s.referred},${s.shift},${s.efficiency}%`
     ).join("\n");
@@ -108,17 +109,24 @@ export default function StaffPerformanceReport() {
         </Button>
       </div>
 
-      {/* Compact KPI Stats Strip */}
+      {/* Compact KPI Stats Strip - Horizontal Side-by-Side with Icons */}
       <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm">
-        <CompactStat label={t('solved')} value="475" color="text-green-600" />
-        <CompactStat label={t('in_progress')} value="49" color="text-blue-500" />
-        <CompactStat label={t('rejected')} value="8" color="text-destructive" />
-        <CompactStat label={t('referred')} value="38" color="text-orange-500" />
-        <CompactStat label={t('shift_transfer')} value="17" color="text-purple-500" />
+        <div className="flex flex-wrap gap-x-8 gap-y-4">
+          <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
+          <CompactStat label={t('in_progress')} value="49" color="text-blue-500" icon={Clock} />
+          <CompactStat label={t('rejected')} value="8" color="text-destructive" icon={XCircle} />
+          <CompactStat label={t('referred')} value="38" color="text-orange-500" icon={ArrowRightLeft} />
+          <CompactStat label={t('shift')} value="17" color="text-purple-500" icon={History} />
+        </div>
         <div className="h-8 w-px bg-border/50 hidden md:block" />
-        <div className="flex flex-col items-center md:items-end">
-           <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('avg_response_time')}</span>
-           <span className="text-lg font-black text-primary font-mono tracking-tighter">14.2h</span>
+        <div className="flex items-center gap-3">
+           <div className="p-2 bg-primary/5 rounded-lg text-primary">
+              <Timer className="w-4 h-4" />
+           </div>
+           <div className="flex flex-col">
+              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('avg_response_time')}</span>
+              <span className="text-lg font-black text-primary font-mono tracking-tighter">14.2h</span>
+           </div>
         </div>
       </div>
 
@@ -223,7 +231,7 @@ export default function StaffPerformanceReport() {
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('in_progress')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('rejected')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('referred')}</TableHead>
-              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('shift_transfer')}</TableHead>
+              <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('shift')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('performance_score')}</TableHead>
               <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
             </TableRow>
@@ -237,15 +245,15 @@ export default function StaffPerformanceReport() {
                     <span className="text-xs font-black">{s.name}</span>
                   </div>
                 </TableCell>
-                <TableCell className="text-center font-black text-xs text-green-600 font-mono">142</TableCell>
-                <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">8</TableCell>
-                <TableCell className="text-center font-bold text-xs text-destructive font-mono">2</TableCell>
-                <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">10</TableCell>
-                <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">2</TableCell>
+                <TableCell className="text-center font-black text-xs text-green-600 font-mono">{s.solved}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-destructive font-mono">{s.rejected}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</TableCell>
+                <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</TableCell>
                 <TableCell className="text-center">
                   <div className="flex flex-col gap-1 items-center px-4">
-                    <span className="text-[10px] font-black font-mono">98%</span>
-                    <Progress value={98} className={cn("h-1 w-24 [&>div]:bg-green-500")} />
+                    <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
+                    <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500")} />
                   </div>
                 </TableCell>
                 <TableCell className="text-center">
@@ -275,11 +283,37 @@ export default function StaffPerformanceReport() {
   );
 }
 
-function CompactStat({ label, value, color }: { label: string, value: string, color: string }) {
+function CompactStat({ label, value, color, icon: Icon }: any) {
   return (
-    <div className="flex flex-col items-center">
-       <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{label}</span>
-       <span className={cn("text-lg font-black font-mono tracking-tighter", color)}>{value}</span>
+    <div className="flex items-center gap-2.5">
+       <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}>
+         <Icon className={cn("w-4 h-4", color)} />
+       </div>
+       <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span>
+          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
+       </div>
     </div>
+  );
+}
+
+function Target({ className }: { className?: string }) {
+  return (
+    <svg 
+      xmlns="http://www.w3.org/2000/svg" 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round" 
+      className={className}
+    >
+      <circle cx="12" cy="12" r="10" />
+      <circle cx="12" cy="12" r="6" />
+      <circle cx="12" cy="12" r="2" />
+    </svg>
   );
 }
