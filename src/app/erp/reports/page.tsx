@@ -127,7 +127,7 @@ export default function SystemReports() {
           <CardContent className="pt-8">
             <div className="h-[350px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={volumeData}>
+                <AreaChart data={volumeData} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
                   <defs>
                     <linearGradient id="colorComplaints" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
@@ -141,12 +141,17 @@ export default function SystemReports() {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis 
                     dataKey="name" 
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                    tickLine={false} 
+                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    dy={10}
+                  />
+                  <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{fontSize: 10, fontWeight: 900, fill: 'currentColor'}} 
-                    orientation={isRtl ? "right" : "left"} 
+                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    dx={isRtl ? 10 : -10}
                   />
-                  <YAxis hide />
                   <Tooltip 
                     contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
                   />
@@ -219,15 +224,21 @@ export default function SystemReports() {
           <CardContent className="pt-8">
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptLoadData} barGap={12}>
+                <BarChart data={deptLoadData} barGap={12} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
                   <XAxis 
                     dataKey="name" 
+                    axisLine={{ stroke: 'hsl(var(--border))' }}
+                    tickLine={false} 
+                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    dy={10}
+                  />
+                  <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{fontSize: 11, fontWeight: 900, fill: 'currentColor'}} 
+                    tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                    dx={isRtl ? 10 : -10}
                   />
-                  <YAxis hide />
                   <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} />
                   <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[4, 4, 0, 0]} name={t('complaints_count')} />
                   <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name={t('solved_count')} />

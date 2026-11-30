@@ -123,7 +123,7 @@ export default function DepartmentEfficiencyReport() {
          <CardContent className="pt-8">
             <div className="h-[350px] w-full">
                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={deptData} layout="vertical">
+                  <BarChart data={deptData} layout="vertical" margin={{ top: 10, right: 40, left: 20, bottom: 10 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
                     <XAxis type="number" hide />
                     <YAxis 
@@ -131,7 +131,7 @@ export default function DepartmentEfficiencyReport() {
                       type="category" 
                       axisLine={false} 
                       tickLine={false} 
-                      tick={{fontSize: 11, fontWeight: 900, fill: 'currentColor'}} 
+                      tick={{ fontSize: 11, fontWeight: 800, fill: 'hsl(var(--muted-foreground))' }} 
                       width={100}
                     />
                     <Tooltip 

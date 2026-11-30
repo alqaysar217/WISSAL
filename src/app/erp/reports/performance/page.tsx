@@ -300,15 +300,21 @@ export default function StaffPerformanceReport() {
            <CardContent className="pt-10">
               <div className="h-[450px] w-full">
                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={filteredStaff} barGap={8}>
+                    <BarChart data={filteredStaff} barGap={8} margin={{ top: 20, right: 30, left: 0, bottom: 40 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
                       <XAxis 
                         dataKey="name" 
+                        axisLine={{ stroke: 'hsl(var(--border))' }}
+                        tickLine={false} 
+                        tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                        dy={10}
+                      />
+                      <YAxis 
                         axisLine={false} 
                         tickLine={false} 
-                        tick={{fontSize: 11, fontWeight: 900, fill: 'currentColor'}} 
+                        tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                        dx={isRtl ? 10 : -10}
                       />
-                      <YAxis hide />
                       <Tooltip 
                         cursor={{fill: 'hsl(var(--primary)/0.05)'}}
                         contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
@@ -317,6 +323,7 @@ export default function StaffPerformanceReport() {
                          verticalAlign="top" 
                          align="right" 
                          iconType="circle"
+                         wrapperStyle={{ paddingTop: 10, paddingBottom: 20 }}
                          formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2">{t(value as any)}</span>}
                       />
                       <Bar dataKey="solved" fill="#22c55e" radius={[4, 4, 0, 0]} name="solved" />

@@ -92,7 +92,7 @@ export default function HistoricalComparisonReport() {
                <input type="date" className="h-10 px-3 rounded-md bg-muted/30 border-none font-bold text-xs flex-1" defaultValue="2024-05-01" />
                <input type="date" className="h-10 px-3 rounded-md bg-muted/30 border-none font-bold text-xs flex-1" defaultValue="2024-05-31" />
             </CardContent>
-         </Card>
+         </div>
       </div>
 
       {/* Comparison Growth Indicators */}
@@ -120,7 +120,7 @@ export default function HistoricalComparisonReport() {
          <CardContent className="pt-10">
             <div className="h-[400px] w-full">
                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={comparisonData}>
+                  <AreaChart data={comparisonData} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
                     <defs>
                       <linearGradient id="colorP1" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
@@ -132,8 +132,19 @@ export default function HistoricalComparisonReport() {
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 900, fill: 'currentColor'}} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 900, fill: 'currentColor'}} />
+                    <XAxis 
+                      dataKey="name" 
+                      axisLine={{ stroke: 'hsl(var(--border))' }}
+                      tickLine={false} 
+                      tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                      dx={isRtl ? 10 : -10}
+                    />
                     <Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
                     <Area type="monotone" dataKey="period1" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorP1)" strokeWidth={4} />
                     <Area type="monotone" dataKey="period2" stroke="#a855f7" fillOpacity={1} fill="url(#colorP2)" strokeWidth={4} />
