@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc } from 'firebase/firestore';
@@ -24,8 +24,6 @@ import {
   FileText,
   Image as ImageIcon,
   Loader2,
-  User as UserIcon,
-  Phone
 } from 'lucide-react';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
@@ -35,7 +33,7 @@ export default function NewComplaint() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // جلب بيانات ملف المستخدم من Firestore لعرض الاسم والهاتف الصحيحين
+  // جلب بيانات ملف المستخدم
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
@@ -43,8 +41,12 @@ export default function NewComplaint() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
+  // الخيارات الافتراضية
+  const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
+  const defaultType = defaultCategory.types.find(t => t.id === 'other-inq') || defaultCategory.types[0];
+
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(defaultCategory);
+  const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultType);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,13 +56,17 @@ export default function NewComplaint() {
   const handleCategoryChange = (catId: string) => {
     const category = COMPLAINT_CATEGORIES.find(c => c.id === catId);
     setSelectedCategory(category || null);
-    setSelectedType(null);
+    // تصفير النوع عند تغيير المجال
+    if (category) {
+      setSelectedType(category.types[0] || null);
+    }
     setDynamicValues({});
   };
 
   const handleTypeChange = (typeId: string) => {
     const type = selectedCategory?.types.find(t => t.id === typeId);
     setSelectedType(type || null);
+    setDynamicValues({});
   };
 
   const handleDynamicChange = (fieldId: string, value: string) => {
@@ -176,63 +182,71 @@ export default function NewComplaint() {
           <p className="text-muted-foreground text-[13px] mt-1">يرجى تعبئة البيانات التالية بدقة لنتمكن من مساعدتك</p>
         </div>
 
-        <div className="space-y-3">
-          <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
-            <LayoutGrid className="w-4 h-4 text-primary" />
-            مجال البلاغ
-          </Label>
-          <Select dir="rtl" onValueChange={handleCategoryChange}>
-            <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right">
-              <SelectValue placeholder="اختر مجال البلاغ..." />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl border shadow-2xl p-1">
-              {COMPLAINT_CATEGORIES.map(cat => (
-                <SelectItem key={cat.id} value={cat.id} className="rounded-lg py-3">
-                   <span className="text-[13px] font-bold">{cat.nameAr}</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {selectedCategory && (
-          <div className="space-y-3 animate-in slide-in-from-top-2 duration-300">
-            <Label className="text-[14px] font-bold flex items-center gap-2 px-1 text-foreground">
-              <Check className="w-4 h-4 text-primary" />
-              نوع المشكلة بالتحديد
+        {/* اختيارات المجال والنوع - ظاهرة دائماً */}
+        <div className="space-y-4">
+          <div className="space-y-2.5">
+            <Label className="text-[13px] font-bold flex items-center gap-2 px-1 text-foreground">
+              <LayoutGrid className="w-4 h-4 text-primary" />
+              مجال البلاغ
             </Label>
-            <Select dir="rtl" onValueChange={handleTypeChange}>
-              <SelectTrigger className="h-14 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right">
-                <SelectValue placeholder="حدد نوع المشكلة..." />
+            <Select dir="rtl" value={selectedCategory?.id} onValueChange={handleCategoryChange}>
+              <SelectTrigger className="h-13 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right font-bold text-sm">
+                <SelectValue placeholder="اختر مجال البلاغ..." />
               </SelectTrigger>
               <SelectContent className="rounded-xl border shadow-2xl p-1">
-                {selectedCategory.types.map(type => (
-                  <SelectItem key={type.id} value={type.id} className="rounded-lg py-3">
-                     <span className="text-[13px] font-bold">{type.nameAr}</span>
+                {COMPLAINT_CATEGORIES.map(cat => (
+                  <SelectItem key={cat.id} value={cat.id} className="rounded-lg py-2.5">
+                    <span className="text-[13px] font-bold">{cat.nameAr}</span>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-        )}
+
+          <div className="space-y-2.5 animate-in slide-in-from-top-2 duration-300">
+            <Label className="text-[13px] font-bold flex items-center gap-2 px-1 text-foreground">
+              <Check className="w-4 h-4 text-primary" />
+              نوع المشكلة بالتحديد
+            </Label>
+            <Select dir="rtl" value={selectedType?.id} onValueChange={handleTypeChange}>
+              <SelectTrigger className="h-13 rounded-xl border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm focus:ring-2 ring-primary/20 text-right font-bold text-sm">
+                <SelectValue placeholder="حدد نوع المشكلة..." />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl border shadow-2xl p-1">
+                {selectedCategory?.types.map(type => (
+                  <SelectItem key={type.id} value={type.id} className="rounded-lg py-2.5">
+                    <span className="text-[13px] font-bold">{type.nameAr}</span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
 
         {selectedType && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-white/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6">
-              {selectedType.fields.map(field => (
-                <div key={field.id} className="space-y-2">
-                  <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
-                    {field.labelAr}
-                    {field.required && <span className="text-destructive">*</span>}
-                  </Label>
-                  <Input 
-                    className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-sm" 
-                    placeholder={`أدخل ${field.labelAr}`}
-                    value={dynamicValues[field.id] || ''}
-                    onChange={(e) => handleDynamicChange(field.id, e.target.value)}
-                  />
+              
+              {/* الحقول الذكية: تظهر فقط إذا كان هناك حقول معرفة لنوع المشكلة */}
+              {selectedType.fields.length > 0 && (
+                <div className="space-y-5 pb-2 border-b border-dashed border-primary/10 mb-2">
+                  <p className="text-[10px] font-black text-primary uppercase tracking-widest px-1">معلومات تقنية إضافية</p>
+                  {selectedType.fields.map(field => (
+                    <div key={field.id} className="space-y-2">
+                      <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                        {field.labelAr}
+                        {field.required && <span className="text-destructive">*</span>}
+                      </Label>
+                      <Input 
+                        className="rounded-xl h-12 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-sm font-bold" 
+                        placeholder={`أدخل ${field.labelAr}`}
+                        value={dynamicValues[field.id] || ''}
+                        onChange={(e) => handleDynamicChange(field.id, e.target.value)}
+                      />
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
 
               <div className="space-y-2">
                 <Label className="text-[12px] font-bold text-muted-foreground flex items-center gap-2 px-1">
@@ -240,7 +254,7 @@ export default function NewComplaint() {
                   وصف المشكلة بالتفصيل
                 </Label>
                 <Textarea 
-                  className="rounded-xl min-h-[120px] bg-secondary/30 border-primary/5 focus:bg-white transition-all resize-none text-sm leading-relaxed"
+                  className="rounded-xl min-h-[120px] bg-secondary/30 border-primary/5 focus:bg-white transition-all resize-none text-sm leading-relaxed font-medium"
                   placeholder="اشرح ما حدث معك بوضوح لنتمكن من مساعدتك..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
