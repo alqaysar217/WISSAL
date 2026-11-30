@@ -106,7 +106,7 @@ export default function StaffPerformanceReport() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 pb-10">
+    <div className="space-y-6 animate-in fade-in duration-700 pb-10">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -122,17 +122,17 @@ export default function StaffPerformanceReport() {
         {/* Toggle View Mode Button */}
         <Button 
           onClick={() => setViewMode(viewMode === 'table' ? 'chart' : 'table')}
-          className="bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform"
+          className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform"
         >
           {viewMode === 'table' ? (
-            <><BarChart3 className="w-4 h-4" /> {lang === 'ar' ? 'التحليل البياني' : 'View Analytics'}</>
+            <><BarChart3 className="w-4 h-4" /> {t('view_analytics')}</>
           ) : (
-            <><TableIcon className="w-4 h-4" /> {lang === 'ar' ? 'عرض الجدول' : 'View Table'}</>
+            <><TableIcon className="w-4 h-4" /> {t('view_table')}</>
           )}
         </Button>
       </div>
 
-      {/* Compact KPI Stats Strip */}
+      {/* Compact KPI Stats Strip - Horizontal Icons + Text + Numbers */}
       <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm">
         <div className="flex flex-wrap gap-x-8 gap-y-4">
           <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
@@ -157,7 +157,6 @@ export default function StaffPerformanceReport() {
       <div className="bg-card/80 backdrop-blur-md p-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -174,55 +173,21 @@ export default function StaffPerformanceReport() {
             />
           </div>
 
-          {/* Period Selection */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-                {(dateFrom || dateTo) && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                    !
-                  </span>
-                )}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input 
-                    type="date" 
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
-                  />
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input 
-                    type="date" 
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
-                  />
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-              <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{lang === 'ar' ? 'تصفية حسب القسم' : 'Filter by Dept'}</p>
-                <div className="flex flex-col gap-1">
-                   {['IT', 'Customer Service', 'Finance', 'Security'].map(dept => (
-                     <button key={dept} className={cn("px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-md transition-all text-right")}>{dept}</button>
-                   ))}
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
                 </div>
               </div>
             </PopoverContent>
@@ -232,15 +197,9 @@ export default function StaffPerformanceReport() {
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
-            onClick={handleReset}
-          >
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
-
         </div>
       </div>
 
@@ -294,14 +253,14 @@ export default function StaffPerformanceReport() {
         <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500">
            <CardHeader className="border-b bg-muted/20 pb-4">
               <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                 <BarChart3 className="w-4 h-4 text-primary" /> {lang === 'ar' ? 'مقارنة أداء العاملين' : 'Staff Performance Chart'}
+                 <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
               </CardTitle>
            </CardHeader>
            <CardContent className="pt-10">
               <div className="h-[450px] w-full">
                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={filteredStaff} barGap={8} margin={{ top: 20, right: 30, left: 0, bottom: 40 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                    <BarChart data={filteredStaff} barGap={8} margin={{ top: 20, right: 30, left: 10, bottom: 40 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
                         dataKey="name" 
                         axisLine={{ stroke: 'hsl(var(--border))' }}
@@ -340,13 +299,13 @@ export default function StaffPerformanceReport() {
 
       {/* Regulatory Note */}
       <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start">
-         <div className="p-3 bg-white rounded-xl shadow-sm text-primary"><Target className="w-6 h-6" /></div>
+         <div className="p-3 bg-white rounded-xl shadow-sm text-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+         </div>
          <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{lang === 'ar' ? 'بروتوكول قياس الكفاءة التشغيلية' : 'Efficiency Measurement Protocol'}</p>
+            <p className="text-xs font-black uppercase tracking-tight">{t('efficiency_measurement_protocol')}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {lang === 'ar' 
-                ? 'يتم احتساب مؤشر الكفاءة بناءً على عدد البلاغات المحلولة مقارنة بالبلاغات المرفوضة أو المحالة. يتم رصد كافة التحركات عبر سجل التدقيق لضمان دقة التقارير الرقابية وفصل تسليم الورديات عن التوجيه الفني بين الأقسام.' 
-                : 'Efficiency score is calculated based on solved cases vs rejected or referred cases. All movements are recorded in the Audit Log to ensure regulatory accuracy and distinguish between shift handovers and technical routing between departments.'}
+              {t('efficiency_measurement_protocol_desc')}
             </p>
          </div>
       </div>
@@ -365,26 +324,5 @@ function CompactStat({ label, value, color, icon: Icon }: any) {
           <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
        </div>
     </div>
-  );
-}
-
-function Target({ className }: { className?: string }) {
-  return (
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round" 
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <circle cx="12" cy="12" r="6" />
-      <circle cx="12" cy="12" r="2" />
-    </svg>
   );
 }

@@ -117,14 +117,14 @@ export default function DepartmentEfficiencyReport() {
       <Card className="border-none shadow-sm bg-card overflow-hidden rounded-2xl">
          <CardHeader className="border-b bg-muted/20 pb-4">
             <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-               <BarChart3 className="w-4 h-4 text-primary" /> {lang === 'ar' ? 'مقارنة الحمولة الكلية' : 'Total Load Comparison'}
+               <BarChart3 className="w-4 h-4 text-primary" /> {t('total_load_comparison')}
             </CardTitle>
          </CardHeader>
          <CardContent className="pt-8">
             <div className="h-[350px] w-full">
                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={deptData} layout="vertical" margin={{ top: 10, right: 40, left: 20, bottom: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                  <BarChart data={deptData} layout="vertical" margin={{ top: 10, right: 40, left: 10, bottom: 10 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                     <XAxis type="number" hide />
                     <YAxis 
                       dataKey="name" 

@@ -64,7 +64,7 @@ export default function HistoricalComparisonReport() {
           </div>
         </div>
         <Button className="bg-premium-gradient border-none font-bold gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white">
-          <RefreshCcw className="w-4 h-4" /> تحديث المقارنة
+          <RefreshCcw className="w-4 h-4" /> {lang === 'ar' ? 'تحديث المقارنة' : 'Update Comparison'}
         </Button>
       </div>
 
@@ -92,7 +92,7 @@ export default function HistoricalComparisonReport() {
                <input type="date" className="h-10 px-3 rounded-md bg-muted/30 border-none font-bold text-xs flex-1" defaultValue="2024-05-01" />
                <input type="date" className="h-10 px-3 rounded-md bg-muted/30 border-none font-bold text-xs flex-1" defaultValue="2024-05-31" />
             </CardContent>
-         </div>
+         </Card>
       </div>
 
       {/* Comparison Growth Indicators */}
@@ -108,8 +108,8 @@ export default function HistoricalComparisonReport() {
          <CardHeader className="border-b bg-muted/20 pb-6">
             <div className="flex justify-between items-center">
                <div>
-                  <CardTitle className="text-sm font-black uppercase tracking-widest">{lang === 'ar' ? 'مقارنة حجم البلاغات التراكمي' : 'Cumulative Volume Comparison'}</CardTitle>
-                  <CardDescription className="text-[10px] font-bold">مقارنة أداء الفترة الحالية مقابل الفترة المرجعية المحددة</CardDescription>
+                  <CardTitle className="text-sm font-black uppercase tracking-widest">{t('cumulative_volume_comparison')}</CardTitle>
+                  <CardDescription className="text-[10px] font-bold">{lang === 'ar' ? 'مقارنة أداء الفترة الحالية مقابل الفترة المرجعية المحددة' : 'Compare current performance against reference period'}</CardDescription>
                </div>
                <div className="flex items-center gap-4 text-[9px] font-black uppercase">
                   <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> {t('baseline_period')}</div>

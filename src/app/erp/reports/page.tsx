@@ -74,7 +74,7 @@ export default function SystemReports() {
   ];
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 pb-10">
+    <div className="space-y-6 animate-in fade-in duration-700 pb-10">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
@@ -88,19 +88,19 @@ export default function SystemReports() {
         </div>
         
         <div className="flex gap-2 w-full md:w-auto">
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-11 border-primary/10 bg-card">
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs">
             <Calendar className="w-4 h-4 text-primary" /> {t('period')}
           </Button>
-          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-11 border-primary/10 bg-card">
+          <Button variant="outline" className="flex-1 md:flex-none font-bold gap-2 h-10 border-primary/10 bg-card text-xs">
             <Filter className="w-4 h-4 text-primary" /> {t('filters')}
           </Button>
-          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-11 px-6 shadow-xl shadow-primary/20 text-white">
+          <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-bold gap-2 h-10 px-6 shadow-xl shadow-primary/20 text-white text-xs">
             <Download className="w-4 h-4" /> {t('export')}
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards Row - Compact Design */}
+      {/* KPI Cards Row - Horizontal Compact */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPIItem title={t('complaints_count')} value="1,240" trend="+12%" up={true} icon={Inbox} color="text-primary" bg="bg-primary/10" />
         <KPIItem title={t('solved_count')} value="1,120" trend="+18%" up={true} icon={CheckCircle2} color="text-green-600" bg="bg-green-500/10" />
@@ -109,7 +109,7 @@ export default function SystemReports() {
       </div>
 
       {/* Main Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* volume Trend Chart */}
         <Card className="lg:col-span-8 border-none shadow-sm overflow-hidden bg-card">
           <CardHeader className="border-b bg-muted/20 pb-4">
@@ -118,16 +118,16 @@ export default function SystemReports() {
                 <CardTitle className="text-sm font-black uppercase tracking-tight">{t('weekly_volume')}</CardTitle>
                 <CardDescription className="text-[10px] font-bold">{t('volume_comparison_desc')}</CardDescription>
               </div>
-              <div className="flex items-center gap-4 text-[10px] font-black uppercase">
+              <div className="flex items-center gap-4 text-[9px] font-black uppercase">
                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-primary" /> {t('complaints_count')}</div>
                  <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-green-500" /> {t('solved_count')}</div>
               </div>
             </div>
           </CardHeader>
           <CardContent className="pt-8">
-            <div className="h-[350px] w-full">
+            <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={volumeData} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
+                <AreaChart data={volumeData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                   <defs>
                     <linearGradient id="colorComplaints" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
@@ -138,7 +138,7 @@ export default function SystemReports() {
                       <stop offset="95%" stopColor="#22c55e" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                   <XAxis 
                     dataKey="name" 
                     axisLine={{ stroke: 'hsl(var(--border))' }}
@@ -170,15 +170,15 @@ export default function SystemReports() {
             <CardDescription className="text-[10px] font-bold">{t('channel_dist_desc')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-8 flex flex-col items-center">
-            <div className="h-[280px] w-full">
+            <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={channelData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={60}
-                    outerRadius={85}
+                    innerRadius={50}
+                    outerRadius={75}
                     paddingAngle={8}
                     dataKey="value"
                   >
@@ -198,12 +198,12 @@ export default function SystemReports() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-4 p-4 bg-muted/30 rounded-xl w-full flex items-center justify-between">
+            <div className="mt-4 p-3 bg-muted/30 rounded-xl w-full flex items-center justify-between">
                <div className="flex flex-col gap-0.5">
                   <span className="text-[9px] font-black text-muted-foreground uppercase">{t('most_used')}</span>
                   <span className="text-xs font-black text-primary">{t('channel_app')}</span>
                </div>
-               <TrendingUp className="w-5 h-5 text-green-500" />
+               <TrendingUp className="w-4 h-4 text-green-500" />
             </div>
           </CardContent>
         </Card>
@@ -224,8 +224,8 @@ export default function SystemReports() {
           <CardContent className="pt-8">
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptLoadData} barGap={12} margin={{ top: 10, right: 30, left: 0, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.5} />
+                <BarChart data={deptLoadData} barGap={12} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                   <XAxis 
                     dataKey="name" 
                     axisLine={{ stroke: 'hsl(var(--border))' }}
@@ -250,7 +250,7 @@ export default function SystemReports() {
       </div>
 
       {/* Insight Section */}
-      <div className="bg-premium-gradient p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl">
+      <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary">
          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-5">
                <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
@@ -263,7 +263,7 @@ export default function SystemReports() {
                   </p>
                </div>
             </div>
-            <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-12 shadow-2xl transition-transform active:scale-95 text-xs">
+            <Button className="bg-white text-primary hover:bg-white/90 font-black border-none px-10 h-11 shadow-2xl transition-transform active:scale-95 text-xs">
                {t('view_analysis')}
             </Button>
          </div>
@@ -274,24 +274,28 @@ export default function SystemReports() {
 }
 
 function KPIItem({ title, value, trend, up, icon: Icon, color, bg }: any) {
+  const { t } = useERP();
   return (
     <Card className="border-none shadow-sm relative group overflow-hidden bg-card/80 backdrop-blur-sm transition-all hover:shadow-md border border-border/50">
       <CardContent className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className={cn("p-2.5 rounded-lg shadow-sm transition-transform group-hover:scale-105", bg)}>
-            <Icon className={cn("w-5 h-5", color)} />
+          <div className={cn("p-2 rounded-lg shadow-sm transition-transform group-hover:scale-105", bg)}>
+            <Icon className={cn("w-4.5 h-4.5", color)} />
           </div>
           <div className="flex flex-col">
-            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{title}</span>
+            <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{title}</span>
             <p className="text-lg font-black tracking-tight font-mono">{value}</p>
           </div>
         </div>
-        <div className={cn(
-          "flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md self-end mb-1",
-          up ? "bg-green-500/10 text-green-600" : "bg-destructive/10 text-destructive"
-        )}>
-          {up ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
-          {trend}
+        <div className="flex flex-col items-end gap-1">
+           <div className={cn(
+             "flex items-center gap-0.5 text-[9px] font-black px-1.5 py-0.5 rounded-md",
+             up ? "bg-green-500/10 text-green-600" : "bg-destructive/10 text-destructive"
+           )}>
+             {up ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
+             {trend}
+           </div>
+           <span className="text-[8px] text-muted-foreground/60 font-bold uppercase">{t('vs_last_month')}</span>
         </div>
       </CardContent>
       <div className={cn("absolute bottom-0 left-0 w-full h-0.5 opacity-30", up ? "bg-green-500" : "bg-destructive")} />

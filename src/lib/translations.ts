@@ -197,6 +197,13 @@ export const translations = {
     revenue_impact: "التأثير التشغيلي",
     avg_response_time: "زمن الاستجابة",
     dept_insight_desc: "التأخير الحاصل في قسم \"تطبيق البنك\" يؤدي إلى زيادة بنسبة 15% في المكالمات المتكررة لمركز الاتصال. تحسين زمن الحل في هذا القسم سيوفر ما يقارب 40 ساعة عمل أسبوعياً لفريق الدعم الهاتفي.",
+    view_analytics: "التحليل البياني",
+    view_table: "عرض الجدول",
+    cumulative_volume_comparison: "مقارنة حجم البلاغات التراكمي",
+    total_load_comparison: "مقارنة الحمولة الكلية",
+    efficiency_measurement_protocol: "بروتوكول قياس الكفاءة التشغيلية",
+    efficiency_measurement_protocol_desc: "يتم احتساب مؤشر الكفاءة بناءً على عدد البلاغات المحلولة مقارنة بالبلاغات المرفوضة أو المحالة. يتم رصد كافة التحركات عبر سجل التدقيق لضمان دقة التقارير الرقابية وفصل تسليم الورديات عن التوجيه الفني بين الأقسام.",
+    vs_last_month: "مقابل الشهر الماضي",
     
     // System Administration
     system_admin: "إدارة النظام",
@@ -238,7 +245,7 @@ export const translations = {
     compliance: "الامتثال والرقابة",
     main: "الرئيسية",
     customer_service_group: "إدارة العملاء",
-    management_group: "Management",
+    management_group: "الإدارة",
     reports_group: "التقارير"
   },
   en: {
@@ -439,7 +446,14 @@ export const translations = {
     revenue_impact: "Operational Impact",
     avg_response_time: "Response Time",
     dept_insight_desc: "Delays in the 'Banking App' department lead to a 15% increase in repeated calls to the call center. Improving resolution time will save approx. 40 work hours per week.",
-
+    view_analytics: "View Analytics",
+    view_table: "View Table",
+    cumulative_volume_comparison: "Cumulative Volume Comparison",
+    total_load_comparison: "Total Load Comparison",
+    efficiency_measurement_protocol: "Efficiency Measurement Protocol",
+    efficiency_measurement_protocol_desc: "Efficiency score is calculated based on solved cases vs rejected or referred cases. All movements are recorded in the Audit Log to ensure regulatory accuracy and distinguish between shift handovers and technical routing between departments.",
+    vs_last_month: "vs Last Month",
+    
     // System Administration
     system_admin: "System Admin",
     settings: "General Settings",
