@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Database, 
   Plus, 
@@ -21,7 +21,8 @@ import {
   Loader2,
   AlertTriangle,
   MoreVertical,
-  ChevronLeft
+  ChevronLeft,
+  RotateCcw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,6 +66,7 @@ export default function KnowledgeBase() {
 
   const [knowledgeText, setKnowledgeText] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const [faqs, setFaqs] = useState<FAQItem[]>([
     { id: '1', question: isRtl ? 'كيف يمكنني فتح حساب توفير؟' : 'How can I open a savings account?', answer: isRtl ? 'يمكنك فتح حساب توفير بزيارة أقرب فرع مع الهوية الوطنية وصورة شخصية، أو عبر التطبيق مباشرة.' : 'You can open a savings account by visiting the nearest branch with your national ID and a personal photo, or directly via the app.' },
     { id: '2', question: isRtl ? 'ماذا أفعل في حال فقدان البطاقة؟' : 'What should I do if I lose my card?', answer: isRtl ? 'يجب عليك إيقاف البطاقة فوراً من خيار "البطاقات" في التطبيق أو الاتصال بمركز الخدمة 24/7.' : 'You must stop the card immediately via the "Cards" option in the app or call the service center 24/7.' },
@@ -83,6 +85,13 @@ export default function KnowledgeBase() {
       ? "هنا توضع كافة السياسات والإجراءات البنكية الخاصة ببنك بن دول. سيلتزم الذكاء الاصطناعي بهذا النص المرجعي حصرياً عند الإجابة على استفسارات العملاء لضمان الدقة القانونية والمصرفية..." 
       : "Paste all bank policies, procedures, and official documents here. AI will strictly use this text to answer customers to ensure legal and banking accuracy...");
   }, [isRtl]);
+
+  const filteredFaqs = useMemo(() => {
+    return faqs.filter(f => 
+      f.question.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      f.answer.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [faqs, searchTerm]);
 
   const handleSaveKnowledge = () => {
     setIsSaving(true);
@@ -158,13 +167,15 @@ export default function KnowledgeBase() {
       </div>
 
       <Tabs defaultValue="source" className="w-full">
-         <div className="flex justify-end mb-6">
+         <div className="flex justify-start mb-6">
             <TabsList className="bg-card border h-12 p-1 gap-1 shadow-sm rounded-lg w-full md:w-auto flex-nowrap overflow-x-auto">
-                <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
-                <FileText className="w-3.5 h-3.5 ml-2" /> {t('knowledge_source')}
+                <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2">
+                   <FileText className="w-3.5 h-3.5" /> 
+                   <span>{t('knowledge_source')}</span>
                 </TabsTrigger>
-                <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none">
-                <Zap className="w-3.5 h-3.5 ml-2" /> {t('faq_shortcuts')}
+                <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2">
+                   <Zap className="w-3.5 h-3.5" /> 
+                   <span>{t('faq_shortcuts')}</span>
                 </TabsTrigger>
             </TabsList>
          </div>
@@ -229,13 +240,23 @@ export default function KnowledgeBase() {
 
          {/* Tab 2: FAQ Shortcuts (Table View) */}
          <TabsContent value="faq" className="space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card/50 backdrop-blur-sm p-4 rounded-xl border border-border shadow-sm">
-               <div className="flex flex-col">
-                  <h3 className="text-sm font-black uppercase tracking-widest text-primary">{t('faq_shortcuts')}</h3>
-                  <p className="text-[10px] text-muted-foreground font-bold">{t('faq_shortcuts_desc')}</p>
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4 bg-card/50 backdrop-blur-sm p-3 rounded-xl border border-border shadow-sm">
+               <div className="relative flex-1 w-full group">
+                  <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+                  <Input 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className={cn("h-11 bg-background border-border/50 text-xs font-bold w-full focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "pr-10" : "pl-10")} 
+                    placeholder={isRtl ? 'البحث في الأسئلة أو الأجوبة...' : 'Search in questions or answers...'} 
+                  />
+                  {searchTerm && (
+                    <button onClick={() => setSearchTerm('')} className={cn("absolute top-1/2 -translate-y-1/2 p-1.5 hover:bg-muted rounded-md transition-all text-muted-foreground", isRtl ? "left-2" : "right-2")}>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                </div>
                
-               <Button onClick={openAddDialog} className="w-full md:w-auto bg-premium-gradient border-none font-black gap-2 h-10 px-6 shadow-lg shadow-primary/20 text-white text-xs hover:scale-[1.02] active:scale-95 transition-all">
+               <Button onClick={openAddDialog} className="w-full md:w-auto bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-lg shadow-primary/20 text-white text-xs hover:scale-[1.02] active:scale-95 transition-all">
                   <Plus className="w-4 h-4" /> {t('add_faq')}
                </Button>
             </div>
@@ -250,7 +271,7 @@ export default function KnowledgeBase() {
                      </TableRow>
                   </TableHeader>
                   <TableBody>
-                     {faqs.length > 0 ? faqs.map((faq) => (
+                     {filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
                         <TableRow key={faq.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
                            <TableCell className={cn("font-black text-xs min-w-[200px]", isRtl ? "text-right" : "text-left")}>
                               <div className="flex items-center gap-3">
@@ -286,8 +307,8 @@ export default function KnowledgeBase() {
                         <TableRow>
                            <TableCell colSpan={3} className="h-48 text-center">
                               <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
-                                 <AlertTriangle className="w-10 h-10" />
-                                 <p className="text-sm font-bold">{isRtl ? 'لا توجد اختصارات مضافة حالياً' : 'No shortcuts added yet'}</p>
+                                 {searchTerm ? <Search className="w-10 h-10" /> : <AlertTriangle className="w-10 h-10" />}
+                                 <p className="text-sm font-bold">{isRtl ? (searchTerm ? 'لا توجد نتائج مطابقة للبحث' : 'لا توجد اختصارات مضافة حالياً') : (searchTerm ? 'No results matching your search' : 'No shortcuts added yet')}</p>
                               </div>
                            </TableCell>
                         </TableRow>
