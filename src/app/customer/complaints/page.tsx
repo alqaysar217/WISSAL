@@ -100,7 +100,7 @@ export default function ComplaintsList() {
             </p>
           </div>
           <Link href="/customer/complaints/new">
-            <button className="flex items-center gap-1.5 px-4 py-2.5 bg-premium-gradient text-white rounded-xl shadow-lg shadow-primary/20 active:scale-95 transition-all">
+            <button className="flex items-center gap-1.5 px-4 py-2.5 bg-premium-gradient text-white rounded-md shadow-lg shadow-primary/20 active:scale-95 transition-all">
               <Plus className="w-4 h-4" />
               <span className="text-[11px] font-bold">{t('new')}</span>
             </button>
@@ -119,7 +119,7 @@ export default function ComplaintsList() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={cn(
-                "w-full h-12 bg-card/80 dark:bg-card/40 backdrop-blur-md border border-primary/10 rounded-xl text-sm font-bold focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm",
+                "w-full h-12 bg-card/80 dark:bg-card/40 backdrop-blur-md border border-primary/10 rounded-md text-sm font-bold focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )}
               placeholder={isRtl ? 'رقم البلاغ أو نص المشكلة...' : 'Ref ID or problem text...'}
@@ -130,7 +130,7 @@ export default function ComplaintsList() {
           <button 
             onClick={toggleSort}
             className={cn(
-              "w-12 h-12 flex items-center justify-center rounded-xl border border-primary/10 transition-all active:scale-90 shadow-sm backdrop-blur-md",
+              "w-12 h-12 flex items-center justify-center rounded-md border border-primary/10 transition-all active:scale-90 shadow-sm backdrop-blur-md",
               sortOrder === 'asc' ? "bg-primary text-white" : "bg-card/80 text-primary"
             )}
             title={isRtl ? 'ترتيب زمني' : 'Sort by date'}
@@ -143,15 +143,15 @@ export default function ComplaintsList() {
             <PopoverTrigger asChild>
               <button 
                 className={cn(
-                  "w-12 h-12 flex items-center justify-center rounded-xl border border-primary/10 transition-all active:scale-90 shadow-sm backdrop-blur-md",
+                  "w-12 h-12 flex items-center justify-center rounded-md border border-primary/10 transition-all active:scale-90 shadow-sm backdrop-blur-md",
                   statusFilter !== 'all' ? "bg-primary text-white" : "bg-card/80 text-primary"
                 )}
               >
                 <Filter className="w-5 h-5" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-1 rounded-xl border-none shadow-2xl bg-card" align={isRtl ? "start" : "end"}>
-              <div className="p-2 border-b bg-muted/20 rounded-t-xl mb-1">
+            <PopoverContent className="w-56 p-1 rounded-md border-none shadow-2xl bg-card" align={isRtl ? "start" : "end"}>
+              <div className="p-2 border-b bg-muted/20 rounded-t-md mb-1">
                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_status')}</span>
               </div>
               {statusOptions.map((opt) => (
@@ -159,7 +159,7 @@ export default function ComplaintsList() {
                   key={opt}
                   onClick={() => setStatusFilter(opt)}
                   className={cn(
-                    "w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold rounded-lg transition-all mb-0.5 last:mb-0",
+                    "w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold rounded-md transition-all mb-0.5 last:mb-0",
                     statusFilter === opt ? "bg-primary/10 text-primary" : "hover:bg-primary/5 text-foreground"
                   )}
                 >
@@ -181,7 +181,7 @@ export default function ComplaintsList() {
           <div className="flex flex-col gap-3.5 animate-in slide-in-from-bottom-2 duration-500">
             {filteredComplaints.map((comp) => (
               <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
-                <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-xl bg-card/80 backdrop-blur-sm border border-primary/5">
+                <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-card/80 backdrop-blur-sm border border-primary/5">
                   <CardContent className="p-5 flex flex-col gap-5">
                     <div className="flex justify-between items-start">
                       <div className={cn("flex flex-col gap-2 flex-1", isRtl ? "text-right" : "text-left")}>
@@ -197,7 +197,7 @@ export default function ComplaintsList() {
                           {comp.description}
                         </h3>
                       </div>
-                      <Badge variant="outline" className={cn("px-3 py-1.5 rounded-lg text-[9px] font-black border-none shrink-0", statusColorMap[comp.status] || 'bg-muted')}>
+                      <Badge variant="outline" className={cn("px-3 py-1.5 rounded-md text-[9px] font-black border-none shrink-0", statusColorMap[comp.status] || 'bg-muted')}>
                         {t(comp.status.toLowerCase() as any)}
                       </Badge>
                     </div>
