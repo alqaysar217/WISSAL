@@ -128,7 +128,7 @@ export const en = {
   status_rejected: "Rejected",
   rejected: "Rejected",
   filter_by_status: "Filter by Status",
-  active: "Active",
+  active: "Online Now",
   status_closed_label: "Inactive",
 
   // System Cleanup
@@ -158,6 +158,7 @@ export const en = {
   night_shift: "Night Shift",
   scheduled: "Scheduled",
   shift_name: "Shift Name",
+  shifts_desc: "Manage and distribute staff across daily shifts and monitor attendance logs",
   start_time: "Start Time",
   end_time: "End Time",
   shift_activity_log: "Shift Activity Log",
@@ -216,6 +217,8 @@ export const en = {
   login_sessions: "Staff Sessions Log",
   login_sessions_desc: "Monitor staff activity within the administrative system for digital security.",
   login_time: "Login Time",
+  select_staff: "Select employee to assign...",
+  select_shift: "Select shift period...",
   
   // Deletion & Confirmation
   delete_confirm_title: "Confirm Permanent Deletion",

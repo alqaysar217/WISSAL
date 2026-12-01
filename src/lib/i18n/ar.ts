@@ -94,7 +94,7 @@ export const ar = {
   status_rejected: "مرفوض",
   rejected: "مرفوض",
   filter_by_status: "تصفية حسب الحالة",
-  active: "نشط",
+  active: "نشط حالياً",
   status_closed_label: "غير نشط",
   
   // أزرار وحقول إضافية للنماذج
@@ -112,7 +112,7 @@ export const ar = {
   update: "تعديل",
   save: "حفظ",
   cancel: "إلغاء",
-  save_and_complete: "حفظ وإكمال",
+  save_and_complete: "حفظ وإتمام الجدولة",
   search_placeholder: "ابحث هنا...",
   reset_pass_link: "إرسال رابط تعيين كلمة المرور",
   select_dept: "اختر القسم...",
@@ -156,8 +156,9 @@ export const ar = {
   morning_shift: "الوردية الصباحية",
   evening_shift: "الوردية المسائية",
   night_shift: "الوردية الليلية",
-  scheduled: "مجدول",
+  scheduled: "مجدول للعمل",
   shift_name: "اسم الوردية",
+  shifts_desc: "إدارة وتوزيع طاقم العمل على فترات المناوبة اليومية ومراقبة سجلات الحضور والانصراف",
   start_time: "وقت البدء",
   end_time: "وقت الانتهاء",
   shift_activity_log: "سجل نشاط المناوبات",
@@ -216,6 +217,9 @@ export const ar = {
   settings_change: "تغيير إعدادات",
   login_sessions: "سجلات دخول الموظفين",
   login_sessions_desc: "مراقبة نشاط الموظفين داخل النظام الإداري لضمان الأمن الرقمي",
+  login_time: "وقت تسجيل الدخول",
+  select_staff: "اختر الموظف المراد تعيينه...",
+  select_shift: "اختر فترة المناوبة...",
   
   // الحذف والتأكيد
   delete_confirm_title: "تأكيد الحذف النهائي",
