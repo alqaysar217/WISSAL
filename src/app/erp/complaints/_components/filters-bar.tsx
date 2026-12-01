@@ -1,6 +1,7 @@
+
 'use client';
 
-import { Search, RotateCcw, Filter, Download, Calendar } from 'lucide-react';
+import { Search, RotateCcw, Filter, Download, Calendar, ArrowDownWideArrow } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
@@ -29,13 +30,15 @@ interface FiltersBarProps {
   setDateFrom: (v: string) => void;
   dateTo: string;
   setDateTo: (v: string) => void;
+  sortOrder: 'asc' | 'desc';
+  setSortOrder: (v: 'asc' | 'desc') => void;
   onReset: () => void;
   onExport: () => void;
 }
 
 export function FiltersBar({ 
   search, setSearch, status, setStatus, priority, setPriority, 
-  dateFrom, setDateFrom, dateTo, setDateTo, onReset, onExport 
+  dateFrom, setDateFrom, dateTo, setDateTo, sortOrder, setSortOrder, onReset, onExport 
 }: FiltersBarProps) {
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
@@ -61,14 +64,37 @@ export function FiltersBar({
           />
         </div>
 
-        {/* 2. Period Selection Popover */}
+        {/* 2. Sorting */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <ArrowDownWideArrow className="w-3.5 h-3.5 text-primary" /> {t('sort_by')}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-48 p-1 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+             <button 
+               onClick={() => setSortOrder('desc')}
+               className={cn("w-full text-right px-3 py-2 text-[11px] font-bold rounded-md hover:bg-primary/5 transition-colors", sortOrder === 'desc' && "bg-primary/5 text-primary")}
+             >
+                {t('descending')}
+             </button>
+             <button 
+               onClick={() => setSortOrder('asc')}
+               className={cn("w-full text-right px-3 py-2 text-[11px] font-bold rounded-md hover:bg-primary/5 transition-colors", sortOrder === 'asc' && "bg-primary/5 text-primary")}
+             >
+                {t('ascending')}
+             </button>
+          </PopoverContent>
+        </Popover>
+
+        {/* 3. Period Selection */}
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
               <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               {(dateFrom || dateTo) && (
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                  {(dateFrom && dateTo) ? 2 : 1}
+                  !
                 </span>
               )}
             </Button>
@@ -97,18 +123,13 @@ export function FiltersBar({
           </PopoverContent>
         </Popover>
 
-        {/* 3. Combined Filter Popover */}
+        {/* 4. Filter Popover */}
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
               <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-              {(status !== 'all' || priority !== 'all') && (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                  { (status !== 'all' ? 1 : 0) + (priority !== 'all' ? 1 : 0) }
-                </span>
-              )}
-            </Button>
-          </PopoverTrigger>
+            </PopoverTrigger>
+          </PopoverContent>
           <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
             <div className="space-y-4">
               <div className="space-y-2">
@@ -144,23 +165,12 @@ export function FiltersBar({
           </PopoverContent>
         </Popover>
 
-        {/* 4. Export Button */}
-        <Button 
-          variant="outline" 
-          onClick={onExport}
-          className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0"
-        >
+        {/* 5. Export & Reset */}
+        <Button variant="outline" onClick={onExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
           <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
         </Button>
 
-        {/* 5. Reset Button */}
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
-          onClick={onReset}
-          title={t('reset_filters')}
-        >
+        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all" onClick={onReset}>
           <RotateCcw className="w-4 h-4" />
         </Button>
 

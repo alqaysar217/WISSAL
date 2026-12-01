@@ -22,14 +22,13 @@ export default function ERPComplaintsList() {
   const [priority, setPriority] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // استعلام مبسط جداً لتجنب أخطاء الفهارس المركبة المفقودة
+  // استعلام مبسط
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseConstraints: any[] = [];
-
-    // إذا لم يكن مسؤولاً، يتم الفلترة حسب القسم فقط
     if (userProfile.role !== 'ADMIN' && userProfile.department) {
       baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
     }
@@ -42,36 +41,40 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // التصفية المتقدمة في الذاكرة (Client-side) لدعم البحث المتعدد
+  // التصفية والترتيب المتقدم في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
-    return rawData
-      .filter(item => {
-        const searchLower = search.toLowerCase();
-        const matchesSearch = 
-          item.referenceNumber.toLowerCase().includes(searchLower) || 
-          item.customerName.toLowerCase().includes(searchLower) ||
-          item.customerPhone.includes(searchLower) ||
-          (item.description && item.description.toLowerCase().includes(searchLower));
-        
-        const matchesStatus = status === 'all' 
-          ? (item.status !== 'SOLVED' && item.status !== 'CLOSED') 
-          : item.status === status;
+    
+    let result = rawData.filter(item => {
+      const searchLower = search.toLowerCase();
+      const matchesSearch = 
+        item.referenceNumber.toLowerCase().includes(searchLower) || 
+        item.customerName.toLowerCase().includes(searchLower) ||
+        item.customerPhone.includes(searchLower) ||
+        (item.description && item.description.toLowerCase().includes(searchLower));
+      
+      const matchesStatus = status === 'all' 
+        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED') 
+        : item.status === status;
 
-        const matchesPriority = priority === 'all' || item.priority === priority;
-        
-        const itemDate = item.createdAt?.toDate();
-        const matchesDateFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
-        const matchesDateTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
+      const matchesPriority = priority === 'all' || item.priority === priority;
+      
+      const itemDate = item.createdAt?.toDate();
+      const matchesDateFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
+      const matchesDateTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
 
-        return matchesSearch && matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
-      })
-      .sort((a, b) => {
-        const dateA = a.createdAt?.toMillis() || 0;
-        const dateB = b.createdAt?.toMillis() || 0;
-        return dateB - dateA;
-      });
-  }, [rawData, search, status, priority, dateFrom, dateTo]);
+      return matchesSearch && matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
+    });
+
+    // الترتيب
+    result.sort((a, b) => {
+      const dateA = a.createdAt?.toMillis() || 0;
+      const dateB = b.createdAt?.toMillis() || 0;
+      return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
+    });
+
+    return result;
+  }, [rawData, search, status, priority, dateFrom, dateTo, sortOrder]);
 
   const handleReset = () => {
     setSearch('');
@@ -79,6 +82,7 @@ export default function ERPComplaintsList() {
     setPriority('all');
     setDateFrom('');
     setDateTo('');
+    setSortOrder('desc');
   };
 
   const handleExport = () => {
@@ -114,6 +118,7 @@ export default function ERPComplaintsList() {
           priority={priority} setPriority={setPriority}
           dateFrom={dateFrom} setDateFrom={setDateFrom}
           dateTo={dateTo} setDateTo={setDateTo}
+          sortOrder={sortOrder} setSortOrder={setSortOrder}
           onReset={handleReset}
           onExport={handleExport}
         />
@@ -128,11 +133,11 @@ export default function ERPComplaintsList() {
             <Info className="w-4.5 h-4.5 text-primary" />
           </div>
           <div className="flex flex-col gap-0.5">
-            <p className="text-[11px] font-black uppercase tracking-widest">{isRtl ? 'بيئة البحث المتقدم' : 'Advanced Search Environment'}</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">{isRtl ? 'بيئة البحث المتقدم والترتيب' : 'Advanced Search & Sorting'}</p>
             <p className="text-[10px] text-white/50 font-medium max-w-2xl leading-relaxed">
                {isRtl 
-                ? 'يمكنك الآن البحث بالاسم أو الهاتف أو رقم المرجع في حقل واحد، مع تصفية دقيقة حسب الحالة والتاريخ لضمان سرعة الاستجابة.' 
-                : 'You can now search by name, phone, or reference in a single field, with precise filtering by status and date.'}
+                ? 'يمكنك الآن البحث بالوصف أو الاسم أو الهاتف، وترتيب النتائج تصاعدياً أو تنازلياً لضمان أفضل تجربة رقابية.' 
+                : 'You can now search by description, name, or phone, and sort results ascending or descending for the best monitoring experience.'}
             </p>
           </div>
         </div>

@@ -136,6 +136,9 @@ export const en = {
   high: "High",
   medium: "Medium",
   low: "Low",
+  sort_by: "Sort By",
+  descending: "Newest First",
+  ascending: "Oldest First",
 
   // Others
   logout: "Logout",

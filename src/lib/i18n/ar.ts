@@ -136,6 +136,9 @@ export const ar = {
   high: "عالية",
   medium: "متوسطة",
   low: "منخفضة",
+  sort_by: "الترتيب",
+  descending: "الأحدث أولاً",
+  ascending: "الأقدم أولاً",
 
   // Others
   logout: "تسجيل الخروج من النظام",
