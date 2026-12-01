@@ -2,7 +2,7 @@
 /**
  * @fileOverview محرك "وصال الذكي" المطور للإجابة على استفسارات عملاء بنك بن دول.
  * يستخدم الـ Fetch المباشر لـ OpenRouter لضمان استقرار الاتصال.
- * يعتمد على النموذج الذي أثبت كفاءته في مشاريع المستخدم السابقة.
+ * تم التحويل للنموذج المجاني (free) لتجنب خطأ نقص الرصيد (Insufficient credits).
  */
 
 import { z } from 'zod';
@@ -23,7 +23,7 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // استخدام المفتاح الذي وضعه المستخدم في ملف الإعدادات (الأولوية لـ GEMINI_API_KEY)
+  // استخدام المفتاح الذي وضعه المستخدم (الأولوية لـ GEMINI_API_KEY)
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
@@ -53,6 +53,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
+    // استخدام النموذج المجاني (free) المضمون للعمل بدون رصيد
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -62,7 +63,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-27b-it', // استخدام نفس النموذج الناجح في مشروعك الآخر
+        model: 'google/gemma-2-9b-it:free', 
         messages: apiMessages,
         temperature: 0.1, 
         max_tokens: 2000
@@ -74,6 +75,12 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "مشكلة في الاتصال بالمحرك حالياً";
+      
+      // توضيح للمستخدم في حال كان الخطأ متعلقاً بالرصيد رغم استخدام نموذج مجاني
+      if (errorMsg.includes('credits')) {
+        return { response: "عذراً، يبدو أن هناك قيوداً على حسابك في OpenRouter. يرجى التأكد من أن المفتاح صالح للنماذج المجانية." };
+      }
+      
       return { response: `عذراً، واجه المحرك مشكلة: ${errorMsg}` };
     }
 
