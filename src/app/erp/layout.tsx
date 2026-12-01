@@ -31,7 +31,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
-  // حالة التحميل الأولية
+  // حالة التحميل الأولية - نستخدم كود موحد تماماً لمنع أخطاء الـ Hydration
   if (!mounted || isProfileLoading) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
@@ -42,7 +42,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع ظهور المحتوى الإداري للعملاء (صفحة الوصول المرفوض)
+  // منع ظهور المحتوى الإداري للعملاء
   if (userProfile?.role === 'CUSTOMER' && !isLoginPage) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6">
@@ -57,14 +57,14 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex flex-col gap-2 w-full max-w-xs">
           <Button 
-            onClick={() => router.push('/customer')} 
+            onClick={() => window.location.href = '/customer'} 
             className="bg-primary text-white px-8 h-12 rounded-xl font-bold shadow-lg shadow-primary/20"
           >
             العودة لتطبيق العميل
           </Button>
           <Button 
             variant="ghost"
-            onClick={() => router.push('/erp/login')} 
+            onClick={() => window.location.href = '/erp/login'} 
             className="text-muted-foreground font-bold h-10"
           >
             تسجيل الخروج والتبديل
