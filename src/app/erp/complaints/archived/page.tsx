@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
@@ -21,7 +20,7 @@ export default function ArchivedComplaints() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // جلب البيانات مع تطبيق فلاتر القسم للأمان
+  // جلب البيانات (استعلام مبسط لتجنب أخطاء الفهارس المركبة)
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -35,25 +34,31 @@ export default function ArchivedComplaints() {
 
     return query(
       collection(firestore, 'complaints'),
-      ...baseConstraints,
-      orderBy('createdAt', 'desc')
+      ...baseConstraints
     );
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 
+  // الترتيب والفلترة في الذاكرة لضمان الاستقرار
   const filteredData = useMemo(() => {
     if (!rawData) return [];
-    return rawData.filter(item => {
-      const matchesSearch = 
-        item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
-        item.customerName.toLowerCase().includes(search.toLowerCase());
-      
-      const matchesStatus = status === 'all' || item.status === status;
-      const matchesPriority = priority === 'all' || item.priority === priority;
+    return rawData
+      .filter(item => {
+        const matchesSearch = 
+          item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
+          item.customerName.toLowerCase().includes(search.toLowerCase());
+        
+        const matchesStatus = status === 'all' || item.status === status;
+        const matchesPriority = priority === 'all' || item.priority === priority;
 
-      return matchesSearch && matchesStatus && matchesPriority;
-    });
+        return matchesSearch && matchesStatus && matchesPriority;
+      })
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateB - dateA;
+      });
   }, [rawData, search, status, priority]);
 
   return (

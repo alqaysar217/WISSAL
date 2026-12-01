@@ -16,10 +16,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Complaint } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useMemo } from 'react';
 
 const statusTranslation: Record<string, string> = {
   'NEW': 'جديد',
@@ -33,18 +34,28 @@ export default function CustomerHome() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // جلب آخر 2 بلاغ حقيقي
+  // جلب البلاغات المرتبطة بالمستخدم (استعلام بسيط لتجنب خطأ الفهارس)
   const latestQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
-      where('customerId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
-      limit(2)
+      where('customerId', '==', user.uid)
     );
   }, [firestore, user?.uid]);
 
-  const { data: latestComplaints, isLoading } = useCollection<Complaint>(latestQuery);
+  const { data: rawComplaints, isLoading } = useCollection<Complaint>(latestQuery);
+
+  // ترتيب وتحديد آخر بلاغين في الذاكرة
+  const latestComplaints = useMemo(() => {
+    if (!rawComplaints) return [];
+    return [...rawComplaints]
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateB - dateA;
+      })
+      .slice(0, 2);
+  }, [rawComplaints]);
 
   return (
     <div className="flex flex-col gap-5 p-4 pt-4 pb-24 relative min-h-full overflow-hidden">

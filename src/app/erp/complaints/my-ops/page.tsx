@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
@@ -19,7 +18,7 @@ export default function MyOperations() {
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
 
-  // جلب البلاغات المسندة للموظف الحالي مع فلتر القسم الإلزامي أمنياً
+  // جلب البلاغات المسندة للموظف (استعلام مبسط)
   const myOpsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -27,28 +26,33 @@ export default function MyOperations() {
       where('assignedTo', '==', userProfile.uid),
     ];
 
-    // حتى لو كان مسنداً للموظف، يجب أن يكون ضمن قسمه المصرح له برؤيته حسب القواعد
-    if (userProfile.role !== 'ADMIN' && userProfile.department) {
-      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
-    }
-
     return query(
       collection(firestore, 'complaints'),
-      ...baseConstraints,
-      orderBy('createdAt', 'desc')
+      ...baseConstraints
     );
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
+  // الترتيب والفلترة الإضافية في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
-    return rawData.filter(item => {
-      const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = status === 'all' || item.status === status;
-      return matchesSearch && matchesStatus;
-    });
-  }, [rawData, search, status]);
+    return rawData
+      .filter(item => {
+        const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
+        const matchesStatus = status === 'all' || item.status === status;
+        
+        // أمنياً: التأكد أن الموظف يرى فقط بلاغات قسمه حتى لو كانت مسندة إليه بالخطأ
+        const matchesDept = userProfile?.role === 'ADMIN' || !userProfile?.department || item.assignedDepartment === userProfile.department;
+
+        return matchesSearch && matchesStatus && matchesDept;
+      })
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateB - dateA;
+      });
+  }, [rawData, search, status, userProfile]);
 
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-700">
