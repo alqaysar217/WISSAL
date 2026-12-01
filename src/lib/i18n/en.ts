@@ -1,4 +1,3 @@
-
 export const en = {
   // Main
   dashboard: "Dashboard",
@@ -104,7 +103,7 @@ export const en = {
   notif_success_solve: "Solved Successfully",
   notif_security_alert: "Security Alert",
   notif_status_body: "Complaint WD-2023-8842 changed to 'In Review'.",
-  notif_msg_body: "You have a new reply from the operations department.",
+  notif_new_msg_body: "You have a new reply from the operations department.",
   notif_solve_body: "We are happy to inform you that WD-2023-7521 is solved.",
   notif_security_body: "A new login was detected from a new device.",
   just_now: "Just now",

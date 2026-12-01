@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, Search } from 'lucide-react';
@@ -15,8 +14,9 @@ export function Header() {
 
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
-      <div className={cn("flex items-center gap-3", isRtl ? "flex-row" : "flex-row-reverse")}>
-        <div className="relative w-12 h-12 shrink-0">
+      {/* Logo and Bank Info Container - Fixed ordering for LTR/RTL */}
+      <div className="flex items-center gap-3">
+        <div className="relative w-11 h-11 shrink-0">
           <Image
             src={placeholderImages.logo.src}
             alt="Wissal Logo"
@@ -35,7 +35,8 @@ export function Header() {
         </div>
       </div>
       
-      <div className={cn("flex items-center gap-1", isRtl ? "flex-row" : "flex-row-reverse")}>
+      {/* Utilities Container */}
+      <div className="flex items-center gap-1">
         <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
           <Search className="w-4.5 h-4.5" />
         </Button>

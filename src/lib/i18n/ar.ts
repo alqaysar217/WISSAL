@@ -1,4 +1,3 @@
-
 export const ar = {
   // Main
   dashboard: "لوحة التحكم",
@@ -104,7 +103,7 @@ export const ar = {
   notif_success_solve: "تم الحل بنجاح",
   notif_security_alert: "تنبيه أمان",
   notif_status_body: "تم تغيير حالة شكواك رقم WD-2023-8842 إلى \"قيد المراجعة\".",
-  notif_msg_body: "وصلك رد جديد من قسم العمليات بخصوص استفسارك الأخير.",
+  notif_new_msg_body: "وصلك رد جديد من قسم العمليات بخصوص استفسارك الأخير.",
   notif_solve_body: "يسعدنا إبلاغك بأنه تم حل الشكوى رقم WD-2023-7521.",
   notif_security_body: "تم تسجيل الدخول إلى حسابك من جهاز جديد.",
   just_now: "الآن",
