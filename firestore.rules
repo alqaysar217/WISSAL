@@ -3,20 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // دالة للتحقق من تسجيل الدخول
-    function isSignedIn() {
-      return request.auth != null;
+    // قواعد حماية مفتوحة مؤقتاً للتطوير (Development Mode)
+    // تسمح للقراءة والكتابة لأي مستخدم مسجل دخول
+    match /{document=**} {
+      allow read, write, delete: if request.auth != null;
     }
 
-    // فتح كافة الصلاحيات للقراءة والكتابة لأي مستخدم مسجل دخول (مؤقتاً للتطوير)
-    // سيتم استبدال هذا بنظام صلاحيات صارم (RBAC) قبل الإطلاق
-    match /{document=**} {
-      allow read, write: if isSignedIn();
-    }
-
-    // الحذف النهائي ممنوع دائماً للامتثال المصرفي ومنع ضياع البيانات
-    match /{document=**} {
-      allow delete: if false;
-    }
+    // ملاحظة: سيتم تأمين هذه القواعد بنظام RBAC (صلاحيات الأدوار والأقسام)
+    // بشكل صارم قبل الانتقال لمرحلة الإنتاج والارتباط الفعلي بالبنك.
   }
 }
