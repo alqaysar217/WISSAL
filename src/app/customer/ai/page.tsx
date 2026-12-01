@@ -70,13 +70,15 @@ export default function AIChat() {
   }, [messages]);
 
   const handleCopy = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    toast({
-      title: "تم النسخ بنجاح",
-      description: "تم نسخ نص الرد إلى الحافظة.",
-    });
-    setTimeout(() => setCopiedId(null), 2000);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      toast({
+        title: "تم النسخ بنجاح",
+        description: "تم نسخ نص الرد إلى الحافظة.",
+      });
+      setTimeout(() => setCopiedId(null), 2000);
+    }
   };
 
   const handleSend = async (customInput?: string) => {
@@ -142,14 +144,14 @@ export default function AIChat() {
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 pt-2 relative z-10">
         {messages.map((msg) => (
           <div key={msg.id} className={cn("flex flex-col max-w-[85%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start animate-in fade-in slide-in-from-bottom-2")}>
-            <div className={cn("p-3 rounded-md text-[13px] leading-relaxed shadow-sm relative group", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
+            <div className={cn("p-3 rounded-md text-[13px] leading-relaxed shadow-sm relative group select-text cursor-auto", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
               {msg.text}
               
-              {/* Copy Button - Visible for AI messages or on hover */}
+              {/* Copy Button - Positioned inside for better touch targets and visibility */}
               {msg.sender === 'AI' && (
                 <button 
                   onClick={() => handleCopy(msg.text, msg.id)}
-                  className="absolute -left-10 top-0 p-2 bg-white border shadow-sm rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90"
+                  className="absolute -bottom-2 -left-2 p-1.5 bg-white border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20"
                   title="نسخ الرد"
                 >
                   {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -171,7 +173,7 @@ export default function AIChat() {
         {messages.length === 1 && !isLoading && (
           <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-2">اقتراحات سريعة</p>
-            {ALL_SUGGESTIONS.slice(0, visibleCount).map((s) => (
+            {ALL_SUGGESTIONS.map((s) => (
               <button key={s} onClick={() => handleSend(s)} className="flex items-center justify-between p-3 bg-white/60 hover:bg-primary/5 rounded-md text-xs text-right font-medium transition-all border border-primary/10 shadow-sm">
                 {s}
                 <Plus className="w-3.5 h-3.5 text-primary" />
