@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
- * يستخدم نموذج Gemma المطور عبر OpenRouter لضمان العمل والمجانية وتجاوز القيود الإقليمية.
+ * يستخدم نموذج Gemma المجاني عبر OpenRouter لضمان العمل بدون رصيد وتجاوز القيود الإقليمية.
  */
 
 import { z } from 'zod';
@@ -59,7 +59,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it', // استخدام النسخة المستقرة المتاحة حالياً
+        model: 'google/gemma-2-9b-it:free', // استخدام النسخة المجانية المحددة في الصورة
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 1000
@@ -70,7 +70,8 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
-      return { response: `عذراً، واجه المحرك مشكلة في الاتصال بالنموذج المختار. يرجى المحاولة مرة أخرى.` };
+      const errorDetail = data.error?.message || "خطأ غير معروف في الخادم";
+      return { response: `عذراً، واجه المحرك مشكلة: ${errorDetail}` };
     }
 
     if (!data.choices || data.choices.length === 0) {
