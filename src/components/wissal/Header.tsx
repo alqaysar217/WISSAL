@@ -9,13 +9,13 @@ import { useCustomer } from '@/context/customer-context';
 import { cn } from '@/lib/utils';
 
 export function Header() {
-  const { lang } = useCustomer();
+  const { lang, t } = useCustomer();
   const isRtl = lang === 'ar';
 
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
-      <div className="flex items-center gap-2">
-        <div className="relative w-10 h-10">
+      <div className="flex items-center gap-3">
+        <div className="relative w-11 h-11 shrink-0">
           <Image
             src={placeholderImages.logo.src}
             alt="Wissal Logo"
@@ -25,10 +25,10 @@ export function Header() {
           />
         </div>
         <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-          <span className="text-xs font-black text-primary uppercase leading-none tracking-tighter">
+          <span className="text-sm font-black text-primary uppercase leading-none tracking-tighter">
             {isRtl ? 'وصال' : 'WISSAL'}
           </span>
-          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest opacity-70">
+          <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest opacity-70">
             {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
           </span>
         </div>

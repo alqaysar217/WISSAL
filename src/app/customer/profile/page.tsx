@@ -39,17 +39,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 pb-20 animate-in fade-in duration-500 relative min-h-full overflow-hidden">
-      {/* Background Pattern */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-[0.04]" 
-          style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
-          }} 
-        />
-      </div>
-
+    <div className="flex flex-col gap-6 p-4 pb-20 animate-in fade-in duration-500 relative min-h-full">
       <div className="relative z-10 flex flex-col gap-6">
         {/* Profile Header */}
         <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/20 min-h-[120px]">
