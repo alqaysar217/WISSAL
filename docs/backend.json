@@ -9,11 +9,12 @@
         "name": { "type": "string" },
         "phone": { "type": "string" },
         "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "ADMIN", "SUPPORT", "MANAGER"] },
+        "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "ADMIN", "SUPPORT", "MANAGER", "TOP_MANAGEMENT"] },
         "department": { "type": "string", "description": "خاص بالموظفين" },
         "branch": { "type": "string" },
         "photoURL": { "type": "string" },
         "isOnline": { "type": "boolean" },
+        "isDeveloper": { "type": "boolean" },
         "permissions": { "type": "object", "description": "مصفوفة الصلاحيات التفصيلية" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -29,7 +30,7 @@
         "customerId": { "type": "string" },
         "customerName": { "type": "string" },
         "customerPhone": { "type": "string" },
-        "status": { "type": "string", "enum": ["NEW", "IN_REVIEW", "SOLVED", "CLOSED", "TRANSFERRED"] },
+        "status": { "type": "string", "enum": ["NEW", "IN_REVIEW", "SOLVED", "CLOSED", "TRANSFERRED", "REJECTED"] },
         "priority": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
         "categoryId": { "type": "string" },
         "typeId": { "type": "string" },
@@ -56,6 +57,38 @@
         "metadata": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "إعدادات فترات العمل (الورديات)",
+      "type": "object",
+      "properties": {
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nameAr", "nameEn", "startTime", "endTime"]
+    },
+    "ShiftAssignment": {
+      "title": "Shift Assignment",
+      "description": "جدولة موظف في وردية محددة",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "staffPhone": { "type": "string" },
+        "staffDept": { "type": "string" },
+        "shiftId": { "type": "string" },
+        "shiftNameAr": { "type": "string" },
+        "shiftNameEn": { "type": "string" },
+        "loginTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "scheduled", "completed"] },
+        "date": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffId", "shiftId", "status"]
     }
   },
   "auth": {
@@ -73,6 +106,14 @@
     "/complaints/{complaintId}/events/{eventId}": {
       "schema": "ComplaintEvent",
       "description": "التسلسل الزمني لكل شكوى"
+    },
+    "/shifts/{shiftId}": {
+      "schema": "Shift",
+      "description": "تعريف فترات المناوبات"
+    },
+    "/shiftAssignments/{assignmentId}": {
+      "schema": "ShiftAssignment",
+      "description": "جدول توزيع الموظفين على الورديات"
     }
   }
 }

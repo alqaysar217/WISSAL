@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Clock, 
   Save,
@@ -18,7 +19,8 @@ import {
   Loader2,
   Phone,
   Calendar,
-  X
+  X,
+  AlertCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -36,7 +38,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Dialog,
   DialogContent,
@@ -56,61 +58,61 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-type ShiftConfig = {
-  id: string;
-  nameKey: string;
-  start: string;
-  end: string;
-  staffCount: number;
-};
-
-const mockStaff = [
-  { name: 'أحمد المطور', nameEn: 'Ahmed Dev', phone: '777111222', dept: 'it' },
-  { name: 'سارة محمد', nameEn: 'Sarah Mohamed', phone: '777333444', dept: 'customer_service' },
-  { name: 'عمر المختار', nameEn: 'Omar Mukhtar', phone: '777555666', dept: 'transfers' },
-  { name: 'خالد بن علي', nameEn: 'Khaled Bin Ali', phone: '770111222', dept: 'finance' },
-];
+import { 
+  useFirestore, 
+  useCollection, 
+  useMemoFirebase, 
+  addDocumentNonBlocking, 
+  deleteDocumentNonBlocking 
+} from '@/firebase';
+import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
+import { format } from 'date-fns';
 
 export default function ShiftsManagement() {
   const { t, lang } = useERP();
   const { toast } = useToast();
-  const [mounted, setMounted] = useState(false);
-  
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // State for Shifts
-  const [shifts, setShifts] = useState<ShiftConfig[]>([
-    { id: '1', nameKey: 'morning_shift', start: '08:00', end: '16:00', staffCount: 12 },
-    { id: '2', nameKey: 'evening_shift', start: '16:00', end: '00:00', staffCount: 8 },
-  ]);
+  // 1. Data Fetching (Real-time)
+  const shiftsQuery = useMemoFirebase(() => collection(firestore, 'shifts'), [firestore]);
+  const { data: shifts, isLoading: isShiftsLoading } = useCollection(shiftsQuery);
 
-  // Modals state
+  const assignmentsQuery = useMemoFirebase(() => collection(firestore, 'shiftAssignments'), [firestore]);
+  const { data: assignments, isLoading: isAssignmentsLoading } = useCollection(assignmentsQuery);
+
+  const staffQuery = useMemoFirebase(() => 
+    query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']))
+  , [firestore]);
+  const { data: staffList } = useCollection(staffQuery);
+
+  // 2. Local UI State
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [newShiftName, setNewShiftName] = useState('');
+  const [newShiftNameAr, setNewShiftNameAr] = useState('');
+  const [newShiftNameEn, setNewShiftNameEn] = useState('');
   const [newShiftStart, setNewShiftStart] = useState('08:00');
   const [newShiftEnd, setNewShiftEnd] = useState('16:00');
 
-  const [selectedStaff, setSelectedStaff] = useState('');
-  const [selectedShiftId, setSelectedShiftId] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const [selectedStaff, setSelectedStaff] = useState<any>(null);
+  const [selectedShift, setSelectedShift] = useState<any>(null);
+  const [staffSearch, setStaffSearch] = useState('');
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  // 3. Logic Handlers
   const handleAddShift = () => {
-    const newShift: ShiftConfig = {
-      id: Date.now().toString(),
-      nameKey: newShiftName,
-      start: newShiftStart,
-      end: newShiftEnd,
-      staffCount: 0
-    };
-    setShifts(prev => [...prev, newShift]);
+    if (!newShiftNameAr || !newShiftNameEn) return;
+    
+    addDocumentNonBlocking(collection(firestore, 'shifts'), {
+      nameAr: newShiftNameAr,
+      nameEn: newShiftNameEn,
+      startTime: newShiftStart,
+      endTime: newShiftEnd,
+      createdAt: serverTimestamp(),
+    });
+
     setIsAddOpen(false);
-    setNewShiftName('');
+    setNewShiftNameAr('');
+    setNewShiftNameEn('');
     toast({
       title: t('save'),
       description: isRtl ? 'تمت إضافة الوردية الجديدة بنجاح' : 'New shift added successfully',
@@ -118,18 +120,53 @@ export default function ShiftsManagement() {
   };
 
   const handleAssignStaff = () => {
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      setIsAssignOpen(false);
-      toast({
-        title: t('save'),
-        description: isRtl ? 'تم جدولة الموظف بنجاح' : 'Staff scheduled successfully',
-      });
-    }, 1000);
+    if (!selectedStaff || !selectedShift) return;
+
+    addDocumentNonBlocking(collection(firestore, 'shiftAssignments'), {
+      staffId: selectedStaff.id,
+      staffName: selectedStaff.name,
+      staffPhone: selectedStaff.phone || '',
+      staffDept: selectedStaff.department || 'customer_service',
+      shiftId: selectedShift.id,
+      shiftNameAr: selectedShift.nameAr,
+      shiftNameEn: selectedShift.nameEn,
+      status: 'scheduled',
+      date: format(new Date(), 'yyyy-MM-dd'),
+      createdAt: serverTimestamp(),
+    });
+
+    setIsAssignOpen(false);
+    setSelectedStaff(null);
+    setSelectedShift(null);
+    toast({
+      title: t('save'),
+      description: isRtl ? 'تم جدولة الموظف بنجاح' : 'Staff scheduled successfully',
+    });
   };
 
-  if (!mounted) return null;
+  const handleDeleteShift = (id: string) => {
+    if (!window.confirm(isRtl ? 'حذف هذه الوردية قد يؤثر على الجداول المرتبطة بها. هل تريد الاستمرار؟' : 'Deleting this shift might affect assignments. Continue?')) return;
+    deleteDocumentNonBlocking(doc(firestore, 'shifts', id));
+  };
+
+  const handleDeleteAssignment = (id: string) => {
+    deleteDocumentNonBlocking(doc(firestore, 'shiftAssignments', id));
+  };
+
+  const filteredStaffForSearch = useMemo(() => {
+    if (!staffList) return [];
+    return staffList.filter(s => 
+      s.name?.toLowerCase().includes(staffSearch.toLowerCase()) ||
+      s.phone?.includes(staffSearch)
+    );
+  }, [staffList, staffSearch]);
+
+  if (isShiftsLoading) return (
+    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري جلب الورديات...' : 'Loading shifts...'}</p>
+    </div>
+  );
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -156,52 +193,54 @@ export default function ShiftsManagement() {
         </div>
       </div>
 
-      {/* Horizontal List for Shifts */}
+      {/* 1. Shifts Grid (Settings) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {shifts.map((shift) => (
-          <Card key={shift.id} className="border-none shadow-sm relative overflow-hidden bg-card rounded-xl group transition-all hover:shadow-md border border-border/50">
-             <div className="absolute top-0 left-0 w-full h-1 bg-premium-gradient opacity-60" />
-             <CardContent className="p-4 flex items-center justify-between gap-4">
-                {/* Info Section: Name & Time */}
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                   <div className="w-12 h-12 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0 transition-transform group-hover:scale-110">
-                      <Clock className="w-6 h-6" />
-                   </div>
-                   <div className="flex flex-col gap-0.5 min-w-0">
-                      <h3 className="text-sm font-black text-foreground truncate">
-                        {t(shift.nameKey as any)}
-                      </h3>
-                      <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
-                         <Timer className="w-3.5 h-3.5 text-primary/60" /> {shift.start} - {shift.end}
-                      </div>
-                   </div>
-                </div>
-                
-                {/* Count Badge */}
-                <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[10px] font-black px-4 py-2 flex items-center gap-2 shrink-0 rounded-lg">
-                   <Users className="w-4 h-4" /> {shift.staffCount}
-                </Badge>
+        {shifts && shifts.length > 0 ? shifts.map((shift) => {
+          const currentStaffCount = assignments?.filter(a => a.shiftId === shift.id && a.status !== 'completed').length || 0;
+          return (
+            <Card key={shift.id} className="border-none shadow-sm relative overflow-hidden bg-card rounded-xl group transition-all hover:shadow-md border border-border/50">
+               <div className="absolute top-0 left-0 w-full h-1 bg-premium-gradient opacity-60" />
+               <CardContent className="p-4 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 flex-1 min-w-0">
+                     <div className="w-12 h-12 rounded-lg bg-primary/5 flex items-center justify-center text-primary shrink-0 transition-transform group-hover:scale-110">
+                        <Clock className="w-6 h-6" />
+                     </div>
+                     <div className="flex flex-col gap-0.5 min-w-0">
+                        <h3 className="text-sm font-black text-foreground truncate">
+                          {isRtl ? shift.nameAr : shift.nameEn}
+                        </h3>
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
+                           <Timer className="w-3.5 h-3.5 text-primary/60" /> {shift.startTime} - {shift.endTime}
+                        </div>
+                     </div>
+                  </div>
+                  
+                  <Badge variant="secondary" className="bg-primary/5 text-primary border-none text-[10px] font-black px-4 py-2 flex items-center gap-2 shrink-0 rounded-lg">
+                     <Users className="w-4 h-4" /> {currentStaffCount}
+                  </Badge>
 
-                {/* Quick Actions */}
-                <div className={cn("flex items-center gap-1 shrink-0", isRtl ? "border-r pr-2 ml-0" : "border-l pl-2 mr-0", "border-border/50")}>
-                   <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-primary rounded-md transition-colors">
-                      <Edit className="w-4 h-4" />
-                   </Button>
-                   <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-9 w-9 text-muted-foreground hover:text-destructive rounded-md transition-colors" 
-                      onClick={() => setShifts(prev => prev.filter(s => s.id !== shift.id))}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                   </Button>
-                </div>
-             </CardContent>
-          </Card>
-        ))}
+                  <div className={cn("flex items-center gap-1 shrink-0", isRtl ? "border-r pr-2 ml-0" : "border-l pl-2 mr-0", "border-border/50")}>
+                     <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-9 w-9 text-muted-foreground hover:text-destructive rounded-md transition-colors" 
+                        onClick={() => handleDeleteShift(shift.id)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                     </Button>
+                  </div>
+               </CardContent>
+            </Card>
+          );
+        }) : (
+          <div className="lg:col-span-2 p-12 text-center bg-muted/20 rounded-2xl border-2 border-dashed border-border/50 opacity-40">
+             <AlertCircle className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
+             <p className="text-sm font-bold">{isRtl ? 'لا توجد ورديات معرفة حالياً. أضف وردية جديدة للبدء.' : 'No shifts defined yet. Add one to start.'}</p>
+          </div>
+        )}
       </div>
 
-      {/* Activity Log - Staff Currently in Shifts */}
+      {/* 2. Assignments Log (Activity) */}
       <div className="space-y-4 pt-4">
          <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
             <History className="w-4.5 h-4.5 text-primary" /> {t('shift_activity_log')}
@@ -219,32 +258,28 @@ export default function ShiftsManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {[
-                  { name: 'أحمد المطور', nameEn: 'Ahmed Dev', phone: '777111222', dept: 'it', shift: t('morning_shift'), time: '08:02 AM', status: 'active' },
-                  { name: 'سارة محمد', nameEn: 'Sarah Mohamed', phone: '777333444', dept: 'customer_service', shift: t('morning_shift'), time: '07:55 AM', status: 'active' },
-                  { name: 'عمر المختار', nameEn: 'Omar Mukhtar', phone: '777555666', dept: 'transfers', shift: t('evening_shift'), time: '---', status: 'scheduled' },
-                ].map((item, i) => (
-                  <TableRow key={i} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0">
+                {assignments && assignments.length > 0 ? assignments.map((item) => (
+                  <TableRow key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0">
                     <TableCell>
                       <div className="flex items-center gap-3">
                          <Avatar className="w-10 h-10 rounded-md shadow-sm">
-                           <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{isRtl ? item.name.charAt(0) : item.nameEn.charAt(0)}</AvatarFallback>
+                           <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{item.staffName?.charAt(0)}</AvatarFallback>
                          </Avatar>
                          <div className="flex flex-col">
-                            <span className="text-xs font-black text-foreground">{isRtl ? item.name : item.nameEn}</span>
+                            <span className="text-xs font-black text-foreground">{item.staffName}</span>
                             <span className="text-[9px] text-muted-foreground font-bold ltr flex items-center gap-1 opacity-70">
-                               <Phone className="w-2.5 h-2.5" /> {item.phone}
+                               <Phone className="w-2.5 h-2.5" /> {item.staffPhone}
                             </span>
                          </div>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase tracking-tighter">
-                        {t(item.dept as any)}
+                        {t(item.staffDept as any)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-[11px] font-bold text-muted-foreground uppercase">{item.shift}</TableCell>
-                    <TableCell className="text-xs font-mono text-muted-foreground ltr">{item.time}</TableCell>
+                    <TableCell className="text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</TableCell>
+                    <TableCell className="text-xs font-mono text-muted-foreground ltr">{item.loginTime ? format(new Date(item.loginTime), 'HH:mm a') : '---'}</TableCell>
                     <TableCell className="text-center">
                       <div className={cn(
                         "flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-tight",
@@ -255,26 +290,23 @@ export default function ShiftsManagement() {
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md text-muted-foreground">
-                              <MoreVertical className="w-4 h-4" />
-                           </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-border bg-card shadow-2xl rounded-xl p-1.5">
-                           <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
-                              <Edit className="w-4 h-4 text-blue-500" /> 
-                              {t('edit')}
-                           </DropdownMenuItem>
-                           <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
-                              <Trash2 className="w-4 h-4" /> 
-                              {t('delete')}
-                           </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                       <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 hover:bg-muted transition-colors rounded-md text-destructive"
+                          onClick={() => handleDeleteAssignment(item.id)}
+                        >
+                          <X className="w-4 h-4" />
+                       </Button>
                     </TableCell>
                   </TableRow>
-                ))}
+                )) : (
+                  <TableRow>
+                     <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic opacity-50">
+                        {isRtl ? 'لا يوجد نشاط مسجل حالياً.' : 'No shift activity recorded.'}
+                     </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
          </Card>
@@ -293,14 +325,25 @@ export default function ShiftsManagement() {
               </DialogHeader>
            </div>
            <div className="p-6 space-y-6">
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('shift_name')}</Label>
-                 <Input 
-                   value={newShiftName} 
-                   onChange={e => setNewShiftName(e.target.value)} 
-                   placeholder={isRtl ? 'مثلاً: وردية الطوارئ' : 'e.g. Emergency Shift'} 
-                   className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all"
-                 />
+              <div className="grid grid-cols-1 gap-4">
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الاسم بالعربية' : 'Name in Arabic'}</Label>
+                    <Input 
+                      value={newShiftNameAr} 
+                      onChange={e => setNewShiftNameAr(e.target.value)} 
+                      placeholder="مثلاً: الوردية الصباحية" 
+                      className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all"
+                    />
+                 </div>
+                 <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الاسم بالإنجليزية' : 'Name in English'}</Label>
+                    <Input 
+                      value={newShiftNameEn} 
+                      onChange={e => setNewShiftNameEn(e.target.value)} 
+                      placeholder="e.g. Morning Shift" 
+                      className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all ltr"
+                    />
+                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-2">
@@ -315,7 +358,7 @@ export default function ShiftsManagement() {
            </div>
            <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
               <Button variant="ghost" onClick={() => setIsAddOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAddShift} disabled={!newShiftName}>
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAddShift} disabled={!newShiftNameAr || !newShiftNameEn}>
                  {t('save')}
               </Button>
            </DialogFooter>
@@ -340,19 +383,24 @@ export default function ShiftsManagement() {
                  <Popover>
                     <PopoverTrigger asChild>
                        <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
-                          {selectedStaff || t('select_staff')}
+                          {selectedStaff ? selectedStaff.name : t('select_staff')}
                           <Search className="w-4 h-4 opacity-40" />
                        </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
                        <div className="p-2 border-b bg-muted/10 mb-1">
-                          <Input className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" placeholder={t('search_placeholder')} />
+                          <Input 
+                            className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" 
+                            placeholder={t('search_placeholder')} 
+                            value={staffSearch}
+                            onChange={e => setStaffSearch(e.target.value)}
+                          />
                        </div>
                        <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                          {mockStaff.map(s => (
-                            <button key={s.name} onClick={() => setSelectedStaff(isRtl ? s.name : s.nameEn)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", (selectedStaff === s.name || selectedStaff === s.nameEn) && "text-primary bg-primary/5")}>
-                               <span>{isRtl ? s.name : s.nameEn}</span>
-                               <span className="text-[9px] text-muted-foreground opacity-60 uppercase tracking-tighter">({t(s.dept as any)})</span>
+                          {filteredStaffForSearch.map(s => (
+                            <button key={s.id} onClick={() => setSelectedStaff(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaff?.id === s.id && "text-primary bg-primary/5")}>
+                               <span>{s.name}</span>
+                               <span className="text-[9px] text-muted-foreground opacity-60 uppercase tracking-tighter">({t(s.department as any)})</span>
                             </button>
                           ))}
                        </div>
@@ -365,16 +413,16 @@ export default function ShiftsManagement() {
                  <Popover>
                     <PopoverTrigger asChild>
                        <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
-                          {selectedShiftId ? t(shifts.find(s => s.id === selectedShiftId)?.nameKey as any) : t('select_shift')}
+                          {selectedShift ? (isRtl ? selectedShift.nameAr : selectedShift.nameEn) : t('select_shift')}
                           <Clock className="w-4 h-4 opacity-40" />
                        </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
                        <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                          {shifts.map(s => (
-                            <button key={s.id} onClick={() => setSelectedShiftId(s.id)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedShiftId === s.id && "text-primary bg-primary/5")}>
-                               <span>{t(s.nameKey as any)}</span>
-                               <span className="text-[9px] text-muted-foreground opacity-60 font-mono tracking-tighter">({s.start} - {s.end})</span>
+                          {shifts?.map(s => (
+                            <button key={s.id} onClick={() => setSelectedShift(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedShift?.id === s.id && "text-primary bg-primary/5")}>
+                               <span>{isRtl ? s.nameAr : s.nameEn}</span>
+                               <span className="text-[9px] text-muted-foreground opacity-60 font-mono tracking-tighter">({s.startTime} - {s.endTime})</span>
                             </button>
                           ))}
                        </div>
@@ -384,8 +432,8 @@ export default function ShiftsManagement() {
            </div>
            <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
               <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShiftId || isSaving}>
-                 {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('save_and_complete')}
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShift}>
+                 {t('save_and_complete')}
               </Button>
            </DialogFooter>
         </DialogContent>
