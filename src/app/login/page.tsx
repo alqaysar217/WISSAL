@@ -175,7 +175,6 @@ export default function LoginPage() {
             backgroundSize: '52px 45px'
           }} 
         />
-        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
       </div>
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -234,7 +233,7 @@ export default function LoginPage() {
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || phone.length < 5}>
+                  <Button type="submit" className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-base" disabled={loading || phone.length < 5}>
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'دخول'}
                   </Button>
                   <div className="text-center pt-2">
@@ -250,7 +249,7 @@ export default function LoginPage() {
                   ))}
                 </div>
                 <div className="space-y-4">
-                  <Button onClick={handleLogin} className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || otp.some(d => !d)}>
+                  <Button onClick={handleLogin} className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-base" disabled={loading || otp.some(d => !d)}>
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
                   </Button>
                   <button onClick={() => setStep('PHONE')} className="w-full text-center text-[11px] font-bold text-primary/70">تعديل رقم الجوال</button>

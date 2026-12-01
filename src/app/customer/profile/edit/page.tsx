@@ -62,12 +62,15 @@ export default function EditProfile() {
     if (!userProfileRef || !user) return;
     setIsSaving(true);
     
-    // استخدام setDocumentNonBlocking مع merge: true لضمان إنشاء المستند إذا لم يكن موجوداً
+    // تزامن الهاتف والبريد عند الحفظ
+    const derivedEmail = `${phone}@wissal.bank`;
+
     setDocumentNonBlocking(userProfileRef, {
       name,
       phone,
+      email: derivedEmail,
       photoURL: photoPreview,
-      role: profile?.role || 'CUSTOMER', // الحفاظ على الدور الحالي أو تعيينه كعميل
+      role: profile?.role || 'CUSTOMER',
       updatedAt: new Date().toISOString()
     }, { merge: true });
 
@@ -75,7 +78,7 @@ export default function EditProfile() {
       setIsSaving(false);
       toast({
         title: 'تم التحديث بنجاح',
-        description: 'تم حفظ تغييرات ملفك الشخصي.',
+        description: 'تم حفظ تغييرات ملفك الشخصي بنجاح.',
       });
       router.back();
     }, 1000);
@@ -91,17 +94,12 @@ export default function EditProfile() {
 
   return (
     <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20 max-w-md mx-auto relative min-h-full overflow-hidden">
-      {/* Hexagonal Tech Background Pattern */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-[0.04]" 
-          style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
-          }} 
-        />
-        <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
-        <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
-      </div>
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.04]" 
+        style={{ 
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
+          backgroundSize: '52px 45px'
+        }} 
+      />
 
       <div className="relative z-10 flex flex-col gap-6">
         <div className="flex items-center gap-4 mt-4">
@@ -111,7 +109,6 @@ export default function EditProfile() {
           <h1 className="text-xl font-bold text-foreground">البيانات الشخصية</h1>
         </div>
 
-        {/* Avatar Section */}
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="relative group">
             <Avatar className="w-28 h-28 border-4 border-white shadow-xl transition-all group-hover:brightness-90">
@@ -137,11 +134,10 @@ export default function EditProfile() {
           <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">اضغط لتغيير الصورة الشخصية</p>
         </div>
 
-        {/* Form Section */}
         <div className="flex flex-col gap-5">
           <div className="space-y-2">
             <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
-              <User className="w-3.5 h-3.5" /> الاسم الكامل
+              <User className="w-3.5 h-3.5 text-primary" /> الاسم الكامل
             </Label>
             <Input 
               value={name}
@@ -153,24 +149,24 @@ export default function EditProfile() {
 
           <div className="space-y-2">
             <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5" /> رقم الهاتف
+              <Phone className="w-3.5 h-3.5 text-primary" /> رقم الهاتف
             </Label>
             <Input 
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-base font-bold ltr text-right focus:bg-white transition-all"
-              placeholder="05XXXXXXXX"
+              placeholder="9677XXXXXXXX"
             />
           </div>
 
           <div className="space-y-2">
             <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5" /> البريد الإلكتروني
+              <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
             </Label>
             <Input 
               disabled
-              value={user?.email || user?.phoneNumber || 'customer@bindowal.com'}
-              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-medium opacity-70"
+              value={phone ? `${phone}@wissal.bank` : (profile?.email || 'customer@bindowal.com')}
+              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-medium opacity-70 ltr text-left"
             />
           </div>
         </div>
@@ -179,7 +175,7 @@ export default function EditProfile() {
           <Button 
             className="w-full h-14 rounded-xl text-base font-bold shadow-xl shadow-primary/20 bg-premium-gradient border-none active:scale-[0.98] transition-all"
             onClick={handleSave}
-            disabled={isSaving || !name}
+            disabled={isSaving || !name || !phone}
           >
             {isSaving ? (
               <Loader2 className="w-5 h-5 animate-spin" />

@@ -153,15 +153,12 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-[0.06]" 
-          style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
-          }} 
-        />
-        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]" />
-      </div>
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.06]" 
+        style={{ 
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
+          backgroundSize: '52px 45px'
+        }} 
+      />
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
@@ -279,7 +276,7 @@ export default function RegisterPage() {
 
                 <Button 
                   type="submit" 
-                  className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
+                  className="w-full h-14 rounded-md font-bold text-base shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
                   disabled={loading || !name || phone.length < 5}
                 >
                   {loading ? (
@@ -301,12 +298,6 @@ export default function RegisterPage() {
             </form>
           </CardContent>
         </Card>
-
-        <div className="flex flex-col items-center gap-2">
-          <p className="text-[9px] text-muted-foreground/60 text-center uppercase tracking-widest font-bold">
-            وصال – بنك بن دول
-          </p>
-        </div>
       </div>
     </main>
   );
