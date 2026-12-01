@@ -135,25 +135,25 @@ export default function ComplaintDetail() {
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent 
-            className="max-w-[260px] rounded-md border-none border-t-4 border-red-600 shadow-2xl p-5 flex flex-col items-center text-center bg-white/95 dark:bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300" 
+            className="max-w-[260px] rounded-md border-none border-t-4 border-red-600 shadow-2xl p-4 flex flex-col items-center text-center bg-white dark:bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
             dir={isRtl ? 'rtl' : 'ltr'}
           >
-            {/* Centered Delete Icon with Dark Red Gradient */}
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/20 mb-4 animate-in zoom-in duration-500">
-              <Trash2 className="w-6 h-6 text-white" />
+            {/* Centered Delete Icon with Dark Red Gradient - Reduced Margin */}
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-3 animate-in zoom-in duration-500">
+              <Trash2 className="w-5 h-5 text-white" />
             </div>
 
-            <AlertDialogHeader className="space-y-2 mb-6">
+            <AlertDialogHeader className="space-y-1 mb-4">
               <AlertDialogTitle className="text-[14px] font-black leading-tight text-foreground">
                 {t('delete_confirm_title')}
               </AlertDialogTitle>
-              <AlertDialogDescription className="text-[11px] font-medium leading-relaxed text-muted-foreground/80 px-2">
+              <AlertDialogDescription className="text-[10px] font-bold leading-relaxed text-muted-foreground/70 px-1">
                 {t('delete_confirm_desc')}
               </AlertDialogDescription>
             </AlertDialogHeader>
 
-            <div className="w-full grid grid-cols-2 gap-2">
-              <AlertDialogCancel className="h-9 rounded-md font-bold text-[10px] border-none bg-muted/40 hover:bg-muted text-muted-foreground transition-all">
+            <div className="w-full grid grid-cols-2 gap-2 mt-1">
+              <AlertDialogCancel className="h-9 rounded-md font-bold text-[10px] border-none bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground transition-all">
                 {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 
