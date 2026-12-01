@@ -135,12 +135,12 @@ export default function ComplaintDetail() {
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent 
-            className="max-w-[280px] rounded-md border-none shadow-2xl p-6 flex flex-col items-center text-center bg-white/95 dark:bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 ring-1 ring-primary/5" 
+            className="max-w-[260px] rounded-md border-none border-t-4 border-red-600 shadow-2xl p-5 flex flex-col items-center text-center bg-white/95 dark:bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300" 
             dir={isRtl ? 'rtl' : 'ltr'}
           >
             {/* Centered Delete Icon with Dark Red Gradient */}
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/20 mb-4 animate-in zoom-in duration-500">
-              <Trash2 className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/20 mb-4 animate-in zoom-in duration-500">
+              <Trash2 className="w-6 h-6 text-white" />
             </div>
 
             <AlertDialogHeader className="space-y-2 mb-6">
@@ -153,12 +153,12 @@ export default function ComplaintDetail() {
             </AlertDialogHeader>
 
             <div className="w-full grid grid-cols-2 gap-2">
-              <AlertDialogCancel className="h-10 rounded-md font-bold text-[10px] border-none bg-muted/40 hover:bg-muted text-muted-foreground transition-all">
+              <AlertDialogCancel className="h-9 rounded-md font-bold text-[10px] border-none bg-muted/40 hover:bg-muted text-muted-foreground transition-all">
                 {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={handleDelete} 
-                className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-[10px] shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
+                className="h-9 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-[10px] shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
               >
                 {t('delete_btn')}
               </AlertDialogAction>
