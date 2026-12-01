@@ -45,7 +45,7 @@ export default function AIChat() {
       id: '1',
       sender: 'AI',
       text: 'مرحباً بك! أنا "وصال الذكي"، مساعدك الشخصي في بنك بن دول. كيف يمكنني خدمتك اليوم؟',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      time: '' // Initialize empty to avoid hydration mismatch
     }
   ]);
   const [input, setInput] = useState('');
@@ -55,6 +55,11 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Set the time for the first message only on client side to prevent hydration error
+    setMessages(prev => prev.map(m => 
+      m.id === '1' ? { ...m, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
+    ));
+
     const handleToggle = () => {
       setIsNavVisible(prev => !prev);
     };
@@ -103,7 +108,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 1).toString(),
         sender: 'AI',
-        text: 'عذراً، حدث خطأ في الاتصال بالمساعد الذكي. يرجى المحاولة لاحقاً.',
+        text: 'عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما. يرجى المحاولة مرة أخرى.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -152,7 +157,9 @@ export default function AIChat() {
             )}>
               {msg.text}
             </div>
-            <span className="text-[10px] text-muted-foreground mt-1 px-1">{msg.time}</span>
+            {msg.time && (
+              <span className="text-[10px] text-muted-foreground mt-1 px-1">{msg.time}</span>
+            )}
           </div>
         ))}
 
