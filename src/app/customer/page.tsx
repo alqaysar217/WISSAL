@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,31 +7,59 @@ import {
   ChevronLeft, 
   ShieldCheck, 
   AlertCircle,
-  ArrowRight
+  ArrowRight,
+  Clock,
+  Loader2,
+  Inbox
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { Complaint } from '@/lib/types/wissal';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+
+const statusTranslation: Record<string, string> = {
+  'NEW': 'جديد',
+  'IN_REVIEW': 'قيد المراجعة',
+  'SOLVED': 'تم الحل',
+  'CLOSED': 'مغلق',
+  'REJECTED': 'مرفوض'
+};
 
 export default function CustomerHome() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  // جلب آخر 2 بلاغ حقيقي
+  const latestQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'complaints'),
+      where('customerId', '==', user.uid),
+      orderBy('createdAt', 'desc'),
+      limit(2)
+    );
+  }, [firestore, user?.uid]);
+
+  const { data: latestComplaints, isLoading } = useCollection<Complaint>(latestQuery);
+
   return (
     <div className="flex flex-col gap-5 p-4 pt-4 pb-24 relative min-h-full overflow-hidden">
       {/* Hexagonal Tech Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Hexagonal Grid Pattern - Blue Luxury Stroke */}
         <div className="absolute inset-0 opacity-[0.04]" 
           style={{ 
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
-        
-        {/* Subtle Luxury Blue Glow Elements */}
         <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
         <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
-      {/* Content - Ensure it's above the background */}
       <div className="relative z-10 flex flex-col gap-5">
         {/* Welcome Banner */}
         <div className="flex flex-col gap-0.5">
@@ -40,7 +67,7 @@ export default function CustomerHome() {
           <p className="text-muted-foreground text-[13px]">نحن هنا لخدمتك والاستماع لملاحظاتك</p>
         </div>
 
-        {/* Main Action Card - Premium Look */}
+        {/* Main Action Card */}
         <Link href="/customer/complaints/new">
           <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20 rounded-md">
             <CardContent className="p-5">
@@ -56,29 +83,19 @@ export default function CustomerHome() {
                   <PlusCircle className="w-8 h-8" />
                 </div>
               </div>
-              {/* Decorative Glow */}
-              <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-md blur-3xl group-hover:bg-white/20 transition-colors" />
             </CardContent>
           </Card>
         </Link>
 
-        {/* Grid Actions - Professional Layout */}
+        {/* Grid Actions */}
         <div className="grid grid-cols-2 gap-3">
           <Link href="/customer/ai">
             <Card className="bg-white/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
                 <div className="relative w-14 h-14">
-                  <Image 
-                    src={placeholderImages.aiChatIcon.src} 
-                    alt="Wissal AI" 
-                    fill
-                    className="object-contain"
-                  />
+                  <Image src={placeholderImages.aiChatIcon.src} alt="Wissal AI" fill className="object-contain" />
                 </div>
-                <div className="space-y-0.5">
-                  <h3 className="font-bold text-[13px]">وصال الذكي</h3>
-                  <p className="text-[10px] text-muted-foreground leading-tight">معالجة آلية فورية لاستفساراتك</p>
-                </div>
+                <h3 className="font-bold text-[13px]">وصال الذكي</h3>
               </CardContent>
             </Card>
           </Link>
@@ -86,48 +103,69 @@ export default function CustomerHome() {
             <Card className="bg-white/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
                 <div className="relative w-14 h-14">
-                  <Image 
-                    src={placeholderImages.callCenterIcon.src} 
-                    alt="Complaints List" 
-                    fill
-                    className="object-contain"
-                  />
+                  <Image src={placeholderImages.callCenterIcon.src} alt="Complaints List" fill className="object-contain" />
                 </div>
-                <div className="space-y-0.5">
-                  <h3 className="font-bold text-[13px]">متابعة الشكاوى</h3>
-                  <p className="text-[10px] text-muted-foreground leading-tight">تتبع حالة طلباتك الحالية والسابقة</p>
-                </div>
+                <h3 className="font-bold text-[13px]">متابعة الشكاوى</h3>
               </CardContent>
             </Card>
           </Link>
         </div>
 
-        {/* Status Summary Section */}
+        {/* Real Activity Section */}
         <div className="flex flex-col gap-3 mt-1">
           <div className="flex justify-between items-center px-1">
-            <h3 className="font-bold text-[15px]">نشاطك الأخير</h3>
+            <h3 className="font-bold text-[15px]">نشاطك الأخير (الفعلي)</h3>
             <Link href="/customer/complaints" className="text-primary text-[11px] flex items-center gap-0.5 font-bold">
               عرض السجل
               <ChevronLeft className="w-3 h-3" />
             </Link>
           </div>
           
-          <Card className="border-dashed border-2 bg-secondary/20 backdrop-blur-sm rounded-md">
-            <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-              <div className="w-10 h-10 bg-white rounded-md flex items-center justify-center shadow-sm">
-                <AlertCircle className="w-5 h-5 text-muted-foreground/50" />
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <p className="font-bold text-[13px]">لا توجد طلبات نشطة</p>
-                <p className="text-[10px] text-muted-foreground px-2">
-                  سيظهر سجل تفاعلك هنا عند تقديم أول شكوى.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          {isLoading ? (
+            <div className="p-10 flex justify-center opacity-30">
+               <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : latestComplaints && latestComplaints.length > 0 ? (
+            <div className="flex flex-col gap-2">
+               {latestComplaints.map(comp => (
+                 <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
+                    <Card className="bg-white/60 backdrop-blur-sm border border-primary/5 rounded-md shadow-sm">
+                       <CardContent className="p-3 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded bg-primary/5 flex items-center justify-center">
+                                <Inbox className="w-4 h-4 text-primary" />
+                             </div>
+                             <div className="flex flex-col">
+                                <span className="text-[11px] font-bold line-clamp-1">{comp.description}</span>
+                                <span className="text-[9px] text-muted-foreground flex items-center gap-1">
+                                   <Clock className="w-2.5 h-2.5" /> {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
+                                </span>
+                             </div>
+                          </div>
+                          <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">
+                             {statusTranslation[comp.status] || comp.status}
+                          </Badge>
+                       </CardContent>
+                    </Card>
+                 </Link>
+               ))}
+            </div>
+          ) : (
+            <Card className="border-dashed border-2 bg-secondary/20 backdrop-blur-sm rounded-md">
+              <CardContent className="p-6 flex flex-col items-center text-center gap-3">
+                <div className="w-10 h-10 bg-white rounded-md flex items-center justify-center shadow-sm">
+                  <AlertCircle className="w-5 h-5 text-muted-foreground/50" />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <p className="font-bold text-[13px]">لا توجد طلبات نشطة</p>
+                  <p className="text-[10px] text-muted-foreground px-2">سيظهر سجل تفاعلك الحقيقي هنا عند تقديم أول بلاغ.</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
-        {/* Security Banner - Minimalist */}
+        {/* Security Banner */}
         <Card className="bg-primary/5 border-none mt-auto rounded-md border border-primary/10">
           <CardContent className="p-3.5 flex gap-3 items-center">
             <div className="p-2 bg-white rounded-md shadow-sm shrink-0">

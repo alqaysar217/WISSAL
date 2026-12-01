@@ -9,46 +9,58 @@ import {
   MessageSquare, 
   Clock, 
   ChevronLeft,
-  AlertCircle,
   Plus,
-  Hash
+  Hash,
+  Loader2,
+  Inbox
 } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-
-const mockComplaints = [
-  {
-    id: '1',
-    ref: 'WD-2023-8842',
-    category: 'الحسابات المصرفية',
-    type: 'مشكلة رصيد',
-    status: 'قيد المراجعة',
-    date: 'منذ ساعتين',
-    hasNewMessage: true
-  },
-  {
-    id: '2',
-    ref: 'WD-2023-7521',
-    category: 'تطبيق البنك',
-    type: 'تعذر الدخول',
-    status: 'تم الحل',
-    date: 'منذ ٣ أيام',
-    hasNewMessage: false
-  }
-];
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Complaint } from '@/lib/types/wissal';
+import { format } from 'date-fns';
 
 const statusColorMap: Record<string, string> = {
-  'قيد المراجعة': 'bg-blue-500/10 text-blue-600 border-blue-100',
-  'تم الحل': 'bg-green-500/10 text-green-600 border-green-100',
-  'جديد': 'bg-purple-500/10 text-purple-600 border-purple-100'
+  'NEW': 'bg-purple-500/10 text-purple-600 border-purple-100',
+  'IN_REVIEW': 'bg-blue-500/10 text-blue-600 border-blue-100',
+  'SOLVED': 'bg-green-500/10 text-green-600 border-green-100',
+  'CLOSED': 'bg-slate-500/10 text-slate-600 border-slate-100',
+  'REJECTED': 'bg-red-500/10 text-red-600 border-red-100'
+};
+
+const statusTranslation: Record<string, string> = {
+  'NEW': 'جديد',
+  'IN_REVIEW': 'قيد المراجعة',
+  'SOLVED': 'تم الحل',
+  'CLOSED': 'مغلق',
+  'REJECTED': 'مرفوض'
 };
 
 export default function ComplaintsList() {
+  const { user } = useUser();
+  const firestore = useFirestore();
   const [searchQuery, setSearchQuery] = useState('');
+
+  // جلب البلاغات الحقيقية من Firestore
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'complaints'),
+      where('customerId', '==', user.uid),
+      orderBy('createdAt', 'desc')
+    );
+  }, [firestore, user?.uid]);
+
+  const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
+
+  const filteredComplaints = complaints?.filter(c => 
+    c.referenceNumber.toLowerCase().includes(searchQuery.toLowerCase())
+  ) || [];
 
   return (
     <div className="flex flex-col gap-4 p-4 pt-2 pb-20 relative min-h-full overflow-hidden animate-in fade-in duration-500">
-      {/* Hexagonal Tech Background Pattern */}
+      {/* Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.04]" 
           style={{ 
@@ -56,16 +68,14 @@ export default function ComplaintsList() {
             backgroundSize: '52px 45px'
           }} 
         />
-        <div className="absolute top-[-5%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
-        <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
       <div className="relative z-10 flex flex-col gap-4">
-        {/* Header - Compact */}
+        {/* Header */}
         <div className="flex justify-between items-center px-1">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl font-bold tracking-tight text-foreground">شكاواي وطلباتي</h1>
-            <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحالية وتفاعل مع البنك</p>
+            <p className="text-muted-foreground text-[11px]">تتبع حالة طلباتك الحقيقية وتفاعل مع البنك</p>
           </div>
           <Link href="/customer/complaints/new">
             <button className="flex items-center gap-1.5 px-4 py-2 bg-premium-gradient text-white rounded-md shadow-lg shadow-primary/20 active:scale-95 transition-all">
@@ -75,7 +85,7 @@ export default function ComplaintsList() {
           </Link>
         </div>
 
-        {/* Search & Filter */}
+        {/* Search */}
         <div className="flex gap-2">
           <div className="relative flex-1 group">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -83,73 +93,72 @@ export default function ComplaintsList() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-12 pr-10 pl-4 bg-white/80 backdrop-blur-sm border border-primary/10 rounded-md text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
-              placeholder="بحث برقم البلاغ..."
+              placeholder="بحث برقم البلاغ الحقيقي..."
             />
           </div>
-          <button className="h-12 w-12 flex items-center justify-center bg-white/80 backdrop-blur-sm border border-primary/10 rounded-md text-muted-foreground hover:text-primary transition-all active:scale-95 shadow-sm">
-            <Filter className="w-5 h-5" />
-          </button>
         </div>
 
-        {/* Complaints List */}
-        <div className="flex flex-col gap-3.5">
-          {mockComplaints.map((comp) => (
-            <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
-              <Card className={cn(
-                "border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-white/80 backdrop-blur-sm border border-primary/5",
-                comp.hasNewMessage ? "ring-1 ring-primary/10" : ""
-              )}>
-                <CardContent className="p-4 flex flex-col gap-4">
-                  <div className="flex justify-between items-start">
-                    <div className="flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1.5">
-                         <div className="p-1 bg-primary/5 rounded-md">
-                           <Hash className="w-3 h-3 text-primary" />
-                         </div>
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
-                           {comp.ref}
-                         </span>
-                      </div>
-                      <h3 className="font-bold text-[14px] text-foreground group-hover:text-primary transition-colors leading-tight">
-                        {comp.type}
-                      </h3>
-                    </div>
-                    <Badge variant="outline" className={cn("px-2.5 py-1 rounded-md text-[9px] font-bold border-none", statusColorMap[comp.status])}>
-                      {comp.status}
-                    </Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-dashed border-primary/10">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
-                        <Clock className="w-3 h-3" />
-                        2023-11-28
-                      </div>
-                      <span className="w-1 h-1 bg-muted rounded-full" />
-                      <span className="text-[10px] text-muted-foreground font-medium">
-                        {comp.category}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {comp.hasNewMessage && (
-                        <div className="flex items-center gap-1 text-[10px] text-primary font-bold animate-pulse">
-                          <MessageSquare className="w-3.5 h-3.5 fill-primary/10" />
-                          رد جديد
+        {/* List Logic */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-50">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <p className="text-xs font-bold">جاري جلب بياناتك من الخادم...</p>
+          </div>
+        ) : filteredComplaints.length > 0 ? (
+          <div className="flex flex-col gap-3.5">
+            {filteredComplaints.map((comp) => (
+              <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
+                <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-white/80 backdrop-blur-sm border border-primary/5">
+                  <CardContent className="p-4 flex flex-col gap-4">
+                    <div className="flex justify-between items-start">
+                      <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                           <div className="p-1 bg-primary/5 rounded-md">
+                             <Hash className="w-3 h-3 text-primary" />
+                           </div>
+                           <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
+                             {comp.referenceNumber}
+                           </span>
                         </div>
-                      )}
+                        <h3 className="font-bold text-[14px] text-foreground group-hover:text-primary transition-colors leading-tight">
+                          {comp.description.length > 40 ? comp.description.substring(0, 40) + '...' : comp.description}
+                        </h3>
+                      </div>
+                      <Badge variant="outline" className={cn("px-2.5 py-1 rounded-md text-[9px] font-bold border-none", statusColorMap[comp.status] || 'bg-muted')}>
+                        {statusTranslation[comp.status] || comp.status}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-dashed border-primary/10">
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-medium">
+                          <Clock className="w-3 h-3" />
+                          {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
+                        </div>
+                      </div>
                       <ChevronLeft className="w-4 h-4 text-muted-foreground/30 group-hover:translate-x-[-2px] transition-transform" />
                     </div>
-                  </div>
-                </CardContent>
-                {/* Unread Accent Bar */}
-                {comp.hasNewMessage && (
-                  <div className="absolute top-0 right-0 w-1 h-full bg-premium-gradient shadow-lg" />
-                )}
-              </Card>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-20 gap-4 text-center">
+            <div className="w-16 h-16 bg-muted/30 rounded-full flex items-center justify-center">
+              <Inbox className="w-8 h-8 text-muted-foreground/40" />
+            </div>
+            <div className="space-y-1">
+              <p className="font-bold text-sm">لا توجد بلاغات مسجلة</p>
+              <p className="text-[11px] text-muted-foreground px-10 leading-relaxed">
+                أي بلاغ ترسله سيظهر هنا فوراً وبشكل حقيقي مع إمكانية تتبع المعالجة.
+              </p>
+            </div>
+            <Link href="/customer/complaints/new">
+               <button className="mt-2 text-primary font-bold text-xs underline">أرسل أول بلاغ الآن</button>
             </Link>
-          ))}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
