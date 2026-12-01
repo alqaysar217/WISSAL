@@ -5,7 +5,6 @@ import {
   UserCheck, 
   Plus, 
   Search, 
-  Filter, 
   RotateCcw, 
   Download, 
   MoreVertical, 
@@ -45,6 +44,7 @@ export default function UsersManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
+  // جلب الموظفين الحقيقيين من Firestore
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -78,8 +78,8 @@ export default function UsersManagement() {
 
   const handleDelete = (userId: string, userName: string) => {
     const confirmText = isRtl 
-      ? `هل أنت متأكد من حذف الموظف "${userName}" من النظام؟ سيتم حذف بياناته من Firestore.` 
-      : `Are you sure you want to delete staff member "${userName}"? Firestore data will be removed.`;
+      ? `هل أنت متأكد من حذف الموظف "${userName}"؟ سيتم حذف بياناته من قاعدة البيانات.` 
+      : `Are you sure you want to delete "${userName}"? Data will be removed from Firestore.`;
       
     if (!window.confirm(confirmText)) return;
     
@@ -87,33 +87,34 @@ export default function UsersManagement() {
     deleteDocumentNonBlocking(docRef);
     
     toast({
-      title: isRtl ? "تم الحذف المحلي" : "Locally Deleted",
-      description: isRtl ? "تم حذف سجل الموظف من Firestore بنجاح." : "Staff record deleted from Firestore successfully.",
+      title: isRtl ? "تم الحذف" : "Deleted",
+      description: isRtl ? "تمت إزالة سجل الموظف بنجاح." : "Staff record removed successfully.",
     });
   };
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
     
-    auth.languageCode = lang; 
+    // إجبار النظام على استخدام اللغة العربية للبريد المرسل (النسخة الرسمية من جوجل)
+    auth.languageCode = 'ar'; 
 
     try {
       await sendPasswordResetEmail(auth, email);
       toast({
-        variant: "premium",
-        title: isRtl ? "تم إرسال الرابط بنجاح" : "Reset Link Sent",
+        variant: "success",
+        title: isRtl ? "تم إرسال الرابط" : "Link Sent",
         description: isRtl 
-          ? `تم إرسال بريد إلكتروني للموظف عبر العنوان: ${email}` 
-          : `A reset email has been sent to the employee: ${email}`,
+          ? `تم إرسال بريد إعادة التعيين (بالعربية) إلى: ${email}` 
+          : `Password reset email sent to: ${email}`,
       });
     } catch (err: any) {
       console.error("Auth Email Error:", err);
       toast({
         variant: "destructive",
-        title: isRtl ? "فشل إرسال البريد" : "Send Failed",
+        title: isRtl ? "فشل الإرسال" : "Send Failed",
         description: isRtl 
-          ? "تأكد من إعدادات القالب في كونسول فايربيس وتفعيل البريد." 
-          : "Ensure the email template is configured in Firebase console.",
+          ? "حدث خطأ أثناء محاولة إرسال البريد." 
+          : "An error occurred while sending the email.",
       });
     }
   };
@@ -126,9 +127,8 @@ export default function UsersManagement() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `staff_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `staff_export.csv`);
     link.click();
-    toast({ title: isRtl ? "تم التصدير" : "Exported" });
   };
 
   if (isLoading) return (
@@ -177,10 +177,6 @@ export default function UsersManagement() {
             />
           </div>
 
-          <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-            <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-          </Button>
-
           <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
@@ -196,7 +192,7 @@ export default function UsersManagement() {
         </div>
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md">
+      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md transition-colors">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
@@ -256,26 +252,14 @@ export default function UsersManagement() {
                       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                       <DropdownMenuItem 
-                        onClick={() => handleEdit(user)}
-                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5"
-                       >
+                       <DropdownMenuItem onClick={() => handleEdit(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
                           <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
                        </DropdownMenuItem>
-                       
-                       <DropdownMenuItem 
-                        onClick={() => handleResetPassword(user.email)}
-                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5"
-                       >
+                       <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
                           <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
                        </DropdownMenuItem>
-                       
                        <div className="h-px bg-muted my-1" />
-                       
-                       <DropdownMenuItem 
-                        onClick={() => handleDelete(user.id, user.name)}
-                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold"
-                       >
+                       <DropdownMenuItem onClick={() => handleDelete(user.id, user.name)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold">
                           <Trash2 className="w-4 h-4" /> {t('delete')}
                        </DropdownMenuItem>
                     </DropdownMenuContent>
