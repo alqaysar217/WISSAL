@@ -67,6 +67,40 @@ export const en = {
   call_center: "Call Center",
   compliance: "Compliance & Audit",
 
+  // Form Fields & Buttons
+  edit: "Edit",
+  delete: "Delete",
+  full_name: "Full Name",
+  email: "Email Address",
+  phone: "Phone Number",
+  password: "Password",
+  profile_photo: "Profile Photo",
+  permission_matrix: "Permission Matrix",
+  feature_interface: "Feature / Interface",
+  view: "View",
+  create: "Create",
+  update: "Update",
+  save: "Save",
+  cancel: "Cancel",
+  save_and_complete: "Save & Complete",
+  search_placeholder: "Search here...",
+  reset_pass_link: "Send Password Reset Link",
+  select_dept: "Select Department...",
+  select_role: "Select Role...",
+  
+  // Modal Sections
+  personal_info_security: "Personal Info & Security",
+  employment_assignment: "Employment Assignment",
+
+  // Permission Table
+  perm_view: "View",
+  perm_create: "Add",
+  perm_update: "Edit",
+  perm_delete: "Delete",
+  perm_all: "All",
+  grant_full_access: "Grant Full Access",
+  grant_full_access_desc: "Enable all interfaces and operations with one click",
+
   // Dashboard Stats
   welcome_msg: "Welcome to Wissal ERP system.",
   shift_report: "Shift Report",
@@ -99,24 +133,14 @@ export const en = {
 
   // System Cleanup
   clean_auth_title: "Clean Authentication",
-  clean_auth_desc: "For security reasons, the user list cannot be fetched directly from the browser.",
+  clean_auth_desc: "Due to security restrictions, the user list cannot be fetched directly from the browser.",
   wipe_command: "Wipe Command",
   open_console: "Open Firebase Console",
   clean_firestore_title: "Clean Firestore Records",
   delete_all_records: "Delete All Filtered Records",
   loading: "Loading...",
   
-  // Buttons & Fields
-  edit: "Edit",
-  delete: "Delete",
-  full_name: "Full Name",
-  email: "Email Address",
-  phone: "Phone Number",
-  save: "Save",
-  cancel: "Cancel",
-  save_and_complete: "Save & Complete",
-  search_placeholder: "Search here...",
-  all_statuses: "All Statuses",
+  // Priorities & Orders
   all_priorities: "All Priorities",
   critical: "Critical",
   high: "High",

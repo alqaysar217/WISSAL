@@ -94,10 +94,10 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
           <div className="px-8 border-b bg-muted/20 shrink-0">
              <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
                 <TabsTrigger value="basic" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
-                  <User className="w-4 h-4" /> {isRtl ? 'المعلومات الشخصية والأمان' : 'Basic Info & Security'}
+                  <User className="w-4 h-4" /> {t('personal_info_security')}
                 </TabsTrigger>
                 <TabsTrigger value="employment" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
-                  <Building2 className="w-4 h-4" /> {isRtl ? 'التعيين الوظيفي' : 'Employment'}
+                  <Building2 className="w-4 h-4" /> {t('employment_assignment')}
                 </TabsTrigger>
                 <TabsTrigger value="permissions" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
                   <ShieldCheck className="w-4 h-4" /> {t('permission_matrix')}
@@ -140,7 +140,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                               <div className="flex gap-2">
                                  <Input type="password" placeholder="••••••••" className="h-12 rounded-xl font-bold bg-white border-primary/5 shadow-sm" />
                                  <Button variant="outline" className="h-12 rounded-xl border-primary/10 gap-2 shrink-0 text-primary font-bold text-xs" onClick={handleResetPassword}>
-                                    <Key className="w-4 h-4" /> {isRtl ? 'إرسال رابط' : 'Send Link'}
+                                    <Key className="w-4 h-4" /> {t('reset_pass_link')}
                                  </Button>
                               </div>
                            </div>

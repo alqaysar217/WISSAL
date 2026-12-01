@@ -97,6 +97,40 @@ export const ar = {
   active: "نشط",
   status_closed_label: "غير نشط",
   
+  // أزرار وحقول إضافية للنماذج
+  edit: "تعديل",
+  delete: "حذف",
+  full_name: "الاسم الكامل",
+  email: "البريد الإلكتروني",
+  phone: "رقم الهاتف",
+  password: "كلمة المرور",
+  profile_photo: "الصورة الشخصية",
+  permission_matrix: "مصفوفة الصلاحيات",
+  feature_interface: "الميزة / الواجهة",
+  view: "عرض",
+  create: "إنشاء",
+  update: "تحديث",
+  save: "حفظ",
+  cancel: "إلغاء",
+  save_and_complete: "حفظ وإكمال",
+  search_placeholder: "ابحث هنا...",
+  reset_pass_link: "إرسال رابط تعيين كلمة المرور",
+  select_dept: "اختر القسم...",
+  select_role: "اختر الدور الوظيفي...",
+  
+  // الهيدر والتايتلز في المودال
+  personal_info_security: "المعلومات الشخصية والأمان",
+  employment_assignment: "التعيين الوظيفي",
+
+  // مصفوفة الصلاحيات (أعمدة)
+  perm_view: "عرض",
+  perm_create: "إضافة",
+  perm_update: "تعديل",
+  perm_delete: "حذف",
+  perm_all: "الكل",
+  grant_full_access: "منح كافة الصلاحيات (وصول كامل)",
+  grant_full_access_desc: "تفعيل كافة الواجهات والعمليات لهذا الموظف بضغطة واحدة",
+
   // تنظيف النظام
   clean_auth_title: "تنظيف الـ Authentication",
   clean_auth_desc: "نظراً لقيود أمنية، لا يمكن جلب قائمة المستخدمين مباشرة من المتصفح.",
@@ -107,16 +141,6 @@ export const ar = {
   loading: "جاري التحميل...",
   
   // أزرار وحقول
-  edit: "تعديل",
-  delete: "حذف",
-  full_name: "الاسم الكامل",
-  email: "البريد الإلكتروني",
-  phone: "رقم الهاتف",
-  save: "حفظ",
-  cancel: "إلغاء",
-  save_and_complete: "حفظ وإكمال",
-  search_placeholder: "ابحث هنا...",
-  all_statuses: "كافة الحالات",
   all_priorities: "كافة الأولويات",
   critical: "حرجة للغاية",
   high: "عالية",
@@ -153,7 +177,7 @@ export const ar = {
   answer: "الإجابة النموذجية",
   source_placeholder: "أدخل نصوص السياسات أو الوثائق هنا...",
   visual_preferences: "التفضيلات البصرية",
-  visual_preferences_desc: "تخصيص لغة ومظهر واجهة النظام",
+  visual_preferences_desc: "تخصيس لغة ومظهر واجهة النظام",
   light_mode: "الوضع الفاتح",
   dark_mode: "الوضع الداكن",
   ai_services: "خدمات الذكاء الاصطناعي",

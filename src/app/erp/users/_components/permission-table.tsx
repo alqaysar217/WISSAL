@@ -83,8 +83,8 @@ export function PermissionTable() {
                 <ShieldCheck className="w-6 h-6" />
              </div>
              <div className="flex flex-col gap-0.5">
-                <span className="text-sm font-black uppercase tracking-tight">{isRtl ? 'منح كافة الصلاحيات (وصول كامل)' : 'Grant Full System Access'}</span>
-                <span className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'تفعيل كافة الواجهات والعمليات لهذا الموظف بضغطة واحدة' : 'Enable all interfaces and operations for this staff member'}</span>
+                <span className="text-sm font-black uppercase tracking-tight">{t('grant_full_access')}</span>
+                <span className="text-[10px] text-muted-foreground font-medium">{t('grant_full_access_desc')}</span>
              </div>
           </div>
           <Checkbox 
@@ -102,15 +102,15 @@ export function PermissionTable() {
                    {t('feature_interface')}
                  </TableHead>
                  
-                 {/* Column Headers with Bulk Toggles - Forced Centering and Fixed Width */}
+                 {/* Column Headers with Bulk Toggles */}
                  {[
-                   { key: 'v', label: 'view' },
-                   { key: 'c', label: 'create' },
-                   { key: 'u', label: 'update' },
-                   { key: 'd', label: 'delete' }
+                   { key: 'v', label: 'perm_view' },
+                   { key: 'c', label: 'perm_create' },
+                   { key: 'u', label: 'perm_update' },
+                   { key: 'd', label: 'perm_delete' }
                  ].map((op) => (
-                   <TableHead key={op.key} className="p-0 w-24">
-                     <div className="flex flex-col items-center justify-center gap-2 w-full text-center">
+                   <TableHead key={op.key} className="p-0 w-24 text-center">
+                     <div className="flex flex-col items-center justify-center gap-2 w-full">
                         <span className="font-black text-[10px] uppercase tracking-widest text-muted-foreground h-4 flex items-center justify-center">{t(op.label as any)}</span>
                         <Checkbox 
                           className="h-4 w-4 rounded-sm border-primary/20 shadow-none" 
@@ -121,9 +121,9 @@ export function PermissionTable() {
                  ))}
                  
                  {/* Row Master Column */}
-                 <TableHead className="p-0 w-24">
-                    <div className="flex flex-col items-center justify-center gap-2 w-full text-center">
-                       <span className="font-black text-[10px] uppercase tracking-widest text-primary/60 h-4 flex items-center justify-center">{isRtl ? 'الكل' : 'ALL'}</span>
+                 <TableHead className="p-0 w-24 text-center">
+                    <div className="flex flex-col items-center justify-center gap-2 w-full">
+                       <span className="font-black text-[10px] uppercase tracking-widest text-primary/60 h-4 flex items-center justify-center">{t('perm_all')}</span>
                        <Zap className="w-3.5 h-3.5 text-primary/30" />
                     </div>
                  </TableHead>
@@ -135,7 +135,7 @@ export function PermissionTable() {
                    <TableCell className="font-bold text-xs text-foreground/80 py-4">{t(f.labelKey as any)}</TableCell>
                    
                    {['v', 'c', 'u', 'd'].map((op) => (
-                     <TableCell key={op} className="p-0 w-24">
+                     <TableCell key={op} className="p-0 w-24 text-center">
                        <div className="flex justify-center items-center h-full w-full">
                           <Checkbox 
                             className="h-4 w-4 rounded-md border-primary/20 data-[state=checked]:bg-primary shadow-none" 
@@ -147,7 +147,7 @@ export function PermissionTable() {
                    ))}
 
                    {/* Row Specific Toggle */}
-                   <TableCell className="p-0 w-24">
+                   <TableCell className="p-0 w-24 text-center">
                       <div className="flex justify-center items-center h-full w-full">
                         <Checkbox 
                           className="h-4 w-4 rounded-md border-primary/10 bg-muted/40 shadow-none" 
