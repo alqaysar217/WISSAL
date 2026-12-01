@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc } from 'firebase/firestore';
@@ -24,7 +24,10 @@ import {
   Loader2,
   AlertCircle,
   Search,
-  ChevronDown
+  ChevronDown,
+  X,
+  Camera,
+  FileIcon
 } from 'lucide-react';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
@@ -34,6 +37,7 @@ export default function NewComplaint() {
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // جلب بيانات ملف المستخدم
   const userProfileRef = useMemoFirebase(() => {
@@ -45,12 +49,13 @@ export default function NewComplaint() {
 
   // الخيارات الافتراضية: استفسارات عامة
   const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
-  const defaultType = defaultCategory.types.find(t => t.id === 'other-inq') || defaultCategory.types[0];
+  const defaultType = defaultCategory.types.find(t => t.id === 'inq-other') || defaultCategory.types[0];
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(defaultCategory);
   const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultType);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
+  const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [refNumber, setRefNumber] = useState('');
@@ -91,6 +96,21 @@ export default function NewComplaint() {
 
   const handleDynamicChange = (fieldId: string, value: string) => {
     setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const newAttachments = files.map(file => ({
+      id: Math.random().toString(36).substr(2, 9),
+      file,
+      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
+      isImage: file.type.startsWith('image/')
+    }));
+    setAttachments(prev => [...prev, ...newAttachments]);
+  };
+
+  const removeAttachment = (id: string) => {
+    setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
   const handleSubmit = async () => {
@@ -343,9 +363,57 @@ export default function NewComplaint() {
                 <Upload className="w-3.5 h-3.5 text-primary" />
                 المرفقات (اختياري)
               </Label>
-              <div className="grid grid-cols-2 gap-3">
-                <AttachmentButton label="صور / لقطات" icon={ImageIcon} />
-                <AttachmentButton label="مستندات PDF" icon={FileText} />
+              
+              <div className="flex flex-col gap-3">
+                {/* منطقة الرفع الموحدة */}
+                <button 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex flex-col items-center justify-center p-6 bg-white/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
+                >
+                  <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors">
+                    <Camera className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="text-xs font-bold text-foreground">رفع صور أو ملفات PDF</span>
+                    <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed">
+                      يرجى إرفاق صورة البطاقة، لقطة للمشكلة، أو أي مستندات تدعم طلبك.
+                    </span>
+                  </div>
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    className="hidden" 
+                    accept="image/*,application/pdf" 
+                    multiple 
+                    onChange={handleFileChange}
+                  />
+                </button>
+
+                {/* قائمة الملفات المختارة */}
+                {attachments.length > 0 && (
+                  <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                    {attachments.map((file) => (
+                      <div key={file.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-white shadow-sm">
+                        {file.isImage ? (
+                          <img src={file.preview} alt="preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-slate-50">
+                            <FileIcon className="w-8 h-8 text-primary/40" />
+                            <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
+                              {file.file.name}
+                            </span>
+                          </div>
+                        )}
+                        <button 
+                          onClick={() => removeAttachment(file.id)}
+                          className="absolute top-1 left-1 p-1.5 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -365,16 +433,5 @@ export default function NewComplaint() {
         )}
       </div>
     </div>
-  );
-}
-
-function AttachmentButton({ label, icon: Icon }: { label: string, icon: any }) {
-  return (
-    <button className="flex flex-col items-center justify-center p-3 bg-white/60 backdrop-blur-sm border border-dashed border-primary/20 rounded-xl gap-1.5 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.96] group shadow-sm">
-      <div className="p-1.5 bg-primary/5 rounded-lg group-hover:bg-primary/10 transition-colors">
-        <Icon className="w-4 h-4 text-primary transition-colors" />
-      </div>
-      <span className="text-[10px] font-bold text-foreground/80 group-hover:text-primary transition-colors">{label}</span>
-    </button>
   );
 }
