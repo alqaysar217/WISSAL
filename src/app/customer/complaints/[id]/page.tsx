@@ -12,7 +12,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Image as ImageIcon,
-  Trash2
+  MoreVertical
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -126,11 +126,11 @@ export default function ComplaintDetail() {
           </div>
         </div>
 
-        {/* Delete / Cancel Action */}
+        {/* Action Menu (Delete / More) */}
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/5 rounded-md">
-              <Trash2 className="w-5 h-5" />
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5 rounded-md">
+              <MoreVertical className="w-5 h-5" />
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="rounded-md border-none shadow-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
