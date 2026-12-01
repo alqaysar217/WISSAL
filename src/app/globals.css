@@ -184,13 +184,13 @@
 }
 
 .markdown-body code {
-  @apply bg-primary/5 px-1.5 py-0.5 rounded text-[0.9em] font-mono text-left;
-  direction: ltr;
+  @apply bg-primary/5 px-1.5 py-0.5 rounded text-[0.9em] font-mono text-right;
+  direction: rtl;
 }
 
 .markdown-body pre {
-  @apply bg-slate-900 text-slate-100 p-4 rounded-lg my-4 overflow-x-auto text-left;
-  direction: ltr;
+  @apply bg-slate-900 text-slate-100 p-4 rounded-lg my-4 overflow-x-auto text-right;
+  direction: rtl;
 }
 
 .markdown-body hr {

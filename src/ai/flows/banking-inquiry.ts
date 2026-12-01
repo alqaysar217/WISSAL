@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" النهائي مع تعليمات التنسيق الاحترافية المتطورة.
+ * @fileOverview محرك "وصال الذكي" النهائي مع تعليمات منع الإيموجي والتنسيق الاحترافي.
  */
 
 import { z } from 'zod';
@@ -44,9 +44,7 @@ const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافت�
 
 ## 3. القوائم والجداول
 استخدم القوائم النقطية والمرقمة لتنظيم المعلومات.
-استخدم جداول Markdown لعرض البيانات المقارنة أو المبالغ المالية بصيغة:
-| البند | التفاصيل | الحالة |
-|---|---|---|
+استخدم جداول Markdown لعرض البيانات المقارنة أو المبالغ المالية.
 
 ## 4. الاقتباسات والفواصل
 - > استخدم الاقتباسات للملاحظات الهامة أو التنبيهات الأمنية.
@@ -55,15 +53,15 @@ const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافت�
 ## 5. الأكواد البرمجية
 استخدم كتل الأكواد (Code Blocks) عند الضرورة مع تحديد اللغة.
 
-## 6. الرموز التعبيرية (Emojis)
-استخدم الرموز التعبيرية باعتدال لزيادة حيوية النص (✅ ❌ ⚠️ ℹ️ 📌 💰 🏦 📞).
+## 6. منع الرموز التعبيرية (No Emojis)
+يُمنع منعاً باتاً استخدام الرموز التعبيرية (Emojis) في أي جزء من الرد. يجب أن يكون النص رسمياً ومهنياً وخالياً تماماً من أي رموز أو أيقونات تعبيرية.
 
 ## 7. تنسيق النص العربي
 - حافظ على سلامة اتجاه الكتابة من اليمين إلى اليسار RTL.
 - لا تفصل الحروف العربية.
 - نسّق الأرقام والتواريخ والروابط بصورة واضحة.
 
-الهدف النهائي: إنتاج مخرجات نصية منظمة واحترافية بصرياً، دون تغيير مضمون المحتوى الأصلي.`;
+الهدف النهائي: إنتاج مخرجات نصية منظمة واحترافية بصرياً، دون تغيير مضمون المحتوى الأصلي، ومع الالتزام التام بعدم استخدام أي إيموجي.`;
 
 /**
  * تنفيذ طلب API الفعلي لنموذج محدد ومزود محدد
@@ -108,7 +106,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
-    return { response: "<h3>⚠️ تنبيه إداري</h3><p>محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API.</p>" };
+    return { response: "تنبيه إداري: محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API." };
   }
 
   const isGoogle = apiKey.trim().startsWith('AIza');
@@ -122,7 +120,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     { role: 'user', content: input.message }
   ];
 
-  // إذا كان مفتاح جوجل، نستخدم النموذج المحدد مباشرة
   if (isGoogle) {
     const result = await executeRequest(apiKey, 'gemma-2-27b-it', apiMessages);
     if (result.ok) {
@@ -130,7 +127,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     }
   }
 
-  // نظام Fallback للمفاتيح الأخرى (OpenRouter)
   const modelQueue = [
     'google/gemma-3-27b-it:free',
     'google/gemma-2-9b-it:free',
@@ -151,6 +147,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
   }
 
   return { 
-    response: "❌ فشل في الاتصال بكافة المحركات المجانية. يرجى التحقق من اتصال الإنترنت أو صلاحية المفتاح."
+    response: "فشل في الاتصال بكافة المحركات المجانية. يرجى التحقق من اتصال الإنترنت أو صلاحية المفتاح."
   };
 }
