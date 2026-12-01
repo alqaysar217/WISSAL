@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور.
- * يعتمد على الهيكل البرمجي الناجح للمستخدم مع استخدام نموذج Llama 3.1 8B المجاني لضمان العمل بدون رصيد.
+ * يعتمد على الهيكل البرمجي الناجح للمستخدم مع استخدام نموذج Llama 3.3 70B المجاني.
  */
 
 import { z } from 'zod';
@@ -16,6 +16,7 @@ const BankingInquiryInputSchema = z.object({
 
 const BankingInquiryOutputSchema = z.object({
   response: z.string().describe("رد الذكاء الاصطناعي"),
+  rawError: z.any().optional().describe("الخطأ الخام في حال الفشل")
 });
 
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
@@ -55,7 +56,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank'
       },
       body: JSON.stringify({
-        model: 'meta-llama/llama-3.1-8b-instruct:free', // النموذج المجاني الأكثر استقراراً حالياً
+        model: 'meta-llama/llama-3.3-70b-instruct:free', // الخيار المجاني الأقوى حالياً
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 2000
@@ -66,7 +67,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     
     if (!response.ok) {
       const errorMsg = data.error?.message || "فشل الاتصال بمزود الخدمة";
-      return { response: `عذراً، واجه المحرك مشكلة تقنية من OpenRouter: ${errorMsg}` };
+      return { 
+        response: `عذراً، واجه المحرك مشكلة تقنية من OpenRouter: ${errorMsg}`,
+        rawError: data
+      };
     }
 
     const aiResponse = data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.";

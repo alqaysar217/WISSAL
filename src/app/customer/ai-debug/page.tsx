@@ -24,24 +24,27 @@ export default function AIDebugPage() {
       const response = await bankingInquiry({ message: testPrompt });
       setResult(response);
     } catch (e: any) {
-      setResult({ error: e.message || "Unknown Connection Error" });
+      setResult({ response: "Fatal Error", rawError: e.message || "Unknown Connection Error" });
     } finally {
       setIsLoading(false);
     }
   };
 
   const copyToClipboard = () => {
-    const text = typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2);
-    navigator.clipboard.writeText(text);
+    const textToCopy = result.rawError 
+      ? JSON.stringify(result.rawError, null, 2) 
+      : (typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2));
+    
+    navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     toast({
       title: "تم النسخ",
-      description: "تم نسخ رد الخادم إلى الحافظة",
+      description: "تم نسخ محتوى الرد إلى الحافظة",
     });
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const isError = result && (result.error || (typeof result.response === 'string' && (result.response.includes('خطأ') || result.response.includes('عذراً'))));
+  const isError = result && (result.rawError || (typeof result.response === 'string' && (result.response.includes('خطأ') || result.response.includes('عذراً'))));
 
   return (
     <div className="p-6 space-y-6 max-w-2xl mx-auto bg-slate-50 min-h-screen pb-24 text-right" dir="rtl">
@@ -51,7 +54,7 @@ export default function AIDebugPage() {
         </div>
         <div>
           <h1 className="text-xl font-black">مختبر وصال الذكي</h1>
-          <p className="text-xs text-muted-foreground">فحص الاتصال بنموذج Llama 3.1 8B Free</p>
+          <p className="text-xs text-muted-foreground">فحص الاتصال بنموذج Llama 3.3 70B Free</p>
         </div>
       </div>
 
@@ -95,7 +98,7 @@ export default function AIDebugPage() {
                 className="h-8 gap-2 text-white/70 hover:text-white hover:bg-white/10"
               >
                 {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span className="text-[10px] font-bold">نسخ الرد</span>
+                <span className="text-[10px] font-bold">نسخ المحتوى</span>
               </Button>
               <span className={isError ? "text-red-400 text-[10px] font-bold" : "text-green-400 text-[10px] font-bold"}>
                 {isError ? 'فشل / تنبيه' : 'نجاح'}
@@ -103,8 +106,10 @@ export default function AIDebugPage() {
             </div>
           </CardHeader>
           <CardContent className="p-6">
-            <div className="p-4 bg-black/30 rounded-lg border border-white/5 font-mono text-xs whitespace-pre-wrap leading-relaxed ltr text-left select-text">
-              {typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2)}
+            <div className="p-4 bg-black/30 rounded-lg border border-white/5 font-mono text-xs whitespace-pre-wrap leading-relaxed ltr text-left select-all min-h-[100px]">
+              {result.rawError 
+                ? JSON.stringify(result.rawError, null, 2) 
+                : (typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2))}
             </div>
             {!isError && result.response && (
               <p className="mt-4 text-[10px] text-green-400 font-bold flex items-center gap-2">
@@ -114,7 +119,7 @@ export default function AIDebugPage() {
             {isError && (
               <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-2 text-[10px] text-red-400 font-bold">
                 <AlertCircle className="w-4 h-4" />
-                يرجى مراجعة نص الرد أعلاه لتحديد السبب (رصيد أو نموذج).
+                يرجى نسخ نص الخطأ أعلاه وإرساله لي لتحديد السبب.
               </div>
             )}
           </CardContent>
@@ -123,7 +128,7 @@ export default function AIDebugPage() {
 
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl">
         <p className="text-[10px] font-medium leading-relaxed text-muted-foreground italic">
-          * ملاحظة: تم ضبط الاختبار لاستخدام النموذج المجاني تماماً <strong>Llama 3.1 8B Free</strong> لضمان العمل بدون الحاجة لشحن رصيد، مع إضافة ميزة نسخ الرد لتسهيل المتابعة.
+          * ملاحظة: تم ضبط الاختبار لاستخدام نموذج <strong>Llama 3.3 70B Free</strong> لضمان العمل بدون الحاجة لشحن رصيد. إذا ظهر لك "Insufficient credits" في المربع الأسود، فهذا يعني أن OpenRouter يرفض المفتاح أو أن النموذج لم يعد مجانياً.
         </p>
       </div>
     </div>
