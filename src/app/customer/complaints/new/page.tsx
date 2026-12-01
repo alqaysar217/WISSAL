@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, addDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,6 +32,7 @@ import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
+import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -159,9 +159,11 @@ export default function NewComplaint() {
 
     const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
 
-    complaintRefPromise?.then((ref) => {
+    // معالجة رد الذكاء الاصطناعي في الخلفية
+    complaintRefPromise?.then(async (ref) => {
       if (ref) {
-        addDocumentNonBlocking(collection(firestore, 'complaints', ref.id, 'events'), {
+        // 1. إضافة حدث الإنشاء
+        await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
           type: 'CREATE',
           actorId: user.uid,
           actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
@@ -170,6 +172,27 @@ export default function NewComplaint() {
           descriptionEn: 'Complaint created via Wissal App',
           createdAt: serverTimestamp(),
         });
+
+        // 2. تحليل الذكاء الاصطناعي للمشكلة والرد الفوري
+        try {
+          const aiResult = await bankingInquiry({ 
+            message: `وصف المشكلة: ${description}\nمجال الخدمة: ${selectedCategory.nameAr}\nنوع المشكلة: ${selectedType.nameAr}`
+          });
+          
+          if (aiResult && aiResult.response) {
+            await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+              type: 'MESSAGE',
+              actorId: 'wissal-ai',
+              actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+              actorType: 'AI',
+              descriptionAr: aiResult.response,
+              descriptionEn: aiResult.response,
+              createdAt: serverTimestamp(),
+            });
+          }
+        } catch (aiErr) {
+          console.error("AI First Response Error:", aiErr);
+        }
       }
     });
     
