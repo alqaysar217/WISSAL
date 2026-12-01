@@ -26,24 +26,18 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mounted && !isProfileLoading && !isLoginPage) {
       if (!userProfile) {
-        // إذا لم يوجد مستخدم مسجل دخول، اذهب لصفحة الدخول
-        router.push('/erp/login');
-      } else if (userProfile.role === 'CUSTOMER') {
-        // إذا كان عميلاً، امنعه من الدخول هنا
-        // لا نحتاج لعمل redirect تلقائي لتجنب الحلقات المفرغة، سنعرض رسالة المنع
+        router.replace('/erp/login');
       }
     }
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
   // حالة التحميل الأولية
-  if (!mounted || (isProfileLoading && !isLoginPage)) {
+  if (!mounted || isProfileLoading) {
+    if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
-        <Loader2 className="w-12 h-12 animate-spin text-primary" />
-        <div className="space-y-1">
-          <p className="text-sm font-black uppercase tracking-widest text-primary">وصال - جاري التحقق</p>
-          <p className="text-[10px] font-bold text-muted-foreground opacity-60">يتم فحص الصلاحيات الإدارية وتجهيز البيئة...</p>
-        </div>
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">تجهيز بيئة العمل...</p>
       </div>
     );
   }
@@ -58,19 +52,19 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
         <div className="space-y-2">
           <h2 className="text-xl font-black text-foreground">دخول غير مصرح</h2>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-            عذراً، هذا الحساب مسجل بصفة "عميل". لوحة التحكم مخصصة حصراً لطاقم عمل البنك والإدارة.
+            عذراً، حسابك مسجل بصفة "عميل". لوحة التحكم مخصصة حصراً لطاقم عمل البنك.
           </p>
         </div>
         <div className="flex flex-col gap-2 w-full max-w-xs">
           <Button 
-            onClick={() => window.location.href = '/customer'} 
+            onClick={() => router.push('/customer')} 
             className="bg-primary text-white px-8 h-12 rounded-xl font-bold shadow-lg shadow-primary/20"
           >
             العودة لتطبيق العميل
           </Button>
           <Button 
             variant="ghost"
-            onClick={() => window.location.href = '/erp/login'} 
+            onClick={() => router.push('/erp/login')} 
             className="text-muted-foreground font-bold h-10"
           >
             تسجيل الخروج والتبديل
@@ -80,12 +74,13 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // عرض صفحة تسجيل الدخول بدون شريط جانبي
   if (isLoginPage) {
     return <div className="w-full h-full">{children}</div>;
   }
 
-  // إذا وصلنا هنا، يعني المستخدم موظف أو مدير
+  // إذا لم يكن هناك مستخدم، لا تظهر شيء (سيتم التوجيه عبر useEffect)
+  if (!userProfile) return null;
+
   return (
     <SidebarProvider defaultOpen={true}>
       <div 

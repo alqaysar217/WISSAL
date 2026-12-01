@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -15,30 +15,37 @@ import {
   Sun,
   Moon,
   AlertCircle,
-  Wand2
+  Terminal
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
-import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ERPLoginPage() {
   const router = useRouter();
-  const { theme, toggleTheme } = useERP();
+  const { theme, toggleTheme, userProfile, isProfileLoading } = useERP();
+  const { user: authUser } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(false);
-  const [devLoading, setDevLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
   const isDark = theme === 'dark';
+
+  // إذا تم التعرف على المستخدم كـ ADMIN من خلال الـ Context، نوجهه مباشرة
+  useEffect(() => {
+    if (userProfile?.role === 'ADMIN') {
+      router.replace('/erp');
+    }
+  }, [userProfile, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,14 +58,13 @@ export default function ERPLoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // التأكد من رتبة المستخدم في قاعدة البيانات
       const userDoc = await getDoc(doc(firestore, 'users', user.uid));
       const userData = userDoc.data();
 
-      if (!userDoc.exists() || userData?.role === 'CUSTOMER') {
-        // إذا كان عميلاً، نقوم بتسجيل خروجه فوراً
-        await signOut(auth);
-        throw new Error('عذراً، هذا الحساب مخصص للتطبيق فقط وليس لديه صلاحيات إدارية.');
+      if (!userDoc.exists() || (userData?.role !== 'ADMIN' && userData?.role !== 'EMPLOYEE')) {
+        setError('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
+        setLoading(false);
+        return;
       }
 
       toast({
@@ -66,52 +72,28 @@ export default function ERPLoginPage() {
         description: `مرحباً بك مجدداً ${userData.name}`,
       });
       
-      window.location.href = '/erp';
+      router.replace('/erp');
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'بيانات الدخول غير صحيحة.');
+      if (err.code === 'auth/invalid-credential') {
+        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد من إنشاء الحساب في قائمة Authentication أولاً.');
+      } else {
+        setError(err.message || 'حدث خطأ أثناء تسجيل الدخول.');
+      }
       setLoading(false);
     }
   };
 
-  const handleDevLogin = async () => {
-    if (!auth || !firestore) return;
-    setDevLoading(true);
+  const handleDeveloperAccess = () => {
+    if (!authUser) {
+      setError('يرجى تسجيل الدخول أولاً من تطبيق العميل، ثم العودة هنا للتحقق من صلاحية الإدارة.');
+      return;
+    }
     
-    const currentUser = auth.currentUser;
-    if (currentUser) {
-      try {
-        // ترقية الحساب يدوياً إلى ADMIN مع تعبئة كافة الحقول لضمان عمل الفلاتر
-        const userRef = doc(firestore, 'users', currentUser.uid);
-        await setDoc(userRef, {
-          uid: currentUser.uid,
-          name: currentUser.displayName || "مدير النظام (مطور)",
-          phone: currentUser.phoneNumber || "000000000",
-          email: currentUser.email || "admin@wissal.bank",
-          role: 'ADMIN',
-          department: 'it',
-          status: 'active',
-          updatedAt: serverTimestamp(),
-          createdAt: serverTimestamp() // إضافة في حال كان الحساب جديداً
-        }, { merge: true });
-
-        toast({
-          variant: "premium",
-          title: "تم تفعيل صلاحيات المدير",
-          description: "تم تحويل حسابك الحالي لمدير عام، سيتم إعادة توجيهك الآن.",
-        });
-
-        // استخدام href لإعادة تحميل الصفحة بالكامل وتنظيف الكاش
-        setTimeout(() => {
-          window.location.href = '/erp';
-        }, 1000);
-      } catch (e: any) {
-        setError("فشل في تحديث الصلاحيات. تأكد من إعدادات Firestore.");
-        setDevLoading(false);
-      }
+    if (userProfile?.role === 'ADMIN') {
+      router.replace('/erp');
     } else {
-      setError("يجب تسجيل الدخول كعميل أولاً في التطبيق، ثم الضغط على هذا الزر لترقية الحساب.");
-      setDevLoading(false);
+      setError('حسابك الحالي مسجل كـ "عميل". تأكد من تحديث رتبتك في Firestore إلى ADMIN.');
     }
   };
 
@@ -141,11 +123,9 @@ export default function ERPLoginPage() {
             backgroundSize: '52px 45px'
           }} 
         />
-        <div className="absolute top-[-20%] left-[-10%] w-[800px] h-[800px] bg-primary/20 rounded-full blur-[150px]" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[120px]" />
       </div>
 
-      <div className="w-full max-w-md flex flex-col gap-8 z-10 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+      <div className="w-full max-w-md flex flex-col gap-8 z-10">
         <Card className={cn(
           "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500",
           isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/90 backdrop-blur-md border-black/5"
@@ -164,35 +144,35 @@ export default function ERPLoginPage() {
               </div>
               <div className="space-y-1">
                 <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>بوابة الإدارة والرقابة</h1>
-                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>نظام وصال – حماية وخصوصية مصرفية</p>
+                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>نظام وصال – الموثوقية والأمان</p>
               </div>
             </div>
 
             {error && (
-              <div className="mx-8 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-3 text-destructive text-xs font-bold animate-in shake duration-300">
+              <div className="mx-8 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-3 text-destructive text-xs font-bold">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
+                <span className="leading-relaxed">{error}</span>
               </div>
             )}
 
             <form onSubmit={handleLogin} className="p-8 pt-4 space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label className={cn("text-[10px] font-black uppercase tracking-widest px-1 flex items-center gap-2", isDark ? "text-blue-300/50" : "text-muted-foreground")}>
+                  <Label className="text-[10px] font-black uppercase tracking-widest px-1 flex items-center gap-2">
                     <User className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
                   </Label>
                   <Input 
                     required
                     type="email"
-                    placeholder="email@bindowal.com"
+                    placeholder="admin@bindowal.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={cn("h-12 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                   <Label className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isDark ? "text-blue-300/50" : "text-muted-foreground")}>
+                   <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                     <Lock className="w-3.5 h-3.5 text-primary" /> كلمة المرور
                   </Label>
                    <Input 
@@ -201,7 +181,7 @@ export default function ERPLoginPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={cn("h-12 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
                   />
                 </div>
               </div>
@@ -209,7 +189,7 @@ export default function ERPLoginPage() {
               <div className="flex flex-col gap-3">
                 <Button 
                   type="submit" 
-                  disabled={loading || devLoading}
+                  disabled={loading}
                   className="w-full h-12 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>دخول الموظفين <ShieldCheck className="w-5 h-5" /></>}
@@ -217,26 +197,21 @@ export default function ERPLoginPage() {
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border opacity-20" /></div>
-                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-4 font-black tracking-widest", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>للمطورين فقط</span></div>
+                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-4 font-black tracking-widest", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>خيار المطور</span></div>
                 </div>
 
                 <Button 
                   type="button"
-                  onClick={handleDevLogin}
-                  disabled={devLoading || loading}
+                  onClick={handleDeveloperAccess}
                   variant="outline"
-                  className="w-full h-12 border-primary/20 text-primary font-black text-[10px] rounded-xl hover:bg-primary/5 gap-2 uppercase tracking-tight"
+                  className="w-full h-12 border-primary/20 text-primary font-black text-xs rounded-xl hover:bg-primary/5 gap-2 uppercase"
                 >
-                  {devLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Wand2 className="w-4 h-4" /> ترقية الحساب الحالي إلى مدير عام (ADMIN)</>}
+                  <Terminal className="w-4 h-4" /> الدخول عبر صلاحيات ADMIN
                 </Button>
               </div>
             </form>
           </CardContent>
         </Card>
-        
-        <div className="text-center">
-           <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-white/30" : "text-muted-foreground/60")}>تم التطوير بواسطة الإدارة التقنية - بنك بن دول © 2026</p>
-        </div>
       </div>
     </main>
   );
