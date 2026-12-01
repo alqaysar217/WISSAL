@@ -13,49 +13,40 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    // التحقق من الأدوار
-    function isAdmin() {
-      return isSignedIn() && getUserData().role == 'ADMIN';
+    // التحقق من الأدوار بشكل مرن
+    function hasRole(roles) {
+      return isSignedIn() && getUserData().role in roles;
     }
 
-    function isManager() {
-      return isSignedIn() && getUserData().role == 'MANAGER';
+    function isAdmin() {
+      return hasRole(['ADMIN']);
     }
 
     function isStaff() {
-      return isSignedIn() && getUserData().role in ['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER'];
+      return hasRole(['EMPLOYEE', 'ADMIN', 'SUPPORT', 'MANAGER']);
     }
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      // السماح بالقراءة للكل لدعم التحقق من رقم الهاتف عند الدخول والتسجيل
       allow read: if true; 
-      
-      // السماح بالتحديث لحقول محددة (لمنطق الحماية من الاختراق) أو لو كان صاحب الحساب أو أدمن
+      allow create: if true;
       allow update: if 
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['failedAttempts', 'lockoutUntil', 'updatedAt', 'deviceInfo'])) ||
         isAdmin() || 
         (isSignedIn() && request.auth.uid == userId);
-        
-      // السماح بالإنشاء للكل لدعم التسجيل الجديد
-      allow create: if true;
     }
 
     // قواعد الشكاوى
     match /complaints/{complaintId} {
-      // العميل ينشئ، الموظف ينشئ بالنيابة
       allow create: if isSignedIn();
       
-      // منطق العزل:
-      // 1. العميل يرى فقط ما أنشأه
-      // 2. الموظف/المدير يرى فقط ما يخص قسمه (إلا لو كان أدمن)
+      // يسمح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو أدمن، أو موظف في نفس القسم الموجه له البلاغ
       allow read: if isSignedIn() && (
         isAdmin() || 
         resource.data.customerId == request.auth.uid ||
         (isStaff() && resource.data.assignedDepartment == getUserData().department)
       );
       
-      // التحديث مسموح حسب القسم أو لو كان أدمن
       allow update: if isSignedIn() && (
         isAdmin() || 
         (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
@@ -73,7 +64,7 @@ service cloud.firestore {
       }
     }
 
-    // منع الحذف النهائي منعاً باتاً للامتثال المصرفي
+    // منع الحذف النهائي للامتثال المصرفي
     match /{document=**} {
       allow delete: if false;
     }

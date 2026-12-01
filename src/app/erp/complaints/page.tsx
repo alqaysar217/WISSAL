@@ -1,39 +1,50 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
 import { ComplaintsStats } from './_components/complaints-stats';
-import { Info } from 'lucide-react';
+import { Info, Loader2 } from 'lucide-react';
 import { Complaint } from '@/lib/types/wissal';
+import { useERP } from '@/context/erp-context';
 
 export default function ERPComplaintsList() {
-  const { user } = useUser();
   const firestore = useFirestore();
+  const { userProfile, isProfileLoading } = useERP();
+  
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // 1. Fetch Real Data from Firestore - Only if user is logged in
+  // جلب البيانات مع تطبيق فلاتر الصلاحيات (القسم) لضمان عدم حدوث خطأ Permission Denied
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
-    // We only show active ones here (NEW, IN_REVIEW, etc.)
+    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+
+    // الموظف العادي والمدير يرى فقط بلاغات قسمه، بينما الأدمن يرى الكل
+    const baseConstraints = [
+      where('status', 'not-in', ['SOLVED', 'CLOSED', 'CANCELLED']),
+    ];
+
+    if (userProfile.role !== 'ADMIN' && userProfile.department) {
+      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+    }
+
     return query(
       collection(firestore, 'complaints'),
-      where('status', 'not-in', ['SOLVED', 'CLOSED', 'CANCELLED']),
+      ...baseConstraints,
       orderBy('status'),
       orderBy('createdAt', 'desc')
     );
-  }, [firestore, user]);
+  }, [firestore, userProfile]);
 
-  const { data: rawData, isLoading } = useCollection<Complaint>(complaintsQuery);
+  const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // 2. Client-side Filtering for Search & UI States
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     return rawData.filter(item => {
@@ -75,6 +86,13 @@ export default function ERPComplaintsList() {
     link.click();
     document.body.removeChild(link);
   };
+
+  if (isProfileLoading) return (
+    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+       <p className="text-[10px] font-black uppercase tracking-widest">تجهيز بيئة العمل...</p>
+    </div>
+  );
   
   return (
     <div className="flex flex-col gap-2 animate-in fade-in duration-700">
@@ -93,7 +111,7 @@ export default function ERPComplaintsList() {
         <ComplaintsStats />
       </div>
 
-      <DataTable data={filteredData} isLoading={isLoading} />
+      <DataTable data={filteredData} isLoading={isDataLoading} />
 
       <div className="mt-2 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
         <div className="relative z-10 flex items-center gap-3">
@@ -102,7 +120,11 @@ export default function ERPComplaintsList() {
           </div>
           <div className="flex flex-col gap-0.5">
             <p className="text-[11px] font-black uppercase tracking-widest">بروتوكول حماية البلاغات المصرفية</p>
-            <p className="text-[10px] text-white/50 font-medium max-w-2xl leading-relaxed">كل حركة في النظام مؤرشفة وتاريخية. التعديلات والإلغاءات محكومة بصلاحيات الموظف المسجل دخوله ووفق معايير الامتثال البنكي الدولية.</p>
+            <p className="text-[10px] text-white/50 font-medium max-w-2xl leading-relaxed">
+               {userProfile?.role === 'ADMIN' 
+                 ? 'أنت تتصفح كافة بلاغات البنك بصفتك مسؤول نظام.' 
+                 : `يتم عرض بلاغات قسم (${userProfile?.department ? userProfile.department.toUpperCase() : 'غير محدد'}) فقط لضمان خصوصية البيانات.`}
+            </p>
           </div>
         </div>
       </div>

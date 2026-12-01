@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -6,24 +7,37 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
-  const { lang, theme } = useERP();
+  const { lang, theme, userProfile, isProfileLoading } = useERP();
   const pathname = usePathname();
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return <div className="min-h-screen bg-background" />;
+  // حماية المسارات: إذا كان المستخدم عميلاً، يتم توجيهه لقسم العملاء
+  useEffect(() => {
+    if (mounted && !isProfileLoading && userProfile && userProfile.role === 'CUSTOMER' && pathname.startsWith('/erp')) {
+      router.push('/customer');
+    }
+  }, [mounted, isProfileLoading, userProfile, pathname, router]);
+
+  if (!mounted || isProfileLoading) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">جاري التحقق من الصلاحيات الإدارية...</p>
+      </div>
+    );
   }
 
   const isLoginPage = pathname === '/erp/login';
 
-  // If it's the login page, don't show the sidebar and header
   if (isLoginPage) {
     return (
       <div 
@@ -51,15 +65,13 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
         <SidebarInset className="flex-1 flex flex-col min-w-0 bg-transparent overflow-hidden h-screen">
           <Header />
           <main className="flex-1 overflow-y-auto relative p-4 lg:p-8 scroll-smooth">
-            {/* Hexagonal Tech Background - Reactive to Theme */}
             <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] dark:opacity-[0.07] transition-opacity duration-500" 
               style={{ 
-                backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='${theme === 'dark' ? '%233b82f6' : '%230c46b1'}' stroke-width='1'/%3E%3C/svg%3E")`,
                 backgroundSize: '52px 45px'
               }} 
             />
             
-            {/* Soft Glow Elements for Modern UI */}
             <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] dark:bg-primary/10" />
             <div className="absolute bottom-[-5%] left-[-5%] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px] dark:bg-primary/10" />
 

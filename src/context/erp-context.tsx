@@ -1,7 +1,10 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Language, translations } from '@/lib/translations';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 interface ERPContextType {
   lang: Language;
@@ -13,6 +16,8 @@ interface ERPContextType {
   isAutoClassificationEnabled: boolean;
   setIsAutoClassificationEnabled: (v: boolean) => void;
   t: (key: keyof typeof translations['ar']) => string;
+  userProfile: any;
+  isProfileLoading: boolean;
   permissions: {
     canCreate: boolean;
     canUpdate: boolean;
@@ -24,16 +29,26 @@ interface ERPContextType {
 const ERPContext = createContext<ERPContextType | undefined>(undefined);
 
 export function ERPProvider({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
+  
   const [lang, setLang] = useState<Language>('ar');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [isAIEnabled, setIsAIEnabled] = useState(true);
   const [isAutoClassificationEnabled, setIsAutoClassificationEnabled] = useState(true);
 
+  // جلب ملف المستخدم الحقيقي من Firestore
+  const profileRef = useMemoFirebase(() => 
+    (user?.uid && firestore) ? doc(firestore, 'users', user.uid) : null
+  , [user?.uid, firestore]);
+  
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
+
   const permissions = {
-    canCreate: true,
-    canUpdate: true,
+    canCreate: userProfile?.role !== 'CUSTOMER',
+    canUpdate: userProfile?.role !== 'CUSTOMER',
     canDelete: false,
-    canExport: true,
+    canExport: userProfile?.role === 'ADMIN' || userProfile?.role === 'MANAGER',
   };
 
   const t = (key: any) => {
@@ -56,7 +71,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     <ERPContext.Provider value={{ 
       lang, setLang, theme, toggleTheme, t, permissions, 
       isAIEnabled, setIsAIEnabled,
-      isAutoClassificationEnabled, setIsAutoClassificationEnabled
+      isAutoClassificationEnabled, setIsAutoClassificationEnabled,
+      userProfile,
+      isProfileLoading: isUserLoading || isProfileLoading
     }}>
       {children}
     </ERPContext.Provider>
