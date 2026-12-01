@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -34,6 +34,12 @@ export default function Profile() {
   const [language, setLanguage] = useState<'ar' | 'en'>('ar');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
 
+  useEffect(() => {
+    // Initial sync with document class
+    const isDark = document.documentElement.classList.contains('dark');
+    setAppMode(isDark ? 'dark' : 'light');
+  }, []);
+
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
@@ -42,9 +48,23 @@ export default function Profile() {
   const { data: profile } = useDoc(userProfileRef);
 
   const toggleMode = () => {
-    if (appMode === 'light') setAppMode('dark');
-    else if (appMode === 'dark') setAppMode('auto');
-    else setAppMode('light');
+    let nextMode: 'light' | 'dark' | 'auto' = 'light';
+    if (appMode === 'light') nextMode = 'dark';
+    else if (appMode === 'dark') nextMode = 'auto';
+    else nextMode = 'light';
+
+    setAppMode(nextMode);
+
+    if (nextMode === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else if (nextMode === 'light') {
+      document.documentElement.classList.remove('dark');
+    } else {
+      // Auto logic simplified
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (prefersDark) document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+    }
   };
 
   const getModeLabel = () => {
@@ -77,7 +97,7 @@ export default function Profile() {
           {/* Avatar Section */}
           <div className="relative z-10 shrink-0">
             <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden">
-              <AvatarImage src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop" data-ai-hint="user profile avatar" />
+              <AvatarImage src={profile?.photoURL || "https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop"} data-ai-hint="user profile avatar" />
               <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
                 {profile?.name?.charAt(0) || <User className="w-9 h-9" />}
               </AvatarFallback>
