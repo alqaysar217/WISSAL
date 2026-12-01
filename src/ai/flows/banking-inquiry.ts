@@ -1,7 +1,8 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور بنظام كشف المزود التلقائي (Smart Provider Detection).
- * يدعم مفاتيح Google AI Studio (المجانية تماماً) ومفاتيح OpenRouter (بنظام التحويل التلقائي).
+ * @fileOverview محرك "وصال الذكي" النهائي.
+ * يعتمد نظام Smart Fallback المستوحى من الكود الناجح للمستخدم لضمان العمل دائماً.
+ * يدعم مفاتيح Google AI Studio (رابط مباشر) ومفاتيح OpenRouter (نظام تحويل تلقائي).
  */
 
 import { z } from 'zod';
@@ -22,22 +23,15 @@ const BankingInquiryOutputSchema = z.object({
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
-/**
- * الكشف التلقائي عن مزود الخدمة بناءً على صيغة المفتاح
- */
-function detectProvider(apiKey: string) {
-  if (apiKey.trim().startsWith('AIza')) {
-    return 'google';
-  }
-  return 'openrouter';
-}
+const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول". 
+مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
+أجب دائماً باللغة العربية بأسلوب واضح ومبسط.`;
 
 /**
  * تنفيذ طلب API الفعلي لنموذج محدد ومزود محدد
  */
 async function executeRequest(apiKey: string, modelName: string, messages: any[]) {
-  const provider = detectProvider(apiKey);
-  const isGoogle = provider === 'google';
+  const isGoogle = apiKey.trim().startsWith('AIza');
   
   const endpoint = isGoogle
     ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
@@ -79,40 +73,32 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     return { response: "⚠️ محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API." };
   }
 
-  const provider = detectProvider(apiKey);
+  const isGoogle = apiKey.trim().startsWith('AIza');
   
   // إعداد الرسائل
   const apiMessages = [
-    {
-      role: 'system',
-      content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول". 
-مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
-أجب دائماً باللغة العربية بأسلوب واضح ومبسط.`
-    },
+    { role: 'system', content: SYSTEM_PROMPT },
     ...(input.history || []).map(m => ({
       role: m.role,
       content: m.content
     })),
-    {
-      role: 'user',
-      content: input.message
-    }
+    { role: 'user', content: input.message }
   ];
 
-  // إذا كان المفتاح من Google AI Studio، نستخدم النموذج الأصلي فوراً
-  if (provider === 'google') {
+  // 1. إذا كان المفتاح من Google، نستخدم نموذج gemma-2-27b-it المجاني هناك
+  if (isGoogle) {
     const result = await executeRequest(apiKey, 'gemma-2-27b-it', apiMessages);
     if (result.ok) {
       return { response: result.data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج." };
     }
   }
 
-  // إذا كان OpenRouter، نستخدم نظام التحويل التلقائي الذكي (Smart Fallback)
+  // 2. إذا كان OpenRouter، نستخدم نظام الـ Fallback المجاني (Smart Queue)
   const modelQueue = [
+    'openrouter/free',
     'google/gemma-3-27b-it:free',
     'google/gemma-2-9b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free',
-    'openrouter/free'
+    'meta-llama/llama-3.3-70b-instruct:free'
   ];
 
   for (const modelName of modelQueue) {
@@ -124,10 +110,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         usedModel: modelName 
       };
     }
-    console.warn(`Model ${modelName} failed on OpenRouter. Trying next...`);
+    console.warn(`Fallback: Model ${modelName} failed, trying next...`);
   }
 
   return { 
-    response: "<h3>❌ فشل في الاتصال</h3><p>عذراً، كافة المحركات المجانية مشغولة حالياً أو هناك مشكلة في الرصيد والمفتاح.</p>"
+    response: "❌ فشل في الاتصال بكافة المحركات المجانية. يرجى التحقق من اتصال الإنترنت أو صلاحية المفتاح."
   };
 }
