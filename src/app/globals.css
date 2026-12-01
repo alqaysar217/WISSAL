@@ -27,24 +27,24 @@
   }
 
   .dark {
-    --background: 222 47% 8%;
+    --background: 222 47% 4%;
     --foreground: 210 40% 98%;
-    --card: 222 47% 10%;
+    --card: 222 47% 6%;
     --card-foreground: 210 40% 98%;
-    --popover: 222 47% 10%;
+    --popover: 222 47% 6%;
     --popover-foreground: 210 40% 98%;
     --primary: 217 91% 60%;
     --primary-foreground: 222 47% 11%;
-    --secondary: 217 32% 14%;
+    --secondary: 217 32% 12%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217 32% 14%;
+    --muted: 217 32% 12%;
     --muted-foreground: 215 20% 65%;
-    --accent: 217 32% 14%;
+    --accent: 217 32% 12%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62% 40%;
+    --destructive: 0 62% 45%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217 32% 16%;
-    --input: 217 32% 16%;
+    --border: 217 32% 14%;
+    --input: 217 32% 14%;
     --ring: 224 76% 48%;
   }
 }
@@ -54,14 +54,8 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased transition-colors duration-300;
     user-select: text !important;
-  }
-}
-
-@layer utilities {
-  .ltr {
-    direction: ltr;
   }
 }
 
@@ -73,9 +67,10 @@
   @apply max-w-md mx-auto min-h-screen bg-background relative flex flex-col shadow-xl;
 }
 
+/* تنسيق مخرجات الذكاء الاصطناعي المنظم */
 .markdown-body {
-  @apply text-inherit leading-relaxed text-right;
-  direction: rtl;
+  @apply text-inherit leading-relaxed;
+  direction: inherit;
 }
 
 .markdown-body h1, .markdown-body h2, .markdown-body h3 {
@@ -91,7 +86,7 @@
 }
 
 .markdown-body ul, .markdown-body ol {
-  @apply pr-5 mb-3 space-y-1.5;
+  @apply ps-5 mb-3 space-y-1.5;
 }
 
 .markdown-body ul { @apply list-disc; }
@@ -102,15 +97,15 @@
 }
 
 .markdown-body th {
-  @apply bg-primary/10 text-primary font-black p-2.5 text-right;
+  @apply bg-primary/10 text-primary font-black p-2.5 text-start;
 }
 
 .markdown-body td {
-  @apply border-t border-primary/5 p-2.5 bg-white/50 dark:bg-slate-900/50;
+  @apply border-t border-primary/5 p-2.5 bg-white/50 dark:bg-slate-900/50 text-start;
 }
 
 .markdown-body blockquote {
-  @apply border-r-4 border-primary/30 pr-4 italic my-4 bg-primary/5 py-3 rounded-l-lg text-primary/80;
+  @apply border-s-4 border-primary/30 ps-4 italic my-4 bg-primary/5 py-3 rounded-e-lg text-primary/80;
 }
 
 .markdown-body code {

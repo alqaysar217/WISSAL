@@ -17,6 +17,7 @@ import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useCustomer } from '@/context/customer-context';
 
 type Message = {
   id: string;
@@ -46,12 +47,36 @@ const ALL_SUGGESTIONS = [
   "كيف أطلب دفتر شيكات؟"
 ];
 
+const ALL_SUGGESTIONS_EN = [
+  "How can I open a new bank account?",
+  "What types of cards are available?",
+  "How do I protect my account from fraud?",
+  "What are the branch working hours?",
+  "How can I get a personal loan?",
+  "What is Bin Dowal Pay service?",
+  "How do I transfer money internationally?",
+  "What are the real estate finance conditions?",
+  "How do I activate my ATM card?",
+  "I want an electronic bank statement.",
+  "What are the features of a current account?",
+  "How do I contact customer service?",
+  "Is there a branch in Mukalla?",
+  "What are the local transfer fees?",
+  "How do I update my personal info?",
+  "What is the SMS notification service?",
+  "I want to book a branch appointment.",
+  "How can I order a checkbook?"
+];
+
 export default function AIChat() {
+  const { lang, t } = useCustomer();
+  const isRtl = lang === 'ar';
+  
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
       sender: 'AI',
-      text: 'أهلاً بك.. أنا مساعدك البنكي الرسمي في بنك بن دول. كيف أقدر أساعدك في استفساراتك المصرفية اليوم؟',
+      text: t('ai_welcome_msg' as any) || (isRtl ? 'أهلاً بك.. أنا مساعدك البنكي الرسمي في بنك بن دول. كيف أقدر أساعدك في استفساراتك المصرفية اليوم؟' : 'Welcome.. I am your official banking assistant at Bin Dowal Bank. How can I help you today?'),
       time: '' 
     }
   ]);
@@ -62,6 +87,8 @@ export default function AIChat() {
   const [visibleCount, setVisibleCount] = useState(6);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+
+  const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
 
   useEffect(() => {
     setMessages(prev => prev.map(m => 
@@ -84,8 +111,8 @@ export default function AIChat() {
       navigator.clipboard.writeText(text);
       setCopiedId(id);
       toast({
-        title: "تم نسخ النص",
-        description: "تم حفظ الرد في الحافظة بنجاح.",
+        title: isRtl ? "تم نسخ النص" : "Text Copied",
+        description: isRtl ? "تم حفظ الرد في الحافظة بنجاح." : "Response saved to clipboard.",
       });
       setTimeout(() => setCopiedId(null), 2000);
     }
@@ -125,7 +152,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: '**خطأ:** عذراً، واجهت مشكلة تقنية في الاتصال بالمحرك. يرجى التحقق من اتصال الإنترنت.',
+        text: isRtl ? '**خطأ:** عذراً، واجهت مشكلة تقنية في الاتصال بالمحرك.' : '**Error:** Technical issue connecting to the engine.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -140,8 +167,8 @@ export default function AIChat() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden select-text">
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03]" 
+    <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden select-text transition-colors">
+      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05]" 
         style={{ 
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
           backgroundSize: '52px 45px'
@@ -150,13 +177,13 @@ export default function AIChat() {
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-5 pb-32 pt-2 relative z-10 custom-scrollbar">
         {messages.map((msg) => (
-          <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start")}>
+          <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "ms-auto items-end" : "me-auto items-start")}>
             <div className={cn(
               "p-3 sm:p-4 rounded-xl shadow-sm relative group transition-all", 
-              msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none" : "bg-white border border-primary/5 text-foreground rounded-tl-none"
+              msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md dark:shadow-none"
             )}>
               {msg.sender === 'USER' ? (
-                <p className="text-[13px] sm:text-[14px] leading-relaxed">{msg.text}</p>
+                <p className="text-[13px] sm:text-[14px] leading-relaxed font-bold">{msg.text}</p>
               ) : (
                 <div className="markdown-body">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -168,42 +195,44 @@ export default function AIChat() {
               {msg.sender === 'AI' && (
                 <button 
                   onClick={() => handleCopy(msg.text, msg.id)}
-                  className="absolute -bottom-2 -left-2 p-1.5 bg-white border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20"
+                  className="absolute -bottom-2 -left-2 rtl:-left-2 ltr:-right-2 p-1.5 bg-card border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20"
                 >
                   {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               )}
             </div>
-            {msg.time && <span className="text-[10px] text-muted-foreground mt-1 px-1 font-bold">{msg.time}</span>}
+            {msg.time && <span className="text-[10px] text-muted-foreground mt-1 px-1 font-black uppercase tracking-tighter opacity-70">{msg.time}</span>}
           </div>
         ))}
 
         {isLoading && (
-          <div className="flex flex-col max-w-[85%] ml-auto items-start animate-pulse">
-            <div className="p-3 rounded-xl bg-white border border-primary/5 flex items-center gap-2">
+          <div className="flex flex-col max-w-[85%] me-auto items-start animate-pulse">
+            <div className="p-3 rounded-xl bg-card border border-primary/5 flex items-center gap-2 shadow-sm">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
-              <span className="text-[11px] font-bold text-muted-foreground">وصال يحلل طلبك...</span>
+              <span className="text-[11px] font-black text-muted-foreground uppercase tracking-widest">
+                {isRtl ? 'وصال يحلل طلبك...' : 'WISSAL IS ANALYZING...'}
+              </span>
             </div>
           </div>
         )}
 
         {messages.length === 1 && !isLoading && (
           <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
-            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2">
-               <Bot className="w-3 h-3 text-primary" /> اقتراحات سريعة
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60">
+               <Bot className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'اقتراحات سريعة' : 'QUICK SUGGESTIONS'}
             </p>
-            {ALL_SUGGESTIONS.slice(0, visibleCount).map((s) => (
-              <button key={s} onClick={() => handleSend(s)} className="flex items-center justify-between p-3.5 bg-white/60 hover:bg-primary/5 rounded-xl text-[12px] text-right font-bold transition-all border border-primary/10 shadow-sm active:scale-[0.98]">
-                {s}
-                <Plus className="w-3.5 h-3.5 text-primary opacity-50" />
+            {currentSuggestions.slice(0, visibleCount).map((s) => (
+              <button key={s} onClick={() => handleSend(s)} className="flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] text-start font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group">
+                <span className="flex-1">{s}</span>
+                <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
               </button>
             ))}
-            {visibleCount < ALL_SUGGESTIONS.length && (
+            {visibleCount < currentSuggestions.length && (
               <button 
                 onClick={() => setVisibleCount(prev => prev + 6)}
-                className="flex items-center justify-center p-3 text-[11px] font-bold text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2"
+                className="flex items-center justify-center p-3.5 text-[11px] font-black text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2 uppercase tracking-widest"
               >
-                عرض المزيد من الاقتراحات <ChevronDown className="w-3.5 h-3.5" />
+                {isRtl ? 'عرض المزيد من الاقتراحات' : 'Show more suggestions'} <ChevronDown className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -212,21 +241,21 @@ export default function AIChat() {
 
       <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
         <div className="flex gap-2 items-center max-w-md mx-auto relative">
-          <Button variant="outline" size="icon" className="rounded-xl h-12 w-12 shrink-0 border-primary/10 text-primary bg-white shadow-sm" onClick={toggleNav}>
+          <Button variant="outline" size="icon" className="rounded-xl h-12 w-12 shrink-0 border-primary/10 text-primary bg-card shadow-sm" onClick={toggleNav}>
             {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
           </Button>
 
-          <div className="flex-1 flex gap-2 p-1.5 bg-white border border-primary/10 rounded-xl h-12 items-center shadow-inner">
+          <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner">
             <input 
-              className="flex-1 bg-transparent px-2 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40" 
-              placeholder="اكتب استفسارك هنا..." 
+              className="flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40 text-start" 
+              placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
               value={input} 
               onChange={(e) => setInput(e.target.value)} 
               onKeyDown={(e) => e.key === 'Enter' && handleSend()} 
               disabled={isLoading} 
             />
             <Button size="icon" className="rounded-lg h-9 w-9 shrink-0 bg-premium-gradient shadow-lg" onClick={() => handleSend()} disabled={!input.trim() || isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 -rotate-[135deg]" />}
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-4 h-4", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
             </Button>
           </div>
         </div>

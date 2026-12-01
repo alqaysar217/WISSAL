@@ -6,33 +6,42 @@ import Image from 'next/image';
 import Link from 'next/link';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { useCustomer } from '@/context/customer-context';
+import { cn } from '@/lib/utils';
 
 export function Header() {
   const { lang } = useCustomer();
   const isRtl = lang === 'ar';
 
   return (
-    <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-background/90 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
-      <div className="flex items-center">
-        <div className="relative w-36 h-10">
+    <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
+      <div className="flex items-center gap-2">
+        <div className="relative w-10 h-10">
           <Image
-            src={placeholderImages.appLogo.src}
+            src={placeholderImages.logo.src}
             alt="Wissal Logo"
             fill
-            className="object-contain object-right dark:brightness-0 dark:invert"
+            className="object-contain dark:brightness-110"
             priority
           />
+        </div>
+        <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
+          <span className="text-xs font-black text-primary uppercase leading-none tracking-tighter">
+            {isRtl ? 'وصال' : 'WISSAL'}
+          </span>
+          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest opacity-70">
+            {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
+          </span>
         </div>
       </div>
       
       <div className="flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="rounded-md w-9 h-9">
-          <Search className="w-4.5 h-4.5 text-muted-foreground" />
+        <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
+          <Search className="w-4.5 h-4.5" />
         </Button>
         <Link href="/customer/notifications">
-          <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative">
-            <Bell className="w-4.5 h-4.5 text-muted-foreground" />
-            <span className="absolute top-2 right-2.5 w-1.5 h-1.5 bg-destructive rounded-md border border-background" />
+          <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
+            <Bell className="w-4.5 h-4.5" />
+            <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-background shadow-sm" />
           </Button>
         </Link>
       </div>
