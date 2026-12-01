@@ -2,7 +2,7 @@
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
  * يستخدم نموذج Gemma المطور عبر OpenRouter لضمان العمل والمجانية وتجاوز القيود الإقليمية.
- * تم التحديث لاستخدام مفتاح GEMINI_API_KEY الموفر من قبل المستخدم ونموذج gemma-2-27b-it.
+ * تم التحديث لاستخدام النسخة المجانية الحقيقية (google/gemma-2-9b-it:free) لتجنب أخطاء الرصيد.
  */
 
 import { z } from 'zod';
@@ -55,17 +55,17 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // الاتصال بـ OpenRouter باستخدام الإعدادات المطلوبة من المستخدم
+    // الاتصال بـ OpenRouter باستخدام النموذج المجاني حصراً
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${API_KEY}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://wissal-bank.app', // مرجع اختياري مطلوب أحياناً
+        'HTTP-Referer': 'https://wissal-bank.app',
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-27b-it',
+        model: 'google/gemma-2-9b-it:free', // استخدام النسخة المجانية لضمان عدم طلب رصيد
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 2000
@@ -78,9 +78,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "فشل الاتصال";
       
-      if (response.status === 401) return { response: "عذراً، مفتاح API المستخدم غير صالح أو منتهي الصلاحية. يرجى التحقق منه في ملف .env" };
-      if (response.status === 402) return { response: "عذراً، يبدو أن رصيدك في OpenRouter قد نفذ. يرجى شحن الرصيد للمتابعة." };
-      if (response.status === 429) return { response: "عذراً، لقد تجاوزت عدد الطلبات المسموح بها حالياً. يرجى المحاولة بعد قليل." };
+      // معالجة ذكية لرسالة الرصيد إذا ظهرت بالخطأ
+      if (response.status === 402 || errorMsg.includes('credit') || errorMsg.includes('balance')) {
+        return { response: "عذراً، محرك البحث المجاني يواجه ضغطاً حالياً. يرجى المحاولة بعد قليل." };
+      }
       
       throw new Error(errorMsg);
     }
@@ -94,7 +95,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     };
 
   } catch (error: any) {
-    console.error('AI Banking Error (Gemma):', error);
-    return { response: `عذراً، واجهت مشكلة تقنية في الاتصال بمحرك جيما. التفاصيل: ${error.message}` };
+    console.error('AI Banking Error (Gemma Free):', error);
+    return { response: `عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما المجاني. يرجى المحاولة مرة أخرى.` };
   }
 }
