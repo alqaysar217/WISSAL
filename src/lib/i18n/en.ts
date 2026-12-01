@@ -1,3 +1,4 @@
+
 export const en = {
   // Main
   dashboard: "Dashboard",
@@ -42,7 +43,7 @@ export const en = {
   technical_info_title: "Additional Technical Info",
   problem_description_label: "Detailed Description",
   description_detail_placeholder: "Clearly explain what happened to help us assist you...",
-  attachments_label: "Attachments (Optional)",
+  attachments_label: "Attachments (Images / Docs)",
   upload_files_title: "Upload Photos or PDF",
   upload_files_desc: "Please attach ID photo, issue screenshot, or any supporting documents.",
   submit_btn: "Submit Complaint Now",
@@ -67,6 +68,7 @@ export const en = {
   complaint_not_found: "Sorry, complaint not found.",
   submitted_on: "Submitted",
   technical_info: "Additional Technical Info",
+  attachments: "Attachments",
 
   // Statuses
   status_new: "New",
@@ -116,11 +118,31 @@ export const en = {
   show_more_suggestions: "Show more suggestions",
   ai_analyzing: "Wissal is analyzing...",
 
+  // ERP Specific
+  reference: "Reference",
+  status: "Status",
+  priority: "Priority",
+  date: "Date",
+  actions: "Actions",
+  search_placeholder: "Search by name, phone, or ref...",
+  period: "Period",
+  filters: "Filters",
+  export: "Export",
+  all_statuses: "All Statuses",
+  all_priorities: "All Priorities",
+  date_from: "Date From",
+  date_to: "Date To",
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+
   // Others
   logout: "Logout",
   all_rights_reserved: "All Rights Reserved © 2026",
   full_name: "Full Name",
   cancel: "Cancel",
   save: "Save",
-  new: "New"
+  new: "New",
+  loading: "Loading..."
 };

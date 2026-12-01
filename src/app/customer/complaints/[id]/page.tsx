@@ -11,7 +11,8 @@ import {
   Send,
   Loader2,
   AlertCircle,
-  ArrowLeft
+  ArrowLeft,
+  Image as ImageIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -136,6 +137,22 @@ export default function ComplaintDetail() {
                    </div>
                 </div>
               )}
+
+              {/* المرفقات المحفوظة فعلياً */}
+              {(complaint as any).attachments && (complaint as any).attachments.length > 0 && (
+                <div className="pt-4 border-t border-dashed border-border/50 space-y-3">
+                   <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-2", isRtl ? "text-right" : "text-left")}>
+                      <ImageIcon className="w-3.5 h-3.5" /> {t('attachments')}
+                   </p>
+                   <div className="grid grid-cols-2 gap-2">
+                      {(complaint as any).attachments.map((base64: string, i: number) => (
+                        <div key={i} className="relative aspect-square rounded-xl overflow-hidden border bg-muted shadow-sm group">
+                          <img src={base64} alt={`Attachment ${i}`} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                        </div>
+                      ))}
+                   </div>
+                </div>
+              )}
            </CardContent>
         </Card>
 
@@ -159,7 +176,7 @@ export default function ComplaintDetail() {
                          ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
                          : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
                      )}>
-                        {event.descriptionAr}
+                        {isRtl ? event.descriptionAr : event.descriptionEn}
                      </div>
                      <span className={cn(
                        "text-[9px] text-muted-foreground font-bold px-1 uppercase tracking-tighter opacity-70",

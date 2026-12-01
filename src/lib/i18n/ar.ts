@@ -1,3 +1,4 @@
+
 export const ar = {
   // Main
   dashboard: "لوحة التحكم",
@@ -42,7 +43,7 @@ export const ar = {
   technical_info_title: "معلومات تقنية إضافية",
   problem_description_label: "وصف المشكلة بالتفصيل",
   description_detail_placeholder: "اشرح ما حدث معك بوضوح لنتمكن من مساعدتك...",
-  attachments_label: "المرفقات (اختياري)",
+  attachments_label: "المرفقات (صور / مستندات)",
   upload_files_title: "رفع صور أو ملفات PDF",
   upload_files_desc: "يرجى إرفاق صورة البطاقة، لقطة للمشكلة، أو أي مستندات تدعم طلبك.",
   submit_btn: "إرسال البلاغ فوراً",
@@ -67,6 +68,7 @@ export const ar = {
   complaint_not_found: "عذراً، البلاغ غير موجود.",
   submitted_on: "تقديم",
   technical_info: "معلومات تقنية إضافية",
+  attachments: "المرفقات",
 
   // Statuses
   status_new: "جديد",
@@ -116,11 +118,31 @@ export const ar = {
   show_more_suggestions: "عرض المزيد من الاقتراحات",
   ai_analyzing: "وصال يحلل طلبك...",
 
+  // ERP Specific
+  reference: "المرجع",
+  status: "الحالة",
+  priority: "الأولوية",
+  date: "التاريخ",
+  actions: "إجراءات",
+  search_placeholder: "بحث بالاسم، الهاتف، أو المرجع...",
+  period: "الفترة",
+  filters: "تصفية",
+  export: "تصدير",
+  all_statuses: "كل الحالات",
+  all_priorities: "كل الأولويات",
+  date_from: "من تاريخ",
+  date_to: "إلى تاريخ",
+  critical: "حرجة",
+  high: "عالية",
+  medium: "متوسطة",
+  low: "منخفضة",
+
   // Others
   logout: "تسجيل الخروج من النظام",
   all_rights_reserved: "جميع الحقوق محفوظة © 2026",
   full_name: "الاسم الكامل",
   cancel: "إلغاء",
   save: "حفظ",
-  new: "جديد"
+  new: "جديد",
+  loading: "جاري التحميل..."
 };

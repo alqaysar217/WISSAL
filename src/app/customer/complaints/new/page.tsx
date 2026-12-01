@@ -58,7 +58,7 @@ export default function NewComplaint() {
   const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultType);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
-  const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean }[]>([]);
+  const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean, base64?: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [refNumber, setRefNumber] = useState('');
@@ -101,14 +101,29 @@ export default function NewComplaint() {
     setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    const newAttachments = files.map(file => ({
-      id: Math.random().toString(36).substr(2, 9),
-      file,
-      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
-      isImage: file.type.startsWith('image/')
+    
+    const newAttachments = await Promise.all(files.map(async file => {
+      const base64 = await fileToBase64(file);
+      return {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        preview: file.type.startsWith('image/') ? base64 : '',
+        isImage: file.type.startsWith('image/'),
+        base64
+      };
     }));
+
     setAttachments(prev => [...prev, ...newAttachments]);
   };
 
@@ -122,6 +137,9 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     
+    // استخراج فقط سلاسل Base64 للحفظ
+    const base64Attachments = attachments.map(a => a.base64);
+
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
@@ -133,6 +151,7 @@ export default function NewComplaint() {
       priority: selectedType.defaultPriority,
       description,
       dynamicFields: dynamicValues,
+      attachments: base64Attachments, // حفظ الصور فعلياً
       assignedDepartment: selectedCategory.id, 
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -392,20 +411,20 @@ export default function NewComplaint() {
                 {/* قائمة الملفات المختارة */}
                 {attachments.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    {attachments.map((file) => (
-                      <div key={file.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-card shadow-sm transition-colors">
-                        {file.isImage ? (
-                          <img src={file.preview} alt="preview" className="w-full h-full object-cover" />
+                    {attachments.map((a) => (
+                      <div key={a.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-card shadow-sm transition-colors">
+                        {a.isImage ? (
+                          <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
                             <FileIcon className="w-8 h-8 text-primary/40" />
                             <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
-                              {file.file.name}
+                              {a.file.name}
                             </span>
                           </div>
                         )}
                         <button 
-                          onClick={() => removeAttachment(file.id)}
+                          onClick={() => removeAttachment(a.id)}
                           className={cn("absolute top-1 p-1.5 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform", isRtl ? "left-1" : "right-1")}
                         >
                           <X className="w-3 h-3" />

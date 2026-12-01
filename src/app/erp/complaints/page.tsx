@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -13,7 +14,8 @@ import { useERP } from '@/context/erp-context';
 
 export default function ERPComplaintsList() {
   const firestore = useFirestore();
-  const { userProfile, isProfileLoading } = useERP();
+  const { userProfile, isProfileLoading, lang } = useERP();
+  const isRtl = lang === 'ar';
   
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -21,13 +23,13 @@ export default function ERPComplaintsList() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // استعلام مبسط جداً لتجنب أخطاء الفهارس المركبة المفقودة في بيئة التطوير
+  // استعلام مبسط جداً لتجنب أخطاء الفهارس المركبة المفقودة
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseConstraints: any[] = [];
 
-    // إذا لم يكن مسؤولاً، يتم الفلترة حسب القسم فقط (استعلام بسيط)
+    // إذا لم يكن مسؤولاً، يتم الفلترة حسب القسم فقط
     if (userProfile.role !== 'ADMIN' && userProfile.department) {
       baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
     }
@@ -40,17 +42,22 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // التصفية والترتيب المتقدم يتم في الذاكرة (Client-side) لضمان عدم تعطل النظام بسبب نقص الفهارس
+  // التصفية المتقدمة في الذاكرة (Client-side) لدعم البحث المتعدد
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     return rawData
       .filter(item => {
+        const searchLower = search.toLowerCase();
         const matchesSearch = 
-          item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
-          item.customerName.toLowerCase().includes(search.toLowerCase()) ||
-          item.customerPhone.includes(search);
+          item.referenceNumber.toLowerCase().includes(searchLower) || 
+          item.customerName.toLowerCase().includes(searchLower) ||
+          item.customerPhone.includes(searchLower) ||
+          (item.description && item.description.toLowerCase().includes(searchLower));
         
-        const matchesStatus = status === 'all' ? (item.status !== 'SOLVED' && item.status !== 'CLOSED') : item.status === status;
+        const matchesStatus = status === 'all' 
+          ? (item.status !== 'SOLVED' && item.status !== 'CLOSED') 
+          : item.status === status;
+
         const matchesPriority = priority === 'all' || item.priority === priority;
         
         const itemDate = item.createdAt?.toDate();
@@ -83,7 +90,7 @@ export default function ERPComplaintsList() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `complaints_export.csv`);
+    link.setAttribute('download', `complaints_export_${new Date().toISOString().split('T')[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -92,7 +99,7 @@ export default function ERPComplaintsList() {
   if (isProfileLoading) return (
     <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-       <p className="text-[10px] font-black uppercase tracking-widest">تجهيز بيئة العمل...</p>
+       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'تجهيز بيئة العمل...' : 'Preparing environment...'}</p>
     </div>
   );
   
@@ -121,9 +128,11 @@ export default function ERPComplaintsList() {
             <Info className="w-4.5 h-4.5 text-primary" />
           </div>
           <div className="flex flex-col gap-0.5">
-            <p className="text-[11px] font-black uppercase tracking-widest">بيئة التطوير النشطة</p>
+            <p className="text-[11px] font-black uppercase tracking-widest">{isRtl ? 'بيئة البحث المتقدم' : 'Advanced Search Environment'}</p>
             <p className="text-[10px] text-white/50 font-medium max-w-2xl leading-relaxed">
-               تم تفعيل نمط المعالجة السريعة لتجنب أخطاء الفهارس المعقدة. تظهر البيانات مرتبة حسب الأحدث تلقائياً.
+               {isRtl 
+                ? 'يمكنك الآن البحث بالاسم أو الهاتف أو رقم المرجع في حقل واحد، مع تصفية دقيقة حسب الحالة والتاريخ لضمان سرعة الاستجابة.' 
+                : 'You can now search by name, phone, or reference in a single field, with precise filtering by status and date.'}
             </p>
           </div>
         </div>
