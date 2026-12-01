@@ -57,7 +57,7 @@ export default function UsersManagement() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<any>(null);
 
-  // جلب الموظفين
+  // جلب الموظفين (مع استثناء المطورين dev)
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -71,6 +71,7 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
+      // إخفاء المطورين من الجدول
       if (u.isDeveloper) return false;
 
       const searchLower = search.toLowerCase();
@@ -114,6 +115,7 @@ export default function UsersManagement() {
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
+    // ضبط لغة البريد لتكون متوافقة مع لغة الواجهة الحالية
     auth.languageCode = lang; 
 
     try {
@@ -301,7 +303,7 @@ export default function UsersManagement() {
         userToEdit={editingUser}
       />
 
-      {/* AlertDialog for Deletion - Professional Design */}
+      {/* AlertDialog for Deletion - Professional Design & Centered Text */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
           className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
@@ -311,11 +313,11 @@ export default function UsersManagement() {
             <Trash2 className="w-6 h-6 text-white" />
           </div>
 
-          <AlertDialogHeader className="space-y-1.5 mb-6">
-            <AlertDialogTitle className="text-base font-black leading-tight text-foreground">
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center sm:text-center">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
               {t('delete_confirm_title')}
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1">
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
               {t('delete_confirm_desc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
