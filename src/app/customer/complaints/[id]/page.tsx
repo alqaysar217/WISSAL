@@ -118,33 +118,38 @@ export default function ComplaintDetail() {
       updatedAt: serverTimestamp()
     });
     
-    // 2. تسجيل حدث التعديل في التايم لاين
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'STATUS_CHANGE',
-      actorId: user.uid,
-      actorName: user.displayName || (isRtl ? 'العميل' : 'Customer'),
-      actorType: 'CUSTOMER',
-      descriptionAr: `تم تعديل وصف المشكلة: ${editDesc}`,
-      descriptionEn: `Problem description modified: ${editDesc}`,
-      createdAt: serverTimestamp(),
-    });
+    // ملاحظة: قمنا بإزالة إضافة حدث "تعديل الوصف" يدوياً لتجنب الزحام في المحادثة
+    // حيث يظهر مؤشر "معدل" في البطاقة العلوية أصلاً.
 
-    // 3. تحليل الذكاء الاصطناعي الجديد بناءً على التعديل
+    // 2. تحليل الذكاء الاصطناعي الجديد بناءً على التعديل
     try {
       const aiResult = await bankingInquiry({ 
-        message: `تم تعديل وصف المشكلة من قبل العميل إلى: ${editDesc}\nمجال الخدمة: ${complaint.categoryId}`
+        message: `لقد قام العميل بتعديل وصف مشكلته إلى: ${editDesc}\nمجال الخدمة الحالي: ${complaint.categoryId}`
       });
       
       if (aiResult && aiResult.response) {
-        await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-          type: 'MESSAGE',
-          actorId: 'wissal-ai',
-          actorName: isRtl ? 'وصال الذكي (رد محدث)' : 'Wissal AI (Updated)',
-          actorType: 'AI',
-          descriptionAr: aiResult.response,
-          descriptionEn: aiResult.response,
-          createdAt: serverTimestamp(),
-        });
+        // البحث عن آخر رد للذكاء الاصطناعي لتحديثه بدلاً من إضافة رد جديد (استجابة لملاحظة العميل)
+        const lastAIEvent = events?.slice().reverse().find(e => e.actorId === 'wissal-ai');
+        
+        if (lastAIEvent) {
+          const eventRef = doc(firestore, 'complaints', complaintId, 'events', lastAIEvent.id);
+          updateDocumentNonBlocking(eventRef, {
+            descriptionAr: aiResult.response,
+            descriptionEn: aiResult.response,
+            createdAt: serverTimestamp() // تحديث الوقت ليظهر في الأسفل كأحدث رد
+          });
+        } else {
+          // إذا لم يوجد رد سابق (حالة نادرة)، نضيف واحداً جديداً
+          await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+            type: 'MESSAGE',
+            actorId: 'wissal-ai',
+            actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+            actorType: 'AI',
+            descriptionAr: aiResult.response,
+            descriptionEn: aiResult.response,
+            createdAt: serverTimestamp(),
+          });
+        }
       }
     } catch (aiErr) {
       console.error("AI Update Response Error:", aiErr);
