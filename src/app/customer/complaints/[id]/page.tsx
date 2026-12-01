@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 import { Complaint, ComplaintEvent } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { useCustomer } from '@/context/customer-context';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -224,9 +226,10 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-5">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isCustomer = event.actorType === 'CUSTOMER';
+                const isAI = event.actorType === 'AI';
                 return (
                   <div key={event.id} className={cn(
-                    "flex flex-col gap-1.5 max-w-[85%] transition-all",
+                    "flex flex-col gap-1.5 max-w-[92%] transition-all",
                     isCustomer ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
@@ -235,7 +238,15 @@ export default function ComplaintDetail() {
                          ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
                          : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
                      )}>
-                        {isRtl ? event.descriptionAr : event.descriptionEn}
+                        {isCustomer ? (
+                          <p className="font-bold">{isRtl ? event.descriptionAr : event.descriptionEn}</p>
+                        ) : (
+                          <div className="markdown-body">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                              {isRtl ? event.descriptionAr : event.descriptionEn}
+                            </ReactMarkdown>
+                          </div>
+                        )}
                      </div>
                      <span className={cn(
                        "text-[9px] text-muted-foreground font-bold px-1 uppercase tracking-tighter opacity-70",
