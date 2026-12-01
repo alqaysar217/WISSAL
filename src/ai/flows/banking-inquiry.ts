@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور.
- * تم ضبط الهيكل ليطابق تماماً الكود الناجح للمستخدم مع استخدام النموذج المجاني Gemma 9B.
+ * يعتمد على الهيكل البرمجي الناجح للمستخدم مع استخدام نموذج Llama 3.1 8B المجاني لضمان العمل بدون رصيد.
  */
 
 import { z } from 'zod';
@@ -22,7 +22,6 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // جلب المفتاح من متغيرات البيئة
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
@@ -33,9 +32,9 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     const apiMessages = [
       {
         role: 'system',
-        content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول. 
+        content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول". 
 مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
-أجب دائماً باللغة العربية بأسلوب واضح ومبسط وتجنب التنسيقات المعقدة.`
+أجب دائماً باللغة العربية بأسلوب واضح ومبسط.`
       },
       ...(input.history || []).map(m => ({
         role: m.role,
@@ -47,17 +46,16 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // استخدام fetch مباشر لضمان تخطي أي مشاكل في المكتبات
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://wissal.bank', // مطلوب للنماذج المجانية
+        'HTTP-Referer': 'https://wissal.bank',
         'X-Title': 'Wissal Bank'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free', // النسخة المجانية المضمونة للعمل بدون رصيد
+        model: 'meta-llama/llama-3.1-8b-instruct:free', // النموذج المجاني الأكثر استقراراً حالياً
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 2000
@@ -67,15 +65,8 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     const data = await response.json();
     
     if (!response.ok) {
-      console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "فشل الاتصال بمزود الخدمة";
-      
-      // معالجة خطأ الرصيد بشكل خاص
-      if (errorMsg.includes('credits')) {
-        return { response: "عذراً يا مدير، يظهر أن النموذج المختار يتطلب رصيداً. تم تحويلك للنموذج المجاني، يرجى المحاولة مرة أخرى." };
-      }
-      
-      return { response: `عذراً، واجه المحرك مشكلة تقنية: ${errorMsg}` };
+      return { response: `عذراً، واجه المحرك مشكلة تقنية من OpenRouter: ${errorMsg}` };
     }
 
     const aiResponse = data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.";

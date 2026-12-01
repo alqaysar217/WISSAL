@@ -4,17 +4,22 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Bug, Play, Terminal, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Loader2, Bug, Play, Terminal, ShieldCheck, AlertCircle, Copy, Check } from 'lucide-react';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AIDebugPage() {
   const [testPrompt, setTestPrompt] = useState('مرحباً وصال، هل أنت جاهز للعمل؟');
   const [result, setResult] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const { toast } = useToast();
 
   const runTest = async () => {
     setIsLoading(true);
     setResult(null);
+    setCopied(false);
     try {
       const response = await bankingInquiry({ message: testPrompt });
       setResult(response);
@@ -23,6 +28,17 @@ export default function AIDebugPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const copyToClipboard = () => {
+    const text = typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2);
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    toast({
+      title: "تم النسخ",
+      description: "تم نسخ رد الخادم إلى الحافظة",
+    });
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const isError = result && (result.error || (typeof result.response === 'string' && (result.response.includes('خطأ') || result.response.includes('عذراً'))));
@@ -35,14 +51,14 @@ export default function AIDebugPage() {
         </div>
         <div>
           <h1 className="text-xl font-black">مختبر وصال الذكي</h1>
-          <p className="text-xs text-muted-foreground">فحص الاتصال بنموذج google/gemma-2-9b-it:free</p>
+          <p className="text-xs text-muted-foreground">فحص الاتصال بنموذج Llama 3.1 8B Free</p>
         </div>
       </div>
 
       <Card className="border-none shadow-xl rounded-xl overflow-hidden">
         <CardHeader className="bg-white border-b">
           <CardTitle className="text-sm font-bold flex items-center gap-2">
-            <Play className="w-4 h-4 text-green-500" /> تشغيل اختبار الاتصال (Gemma Free)
+            <Play className="w-4 h-4 text-green-500" /> تشغيل اختبار الاتصال (Free Model)
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
@@ -71,12 +87,23 @@ export default function AIDebugPage() {
             <CardTitle className="text-sm font-black flex items-center gap-2">
               <Terminal className="w-4 h-4 text-primary" /> النتيجة المستلمة من الخادم
             </CardTitle>
-            <span className={isError ? "text-red-400 text-[10px] font-bold" : "text-green-400 text-[10px] font-bold"}>
-              {isError ? 'فشل / تنبيه' : 'نجاح'}
-            </span>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={copyToClipboard}
+                className="h-8 gap-2 text-white/70 hover:text-white hover:bg-white/10"
+              >
+                {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span className="text-[10px] font-bold">نسخ الرد</span>
+              </Button>
+              <span className={isError ? "text-red-400 text-[10px] font-bold" : "text-green-400 text-[10px] font-bold"}>
+                {isError ? 'فشل / تنبيه' : 'نجاح'}
+              </span>
+            </div>
           </CardHeader>
           <CardContent className="p-6">
-            <div className="p-4 bg-black/30 rounded-lg border border-white/5 font-mono text-xs whitespace-pre-wrap leading-relaxed ltr text-left">
+            <div className="p-4 bg-black/30 rounded-lg border border-white/5 font-mono text-xs whitespace-pre-wrap leading-relaxed ltr text-left select-text">
               {typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2)}
             </div>
             {!isError && result.response && (
@@ -87,7 +114,7 @@ export default function AIDebugPage() {
             {isError && (
               <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg flex items-center gap-2 text-[10px] text-red-400 font-bold">
                 <AlertCircle className="w-4 h-4" />
-                يرجى مراجعة نص الرد أعلاه لتحديد سبب المشكلة (رصيد أو مفتاح).
+                يرجى مراجعة نص الرد أعلاه لتحديد السبب (رصيد أو نموذج).
               </div>
             )}
           </CardContent>
@@ -96,11 +123,9 @@ export default function AIDebugPage() {
 
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl">
         <p className="text-[10px] font-medium leading-relaxed text-muted-foreground italic">
-          * ملاحظة: تم ضبط الاختبار لاستخدام النموذج المجاني تماماً <strong>google/gemma-2-9b-it:free</strong> لضمان العمل بدون الحاجة لشحن رصيد، مع اتباع نفس هيكل الكود الناجح لديك.
+          * ملاحظة: تم ضبط الاختبار لاستخدام النموذج المجاني تماماً <strong>Llama 3.1 8B Free</strong> لضمان العمل بدون الحاجة لشحن رصيد، مع إضافة ميزة نسخ الرد لتسهيل المتابعة.
         </p>
       </div>
     </div>
   );
 }
-
-import { cn } from '@/lib/utils';
