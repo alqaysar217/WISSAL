@@ -6,20 +6,20 @@ import {
   Search, 
   Trash2, 
   AlertTriangle, 
-  User, 
   ShieldAlert,
   Terminal,
   Loader2,
-  RotateCcw,
-  CheckCircle2,
-  XCircle,
   Copy,
-  Check
+  Check,
+  Info,
+  Key,
+  Database,
+  Lock,
+  ExternalLink
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { useERP } from '@/context/erp-context';
 import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, doc } from 'firebase/firestore';
@@ -41,11 +41,10 @@ export default function SystemCleanup() {
   const isRtl = lang === 'ar';
 
   const [search, setSearch] = useState('');
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Fetch all users from Firestore
+  // جلب المستخدمين من Firestore
   const usersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return collection(firestore, 'users');
@@ -58,42 +57,15 @@ export default function SystemCleanup() {
     return users.filter(u => 
       u.name?.toLowerCase().includes(search.toLowerCase()) || 
       u.phone?.includes(search) ||
-      u.uid?.includes(search)
+      u.id?.includes(search)
     );
   }, [users, search]);
 
   const handleDelete = (userId: string, userName: string) => {
-    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف مستند ${userName} من قاعدة البيانات؟` : `Delete Firestore document for ${userName}?`)) return;
-    
+    if (!window.confirm(isRtl ? `حذف مستند ${userName} من Firestore؟` : `Delete Firestore doc for ${userName}?`)) return;
     const docRef = doc(firestore, 'users', userId);
     deleteDocumentNonBlocking(docRef);
-    
-    toast({
-      title: isRtl ? "تم الحذف من Firestore" : "Deleted from Firestore",
-      description: isRtl ? "تمت إزالة المستند. تذكر حذفه يدوياً من Authentication." : "Document removed. Remember to delete from Authentication.",
-    });
-  };
-
-  const handleBulkDelete = async () => {
-    const count = filteredUsers.length;
-    if (count === 0) return;
-    
-    if (!window.confirm(isRtl ? `سيتم حذف ${count} مستند من Firestore. هل أنت متأكد؟` : `Delete ${count} documents from Firestore?`)) return;
-
-    setIsBulkDeleting(true);
-    
-    for (const user of filteredUsers) {
-      const docRef = doc(firestore, 'users', user.id);
-      deleteDocumentNonBlocking(docRef);
-    }
-
-    setTimeout(() => {
-      setIsBulkDeleting(false);
-      toast({
-        title: isRtl ? "اكتمل الحذف الجماعي" : "Bulk Delete Complete",
-        description: isRtl ? `تم حذف ${count} مستند بنجاح.` : `Deleted ${count} documents.`,
-      });
-    }, 2000);
+    toast({ title: isRtl ? "تم الحذف" : "Deleted" });
   };
 
   const copyCommand = () => {
@@ -119,124 +91,111 @@ export default function SystemCleanup() {
             <Eraser className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{isRtl ? 'تنظيف النظام' : 'System Cleanup'}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'أداة لمسح الحسابات التجريبية وبدء بيئة عمل نظيفة' : 'Tool to clear test accounts and start a fresh environment'}</p>
+            <h1 className="text-2xl font-black text-foreground tracking-tight">{isRtl ? 'أداة تنظيف البيئة' : 'Environment Cleanup Tool'}</h1>
+            <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'إدارة وحذف الحسابات العالقة في النظام' : 'Manage and delete orphan accounts'}</p>
           </div>
         </div>
-        <Button 
-          variant="destructive" 
-          onClick={handleBulkDelete}
-          disabled={isBulkDeleting || filteredUsers.length === 0}
-          className="h-11 px-8 font-black gap-2 shadow-lg shadow-destructive/20 transition-all rounded-md"
-        >
-          {isBulkDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Trash2 className="w-4 h-4" /> {isRtl ? 'حذف كافة السجلات المفلترة' : 'Delete All Filtered'}</>}
-        </Button>
       </div>
 
-      {/* Warning Box */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="border-none shadow-sm bg-orange-50 dark:bg-orange-950/20 border-orange-200 dark:border-orange-900 border-l-4 border-l-orange-500 rounded-xl overflow-hidden">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-black uppercase text-orange-700 dark:text-orange-400 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" /> {isRtl ? 'تنبيه تقني هام' : 'Technical Warning'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-[11px] text-orange-900/70 dark:text-orange-300/70 leading-relaxed font-medium">
-              {isRtl 
-                ? 'الحذف من هنا يمسح البيانات من Firestore فقط. لحذف الحسابات نهائياً من قائمة الدخول (Authentication)، يجب استخدام كونسول فايربيس أو الأمر البرمجي.'
-                : 'Deleting here only removes data from Firestore. To remove accounts from Authentication, use Firebase Console or CLI.'}
-            </p>
-            <div className="bg-white/50 dark:bg-black/20 p-3 rounded-lg border border-orange-200/50 flex items-center justify-between">
-               <code className="text-[10px] font-mono text-orange-900 dark:text-orange-100">firebase auth:import --clear</code>
-               <Button variant="ghost" size="icon" className="h-7 w-7 text-orange-700" onClick={copyCommand}>
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-               </Button>
+      {/* Auth Cleanup Section - The most important for the user */}
+      <Card className="border-none shadow-xl bg-[#0a192f] text-white rounded-2xl overflow-hidden border-l-4 border-l-orange-500">
+        <CardHeader className="pb-2 border-b border-white/5">
+          <CardTitle className="text-sm font-black uppercase text-orange-400 flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5" /> {isRtl ? 'تنظيف قائمة الـ Authentication (250+ حساب)' : 'Clean Authentication List (250+ Users)'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 space-y-4">
+          <div className="flex items-start gap-4">
+            <div className="p-3 bg-white/10 rounded-xl text-orange-500 shrink-0">
+               <Lock className="w-6 h-6" />
             </div>
-          </CardContent>
-        </Card>
+            <div className="space-y-2">
+              <h3 className="font-bold text-sm">{isRtl ? 'لماذا لا تظهر الحسابات هنا؟' : 'Why aren\'t accounts showing here?'}</h3>
+              <p className="text-[11px] text-white/60 leading-relaxed font-medium">
+                {isRtl 
+                  ? 'أمنياً، لا يسمح فايربيس لأي تطبيق ويب بجلب "كل المستخدمين" من الـ Auth لحماية خصوصيتهم. حذفهم يدوياً من الكونسول واحد تلو الآخر متعب جداً. الحل الأسرع هو استخدام الأمر البرمجي أدناه الذي يمسح الـ 250 حساباً في ثانية واحدة.' 
+                  : 'For security, Firebase does not allow any web app to "List all users" from Auth. Deleting 250+ users manually is tedious. Use the command below to wipe them all in seconds.'}
+              </p>
+            </div>
+          </div>
 
-        <Card className="border-none shadow-sm bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-900 border-l-4 border-l-blue-500 rounded-xl overflow-hidden">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs font-black uppercase text-blue-700 dark:text-blue-400 flex items-center gap-2">
-              <Terminal className="w-4 h-4" /> {isRtl ? 'تعليمات التنظيف' : 'Cleanup Instructions'}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-[10px] text-blue-900/70 dark:text-blue-300/70 font-medium">
-              1. {isRtl ? 'استخدم البحث لتحديد الحسابات المراد حذفها.' : 'Use search to identify accounts.'}
-            </p>
-            <p className="text-[10px] text-blue-900/70 dark:text-blue-300/70 font-medium">
-              2. {isRtl ? 'اضغط حذف جماعي لمسح سجلات الـ Firestore.' : 'Click Bulk Delete to clear Firestore.'}
-            </p>
-            <p className="text-[10px] text-blue-900/70 dark:text-blue-300/70 font-medium">
-              3. {isRtl ? 'توجه للـ Console لمسح قائمة الـ Auth لبدء بيئة نظيفة.' : 'Go to Console to clear Auth list.'}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+          <div className="bg-black/40 p-4 rounded-xl border border-white/10 space-y-3">
+             <div className="flex justify-between items-center">
+                <span className="text-[10px] font-black uppercase text-orange-400 flex items-center gap-2">
+                  <Terminal className="w-3 h-3" /> {isRtl ? 'أمر المسح الشامل (Firebase CLI)' : 'Wipe Command'}
+                </span>
+                <Button variant="ghost" size="sm" className="h-7 text-white/50 hover:text-white" onClick={copyCommand}>
+                  {copied ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                </Button>
+             </div>
+             <code className="block text-[12px] font-mono text-white/90 bg-black/20 p-2 rounded border border-white/5 break-all">
+                firebase auth:import --clear
+             </code>
+             <p className="text-[9px] text-white/40 italic">
+               {isRtl ? '* يتطلب هذا الأمر تثبيت Firebase CLI على جهازك.' : '* Requires Firebase CLI installed on your machine.'}
+             </p>
+          </div>
 
-      {/* Search Bar */}
-      <div className="relative group">
-        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground", isRtl ? "right-3" : "left-3")} />
-        <Input 
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className={cn("h-12 bg-card border-border font-bold text-xs pl-10 pr-10", isRtl ? "text-right" : "text-left")}
-          placeholder={isRtl ? 'ابحث بالاسم أو رقم الهاتف أو الـ UID...' : 'Search by name, phone or UID...'}
-        />
-      </div>
-
-      {/* Table */}
-      <Card className="border-none shadow-xl overflow-hidden bg-card rounded-2xl border border-border/50">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            <TableRow className="h-14">
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{isRtl ? 'المستخدم' : 'User'}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>UID</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('role')}</TableHead>
-              <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredUsers.length > 0 ? filteredUsers.map((u) => (
-              <TableRow key={u.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{u.name?.charAt(0) || 'U'}</div>
-                    <div className="flex flex-col">
-                       <span className="text-xs font-black">{u.name || 'Unknown'}</span>
-                       <span className="text-[9px] text-muted-foreground font-bold">{u.phone || 'No Phone'}</span>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-[10px] font-mono text-muted-foreground">{u.id}</TableCell>
-                <TableCell>
-                   <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase">
-                      {u.role || 'No Role'}
-                   </Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                   <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-9 w-9 rounded-lg text-destructive hover:bg-destructive/5"
-                    onClick={() => handleDelete(u.id, u.name || 'Unknown')}
-                   >
-                     <Trash2 className="w-4 h-4" />
-                   </Button>
-                </TableCell>
-              </TableRow>
-            )) : (
-              <TableRow>
-                 <TableCell colSpan={4} className="h-48 text-center text-muted-foreground opacity-40 font-bold italic">
-                    {isRtl ? 'لا يوجد مستخدمين حالياً' : 'No users found'}
-                 </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+          <div className="pt-2 flex justify-end">
+             <a href="https://console.firebase.google.com/project/_/authentication/users" target="_blank" rel="noreferrer">
+                <Button variant="outline" className="h-9 px-4 text-[10px] font-black border-white/10 bg-white/5 text-white hover:bg-white/10 gap-2">
+                   {isRtl ? 'فتح صفحة الحسابات في الكونسول' : 'Open Auth Console'} <ExternalLink className="w-3.5 h-3.5" />
+                </Button>
+             </a>
+          </div>
+        </CardContent>
       </Card>
+
+      {/* Firestore Cleanup Section */}
+      <div className="space-y-4">
+        <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground px-1">
+          <Database className="w-4 h-4 text-primary" /> {isRtl ? 'سجلات قاعدة البيانات (Firestore)' : 'Database Records'}
+        </h2>
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+          <div className="p-3 border-b bg-muted/20 flex items-center gap-3">
+            <Search className="w-4 h-4 text-muted-foreground" />
+            <Input 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="border-none bg-transparent shadow-none focus-visible:ring-0 text-xs font-bold h-8"
+              placeholder={isRtl ? 'ابحث في السجلات المحلية...' : 'Search local records...'}
+            />
+          </div>
+          <Table>
+            <TableHeader className="bg-muted/10">
+              <TableRow className="h-12 border-b-border/30">
+                <TableHead className={cn("text-[10px] font-black uppercase", isRtl ? "text-right" : "text-left")}>{isRtl ? 'المستخدم' : 'User'}</TableHead>
+                <TableHead className={cn("text-[10px] font-black uppercase", isRtl ? "text-right" : "text-left")}>UID</TableHead>
+                <TableHead className="text-center text-[10px] font-black uppercase">{t('actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredUsers.length > 0 ? filteredUsers.map((u) => (
+                <TableRow key={u.id} className="hover:bg-muted/5 h-14 border-b-border/20">
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="text-xs font-bold">{u.name || 'N/A'}</span>
+                      <span className="text-[10px] text-muted-foreground">{u.phone || u.email || 'No contact'}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-[10px] font-mono text-muted-foreground">{u.id}</TableCell>
+                  <TableCell className="text-center">
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:bg-destructive/10" onClick={() => handleDelete(u.id, u.name)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={3} className="h-32 text-center text-muted-foreground italic text-xs">
+                    {isRtl ? 'لا توجد سجلات في Firestore حالياً' : 'No Firestore records found'}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </Card>
+      </div>
     </div>
   );
 }
