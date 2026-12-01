@@ -28,6 +28,7 @@ export const en = {
   notification_management: "Notifications",
   trash_bin: "Trash Bin",
   audit_log: "Audit Log",
+  system_cleanup: "System Cleanup",
 
   // Dashboard Stats
   welcome_msg: "Welcome to Wissal Admin System.",
@@ -204,4 +205,4 @@ export const en = {
   trash_bin: "Trash Bin",
   audit_log: "Audit Log",
   audit_description: "Full audit trail of sensitive operations",
-};
+}

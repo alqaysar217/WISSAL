@@ -28,6 +28,7 @@ export const ar = {
   notification_management: "إدارة التنبيهات",
   trash_bin: "سلة المحذوفات",
   audit_log: "سجل الرقابة (Audit)",
+  system_cleanup: "تنظيف النظام",
 
   // Dashboard Stats
   welcome_msg: "مرحباً بك في نظام وصال الإداري.",
@@ -247,4 +248,4 @@ export const ar = {
   trash_bin: "سلة المحذوفات",
   audit_log: "سجل الرقابة (Audit)",
   audit_description: "سجل كامل لكافة العمليات الحساسة التي تمت داخل النظام لضمان الشفافية",
-};
+}

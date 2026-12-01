@@ -24,7 +24,8 @@ import {
   Lock,
   ArrowRightLeft,
   Trash2,
-  Zap
+  Zap,
+  Eraser
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -146,6 +147,7 @@ export function Sidebar() {
             { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
             { icon: Trash2, label: t('trash_bin'), href: '/erp/settings/trash' },
             { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
+            { icon: Eraser, label: t('system_cleanup'), href: '/erp/settings/cleanup' },
           ]
         },
       ]
