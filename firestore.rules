@@ -46,6 +46,7 @@ service cloud.firestore {
       allow create: if isSignedIn();
       
       // يسمح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو أدمن، أو موظف في نفس القسم الموجه له البلاغ
+      // تم فصل القواعد لضمان توافق عمليات البحث (List) مع الفلاتر
       allow read: if isSignedIn() && (
         isAdmin() || 
         (userDocExists() && resource.data.customerId == request.auth.uid) ||

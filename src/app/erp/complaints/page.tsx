@@ -24,7 +24,7 @@ export default function ERPComplaintsList() {
 
   // جلب البيانات مع تطبيق فلاتر الصلاحيات الصارمة لضمان عدم حدوث خطأ Permission Denied
   const complaintsQuery = useMemoFirebase(() => {
-    // التأكد من وجود ملف مستخدم ودور وظيفي قبل البدء
+    // التأكد من وجود ملف مستخدم ودور وظيفي "إداري" قبل البدء لضمان أمان الطلب
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseConstraints: any[] = [
@@ -37,7 +37,7 @@ export default function ERPComplaintsList() {
       if (userProfile.department) {
         baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
       } else {
-        // إذا كان موظفاً بدون قسم، نمنع الاستعلام لتجنب خطأ الصلاحيات
+        // إذا كان موظفاً بدون قسم، نمنع الاستعلام تماماً لتجنب رفض الصلاحيات من الخادم
         return null;
       }
     }
@@ -94,6 +94,7 @@ export default function ERPComplaintsList() {
     document.body.removeChild(link);
   };
 
+  // حالة تحميل بيئة العمل للموظف
   if (isProfileLoading) return (
     <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
        <Loader2 className="w-8 h-8 animate-spin text-primary" />

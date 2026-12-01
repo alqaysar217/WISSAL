@@ -35,6 +35,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
+  // حالة التحميل الأولية أو انتظار ملف المستخدم
   if (!mounted || isProfileLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
@@ -44,6 +45,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // إذا كانت صفحة الدخول، نعرضها دون الحاجة للملف
   if (isLoginPage) {
     return (
       <div 
@@ -58,7 +60,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (قبل إتمام الـ redirect)
+  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (لضمان عدم تشغيل الاستعلامات الإدارية)
   if (!userProfile || userProfile.role === 'CUSTOMER') {
     return null;
   }
