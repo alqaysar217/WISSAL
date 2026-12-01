@@ -35,6 +35,23 @@ export const ar = {
   security_desc: "بنك بن دول يلتزم بأعلى معايير الخصوصية. لا تشارك بياناتك السرية مع أحد.",
   auto: "تلقائي",
 
+  // Complaint Details
+  complaint_details: "تفاصيل الطلب",
+  problem_description: "وصف المشكلة",
+  timeline_chat: "الجدول الزمني والمحادثة",
+  reply_placeholder: "اكتب ردك هنا...",
+  loading_complaint: "جاري فتح ملف البلاغ...",
+  complaint_not_found: "عذراً، البلاغ غير موجود.",
+  submitted_on: "تقديم",
+  technical_info: "معلومات تقنية إضافية",
+
+  // Statuses
+  status_new: "جديد",
+  status_in_review: "قيد المراجعة",
+  status_solved: "تم الحل",
+  status_closed: "مغلق",
+  status_rejected: "مرفوض",
+
   // Profile
   edit_profile: "تعديل الملف الشخصي",
   edit_profile_desc: "لأسباب أمنية، يمكنك فقط تعديل اسمك وصورتك. لتغيير رقم الهاتف، يرجى مراجعة أقرب فرع.",
@@ -81,5 +98,6 @@ export const ar = {
   all_rights_reserved: "جميع الحقوق محفوظة © 2026",
   full_name: "الاسم الكامل",
   cancel: "إلغاء",
-  save: "حفظ"
+  save: "حفظ",
+  new: "جديد"
 };

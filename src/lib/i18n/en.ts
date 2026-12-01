@@ -35,6 +35,23 @@ export const en = {
   security_desc: "Bin Dowal Bank is committed to privacy. Never share your secret data.",
   auto: "Auto",
 
+  // Complaint Details
+  complaint_details: "Request Details",
+  problem_description: "Problem Description",
+  timeline_chat: "Timeline & Chat",
+  reply_placeholder: "Type your reply here...",
+  loading_complaint: "Opening complaint file...",
+  complaint_not_found: "Sorry, complaint not found.",
+  submitted_on: "Submitted",
+  technical_info: "Additional Technical Info",
+
+  // Statuses
+  status_new: "New",
+  status_in_review: "In Review",
+  status_solved: "Solved",
+  status_closed: "Closed",
+  status_rejected: "Rejected",
+
   // Profile
   edit_profile: "Edit Profile",
   edit_profile_desc: "For security reasons, you can only edit your name and photo. To change phone number, please visit a branch.",
@@ -81,5 +98,6 @@ export const en = {
   all_rights_reserved: "All Rights Reserved © 2026",
   full_name: "Full Name",
   cancel: "Cancel",
-  save: "Save"
+  save: "Save",
+  new: "New"
 };
