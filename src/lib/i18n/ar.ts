@@ -1,5 +1,5 @@
 export const ar = {
-  // Main & Sidebar Groups
+  // القوائم والمجموعات الرئيسية
   main: "الرئيسية",
   dashboard: "لوحة التحكم",
   dashboard_overview: "نظرة عامة على العمليات",
@@ -9,7 +9,7 @@ export const ar = {
   reports_group: "التقارير والتحليل",
   system_admin: "إدارة النظام",
   
-  // Sidebar Items
+  // بنود القائمة الجانبية
   all_complaints: "كافة الشكاوى",
   archived_complaints: "أرشيف الشكاوى",
   my_operations: "عملياتي الخاصة",
@@ -30,7 +30,7 @@ export const ar = {
   audit_log: "سجل الرقابة (Audit)",
   system_cleanup: "تنظيف النظام",
 
-  // Labels & Common
+  // التسميات العامة
   add_user: "إضافة موظف",
   add_user_desc: "إدارة وإضافة موظفي النظام وتحديد صلاحياتهم",
   staff_member: "الموظف",
@@ -45,15 +45,29 @@ export const ar = {
   date: "التاريخ",
   priority: "الأولوية",
   
-  // Roles & Depts
+  // الرتب والأقسام
   admin: "مدير نظام",
   manager: "مدير قسم",
   employee: "موظف",
   support: "دعم فني",
   top_management: "الإدارة العليا",
   it: "تقنية المعلومات",
+  customer_service_dept: "خدمة العملاء",
+  finance: "المالية والعمليات",
+  accounts: "الحسابات",
+  app: "تطبيقات مصرفية",
+  wallets: "إدارة المحافظ",
+  transfers: "التحويلات المالية",
+  cards: "إدارة البطاقات",
+  financing: "التمويل والائتمان",
+  security: "أمن المعلومات",
+  branches: "إدارة الفروع",
+  hr: "الموارد البشرية",
+  agents: "إدارة الوكلاء",
+  call_center: "مركز الاتصال",
+  compliance: "الامتثال والرقابة",
 
-  // Dashboard Stats
+  // إحصائيات لوحة التحكم
   welcome_msg: "مرحباً بك في نظام وصال الإداري.",
   shift_report: "تقرير الوردية",
   smart_distribution: "توزيع المهام الذكي",
@@ -67,7 +81,7 @@ export const ar = {
   online_staff: "المناوبون حالياً",
   handle_critical: "معالجة الحالات الحرجة",
   
-  // Statuses
+  // الحالات
   all: "الكل",
   status_new: "جديد",
   new_status: "جديد",
@@ -83,7 +97,7 @@ export const ar = {
   active: "نشط",
   status_closed_label: "غير نشط",
   
-  // System Cleanup
+  // تنظيف النظام
   clean_auth_title: "تنظيف الـ Authentication",
   clean_auth_desc: "نظراً لقيود أمنية، لا يمكن جلب قائمة المستخدمين مباشرة من المتصفح.",
   wipe_command: "أمر المسح الشامل",
@@ -92,7 +106,7 @@ export const ar = {
   delete_all_records: "حذف كافة السجلات المفلترة",
   loading: "جاري التحميل...",
   
-  // ... بقية المفاتيح
+  // أزرار وحقول
   edit: "تعديل",
   delete: "حذف",
   full_name: "الاسم الكامل",
@@ -100,5 +114,81 @@ export const ar = {
   phone: "رقم الهاتف",
   save: "حفظ",
   cancel: "إلغاء",
-  save_and_complete: "حفظ وإكمال"
+  save_and_complete: "حفظ وإكمال",
+  search_placeholder: "ابحث هنا...",
+  all_statuses: "كافة الحالات",
+  all_priorities: "كافة الأولويات",
+  critical: "حرجة للغاية",
+  high: "عالية",
+  medium: "متوسطة",
+  low: "منخفضة",
+  ascending: "ترتيب تصاعدي",
+  descending: "ترتيب تنازلي",
+  sort_by: "ترتيب حسب",
+  date_from: "من تاريخ",
+  date_to: "إلى تاريخ",
+  add_new_shift: "إضافة وردية",
+  assign_staff_to_shift: "جدولة موظف",
+  morning_shift: "الوردية الصباحية",
+  evening_shift: "الوردية المسائية",
+  night_shift: "الوردية الليلية",
+  scheduled: "مجدول",
+  shift_name: "اسم الوردية",
+  start_time: "وقت البدء",
+  end_time: "وقت الانتهاء",
+  shift_activity_log: "سجل نشاط المناوبات",
+  confirm_receipt: "تأكيد الاستلام",
+  handover_report: "تقرير تسليم المسؤولية",
+  handover_status: "قيد التسليم",
+  outgoing_staff: "الموظف المُسلّم",
+  incoming_staff: "الموظف المُستلم",
+  pending_tasks: "المهام المعلقة",
+  publish_now: "نشر التغييرات الآن",
+  train_ai: "تحديث الذكاء الاصطناعي",
+  knowledge_source: "مصدر المعرفة العام",
+  knowledge_source_desc: "المستند المرجعي الأساسي الذي يعتمد عليه الذكاء الاصطناعي",
+  faq_shortcuts: "اختصارات الأسئلة الشائعة",
+  add_faq: "إضافة سؤال شائع",
+  question: "السؤال",
+  answer: "الإجابة النموذجية",
+  source_placeholder: "أدخل نصوص السياسات أو الوثائق هنا...",
+  visual_preferences: "التفضيلات البصرية",
+  visual_preferences_desc: "تخصيص لغة ومظهر واجهة النظام",
+  light_mode: "الوضع الفاتح",
+  dark_mode: "الوضع الداكن",
+  ai_services: "خدمات الذكاء الاصطناعي",
+  ai_services_desc: "التحكم في تفعيل الردود والتحليلات الآلية",
+  auto_response: "الرد الآلي الذكي",
+  auto_response_desc: "السماح للذكاء الاصطناعي بالرد المبدئي على استفسارات العملاء العامة",
+  auto_classification: "التصنيف التلقائي",
+  auto_classification_desc: "تحليل وصف المشكلة وتحديد القسم والأولوية تلقائياً",
+  save_settings: "حفظ الإعدادات",
+  notification_management: "إدارة التنبيهات",
+  all_actions: "كافة الإجراءات",
+  audit_log: "سجل الرقابة (Audit)",
+  audit_description: "سجل كامل لكافة تحركات الموظفين والعمليات الحساسة في النظام لضمان الامتثال والمساءلة",
+  audit_protocol: "بروتوكول الرقابة والتدقيق",
+  audit_protocol_desc: "هذا السجل محمي ومؤمن ولا يمكن حذفه أو التلاعب به من قبل أي مستخدم لضمان الشفافية المطلقة.",
+  actor: "المنفذ",
+  action_type: "نوع الإجراء",
+  details: "التفاصيل",
+  timestamp: "الوقت والتاريخ",
+  security_level: "مستوى الأمان",
+  staff_user: "مستخدم نظام",
+  low_severity: "منخفض",
+  medium_severity: "متوسط",
+  high_severity: "مرتفع",
+  critical_severity: "حرج جداً",
+  trash_bin: "سلة المحذوفات",
+  restore: "استعادة",
+  permanent_delete: "حذف نهائي",
+  login: "تسجيل دخول",
+  update_complaint: "تحديث بلاغ",
+  delete_item: "حذف عنصر",
+  view_sensitive: "عرض بيانات حساسة",
+  change_permission: "تغيير صلاحيات",
+  export_data: "تصدير بيانات",
+  settings_change: "تغيير إعدادات",
+  login_sessions: "سجلات دخول الموظفين",
+  login_sessions_desc: "مراقبة نشاط الموظفين داخل النظام الإداري لضمان الأمن الرقمي"
 }

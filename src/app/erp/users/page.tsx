@@ -29,10 +29,10 @@ export default function UsersManagement() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Fetch all users with role NOT equal to CUSTOMER (Staff Members)
+  // جلب كافة الموظفين من قاعدة البيانات
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // Note: In a production environment, you'd likely have a specific flag or role check
+    // جلب المستخدمين الذين لا يملكون رتبة CUSTOMER (أي طاقم العمل)
     return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']));
   }, [firestore]);
 
@@ -211,7 +211,7 @@ export default function UsersManagement() {
             )}
           </TableBody>
         </Table>
-      </div>
+      </Card>
 
       <AddUserModal 
         isOpen={isNewUserOpen} 
