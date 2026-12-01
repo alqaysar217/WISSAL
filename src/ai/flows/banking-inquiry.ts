@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
- * يستخدم نموذج Gemma المجاني عبر OpenRouter لضمان العمل بدون رصيد وتجاوز القيود الإقليمية.
+ * يستخدم نموذج Gemma عبر OpenRouter لضمان العمل وتجاوز القيود الإقليمية.
  */
 
 import { z } from 'zod';
@@ -59,7 +59,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free', // استخدام النسخة المجانية المحددة في الصورة
+        model: 'google/gemma-2-9b-it', // تم استخدام النسخة المستقرة بدلاً من :free لإصلاح مشكلة عدم التوفر
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 1000
