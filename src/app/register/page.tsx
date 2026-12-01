@@ -162,7 +162,8 @@ export default function RegisterPage() {
 
       <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
-        <Card className="w-full border border-primary/5 shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
+        <Card className="w-full border-none shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
+          <div className="h-1.5 w-full bg-premium-gradient" />
           <CardContent className="p-8 flex flex-col gap-6">
             
             <div className="flex flex-col items-center gap-4 mb-2">
