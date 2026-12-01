@@ -135,36 +135,31 @@ export default function ComplaintDetail() {
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent 
-            className="max-w-[310px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-white/95 dark:bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 ring-1 ring-primary/5" 
+            className="max-w-[280px] rounded-md border-none shadow-2xl p-6 flex flex-col items-center text-center bg-white/95 dark:bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-300 ring-1 ring-primary/5" 
             dir={isRtl ? 'rtl' : 'ltr'}
           >
-            {/* Side Accent Bar (Toast Style) */}
-            <div className={cn("absolute top-0 w-1 h-full bg-destructive transition-colors", isRtl ? "right-0" : "left-0")} />
-            
-            <div className="p-4 flex gap-3.5 items-start">
-              {/* Expressive Warning Icon */}
-              <div className="shrink-0 w-9 h-9 rounded-md bg-destructive/10 flex items-center justify-center shadow-sm">
-                <AlertCircle className="w-5 h-5 text-destructive" />
-              </div>
-              <div className="flex-1 flex flex-col gap-1 pt-0.5">
-                <AlertDialogTitle className="text-[13px] font-black leading-tight text-foreground">
-                  {t('delete_confirm_title')}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-[10px] font-medium leading-relaxed text-muted-foreground/80">
-                  {t('delete_confirm_desc')}
-                </AlertDialogDescription>
-              </div>
+            {/* Centered Delete Icon with Dark Red Gradient */}
+            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/20 mb-4 animate-in zoom-in duration-500">
+              <Trash2 className="w-7 h-7 text-white" />
             </div>
 
-            <div className="px-4 pb-4 flex gap-2 justify-end">
-              <AlertDialogCancel className="h-8 px-3 rounded-md font-bold text-[9px] border-none bg-muted/40 hover:bg-muted text-muted-foreground transition-all">
+            <AlertDialogHeader className="space-y-2 mb-6">
+              <AlertDialogTitle className="text-[14px] font-black leading-tight text-foreground">
+                {t('delete_confirm_title')}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-[11px] font-medium leading-relaxed text-muted-foreground/80 px-2">
+                {t('delete_confirm_desc')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+
+            <div className="w-full grid grid-cols-2 gap-2">
+              <AlertDialogCancel className="h-10 rounded-md font-bold text-[10px] border-none bg-muted/40 hover:bg-muted text-muted-foreground transition-all">
                 {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={handleDelete} 
-                className="h-8 px-4 bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-[9px] shadow-lg shadow-destructive/10 border-none transition-all active:scale-95 flex items-center gap-1.5"
+                className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-[10px] shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
               >
-                <Trash2 className="w-3 h-3" />
                 {t('delete_btn')}
               </AlertDialogAction>
             </div>
