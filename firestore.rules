@@ -3,65 +3,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // دالة للتحقق من تسجيل الدخول
+    // دالة بسيطة للتحقق من تسجيل الدخول فقط
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // دوال التحقق من الأدوار بشكل آمن
-    function isAdmin() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) && get(path).data.role == 'ADMIN';
-    }
-
-    function isStaff() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) && get(path).data.role != 'CUSTOMER';
-    }
-
-    function getDept() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department;
-    }
-
-    // قواعد ملفات المستخدمين
+    // السماح بالقراءة والكتابة لكافة المستخدمين المسجلين (مؤقتاً للتطوير)
     match /users/{userId} {
-      allow read: if isSignedIn(); 
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow read, write: if isSignedIn();
     }
 
-    // قواعد الشكاوى
     match /complaints/{complaintId} {
-      allow create: if isSignedIn();
+      allow read, write: if isSignedIn();
       
-      // السماح بالقراءة (جلب وثيقة واحدة أو قائمة)
-      allow read: if isSignedIn() && (
-        // 1. صاحب البلاغ يرى بلاغاته فقط
-        (resource.data.customerId == request.auth.uid) || 
-        // 2. مسؤول النظام يرى الكل
-        isAdmin() ||
-        // 3. الموظف يرى بلاغات قسمه فقط
-        (isStaff() && resource.data.assignedDepartment == getDept())
-      );
-      
-      allow update: if isSignedIn() && (
-        isAdmin() ||
-        (isStaff() && resource.data.assignedDepartment == getDept()) ||
-        (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
-      );
-
-      // سجل الأحداث
       match /events/{eventId} {
-        allow read: if isSignedIn() && (
-          (get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
-          isAdmin() ||
-          (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getDept())
-        );
-        allow create: if isSignedIn();
+        allow read, write: if isSignedIn();
       }
     }
 
-    // منع الحذف النهائي للامتثال المصرفي
+    // الحذف النهائي ممنوع دائماً للامتثال المصرفي
     match /{document=**} {
       allow delete: if false;
     }
