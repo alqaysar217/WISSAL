@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
- * يستخدم نموذج Gemma عبر OpenRouter لضمان العمل في كافة المناطق وتجاوز القيود الجغرافية.
+ * يستخدم نموذج Gemma المطور عبر OpenRouter لضمان العمل والمجانية وتجاوز القيود الإقليمية.
  */
 
 import { z } from 'zod';
@@ -26,7 +26,6 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   
   if (!OPENROUTER_API_KEY) {
-    // في حال عدم وجود المفتاح، نعيد رد توضيحي بدلاً من تعطل التطبيق
     return { response: "يرجى إضافة OPENROUTER_API_KEY في إعدادات البيئة (Environment Variables) ليعمل محرك جيما الذكي." };
   } 
 
@@ -40,8 +39,8 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Smart Assistant'
       },
       body: JSON.stringify({
-        // استخدام نموذج Gemma-2-9b-it المتاح مجاناً أو بتكلفة منخفضة ويدعم العربية بشكل جيد
-        model: 'google/gemma-2-9b-it',
+        // استخدام النموذج المحدد من قبل المستخدم لضمان المجانية والعمل في المنطقة
+        model: 'google/gemma-4-31b-it',
         messages: [
           {
             role: 'system',
@@ -69,7 +68,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     });
 
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي عبر OpenRouter");
+    if (!response.ok) throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي");
 
     return {
       response: data.choices[0].message.content || "عذراً، لم أستطع فهم استفسارك بشكل صحيح. هل يمكنك إعادة صياغته؟"
