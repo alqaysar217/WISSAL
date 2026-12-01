@@ -61,6 +61,7 @@ export const en = {
   // Complaint Details
   complaint_details: "Request Details",
   problem_description: "Problem Description",
+  modified_label: "(Modified)",
   timeline_chat: "Timeline & Chat",
   reply_placeholder: "Type your reply here...",
   loading_complaint: "Opening complaint file...",

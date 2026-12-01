@@ -61,6 +61,7 @@ export const ar = {
   // Complaint Details
   complaint_details: "تفاصيل الطلب",
   problem_description: "وصف المشكلة",
+  modified_label: "(معدّل)",
   timeline_chat: "الجدول الزمني والمحادثة",
   reply_placeholder: "اكتب ردك هنا...",
   loading_complaint: "جاري فتح ملف البلاغ...",

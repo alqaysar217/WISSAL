@@ -49,6 +49,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
+import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 export default function ComplaintDetail() {
   const router = useRouter();
@@ -108,23 +109,46 @@ export default function ComplaintDetail() {
   };
 
   const handleUpdateDescription = async () => {
-    if (!complaintRef || !editDesc.trim()) return;
+    if (!complaintRef || !editDesc.trim() || !user || !complaint) return;
     setIsUpdatingDesc(true);
+    
+    // 1. تحديث الوصف الرئيسي
     updateDocumentNonBlocking(complaintRef, {
       description: editDesc,
       updatedAt: serverTimestamp()
     });
     
-    // تسجيل حدث التعديل في التايم لاين
+    // 2. تسجيل حدث التعديل في التايم لاين
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'STATUS_CHANGE',
-      actorId: user?.uid || 'system',
-      actorName: user?.displayName || (isRtl ? 'العميل' : 'Customer'),
+      actorId: user.uid,
+      actorName: user.displayName || (isRtl ? 'العميل' : 'Customer'),
       actorType: 'CUSTOMER',
-      descriptionAr: 'تم تعديل وصف المشكلة من قبل العميل',
-      descriptionEn: 'Problem description updated by customer',
+      descriptionAr: `تم تعديل وصف المشكلة: ${editDesc}`,
+      descriptionEn: `Problem description modified: ${editDesc}`,
       createdAt: serverTimestamp(),
     });
+
+    // 3. تحليل الذكاء الاصطناعي الجديد بناءً على التعديل
+    try {
+      const aiResult = await bankingInquiry({ 
+        message: `تم تعديل وصف المشكلة من قبل العميل إلى: ${editDesc}\nمجال الخدمة: ${complaint.categoryId}`
+      });
+      
+      if (aiResult && aiResult.response) {
+        await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+          type: 'MESSAGE',
+          actorId: 'wissal-ai',
+          actorName: isRtl ? 'وصال الذكي (رد محدث)' : 'Wissal AI (Updated)',
+          actorType: 'AI',
+          descriptionAr: aiResult.response,
+          descriptionEn: aiResult.response,
+          createdAt: serverTimestamp(),
+        });
+      }
+    } catch (aiErr) {
+      console.error("AI Update Response Error:", aiErr);
+    }
 
     setIsUpdatingDesc(false);
     setIsEditDialogOpen(false);
@@ -133,6 +157,9 @@ export default function ComplaintDetail() {
   const getStatusLabel = (status: string) => {
     return t(`status_${status.toLowerCase()}` as any) || status;
   };
+
+  const isEdited = complaint?.updatedAt && complaint?.createdAt && 
+                   complaint.updatedAt.toMillis() > complaint.createdAt.toMillis();
 
   if (isCompLoading) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 opacity-50 bg-background transition-colors">
@@ -172,7 +199,7 @@ export default function ComplaintDetail() {
           </div>
         </div>
 
-        {/* Action Menu (New Dropdown System) */}
+        {/* Action Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5 rounded-md">
@@ -202,12 +229,16 @@ export default function ComplaintDetail() {
         <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5 transition-colors">
            <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
-                 <AlertCircle className="w-4 h-4 text-primary" /> {t('complaint_details')}
+                 <AlertCircle className="w-4 h-4 text-primary" /> 
+                 {t('complaint_details')}
+                 {isEdited && <span className="text-[8px] text-orange-500 font-black animate-pulse">{t('modified_label')}</span>}
               </CardTitle>
            </CardHeader>
            <CardContent className="p-4 space-y-4">
               <div className={cn("space-y-1", isRtl ? "text-right" : "text-left")}>
-                 <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{t('problem_description')}</span>
+                 <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">
+                    {t('problem_description')}
+                 </span>
                  <p className="text-[13px] leading-relaxed font-medium text-foreground/80">{complaint.description}</p>
               </div>
               
@@ -311,7 +342,7 @@ export default function ComplaintDetail() {
          </div>
       </div>
 
-      {/* 1. AlertDialog for Deletion (Controlled) */}
+      {/* AlertDialog for Deletion */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
           className="max-w-[260px] rounded-md border-none border-t-4 border-red-600 shadow-2xl p-4 flex flex-col items-center text-center bg-white dark:bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
@@ -344,7 +375,7 @@ export default function ComplaintDetail() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 2. Dialog for Editing Description */}
+      {/* Dialog for Editing Description */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="max-w-[340px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-5 text-white">
