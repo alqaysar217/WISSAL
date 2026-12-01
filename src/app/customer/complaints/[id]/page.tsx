@@ -127,38 +127,45 @@ export default function ComplaintDetail() {
           </div>
         </div>
 
-        {/* Action Menu (Delete / More) */}
+        {/* Action Menu (More Options) */}
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5 rounded-md">
               <MoreVertical className="w-5 h-5" />
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card animate-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
-            <div className="p-8 flex flex-col items-center text-center gap-5">
-              <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center shadow-lg shadow-destructive/5">
-                <AlertCircle className="w-10 h-10 text-destructive" />
+          <AlertDialogContent 
+            className="max-w-[340px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in slide-in-from-bottom-4 duration-300" 
+            dir={isRtl ? 'rtl' : 'ltr'}
+          >
+            {/* Side Accent Bar */}
+            <div className={cn("absolute top-0 w-1.5 h-full bg-destructive", isRtl ? "right-0" : "left-0")} />
+            
+            <div className="p-5 flex gap-4 items-start">
+              <div className="shrink-0 w-10 h-10 rounded-md bg-destructive/10 flex items-center justify-center">
+                <AlertCircle className="w-5 h-5 text-destructive" />
               </div>
-              <div className="space-y-2">
-                <AlertDialogTitle className="font-black text-xl text-foreground">
+              <div className="flex-1 space-y-1.5 pt-0.5">
+                <AlertDialogTitle className="text-[14px] font-black leading-tight text-foreground">
                   {t('delete_confirm_title')}
                 </AlertDialogTitle>
-                <AlertDialogDescription className="text-sm font-medium leading-relaxed text-muted-foreground px-6">
+                <AlertDialogDescription className="text-[11px] font-medium leading-relaxed text-muted-foreground">
                   {t('delete_confirm_desc')}
                 </AlertDialogDescription>
               </div>
             </div>
-            <AlertDialogFooter className="p-6 bg-muted/30 flex flex-col sm:flex-row gap-3 border-t border-border/50">
-              <AlertDialogCancel className="w-full sm:flex-1 rounded-md font-bold text-xs h-12 border-none bg-muted/50 hover:bg-muted text-foreground transition-all">
+
+            <div className="px-5 pb-5 flex gap-2 justify-end">
+              <AlertDialogCancel className="h-9 px-4 rounded-md font-bold text-[10px] border-none bg-muted/50 hover:bg-muted text-foreground transition-all">
                 {t('cancel')}
               </AlertDialogCancel>
               <AlertDialogAction 
                 onClick={handleDelete} 
-                className="w-full sm:flex-1 bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-xs h-12 px-8 shadow-xl shadow-destructive/20 border-none transition-all active:scale-95"
+                className="h-9 px-4 bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-[10px] shadow-lg shadow-destructive/10 border-none transition-all active:scale-95"
               >
                 {t('delete_btn')}
               </AlertDialogAction>
-            </AlertDialogFooter>
+            </div>
           </AlertDialogContent>
         </AlertDialog>
       </div>
