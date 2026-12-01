@@ -1,32 +1,44 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
 import { ComplaintsStats } from '../_components/complaints-stats';
 import { Complaint } from '@/lib/types/wissal';
+import { useERP } from '@/context/erp-context';
 
 export default function ArchivedComplaints() {
-  const { user } = useUser();
   const firestore = useFirestore();
+  const { userProfile } = useERP();
+  
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Fetch only Archived (SOLVED, CLOSED) - Only if user is logged in
+  // جلب البيانات مع تطبيق فلاتر القسم للأمان
   const archivedQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+
+    const baseConstraints = [
+      where('status', 'in', ['SOLVED', 'CLOSED']),
+    ];
+
+    if (userProfile.role !== 'ADMIN' && userProfile.department) {
+      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+    }
+
     return query(
       collection(firestore, 'complaints'),
-      where('status', 'in', ['SOLVED', 'CLOSED']),
+      ...baseConstraints,
       orderBy('createdAt', 'desc')
     );
-  }, [firestore, user]);
+  }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 

@@ -51,6 +51,11 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
+
+  // منع رندرة المحتوى إذا كان المستخدم عميلاً (قبل إتمام الـ redirect)
+  if (userProfile?.role === 'CUSTOMER') {
+    return null;
+  }
   
   return (
     <SidebarProvider defaultOpen={true}>

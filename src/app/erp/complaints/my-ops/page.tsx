@@ -1,30 +1,43 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
 import { ComplaintsStats } from '../_components/complaints-stats';
 import { Complaint } from '@/lib/types/wissal';
+import { useERP } from '@/context/erp-context';
 
 export default function MyOperations() {
-  const { user } = useUser();
   const firestore = useFirestore();
+  const { userProfile } = useERP();
+  
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
 
-  // Fetch complaints assigned to current employee
+  // جلب البلاغات المسندة للموظف الحالي مع فلتر القسم الإلزامي أمنياً
   const myOpsQuery = useMemoFirebase(() => {
-    if (!firestore || !user) return null;
+    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+
+    const baseConstraints = [
+      where('assignedTo', '==', userProfile.uid),
+    ];
+
+    // حتى لو كان مسنداً للموظف، يجب أن يكون ضمن قسمه المصرح له برؤيته حسب القواعد
+    if (userProfile.role !== 'ADMIN' && userProfile.department) {
+      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+    }
+
     return query(
       collection(firestore, 'complaints'),
-      where('assignedTo', '==', user.uid),
+      ...baseConstraints,
       orderBy('createdAt', 'desc')
     );
-  }, [firestore, user?.uid]);
+  }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
