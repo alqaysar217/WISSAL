@@ -46,24 +46,24 @@ service cloud.firestore {
       allow create: if isSignedIn();
       
       // يسمح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو أدمن، أو موظف في نفس القسم الموجه له البلاغ
-      // تم فصل القواعد لضمان توافق عمليات البحث (List) مع الفلاتر
+      // تم تبسيط القواعد لضمان توافق عمليات البحث (List) مع فلاتر الاستعلام
       allow read: if isSignedIn() && (
         isAdmin() || 
-        (userDocExists() && resource.data.customerId == request.auth.uid) ||
+        (resource.data.customerId == request.auth.uid) ||
         (isStaff() && resource.data.assignedDepartment == getUserData().department)
       );
       
       allow update: if isSignedIn() && (
         isAdmin() || 
         (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
-        (userDocExists() && resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
       );
 
       // سجل الأحداث يتبع نفس صلاحيات البلاغ الأب
       match /events/{eventId} {
         allow read: if isSignedIn() && (
           isAdmin() || 
-          (userDocExists() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
+          (get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
           (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getUserData().department)
         );
         allow create: if isSignedIn();
