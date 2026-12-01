@@ -26,7 +26,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mounted && !isProfileLoading && !isLoginPage) {
       if (!userProfile) {
-        // إذا لم يوجد ملف مستخدم (غير مسجل أو خطأ)، التوجيه لصفحة الدخول
+        // إذا لم يوجد ملف مستخدم، التوجيه لصفحة الدخول
         router.push('/erp/login');
       } else if (userProfile.role === 'CUSTOMER') {
         // إذا كان عميلاً يحاول دخول الإدارة، التوجيه لصفحة العملاء

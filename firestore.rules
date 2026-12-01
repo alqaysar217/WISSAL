@@ -8,21 +8,26 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // دالة جلب بيانات المستخدم الموثقة لتقليل عدد عمليات القراءة
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    // دوال التحقق من الأدوار بشكل آمن
+    function isAdmin() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) && get(path).data.role == 'ADMIN';
     }
 
-    // التحقق من وجود مستند المستخدم
-    function userDocExists() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    function isStaff() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) && get(path).data.role != 'CUSTOMER';
+    }
+
+    function getDept() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department;
     }
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
       allow read: if isSignedIn(); 
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (request.auth.uid == userId || (userDocExists() && getUserData().role == 'ADMIN'));
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
     }
 
     // قواعد الشكاوى
@@ -30,20 +35,18 @@ service cloud.firestore {
       allow create: if isSignedIn();
       
       // السماح بالقراءة (جلب وثيقة واحدة أو قائمة)
-      // تم تبسيط الشرط لضمان عمل استعلامات القوائم (List) بسلاسة
       allow read: if isSignedIn() && (
+        // 1. صاحب البلاغ يرى بلاغاته فقط
         (resource.data.customerId == request.auth.uid) || 
-        (userDocExists() && (
-          getUserData().role == 'ADMIN' || 
-          (getUserData().role != 'CUSTOMER' && resource.data.assignedDepartment == getUserData().department)
-        ))
+        // 2. مسؤول النظام يرى الكل
+        isAdmin() ||
+        // 3. الموظف يرى بلاغات قسمه فقط
+        (isStaff() && resource.data.assignedDepartment == getDept())
       );
       
       allow update: if isSignedIn() && (
-        (userDocExists() && (
-          getUserData().role == 'ADMIN' || 
-          (getUserData().role != 'CUSTOMER' && resource.data.assignedDepartment == getUserData().department)
-        )) ||
+        isAdmin() ||
+        (isStaff() && resource.data.assignedDepartment == getDept()) ||
         (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
       );
 
@@ -51,10 +54,8 @@ service cloud.firestore {
       match /events/{eventId} {
         allow read: if isSignedIn() && (
           (get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
-          (userDocExists() && (
-            getUserData().role == 'ADMIN' ||
-            (getUserData().role != 'CUSTOMER' && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getUserData().department)
-          ))
+          isAdmin() ||
+          (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getDept())
         );
         allow create: if isSignedIn();
       }
