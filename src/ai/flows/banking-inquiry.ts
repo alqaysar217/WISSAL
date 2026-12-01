@@ -2,7 +2,7 @@
 /**
  * @fileOverview محرك "وصال الذكي" المطور للإجابة على استفسارات عملاء بنك بن دول.
  * يستخدم الـ Fetch المباشر لـ OpenRouter لضمان استقرار الاتصال.
- * يعتمد على النسخة المجانية تماماً من جيما لضمان العمل بدون رصيد.
+ * يعتمد على النموذج الذي أثبت كفاءته في مشاريع المستخدم السابقة.
  */
 
 import { z } from 'zod';
@@ -23,7 +23,7 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // استخدام المفتاح الذي وضعته في ملف الإعدادات
+  // استخدام المفتاح الذي وضعه المستخدم في ملف الإعدادات (الأولوية لـ GEMINI_API_KEY)
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
@@ -62,10 +62,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free', // النموذج المجاني المضمون
+        model: 'google/gemma-2-27b-it', // استخدام نفس النموذج الناجح في مشروعك الآخر
         messages: apiMessages,
-        temperature: 0.3,
-        max_tokens: 1500
+        temperature: 0.1, 
+        max_tokens: 2000
       })
     });
 
@@ -73,7 +73,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
-      const errorMsg = data.error?.message || "مشكلة في توفر النموذج المجاني حالياً";
+      const errorMsg = data.error?.message || "مشكلة في الاتصال بالمحرك حالياً";
       return { response: `عذراً، واجه المحرك مشكلة: ${errorMsg}` };
     }
 
