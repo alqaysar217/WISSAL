@@ -19,7 +19,7 @@ export default function AIDebugPage() {
       const response = await bankingInquiry({ message: testPrompt });
       setResult(response);
     } catch (e: any) {
-      setResult({ error: e.message });
+      setResult({ error: e.message || "Unknown Connection Error" });
     } finally {
       setIsLoading(false);
     }
@@ -69,15 +69,15 @@ export default function AIDebugPage() {
             <CardTitle className="text-sm font-black flex items-center gap-2">
               <Terminal className="w-4 h-4 text-primary" /> النتيجة القادمة من السيرفر
             </CardTitle>
-            <span className={result.error ? "text-red-400 text-[10px] font-bold" : "text-green-400 text-[10px] font-bold"}>
-              {result.error ? 'فشل' : 'نجاح'}
+            <span className={(result.error || (typeof result.response === 'string' && result.response.includes('خطأ'))) ? "text-red-400 text-[10px] font-bold" : "text-green-400 text-[10px] font-bold"}>
+              {(result.error || (typeof result.response === 'string' && result.response.includes('خطأ'))) ? 'فشل' : 'نجاح'}
             </span>
           </CardHeader>
           <CardContent className="p-6">
             <div className="p-4 bg-black/30 rounded-lg border border-white/5 font-mono text-xs whitespace-pre-wrap leading-relaxed">
               {typeof result.response === 'string' ? result.response : JSON.stringify(result, null, 2)}
             </div>
-            {result.response && !result.error && (
+            {result.response && !result.error && !result.response.includes('خطأ') && (
               <p className="mt-4 text-[10px] text-green-400 font-bold flex items-center gap-2">
                 ✅ تم استلام الرد بنجاح من OpenRouter
               </p>
@@ -88,9 +88,7 @@ export default function AIDebugPage() {
 
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl">
         <p className="text-[10px] font-medium leading-relaxed text-muted-foreground">
-          * ملاحظة: هذا الاختبار يستخدم نموذج <strong>Gemma-2-9b-it:free</strong> لضمان عدم استهلاك رصيدك. 
-          إذا ظهرت رسالة "Unauthorized" فهذا يعني أن المفتاح غير صحيح. 
-          إذا ظهرت رسالة "Insufficient Credits" فهذا يعني أن النموذج المجاني غير متاح حالياً.
+          * ملاحظة: هذا الاختبار يستخدم حالياً نموذج <strong>meta-llama/llama-3.1-8b-instruct:free</strong> لضمان العمل بدون رصيد وتجنب أخطاء "النموذج غير متوفر".
         </p>
       </div>
     </div>
