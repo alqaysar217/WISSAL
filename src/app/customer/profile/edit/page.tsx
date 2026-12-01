@@ -15,7 +15,8 @@ import {
   Check, 
   Loader2,
   Phone,
-  Mail
+  Mail,
+  ShieldCheck
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -62,15 +63,9 @@ export default function EditProfile() {
     if (!userProfileRef || !user) return;
     setIsSaving(true);
     
-    // تزامن الهاتف والبريد عند الحفظ
-    const derivedEmail = `${phone}@wissal.bank`;
-
     setDocumentNonBlocking(userProfileRef, {
       name,
-      phone,
-      email: derivedEmail,
       photoURL: photoPreview,
-      role: profile?.role || 'CUSTOMER',
       updatedAt: new Date().toISOString()
     }, { merge: true });
 
@@ -106,7 +101,7 @@ export default function EditProfile() {
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl">
             <ArrowRight className="w-6 h-6" />
           </Button>
-          <h1 className="text-xl font-bold text-foreground">البيانات الشخصية</h1>
+          <h1 className="text-xl font-bold text-foreground">تعديل الملف الشخصي</h1>
         </div>
 
         <div className="flex flex-col items-center gap-4 py-6">
@@ -134,6 +129,13 @@ export default function EditProfile() {
           <p className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">اضغط لتغيير الصورة الشخصية</p>
         </div>
 
+        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 mb-2">
+          <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            لأسباب أمنية، يمكنك فقط تعديل اسمك وصورتك. لتغيير رقم الهاتف، يرجى مراجعة أقرب فرع للبنك.
+          </p>
+        </div>
+
         <div className="flex flex-col gap-5">
           <div className="space-y-2">
             <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
@@ -148,25 +150,24 @@ export default function EditProfile() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-primary" /> رقم الهاتف
+            <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2 opacity-50">
+              <Phone className="w-3.5 h-3.5 text-primary" /> رقم الهاتف (للقراءة فقط)
             </Label>
             <Input 
+              disabled
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-base font-bold ltr text-right focus:bg-white transition-all"
-              placeholder="9677XXXXXXXX"
+              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-bold ltr text-right opacity-60"
             />
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+            <Label className="text-xs font-bold text-muted-foreground mr-1 flex items-center gap-2 opacity-50">
+              <Mail className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني (للقراءة فقط)
             </Label>
             <Input 
               disabled
-              value={phone ? `${phone}@wissal.bank` : (profile?.email || 'customer@bindowal.com')}
-              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-medium opacity-70 ltr text-left"
+              value={profile?.email || `${phone}@wissal.bank`}
+              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-medium ltr text-left opacity-60"
             />
           </div>
         </div>
@@ -175,7 +176,7 @@ export default function EditProfile() {
           <Button 
             className="w-full h-14 rounded-xl text-base font-bold shadow-xl shadow-primary/20 bg-premium-gradient border-none active:scale-[0.98] transition-all"
             onClick={handleSave}
-            disabled={isSaving || !name || !phone}
+            disabled={isSaving || !name}
           >
             {isSaving ? (
               <Loader2 className="w-5 h-5 animate-spin" />
