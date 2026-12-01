@@ -1,18 +1,32 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { UserCheck, Plus, Search, Filter, RotateCcw, Download, MoreVertical, Edit, Trash2, Mail, Phone, Loader2, Calendar } from 'lucide-react';
+import { 
+  UserCheck, 
+  Plus, 
+  Search, 
+  Filter, 
+  RotateCcw, 
+  Download, 
+  MoreVertical, 
+  Edit, 
+  Trash2, 
+  Mail, 
+  Phone, 
+  Loader2, 
+  Calendar 
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
 import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { UsersFilters } from './_components/users-filters';
 import { AddUserModal } from './_components/add-user-modal';
 import { cn } from '@/lib/utils';
 
@@ -26,14 +40,14 @@ export default function UsersManagement() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
 
-  // جلب كافة الموظفين من قاعدة البيانات
+  // جلب كافة الموظفين من قاعدة البيانات (باستثناء العملاء)
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    // جلب المستخدمين الذين لا يملكون رتبة CUSTOMER (أي طاقم العمل)
-    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']));
+    return query(
+      collection(firestore, 'users'), 
+      where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT'])
+    );
   }, [firestore]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
@@ -66,8 +80,21 @@ export default function UsersManagement() {
     
     toast({
       title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تم حذف سجل الموظف بنجاح من قاعدة البيانات." : "Staff record deleted successfully from database.",
+      description: isRtl ? "تم حذف سجل الموظف بنجاح." : "Staff record deleted successfully.",
     });
+  };
+
+  const handleExport = () => {
+    if (filteredStaff.length === 0) return;
+    const headers = isRtl ? "الاسم,البريد,الهاتف,الرتبة,الحالة\n" : "Name,Email,Phone,Role,Status\n";
+    const rows = filteredStaff.map(u => `"${u.name}","${u.email}","${u.phone}","${u.role}","${u.status}"`).join("\n");
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `staff_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
+    toast({ title: isRtl ? "تم التصدير" : "Exported" });
   };
 
   if (isLoading) return (
@@ -122,7 +149,7 @@ export default function UsersManagement() {
             <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
           </Button>
 
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
@@ -142,11 +169,21 @@ export default function UsersManagement() {
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('roles')}</TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('status')}</TableHead>
-              <TableHead className="text-center font-black uppercase text-[10px] tracking-widest">{t('actions')}</TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                {t('staff_member')}
+              </TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                {t('departments')}
+              </TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                {t('roles')}
+              </TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                {t('status')}
+              </TableHead>
+              <TableHead className="text-center font-black uppercase text-[10px] tracking-widest">
+                {t('actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
