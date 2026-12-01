@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ComplaintDetail() {
   const router = useRouter();
@@ -62,6 +63,7 @@ export default function ComplaintDetail() {
   const firestore = useFirestore();
   const { t, lang } = useCustomer();
   const isRtl = lang === 'ar';
+  const { toast } = useToast();
 
   const [msgInput, setMsgInput] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -141,6 +143,13 @@ export default function ComplaintDetail() {
   const handleDelete = () => {
     if (!complaintRef || !complaintId) return;
     deleteDocumentNonBlocking(complaintRef);
+    
+    toast({
+      variant: "success",
+      title: isRtl ? "تم حذف البلاغ" : "Complaint Deleted",
+      description: isRtl ? "تمت إزالة البلاغ من سجلاتك بنجاح." : "The complaint has been successfully removed from your records.",
+    });
+
     router.push('/customer/complaints');
   };
 
