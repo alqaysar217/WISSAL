@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور.
- * تم تحديثه ليتطابق تماماً مع الكود الناجح للمستخدم لضمان الاستقرار.
+ * تم ضبط الموديل ليتطابق تماماً مع النسخة الناجحة للمستخدم: google/gemma-2-27b-it.
  */
 
 import { z } from 'zod';
@@ -22,11 +22,10 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // جلب المفتاح (الأولوية لـ GEMINI_API_KEY لأنه يحتوي على مفتاح OpenRouter الخاص بك)
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
-    return { response: "⚠️ خطأ: لم يتم العثور على مفتاح API في النظام. يرجى التأكد من إضافة GEMINI_API_KEY." };
+    return { response: "⚠️ خطأ: لم يتم العثور على مفتاح API. يرجى التأكد من إضافة GEMINI_API_KEY في إعدادات البيئة." };
   }
 
   try {
@@ -47,19 +46,18 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // استخدام Fetch مباشر وتطابق تام مع الكود الناجح للمستخدم
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://wissal-bank.app',
-        'X-Title': 'Wissal Bank Assistant'
+        'X-Title': 'Wissal Bank'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-27b-it', // الموديل المستخدم في كودك الناجح
+        model: 'google/gemma-2-27b-it',
         messages: apiMessages,
-        temperature: 0.1, // نفس الإعدادات في كودك الناجح
+        temperature: 0.1,
         max_tokens: 2000
       })
     });
@@ -69,7 +67,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "فشل الاتصال بمزود الخدمة";
-      return { response: `عذراً، واجه المحرك مشكلة تقنية: ${errorMsg}` };
+      return { response: `عذراً، واجه المحرك مشكلة تقنية من OpenRouter: ${errorMsg}` };
     }
 
     const aiResponse = data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.";
@@ -77,6 +75,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 
   } catch (error: any) {
     console.error('AI Connection Failure:', error);
-    return { response: "عذراً، حدث خطأ فني في الاتصال بالخادم. يرجى التحقق من جودة الإنترنت." };
+    return { response: "عذراً، حدث خطأ في الاتصال بالخادم. يرجى التحقق من المفتاح." };
   }
 }
