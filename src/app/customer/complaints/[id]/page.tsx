@@ -12,7 +12,8 @@ import {
   AlertCircle,
   ArrowLeft,
   Image as ImageIcon,
-  MoreVertical
+  MoreVertical,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -116,7 +117,7 @@ export default function ComplaintDetail() {
           <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
              <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-primary uppercase tracking-tight">{complaint.referenceNumber}</span>
-                <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase">
+                <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase rounded-md">
                    {getStatusLabel(complaint.status)}
                 </Badge>
              </div>
@@ -133,16 +134,28 @@ export default function ComplaintDetail() {
               <MoreVertical className="w-5 h-5" />
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent className="rounded-md border-none shadow-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
-            <AlertDialogHeader>
-              <AlertDialogTitle className="font-black text-lg">{t('delete_confirm_title')}</AlertDialogTitle>
-              <AlertDialogDescription className="text-sm font-medium leading-relaxed">
-                {t('delete_confirm_desc')}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="gap-2 mt-4">
-              <AlertDialogCancel className="rounded-md font-bold text-xs h-11">{t('cancel')}</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-xs h-11 px-8">
+          <AlertDialogContent className="rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card animate-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+            <div className="p-8 flex flex-col items-center text-center gap-5">
+              <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center shadow-lg shadow-destructive/5">
+                <AlertCircle className="w-10 h-10 text-destructive" />
+              </div>
+              <div className="space-y-2">
+                <AlertDialogTitle className="font-black text-xl text-foreground">
+                  {t('delete_confirm_title')}
+                </AlertDialogTitle>
+                <AlertDialogDescription className="text-sm font-medium leading-relaxed text-muted-foreground px-6">
+                  {t('delete_confirm_desc')}
+                </AlertDialogDescription>
+              </div>
+            </div>
+            <AlertDialogFooter className="p-6 bg-muted/30 flex flex-col sm:flex-row gap-3 border-t border-border/50">
+              <AlertDialogCancel className="w-full sm:flex-1 rounded-md font-bold text-xs h-12 border-none bg-muted/50 hover:bg-muted text-foreground transition-all">
+                {t('cancel')}
+              </AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={handleDelete} 
+                className="w-full sm:flex-1 bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-xs h-12 px-8 shadow-xl shadow-destructive/20 border-none transition-all active:scale-95"
+              >
                 {t('delete_btn')}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -213,7 +226,7 @@ export default function ComplaintDetail() {
                     isCustomer ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-3.5 rounded-2xl text-[13px] leading-relaxed shadow-sm transition-colors",
+                       "p-3.5 rounded-md text-[13px] leading-relaxed shadow-sm transition-colors",
                        isCustomer 
                          ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
                          : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
