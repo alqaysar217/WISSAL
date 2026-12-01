@@ -69,9 +69,9 @@ export const ar = {
   technical_info: "معلومات تقنية إضافية",
   attachments: "المرفقات",
   delete_complaint: "حذف البلاغ",
-  delete_confirm_title: "هل أنت متأكد من حذف البلاغ؟",
-  delete_confirm_desc: "لا يمكن التراجع عن هذا الإجراء بعد تنفيذه. سيتم حذف البلاغ نهائياً من سجلاتك إذا كنت تعتقد أنك رفعته بالخطأ أو لم تعد بحاجة له.",
-  delete_btn: "تأكيد الحذف النهائي",
+  delete_confirm_title: "تأكيد الحذف",
+  delete_confirm_desc: "سيتم إزالة البلاغ نهائياً من سجلاتك. هل تود الاستمرار؟",
+  delete_btn: "حذف الآن",
 
   // Statuses
   all: "الكل",

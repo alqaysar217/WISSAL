@@ -69,9 +69,9 @@ export const en = {
   technical_info: "Additional Technical Info",
   attachments: "Attachments",
   delete_complaint: "Delete Complaint",
-  delete_confirm_title: "Delete this complaint?",
-  delete_confirm_desc: "This action cannot be undone. The complaint will be permanently removed from your history if you believe it was raised by mistake or no longer needed.",
-  delete_btn: "Confirm Permanent Delete",
+  delete_confirm_title: "Confirm Deletion",
+  delete_confirm_desc: "This will permanently remove the complaint from your history. Continue?",
+  delete_btn: "Delete Now",
 
   // Statuses
   all: "All",
