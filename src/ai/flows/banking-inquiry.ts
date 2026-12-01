@@ -2,6 +2,7 @@
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
  * يستخدم نموذج Gemma المطور عبر OpenRouter لضمان العمل والمجانية وتجاوز القيود الإقليمية.
+ * تم التحديث لاستخدام مفتاح GEMINI_API_KEY الموفر من قبل المستخدم.
  */
 
 import { z } from 'zod';
@@ -21,26 +22,27 @@ const BankingInquiryOutputSchema = z.object({
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+// استخدام المفتاح الذي وفره المستخدم في ملف البيئة
+const API_KEY = process.env.GEMINI_API_KEY;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   
-  if (!OPENROUTER_API_KEY) {
-    return { response: "يرجى إضافة OPENROUTER_API_KEY في إعدادات البيئة (Environment Variables) ليعمل محرك جيما الذكي." };
+  if (!API_KEY) {
+    return { response: "يرجى إضافة GEMINI_API_KEY في إعدادات البيئة (Environment Variables) ليعمل محرك جيما الذكي." };
   } 
 
   try {
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'Authorization': `Bearer ${API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://wissal-bank.app',
         'X-Title': 'Wissal Smart Assistant'
       },
       body: JSON.stringify({
-        // استخدام النموذج المحدد من قبل المستخدم لضمان المجانية والعمل في المنطقة
-        model: 'google/gemma-4-31b-it',
+        // استخدام نموذج Gemma المجاني والمتوافق مع المنطقة
+        model: 'google/gemma-7b-it',
         messages: [
           {
             role: 'system',
@@ -68,7 +70,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     });
 
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي");
+    if (!response.ok) {
+      console.error('OpenRouter Error:', data);
+      throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي");
+    }
 
     return {
       response: data.choices[0].message.content || "عذراً، لم أستطع فهم استفسارك بشكل صحيح. هل يمكنك إعادة صياغته؟"
@@ -76,6 +81,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 
   } catch (error: any) {
     console.error('AI Banking Error (Gemma):', error);
-    return { response: "عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما. يرجى المحاولة مرة أخرى لاحقاً." };
+    return { response: "عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما. يرجى التأكد من صحة المفتاح والمحاولة مرة أخرى." };
   }
 }
