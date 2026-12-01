@@ -45,7 +45,6 @@ export default function UsersManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
-  // جلب كافة الموظفين من قاعدة البيانات (باستثناء العملاء)
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -89,24 +88,23 @@ export default function UsersManagement() {
     
     toast({
       title: isRtl ? "تم الحذف المحلي" : "Locally Deleted",
-      description: isRtl ? "تم حذف سجل الموظف من Firestore. لحذف الحساب نهائياً يرجى استخدام Firebase Console." : "Staff record deleted from Firestore. To delete account permanently, use Firebase Console.",
+      description: isRtl ? "تم حذف سجل الموظف من Firestore بنجاح." : "Staff record deleted from Firestore successfully.",
     });
   };
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
     
-    // ضبط لغة البريد الإلكتروني لتكون متوافقة مع لغة الواجهة
     auth.languageCode = lang; 
 
     try {
       await sendPasswordResetEmail(auth, email);
       toast({
         variant: "premium",
-        title: isRtl ? "تم إرسال رابط التعيين" : "Reset Link Sent",
+        title: isRtl ? "تم إرسال الرابط بنجاح" : "Reset Link Sent",
         description: isRtl 
-          ? `تم إرسال بريد إلكتروني رسمي للموظف (%EMAIL%) لتعيين كلمة مرور جديدة.` 
-          : `A formal reset email has been sent to the employee (%EMAIL%).`,
+          ? `تم إرسال بريد إلكتروني للموظف عبر العنوان: ${email}` 
+          : `A reset email has been sent to the employee: ${email}`,
       });
     } catch (err: any) {
       console.error("Auth Email Error:", err);
@@ -114,8 +112,8 @@ export default function UsersManagement() {
         variant: "destructive",
         title: isRtl ? "فشل إرسال البريد" : "Send Failed",
         description: isRtl 
-          ? "تأكد من تفعيل موفر البريد الإلكتروني في إعدادات فايربيس." 
-          : "Ensure the email provider is enabled in Firebase settings.",
+          ? "تأكد من إعدادات القالب في كونسول فايربيس وتفعيل البريد." 
+          : "Ensure the email template is configured in Firebase console.",
       });
     }
   };
