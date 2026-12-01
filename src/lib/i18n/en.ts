@@ -70,11 +70,18 @@ export const en = {
   attachments: "Attachments",
 
   // Statuses
+  all: "All",
   status_new: "New",
+  new: "New",
   status_in_review: "In Review",
+  in_review: "In Review",
   status_solved: "Solved",
+  solved: "Solved",
   status_closed: "Closed",
+  closed: "Closed",
   status_rejected: "Rejected",
+  rejected: "Rejected",
+  filter_by_status: "Filter by Status",
 
   // Profile
   edit_profile: "Edit Profile",

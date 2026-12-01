@@ -70,11 +70,18 @@ export const ar = {
   attachments: "المرفقات",
 
   // Statuses
+  all: "الكل",
   status_new: "جديد",
+  new: "جديد",
   status_in_review: "قيد المراجعة",
+  in_review: "قيد المراجعة",
   status_solved: "تم الحل",
+  solved: "تم الحل",
   status_closed: "مغلق",
+  closed: "مغلق",
   status_rejected: "مرفوض",
+  rejected: "مرفوض",
+  filter_by_status: "تصفية حسب الحالة",
 
   // Profile
   edit_profile: "تعديل الملف الشخصي",
