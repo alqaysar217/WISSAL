@@ -11,69 +11,67 @@ import {
   Building2, 
   Users2, 
   LayoutGrid,
-  CheckCircle2
+  CheckCircle2,
+  ArrowLeft
 } from 'lucide-react';
 import Image from 'next/image';
 import placeholderImages from '@/lib/placeholder-images.json';
+import { useCustomer } from '@/context/customer-context';
+import { cn } from '@/lib/utils';
 
 export default function AboutPage() {
   const router = useRouter();
+  const { t, lang } = useCustomer();
+  const isRtl = lang === 'ar';
 
   return (
     <div className="flex flex-col min-h-screen animate-in fade-in duration-500 pb-20 relative overflow-hidden bg-background">
       {/* Hexagonal Tech Background Pattern */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-[0.04]" 
-          style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
-          }} 
-        />
-        <div className="absolute top-[20%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
-        <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
-      </div>
-
+      <div className="bg-hex-pattern" />
+      
       <div className="relative z-10 flex flex-col">
+        {/* Header Section */}
         <div className="bg-premium-gradient text-white pt-6 pb-10 px-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
-          <div className="relative z-10 flex items-center gap-4 mb-6">
+          <div className={cn("relative z-10 flex items-center gap-4 mb-6", isRtl ? "flex-row" : "flex-row-reverse")}>
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={() => router.back()} 
               className="rounded-md text-white hover:bg-white/10"
             >
-              <ArrowRight className="w-6 h-6" />
+              {isRtl ? <ArrowRight className="w-6 h-6" /> : <ArrowLeft className="w-6 h-6" />}
             </Button>
-            <h1 className="text-xl font-bold tracking-tight">عن منصة وصال</h1>
+            <h1 className="text-xl font-bold tracking-tight">{t('about_wissal' as any)}</h1>
           </div>
           
           <div className="relative z-10 flex flex-col items-center text-center gap-4">
-            <div className="relative w-48 h-12">
+            <div className="relative w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/20 shadow-2xl">
               <Image 
-                src={placeholderImages.appLogo.src} 
-                alt="Bin Dowal Bank" 
+                src={placeholderImages.logo.src} 
+                alt="Wissal Logo" 
                 fill 
                 className="object-contain brightness-0 invert"
               />
             </div>
             <p className="text-white/80 text-sm max-w-xs leading-relaxed font-medium">
-              النافذة الرقمية الموحدة لخدمة عملاء بنك بن دول، صُممت لتكون جسر التواصل الأسرع والأكثر أماناً.
+              {t('about_desc' as any)}
             </p>
           </div>
         </div>
 
+        {/* Content Cards */}
         <div className="px-4 -mt-6 relative z-20 flex flex-col gap-6">
-          <Card className="border-none shadow-xl shadow-primary/5 rounded-md overflow-hidden bg-white/90 backdrop-blur-sm">
+          <Card className="border-none shadow-xl shadow-primary/5 rounded-md overflow-hidden bg-card/90 backdrop-blur-sm border border-primary/5">
             <CardContent className="p-5 flex flex-col gap-4">
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2 bg-primary/5 rounded-md">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <h2 className="font-bold text-base">بنك بن دول للصرافة الإسلامية</h2>
+                <h2 className="font-bold text-base">{t('bank_name_full' as any)}</h2>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed text-justify">
-                يُعد بنك بن دول أحد المؤسسات المصرفية الرائدة في اليمن، حيث تأسس على قيم النزاهة والريادة. نسعى لتقديم حلول مالية مبتكرة متوافقة مع الشريعة الإسلامية، مع الالتزام التام بتطوير البنية التحتية الرقمية لخدمة مجتمعنا بأحدث التقنيات العالمية.
+                {t('bank_about_text' as any)}
               </p>
             </CardContent>
           </Card>
@@ -81,52 +79,52 @@ export default function AboutPage() {
           <div className="space-y-3">
             <h3 className="font-bold text-sm px-1 flex items-center gap-2">
               <Users2 className="w-4 h-4 text-primary" />
-              من تخدم منصة وصال؟
+              {t('who_serves' as any)}
             </h3>
             <div className="grid grid-cols-1 gap-2">
-              <ServingItem text="عملاء الحسابات الجارية والتوفير الشخصية." />
-              <ServingItem text="قطاع الشركات والمؤسسات الصغيرة والمتوسطة." />
-              <ServingItem text="مستخدمي محفظة بن دول باي (Bin Dowal Pay)." />
-              <ServingItem text="المغتربين المستفيدين من خدمات الحوالات الدولية." />
+              <ServingItem text={t('serves_1' as any)} />
+              <ServingItem text={t('serves_2' as any)} />
+              <ServingItem text={t('serves_3' as any)} />
+              <ServingItem text={t('serves_4' as any)} />
             </div>
           </div>
 
           <div className="space-y-3">
             <h3 className="font-bold text-sm px-1 flex items-center gap-2">
               <LayoutGrid className="w-4 h-4 text-primary" />
-              أقسام الخدمة في النظام
+              {t('service_depts' as any)}
             </h3>
             <div className="grid grid-cols-2 gap-3">
-              <DeptCard title="العمليات المالية" desc="الحوالات والتحويلات" />
-              <DeptCard title="الخدمات الرقمية" desc="التطبيق والمحفظة" />
-              <DeptCard title="البطاقات" desc="إصدار وتفعيل" />
-              <DeptCard title="التمويل" desc="طلبات الائتمان" />
-              <DeptCard title="الأمن" desc="البلاغات العاجلة" />
-              <DeptCard title="الفروع" desc="خدمة المواقع" />
+              <DeptCard title={t('dept_financial' as any)} desc={t('dept_financial_sub' as any)} />
+              <DeptCard title={t('dept_digital' as any)} desc={t('dept_digital_sub' as any)} />
+              <DeptCard title={t('dept_cards' as any)} desc={t('dept_cards_sub' as any)} />
+              <DeptCard title={t('dept_finance' as any)} desc={t('dept_finance_sub' as any)} />
+              <DeptCard title={t('dept_security' as any)} desc={t('dept_security_sub' as any)} />
+              <DeptCard title={t('dept_branches' as any)} desc={t('dept_branches_sub' as any)} />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
             <FeatureItem 
               icon={ShieldCheck} 
-              title="أمان مصرفي فائق" 
-              desc="تشفير كامل للبيانات وحماية الخصوصية وفق المعايير الدولية."
+              title={t('feature_security_title' as any)} 
+              desc={t('feature_security_desc' as any)}
             />
             <FeatureItem 
               icon={Award} 
-              title="كفاءة المعالجة" 
-              desc="نظام ذكي يضمن توجيه شكواك للقسم المختص فوراً."
+              title={t('feature_efficiency_title' as any)} 
+              desc={t('feature_efficiency_desc' as any)}
             />
             <FeatureItem 
               icon={Globe} 
-              title="دعم متواصل" 
-              desc="فريق متخصص متاح لمتابعة طلباتك عبر التطبيق على مدار الساعة."
+              title={t('feature_support_title' as any)} 
+              desc={t('feature_support_desc' as any)}
             />
           </div>
 
           <div className="py-6 text-center border-t border-dashed border-primary/10">
-            <p className="text-[10px] font-bold text-primary uppercase tracking-widest">إصدار النظام 1.0.0</p>
-            <p className="text-[9px] text-muted-foreground mt-1">جميع الحقوق محفوظة © بنك بن دول 2026</p>
+            <p className="text-[10px] font-bold text-primary uppercase tracking-widest">{t('system_version_label' as any)} 1.0.0</p>
+            <p className="text-[9px] text-muted-foreground mt-1">{t('all_rights_reserved' as any)}</p>
           </div>
         </div>
       </div>
@@ -136,7 +134,7 @@ export default function AboutPage() {
 
 function ServingItem({ text }: { text: string }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-2.5 bg-white/80 backdrop-blur-sm border border-primary/5 rounded-md shadow-sm">
+    <div className="flex items-center gap-2 px-3 py-2.5 bg-card/80 backdrop-blur-sm border border-primary/5 rounded-md shadow-sm">
       <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
       <span className="text-[11px] font-medium text-foreground/80">{text}</span>
     </div>
@@ -145,7 +143,7 @@ function ServingItem({ text }: { text: string }) {
 
 function DeptCard({ title, desc }: { title: string, desc: string }) {
   return (
-    <div className="p-3 bg-white/60 backdrop-blur-sm rounded-md border border-primary/10 flex flex-col gap-1">
+    <div className="p-3 bg-card/60 backdrop-blur-sm rounded-md border border-primary/10 flex flex-col gap-1">
       <span className="text-[10px] font-bold text-primary">{title}</span>
       <span className="text-[11px] text-muted-foreground font-medium">{desc}</span>
     </div>
@@ -154,7 +152,7 @@ function DeptCard({ title, desc }: { title: string, desc: string }) {
 
 function FeatureItem({ icon: Icon, title, desc }: { icon: any, title: string, desc: string }) {
   return (
-    <Card className="border-none shadow-sm bg-white/80 backdrop-blur-sm rounded-md">
+    <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md border border-primary/5">
       <CardContent className="p-4 flex gap-4">
         <div className="p-2.5 rounded-md bg-primary/5 text-primary shrink-0">
           <Icon className="w-5 h-5" />
