@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -16,6 +17,8 @@ import {
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 type Message = {
   id: string;
@@ -53,7 +56,6 @@ export default function AIChat() {
   const { toast } = useToast();
 
   useEffect(() => {
-    // تحديد وقت الرسالة الأولى عند التحميل في المتصفح فقط لمنع خطأ الـ Hydration
     setMessages(prev => prev.map(m => 
       m.id === '1' ? { ...m, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
     ));
@@ -97,7 +99,6 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      // إرسال السجل باستثناء الرسالة الأخيرة المضافة لتجنب التكرار
       const history = messages.map(m => ({
         role: m.sender === 'AI' ? 'assistant' : 'user' as 'assistant' | 'user',
         content: m.text
@@ -132,7 +133,6 @@ export default function AIChat() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden">
-      {/* Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03]" 
         style={{ 
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
@@ -140,14 +140,20 @@ export default function AIChat() {
         }} 
       />
 
-      {/* Chat Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 pt-2 relative z-10">
         {messages.map((msg) => (
-          <div key={msg.id} className={cn("flex flex-col max-w-[85%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start animate-in fade-in slide-in-from-bottom-2")}>
-            <div className={cn("p-3 rounded-md text-[13px] leading-relaxed shadow-sm relative group select-text cursor-auto", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
-              {msg.text}
+          <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start animate-in fade-in slide-in-from-bottom-2")}>
+            <div className={cn("p-3 sm:p-4 rounded-xl text-[13px] sm:text-[14px] leading-relaxed shadow-sm relative group select-text cursor-auto", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
+              {msg.sender === 'USER' ? (
+                msg.text
+              ) : (
+                <div className="markdown-body">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg.text}
+                  </ReactMarkdown>
+                </div>
+              )}
               
-              {/* Copy Button - Positioned inside for better touch targets and visibility */}
               {msg.sender === 'AI' && (
                 <button 
                   onClick={() => handleCopy(msg.text, msg.id)}
@@ -183,7 +189,6 @@ export default function AIChat() {
         )}
       </div>
 
-      {/* Input Area */}
       <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
         <div className="flex gap-2 items-center max-w-md mx-auto relative">
           <Button variant="outline" size="icon" className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary bg-white shadow-sm" onClick={toggleNav}>

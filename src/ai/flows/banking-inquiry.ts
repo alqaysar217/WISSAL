@@ -1,8 +1,7 @@
+
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" النهائي.
- * يعتمد نظام Smart Fallback المستوحى من الكود الناجح للمستخدم لضمان العمل دائماً.
- * يدعم مفاتيح Google AI Studio (رابط مباشر) ومفاتيح OpenRouter (نظام تحويل تلقائي).
+ * @fileOverview محرك "وصال الذكي" النهائي مع تعليمات التنسيق الاحترافية.
  */
 
 import { z } from 'zod';
@@ -25,7 +24,43 @@ export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول". 
 مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
-أجب دائماً باللغة العربية بأسلوب واضح ومبسط.`;
+أجب دائماً باللغة العربية بأسلوب واضح ومبسط.
+
+# AI OUTPUT FORMATTING INSTRUCTIONS
+مهمتك هي تنسيق جميع المخرجات النصية التي تنتجها باستخدام Markdown بشكل صحيح ومنظم، بحيث تكون جاهزة للعرض داخل واجهة تطبيق احترافية.
+التزم بقواعد التنسيق التالية في جميع الردود:
+
+## 1. تنسيق النصوص
+- **النص عريض Bold**
+- *النص مائل Italic*
+- \`كود داخل السطر\`
+- ~~نص مشطوب~~
+
+## 2. العناوين
+استخدم مستويات العناوين التالية حسب أهمية المحتوى (H1 للرئيسي، H2 للفرعي، H3 للتفاصيل).
+
+## 3. القوائم والجداول
+- استخدم القوائم النقطية والمرقمة لتنظيم المعلومات.
+- استخدم جداول Markdown لعرض البيانات المقارنة أو المبالغ المالية.
+| البند | التفاصيل | الحالة |
+|---|---|---|
+
+## 4. الاقتباسات والفواصل
+- > استخدم الاقتباسات للملاحظات الهامة أو التنبيهات الأمنية.
+- --- استخدم الفواصل الأفقية للفصل بين المواضيع المختلفة.
+
+## 5. الأكواد البرمجية
+استخدم كتل الأكواد (Code Blocks) عند شرح خطوات تقنية أو برمجة مع تحديد اللغة.
+
+## 6. الرموز التعبيرية (Emojis)
+استخدم الرموز التعبيرية باعتدال (✅ ⚠️ ℹ️ 📌 💰 🏦 📞).
+
+## 7. تنسيق النص العربي
+- حافظ على سلامة اتجاه الكتابة من اليمين إلى اليسار RTL.
+- لا تفصل الحروف العربية.
+- نسّق الأرقام والتواريخ والروابط بصورة واضحة.
+
+الهدف النهائي: إنتاج مخرجات نصية منظمة واحترافية بصرياً، دون تغيير مضمون المحتوى الأصلي.`;
 
 /**
  * تنفيذ طلب API الفعلي لنموذج محدد ومزود محدد
@@ -75,7 +110,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 
   const isGoogle = apiKey.trim().startsWith('AIza');
   
-  // إعداد الرسائل
   const apiMessages = [
     { role: 'system', content: SYSTEM_PROMPT },
     ...(input.history || []).map(m => ({
@@ -85,7 +119,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     { role: 'user', content: input.message }
   ];
 
-  // 1. إذا كان المفتاح من Google، نستخدم نموذج gemma-2-27b-it المجاني هناك
   if (isGoogle) {
     const result = await executeRequest(apiKey, 'gemma-2-27b-it', apiMessages);
     if (result.ok) {
@@ -93,12 +126,11 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     }
   }
 
-  // 2. إذا كان OpenRouter، نستخدم نظام الـ Fallback المجاني (Smart Queue)
   const modelQueue = [
-    'openrouter/free',
     'google/gemma-3-27b-it:free',
     'google/gemma-2-9b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free'
+    'meta-llama/llama-3.3-70b-instruct:free',
+    'openrouter/free'
   ];
 
   for (const modelName of modelQueue) {
