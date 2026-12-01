@@ -1,35 +1,73 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
-import { UserCheck, Plus } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { UserCheck, Plus, Search, Filter, RotateCcw, Download, MoreVertical, Edit, Trash2, Mail, Phone, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useERP } from '@/context/erp-context';
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
 import { UsersFilters } from './_components/users-filters';
-import { UsersTable } from './_components/users-table';
 import { AddUserModal } from './_components/add-user-modal';
+import { cn } from '@/lib/utils';
 
 export default function UsersManagement() {
-  const { t } = useERP();
-  const [mounted, setMounted] = useState(false);
+  const { t, lang } = useERP();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const isRtl = lang === 'ar';
+
   const [isNewUserOpen, setIsNewUserOpen] = useState(false);
-  
-  // States for shared filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Fetch all users with role NOT equal to CUSTOMER
+  const staffQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT']));
+  }, [firestore]);
 
-  if (!mounted) return null;
+  const { data: staff, isLoading } = useCollection(staffQuery);
+
+  const filteredStaff = useMemo(() => {
+    if (!staff) return [];
+    return staff.filter(u => {
+      const matchesSearch = u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
+      const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+      return matchesSearch && matchesStatus && matchesRole;
+    });
+  }, [staff, search, statusFilter, roleFilter]);
+
+  const handleDelete = (userId: string, userName: string) => {
+    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف الموظف ${userName}؟` : `Are you sure you want to delete ${userName}?`)) return;
+    
+    const docRef = doc(firestore, 'users', userId);
+    deleteDocumentNonBlocking(docRef);
+    
+    toast({
+      title: isRtl ? "تم الحذف" : "Deleted",
+      description: isRtl ? "تم حذف سجل الموظف بنجاح." : "Staff record deleted successfully.",
+    });
+  };
+
+  if (isLoading) return (
+    <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-50">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <p className="text-xs font-bold uppercase tracking-widest">{t('loading')}</p>
+    </div>
+  );
 
   return (
     <div className="space-y-3 animate-in fade-in duration-700">
-      {/* Page Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -49,7 +87,6 @@ export default function UsersManagement() {
         </Button>
       </div>
 
-      {/* 2. Filters Component */}
       <UsersFilters 
         search={search} setSearch={setSearch}
         statusFilter={statusFilter} setStatusFilter={setStatusFilter}
@@ -58,16 +95,79 @@ export default function UsersManagement() {
         dateTo={dateTo} setDateTo={setDateTo}
       />
 
-      {/* 3. Table Component */}
-      <UsersTable 
-        search={search}
-        statusFilter={statusFilter}
-        roleFilter={roleFilter}
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-      />
+      <div className="bg-card rounded-md border shadow-sm overflow-hidden">
+        <Table>
+          <TableHeader className="bg-muted/30">
+            <TableRow className="h-14">
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('roles')}</TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('status')}</TableHead>
+              <TableHead className="text-center font-black uppercase text-[10px] tracking-widest">{t('actions')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredStaff.length > 0 ? filteredStaff.map((user) => (
+              <TableRow key={user.id} className="hover:bg-muted/10 transition-colors border-b-border/30 h-16">
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-10 w-10 rounded-md">
+                      <AvatarImage src={user.photoURL} />
+                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{user.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                      <span className="text-xs font-black">{user.name}</span>
+                      <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-70"><Mail className="w-2.5 h-2.5" /> {user.email}</span>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase">
+                    {t(user.department as any) || '---'}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Badge className="text-[9px] font-black bg-primary/10 text-primary border-none uppercase px-2 py-1">
+                    {t(user.role?.toLowerCase() as any)}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5">
+                    <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
+                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-center">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
+                          <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
+                       </DropdownMenuItem>
+                       <div className="h-px bg-muted my-1" />
+                       <DropdownMenuItem 
+                        onClick={() => handleDelete(user.id, user.name)}
+                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5"
+                       >
+                          <Trash2 className="w-4 h-4" /> {t('delete')}
+                       </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            )) : (
+              <TableRow>
+                <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
+                   {lang === 'ar' ? 'لا يوجد موظفون...' : 'No staff found...'}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
-      {/* 4. Add/Edit User Modal Component */}
       <AddUserModal 
         isOpen={isNewUserOpen} 
         setIsOpen={setIsNewUserOpen} 

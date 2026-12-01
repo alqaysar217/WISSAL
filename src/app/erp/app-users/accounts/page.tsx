@@ -1,13 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   Users, 
   Search, 
   Filter, 
   UserX, 
-  Key, 
-  Download, 
   CheckCircle2, 
   AlertCircle,
   MoreVertical,
@@ -17,7 +15,8 @@ import {
   RotateCcw,
   Eye,
   Trash2,
-  User as UserIcon
+  User as UserIcon,
+  Loader2
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,7 +39,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   Popover,
   PopoverContent,
@@ -59,37 +58,73 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const mockUsers = [
-  { id: '1', name: 'سالم بن علي', phone: '777000111', email: 'salem@example.com', status: 'active', verified: true, joined: '2024-01-15' },
-  { id: '2', name: 'فاطمة باوزير', phone: '777222333', email: 'fatima.b@example.com', status: 'active', verified: true, joined: '2024-02-10' },
-  { id: '3', name: 'خالد اليافعي', phone: '770111222', email: 'khaled.y@example.com', status: 'banned', verified: false, joined: '2024-03-05' },
-  { id: '4', name: 'سعيد بن ماضي', phone: '771444555', email: 'saeed.m@example.com', status: 'active', verified: false, joined: '2024-04-20' },
-];
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
+import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 export default function CustomerAccounts() {
   const { t, lang } = useERP();
-  const [mounted, setMounted] = useState(false);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [status, setStatus] = useState('all');
 
-  // State for User Details View
   const [viewUser, setViewUser] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
 
   const isRtl = lang === 'ar';
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Fetch all users with role CUSTOMER
+  const customersQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'), where('role', '==', 'CUSTOMER'));
+  }, [firestore]);
 
-  if (!mounted) return null;
+  const { data: customers, isLoading } = useCollection(customersQuery);
+
+  const filteredUsers = useMemo(() => {
+    if (!customers) return [];
+    return customers.filter(u => {
+      const matchesSearch = 
+        u.name?.toLowerCase().includes(search.toLowerCase()) || 
+        u.phone?.includes(search) ||
+        u.email?.toLowerCase().includes(search.toLowerCase());
+      
+      const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    }).sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return dateB - dateA;
+    });
+  }, [customers, search, statusFilter]);
+
+  const handleDelete = (userId: string, userName: string) => {
+    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف حساب ${userName}؟` : `Are you sure you want to delete ${userName}?`)) return;
+    
+    const docRef = doc(firestore, 'users', userId);
+    deleteDocumentNonBlocking(docRef);
+    
+    toast({
+      title: isRtl ? "تم الحذف" : "Deleted",
+      description: isRtl ? "تم حذف سجل المستخدم من قاعدة البيانات." : "User record deleted from database.",
+    });
+  };
+
+  if (isLoading) return (
+    <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-50">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <p className="text-xs font-bold uppercase tracking-widest">{t('loading')}</p>
+    </div>
+  );
 
   return (
     <div className="space-y-3 animate-in fade-in duration-700">
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -102,41 +137,8 @@ export default function CustomerAccounts() {
         </div>
       </div>
 
-      {/* Stats Summary - Compact */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-         <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-4 flex items-center gap-4">
-               <div className="p-2.5 bg-green-500/10 rounded-lg text-green-600"><CheckCircle2 className="w-5 h-5" /></div>
-               <div>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground">{t('verified')}</p>
-                  <p className="text-xl font-black font-mono">1,240</p>
-               </div>
-            </CardContent>
-         </Card>
-         <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-4 flex items-center gap-4">
-               <div className="p-2.5 bg-orange-500/10 rounded-lg text-orange-600"><AlertCircle className="w-5 h-5" /></div>
-               <div>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground">{t('unverified')}</p>
-                  <p className="text-xl font-black font-mono">342</p>
-               </div>
-            </CardContent>
-         </Card>
-         <Card className="bg-card shadow-sm border-none">
-            <CardContent className="p-4 flex items-center gap-4">
-               <div className="p-2.5 bg-destructive/10 rounded-lg text-destructive"><UserX className="w-5 h-5" /></div>
-               <div>
-                  <p className="text-[10px] font-black uppercase text-muted-foreground">{t('banned')}</p>
-                  <p className="text-xl font-black font-mono">12</p>
-               </div>
-            </CardContent>
-         </Card>
-      </div>
-
-      {/* Unified Filters Bar */}
       <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
-          
           <div className="relative flex-1 min-w-[200px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -156,31 +158,6 @@ export default function CustomerAccounts() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-                {(dateFrom || dateTo) && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                    {(dateFrom && dateTo) ? 2 : 1}
-                  </span>
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold" />
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               </Button>
             </PopoverTrigger>
@@ -188,14 +165,14 @@ export default function CustomerAccounts() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('account_status')}</label>
-                  <Select value={status} onValueChange={setStatus} dir={isRtl ? 'rtl' : 'ltr'}>
+                  <Select value={statusFilter} onValueChange={setStatusFilter} dir={isRtl ? 'rtl' : 'ltr'}>
                     <SelectTrigger className="h-9 font-bold text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">{t('all_statuses')}</SelectItem>
                       <SelectItem value="active">{t('active')}</SelectItem>
-                      <SelectItem value="banned">{t('banned_status')}</SelectItem>
+                      <SelectItem value="inactive">{t('status_closed')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -207,14 +184,12 @@ export default function CustomerAccounts() {
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setStatus('all'); }}>
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={() => { setSearch(''); setStatusFilter('all'); }}>
             <RotateCcw className="w-4 h-4" />
           </Button>
-
         </div>
       </div>
 
-      {/* Table */}
       <Card className="border-none shadow-sm overflow-hidden bg-card">
         <Table>
           <TableHeader className="bg-muted/30">
@@ -227,18 +202,18 @@ export default function CustomerAccounts() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockUsers.map((u) => (
+            {filteredUsers.map((u) => (
               <TableRow key={u.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/30">
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10 rounded-md">
-                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{u.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={u.photoURL} />
+                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{u.name?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
                       <span className="text-xs font-black">{u.name}</span>
                       <div className="flex items-center gap-3 mt-0.5">
                         <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1"><Phone className="w-2.5 h-2.5" /> {u.phone}</span>
-                        <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-60"><Mail className="w-2.5 h-2.5" /> {u.email}</span>
                       </div>
                     </div>
                   </div>
@@ -246,22 +221,21 @@ export default function CustomerAccounts() {
                 <TableCell>
                   <Badge className={cn(
                     "text-[9px] font-black border-none rounded-md uppercase",
-                    u.status === 'active' ? "bg-green-600/10 text-green-600" : "bg-destructive/10 text-destructive"
+                    u.status !== 'inactive' ? "bg-green-600/10 text-green-600" : "bg-destructive/10 text-destructive"
                   )}>
-                    {u.status === 'active' ? t('active') : t('banned_status')}
+                    {u.status !== 'inactive' ? t('active') : t('status_closed')}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    {u.verified ? (
-                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[9px] font-black">{t('verified')}</Badge>
-                    ) : (
-                      <Badge variant="outline" className="bg-slate-50 text-slate-400 border-slate-200 text-[9px] font-black">{t('unverified')}</Badge>
-                    )}
-                  </div>
+                  <Badge variant="outline" className={cn(
+                    "text-[9px] font-black border-none rounded-md",
+                    u.verified ? "bg-blue-50 text-blue-600 border-blue-100" : "bg-slate-50 text-slate-400"
+                  )}>
+                    {u.verified ? t('verified') : t('unverified')}
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-[11px] font-mono text-muted-foreground">
-                  <div className="flex items-center gap-1.5"><Calendar className="w-3 h-3" /> {u.joined}</div>
+                  {u.createdAt ? format(new Date(u.createdAt.seconds * 1000), 'yyyy-MM-dd') : '---'}
                 </TableCell>
                 <TableCell className="text-center">
                   <DropdownMenu>
@@ -278,20 +252,11 @@ export default function CustomerAccounts() {
                           <Eye className="w-4 h-4 text-blue-500" /> 
                           {t('view_details')}
                        </DropdownMenuItem>
-                       
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
-                          <Key className="w-4 h-4 text-primary" /> 
-                          {t('reset_pass_link')}
-                       </DropdownMenuItem>
-                       
                        <div className="h-px bg-muted my-1" />
-                       
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-orange-600 hover:bg-orange-50 transition-colors">
-                          <UserX className="w-4 h-4" /> 
-                          {t('ban_user')}
-                       </DropdownMenuItem>
-                       
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
+                       <DropdownMenuItem 
+                         onClick={() => handleDelete(u.id, u.name)}
+                         className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors"
+                       >
                           <Trash2 className="w-4 h-4" /> 
                           {t('delete_account')}
                        </DropdownMenuItem>
@@ -304,7 +269,6 @@ export default function CustomerAccounts() {
         </Table>
       </Card>
 
-      {/* User Details Dialog */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
         <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-xl bg-card">
           <div className="bg-premium-gradient p-8 text-white relative">
@@ -312,23 +276,19 @@ export default function CustomerAccounts() {
             <DialogHeader className="relative z-10">
               <div className="flex items-center gap-5">
                  <Avatar className="h-20 w-20 rounded-xl border-4 border-white/20 shadow-2xl">
+                    <AvatarImage src={viewUser?.photoURL} />
                     <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-black">{viewUser?.name?.charAt(0)}</AvatarFallback>
                  </Avatar>
                  <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
                     <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
                     <div className="flex items-center gap-2">
-                      <Badge className={cn("text-[10px] font-black border-none", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
-                         {viewUser?.status === 'active' ? t('active') : t('banned_status')}
-                      </Badge>
-                      <Badge variant="outline" className="text-[10px] font-black border-white/20 text-white/80">
-                         {viewUser?.verified ? t('verified') : t('unverified')}
-                      </Badge>
+                      <Badge className="bg-green-500 text-white border-none">{t('active')}</Badge>
+                      <Badge variant="outline" className="border-white/20 text-white/80">{viewUser?.verified ? t('verified') : t('unverified')}</Badge>
                     </div>
                  </div>
               </div>
             </DialogHeader>
           </div>
-
           <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
              <div className="space-y-6">
                 <div className="space-y-1">
@@ -344,34 +304,8 @@ export default function CustomerAccounts() {
                    <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
                 </div>
              </div>
-
-             <div className="space-y-6">
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
-                   </Label>
-                   <p className="font-bold text-sm">{viewUser?.joined}</p>
-                </div>
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t('identity')}
-                   </Label>
-                   <p className="font-bold text-sm text-muted-foreground">
-                      {viewUser?.verified ? t('verified') : t('unverified')}
-                   </p>
-                </div>
-             </div>
-
-             <div className="md:col-span-2 pt-6 border-t">
-                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
-                   <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
-                   <div className="space-y-1">
-                      <p className="text-xs font-black">{t('security_note')}</p>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed">
-                         {t('security_note_desc')}
-                      </p>
-                   </div>
-                </div>
+             <div className="md:col-span-2 pt-6 border-t text-center">
+                <p className="text-[10px] text-muted-foreground italic">{isRtl ? 'بيانات المستخدم مسجلة وموثقة في نظام وصال.' : 'User data is registered and documented in Wissal system.'}</p>
              </div>
           </div>
         </DialogContent>
