@@ -10,7 +10,8 @@ import {
   Loader2,
   Copy,
   Check,
-  Bot
+  Bot,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -31,7 +32,19 @@ const ALL_SUGGESTIONS = [
   "كيف أحمي حسابي من الاحتيال؟",
   "ما هي مواعيد عمل الفروع؟",
   "كيف أحصل على تمويل شخصي؟",
-  "نسيت كلمة المرور، ماذا أفعل؟"
+  "نسيت كلمة المرور، ماذا أفعل؟",
+  "ما هي خدمة بن دول باي؟",
+  "كيف أحول مبالغ دولياً؟",
+  "ما هي شروط التمويل العقاري؟",
+  "كيف أفعل بطاقتي الصراف؟",
+  "أريد كشف حساب إلكتروني.",
+  "ما هي مميزات الحساب الجاري؟",
+  "كيف أتواصل مع خدمة العملاء؟",
+  "هل يوجد فرع في المكلا؟",
+  "ما هي رسوم التحويل المحلي؟",
+  "كيف أحدث بياناتي الشخصية؟",
+  "ما هي خدمة الرسائل القصيرة؟",
+  "أريد حجز موعد في الفرع."
 ];
 
 export default function AIChat() {
@@ -39,7 +52,7 @@ export default function AIChat() {
     {
       id: '1',
       sender: 'AI',
-      text: '**أهلاً بك في وصال الذكي**\n\nأنا مساعدك البنكي الرسمي في بنك بن دول. كيف يمكنني مساعدتك في استفساراتك المصرفية اليوم؟\n\n> **تنبيه هام:** لا تشارك أرقامك السرية أو رموز التحقق مع أي طرف.',
+      text: '**أهلاً بك في وصال**\n\nأنا مساعدك البنكي الرسمي في بنك بن دول. كيف يمكنني مساعدتك في استفساراتك المصرفية اليوم؟',
       time: '' 
     }
   ]);
@@ -47,10 +60,9 @@ export default function AIChat() {
   const [isLoading, setIsLoading] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(6);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-
-  const visibleCount = 6;
 
   useEffect(() => {
     setMessages(prev => prev.map(m => 
@@ -187,6 +199,14 @@ export default function AIChat() {
                 <Plus className="w-3.5 h-3.5 text-primary opacity-50" />
               </button>
             ))}
+            {visibleCount < ALL_SUGGESTIONS.length && (
+              <button 
+                onClick={() => setVisibleCount(prev => prev + 6)}
+                className="flex items-center justify-center p-3 text-[11px] font-bold text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2"
+              >
+                عرض المزيد من الاقتراحات <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         )}
       </div>

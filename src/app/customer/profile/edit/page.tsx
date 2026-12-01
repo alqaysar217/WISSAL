@@ -146,7 +146,7 @@ export default function EditProfile() {
             <Input 
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-md font-bold focus:bg-white transition-all"
+              className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-base font-bold focus:bg-white transition-all"
               placeholder="أدخل اسمك الكامل"
             />
           </div>
@@ -158,7 +158,7 @@ export default function EditProfile() {
             <Input 
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-md font-bold ltr text-right focus:bg-white transition-all"
+              className="h-14 rounded-xl border-primary/10 bg-white/80 backdrop-blur-sm shadow-sm text-base font-bold ltr text-right focus:bg-white transition-all"
               placeholder="05XXXXXXXX"
             />
           </div>
@@ -170,14 +170,14 @@ export default function EditProfile() {
             <Input 
               disabled
               value={user?.email || user?.phoneNumber || 'customer@bindowal.com'}
-              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-md font-medium opacity-70"
+              className="h-14 rounded-xl border-primary/10 bg-secondary/30 text-base font-medium opacity-70"
             />
           </div>
         </div>
 
         <div className="pt-8">
           <Button 
-            className="w-full h-14 rounded-xl text-md font-bold shadow-xl shadow-primary/20 bg-premium-gradient border-none active:scale-[0.98] transition-all"
+            className="w-full h-14 rounded-xl text-base font-bold shadow-xl shadow-primary/20 bg-premium-gradient border-none active:scale-[0.98] transition-all"
             onClick={handleSave}
             disabled={isSaving || !name}
           >

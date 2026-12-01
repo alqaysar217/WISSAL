@@ -419,7 +419,7 @@ export default function NewComplaint() {
 
             <div className="pt-2">
               <Button 
-                className="w-full h-14 rounded-xl text-md font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
+                className="w-full h-14 rounded-xl text-base font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
                 onClick={handleSubmit}
                 disabled={isSubmitting || !description || !selectedType || (selectedType.fields.some(f => f.required && !dynamicValues[f.id]))}
               >

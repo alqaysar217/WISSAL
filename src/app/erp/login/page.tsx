@@ -157,7 +157,7 @@ export default function ERPLoginPage() {
               <Button 
                 type="submit" 
                 disabled={loading || !employeeId || !password}
-                className="w-full h-14 bg-premium-gradient border-none text-white font-black text-md shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
+                className="w-full h-14 bg-premium-gradient border-none text-white font-black text-base shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
               >
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>دخول النظام <ShieldCheck className="w-5 h-5" /></>}
               </Button>
