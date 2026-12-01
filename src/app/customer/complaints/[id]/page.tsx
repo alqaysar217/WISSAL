@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, addDoc } from 'firebase/firestore';
 import { 
   ArrowRight, 
@@ -12,7 +11,8 @@ import {
   Loader2,
   AlertCircle,
   ArrowLeft,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -21,6 +21,17 @@ import { cn } from '@/lib/utils';
 import { Complaint, ComplaintEvent } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { useCustomer } from '@/context/customer-context';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function ComplaintDetail() {
   const router = useRouter();
@@ -67,6 +78,12 @@ export default function ComplaintDetail() {
     }
   };
 
+  const handleDelete = () => {
+    if (!complaintRef || !complaintId) return;
+    deleteDocumentNonBlocking(complaintRef);
+    router.push('/customer/complaints');
+  };
+
   const getStatusLabel = (status: string) => {
     return t(`status_${status.toLowerCase()}` as any) || status;
   };
@@ -82,7 +99,7 @@ export default function ComplaintDetail() {
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-8 text-center bg-background transition-colors">
       <AlertCircle className="w-12 h-12 text-muted-foreground/30" />
       <p className="font-bold text-sm">{t('complaint_not_found')}</p>
-      <Button variant="outline" onClick={() => router.back()} className="rounded-xl font-bold">
+      <Button variant="outline" onClick={() => router.back()} className="rounded-md font-bold">
         {isRtl ? 'العودة للخلف' : 'Go Back'}
       </Button>
     </div>
@@ -91,26 +108,51 @@ export default function ComplaintDetail() {
   return (
     <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b p-4 flex items-center gap-4 transition-colors">
-        <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-md hover:bg-primary/5">
-           {isRtl ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
-        </Button>
-        <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-           <div className="flex items-center gap-2">
-              <span className="text-sm font-black text-primary uppercase tracking-tight">{complaint.referenceNumber}</span>
-              <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase">
-                 {getStatusLabel(complaint.status)}
-              </Badge>
-           </div>
-           <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
-              {t('submitted_on')}: {complaint.createdAt ? format(complaint.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
-           </span>
+      <div className="sticky top-0 z-40 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b p-4 flex items-center justify-between transition-colors">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-md hover:bg-primary/5">
+             {isRtl ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
+          </Button>
+          <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
+             <div className="flex items-center gap-2">
+                <span className="text-sm font-black text-primary uppercase tracking-tight">{complaint.referenceNumber}</span>
+                <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase">
+                   {getStatusLabel(complaint.status)}
+                </Badge>
+             </div>
+             <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
+                {t('submitted_on')}: {complaint.createdAt ? format(complaint.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
+             </span>
+          </div>
         </div>
+
+        {/* Delete / Cancel Action */}
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon" className="text-destructive hover:bg-destructive/5 rounded-md">
+              <Trash2 className="w-5 h-5" />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="rounded-md border-none shadow-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="font-black text-lg">{t('delete_confirm_title')}</AlertDialogTitle>
+              <AlertDialogDescription className="text-sm font-medium leading-relaxed">
+                {t('delete_confirm_desc')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="gap-2 mt-4">
+              <AlertDialogCancel className="rounded-md font-bold text-xs h-11">{t('cancel')}</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90 rounded-md font-black text-xs h-11 px-8">
+                {t('delete_btn')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
 
       <div className="p-4 flex flex-col gap-6 pb-32">
         {/* Info Card */}
-        <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-xl overflow-hidden border border-primary/5 transition-colors">
+        <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5 transition-colors">
            <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
                  <AlertCircle className="w-4 h-4 text-primary" /> {t('complaint_details')}
@@ -129,7 +171,7 @@ export default function ComplaintDetail() {
                    </p>
                    <div className="grid grid-cols-1 gap-2">
                       {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                        <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-lg border border-border/30", !isRtl && "flex-row-reverse")}>
+                        <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-md border border-border/30", !isRtl && "flex-row-reverse")}>
                            <span className="text-[10px] font-bold opacity-60 uppercase tracking-tighter">{key}</span>
                            <span className="text-[11px] font-black text-foreground">{String(val)}</span>
                         </div>
@@ -146,7 +188,7 @@ export default function ComplaintDetail() {
                    </p>
                    <div className="grid grid-cols-2 gap-2">
                       {(complaint as any).attachments.map((base64: string, i: number) => (
-                        <div key={i} className="relative aspect-square rounded-xl overflow-hidden border bg-muted shadow-sm group">
+                        <div key={i} className="relative aspect-square rounded-md overflow-hidden border bg-muted shadow-sm group">
                           <img src={base64} alt={`Attachment ${i}`} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
                         </div>
                       ))}
@@ -195,7 +237,7 @@ export default function ComplaintDetail() {
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 dark:bg-card/90 backdrop-blur-xl border-t border-border z-50 transition-colors">
          <div className="max-w-md mx-auto flex gap-2 items-center">
             <div className={cn(
-              "flex-1 h-12 bg-muted/30 rounded-xl border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all shadow-inner",
+              "flex-1 h-12 bg-muted/30 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all shadow-inner",
               isRtl ? "text-right" : "text-left"
             )}>
                <input 
@@ -209,7 +251,7 @@ export default function ComplaintDetail() {
             </div>
             <Button 
               size="icon" 
-              className="h-12 w-12 rounded-xl bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all"
+              className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none"
               onClick={handleSend}
               disabled={!msgInput.trim() || isSending}
             >
