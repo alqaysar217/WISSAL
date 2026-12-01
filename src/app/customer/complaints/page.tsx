@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -17,7 +16,7 @@ import {
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Complaint } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 
@@ -42,25 +41,31 @@ export default function ComplaintsList() {
   const firestore = useFirestore();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // جلب البلاغات مع التأكد من وجود UID الموثق لضمان عمل قواعد الحماية
+  // استعلام بسيط يتجنب الحاجة للفهارس المركبة حالياً
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
-      where('customerId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('customerId', '==', user.uid)
     );
   }, [firestore, user?.uid]);
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
-  const filteredComplaints = complaints?.filter(c => 
-    c.referenceNumber.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
+  // الفلترة والترتيب يتمان في الذاكرة لضمان السرعة وتجنب أخطاء الفهارس
+  const filteredComplaints = useMemo(() => {
+    if (!complaints) return [];
+    return complaints
+      .filter(c => c.referenceNumber.toLowerCase().includes(searchQuery.toLowerCase()))
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateB - dateA;
+      });
+  }, [complaints, searchQuery]);
 
   return (
     <div className="flex flex-col gap-4 p-4 pt-2 pb-20 relative min-h-full overflow-hidden animate-in fade-in duration-500">
-      {/* Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.04]" 
           style={{ 
@@ -71,7 +76,6 @@ export default function ComplaintsList() {
       </div>
 
       <div className="relative z-10 flex flex-col gap-4">
-        {/* Header */}
         <div className="flex justify-between items-center px-1">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-xl font-bold tracking-tight text-foreground">شكاواي وطلباتي</h1>
@@ -85,7 +89,6 @@ export default function ComplaintsList() {
           </Link>
         </div>
 
-        {/* Search */}
         <div className="flex gap-2">
           <div className="relative flex-1 group">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
@@ -98,11 +101,10 @@ export default function ComplaintsList() {
           </div>
         </div>
 
-        {/* List Logic */}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-50">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-xs font-bold">جاري جلب البيانات من الخادم الآمن...</p>
+            <p className="text-xs font-bold">جاري جلب البيانات...</p>
           </div>
         ) : filteredComplaints.length > 0 ? (
           <div className="flex flex-col gap-3.5">
