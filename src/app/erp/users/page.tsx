@@ -13,7 +13,6 @@ import {
   Mail, 
   Phone, 
   Loader2, 
-  Calendar,
   Key
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -44,7 +43,7 @@ export default function UsersManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
-  // جلب الموظفين الحقيقيين من Firestore
+  // جلب الموظفين - نفلتر لاحقاً في الذاكرة لاستثناء المطورين المخفيين
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -58,6 +57,9 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
+      // 1. إخفاء المطورين (الحسابات التي تحمل وسم isDeveloper)
+      if (u.isDeveloper) return false;
+
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         u.name?.toLowerCase().includes(searchLower) || 
@@ -94,8 +96,6 @@ export default function UsersManagement() {
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
-    
-    // إجبار النظام على استخدام اللغة العربية للبريد المرسل (النسخة الرسمية من جوجل)
     auth.languageCode = 'ar'; 
 
     try {

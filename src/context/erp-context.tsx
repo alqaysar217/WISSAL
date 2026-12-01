@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -45,11 +44,14 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
   // الصلاحيات تعتمد الآن على وجود ملف مستخدم صالح ودور غير 'CUSTOMER'
+  // المطور (isDeveloper) يحصل على كافة الصلاحيات تلقائياً
+  const isDev = !!userProfile?.isDeveloper;
+
   const permissions = {
-    canCreate: !!userProfile && userProfile.role !== 'CUSTOMER',
-    canUpdate: !!userProfile && userProfile.role !== 'CUSTOMER',
-    canDelete: false, // الحذف النهائي ممنوع دائماً للامتثال المصرفي
-    canExport: !!userProfile && (userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER'),
+    canCreate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
+    canUpdate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
+    canDelete: isDev, // الحذف النهائي مسموح فقط للمطور
+    canExport: isDev || (!!userProfile && (userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER')),
   };
 
   const t = (key: any) => {
