@@ -120,8 +120,8 @@ export default function LoginPage() {
     if (enteredOtp !== expectedOtp) {
       toast({
         variant: "destructive",
-        title: "رمز التحقق غير صحيح",
-        description: "يرجى التأكد من الرمز والمحاولة مرة أخرى.",
+        title: "ليش ما يسمح لي بالدخول",
+        description: "يرجى التأكد من رمز التحقق والمحاولة مرة أخرى.",
       });
       setLoading(false);
       return;
@@ -135,9 +135,8 @@ export default function LoginPage() {
       
       if (userCredential.user) {
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+        // تحديث معلومات الجهاز والوقت بنمط غير معطل
         setDocumentNonBlocking(userDocRef, {
-          failedAttempts: 0,
-          lockoutUntil: null,
           deviceInfo: getDeviceInfo(),
           updatedAt: serverTimestamp()
         }, { merge: true });
