@@ -60,9 +60,15 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (لضمان عدم تشغيل الاستعلامات الإدارية)
+  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف
+  // هذا يحمي من انطلاق الاستعلامات الإدارية قبل التحويل التلقائي
   if (!userProfile || userProfile.role === 'CUSTOMER') {
-    return null;
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 opacity-50">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-xs font-bold uppercase tracking-widest">جاري توجيهك للمنصة الصحيحة...</p>
+      </div>
+    );
   }
   
   return (
