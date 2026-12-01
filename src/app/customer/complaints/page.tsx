@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +6,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
   Search, 
-  Filter, 
   MessageSquare, 
   Clock, 
   ChevronLeft,
@@ -42,7 +42,7 @@ export default function ComplaintsList() {
   const firestore = useFirestore();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // جلب البلاغات الحقيقية من Firestore
+  // جلب البلاغات مع التأكد من وجود UID الموثق لضمان عمل قواعد الحماية
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -93,7 +93,7 @@ export default function ComplaintsList() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-12 pr-10 pl-4 bg-white/80 backdrop-blur-sm border border-primary/10 rounded-md text-sm focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm"
-              placeholder="بحث برقم البلاغ الحقيقي..."
+              placeholder="بحث برقم البلاغ..."
             />
           </div>
         </div>
@@ -102,7 +102,7 @@ export default function ComplaintsList() {
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-50">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-xs font-bold">جاري جلب بياناتك من الخادم...</p>
+            <p className="text-xs font-bold">جاري جلب البيانات من الخادم الآمن...</p>
           </div>
         ) : filteredComplaints.length > 0 ? (
           <div className="flex flex-col gap-3.5">
@@ -151,12 +151,9 @@ export default function ComplaintsList() {
             <div className="space-y-1">
               <p className="font-bold text-sm">لا توجد بلاغات مسجلة</p>
               <p className="text-[11px] text-muted-foreground px-10 leading-relaxed">
-                أي بلاغ ترسله سيظهر هنا فوراً وبشكل حقيقي مع إمكانية تتبع المعالجة.
+                أي بلاغ ترسلونه سيظهر هنا فوراً مع إمكانية تتبع المعالجة والرد.
               </p>
             </div>
-            <Link href="/customer/complaints/new">
-               <button className="mt-2 text-primary font-bold text-xs underline">أرسل أول بلاغ الآن</button>
-            </Link>
           </div>
         )}
       </div>

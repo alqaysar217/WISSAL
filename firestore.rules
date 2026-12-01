@@ -8,19 +8,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // التحقق مما إذا كان مستند المستخدم موجوداً
-    function userDocExists() {
-      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
-    }
-
-    // الحصول على بيانات المستخدم الحالي بشكل آمن
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    // التحقق من الأدوار بشكل مرن وآمن
+    // التحقق من وجود مستند المستخدم وبياناته بشكل آمن
     function hasRole(roles) {
-      return isSignedIn() && userDocExists() && getUserData().role in roles;
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
     }
 
     function isAdmin() {
@@ -33,38 +25,35 @@ service cloud.firestore {
 
     // قواعد ملفات المستخدمين
     match /users/{userId} {
-      allow read: if true; 
-      allow create: if true;
-      allow update: if 
-        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['failedAttempts', 'lockoutUntil', 'updatedAt', 'deviceInfo'])) ||
-        isAdmin() || 
-        (isSignedIn() && request.auth.uid == userId);
+      allow read: if isSignedIn(); 
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
     }
 
     // قواعد الشكاوى
     match /complaints/{complaintId} {
       allow create: if isSignedIn();
       
-      // يسمح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو أدمن، أو موظف في نفس القسم الموجه له البلاغ
-      // تم تبسيط القواعد لضمان توافق عمليات البحث (List) مع فلاتر الاستعلام
+      // السماح بالقراءة (جلب وثيقة واحدة أو قائمة)
+      // ملاحظة: Firestore يتطلب توافق فلاتر الاستعلام مع هذه القواعد تماماً
       allow read: if isSignedIn() && (
+        (resource.data.customerId == request.auth.uid) || 
         isAdmin() || 
-        (resource.data.customerId == request.auth.uid) ||
-        (isStaff() && resource.data.assignedDepartment == getUserData().department)
+        (isStaff() && resource.data.assignedDepartment == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department)
       );
       
       allow update: if isSignedIn() && (
         isAdmin() || 
-        (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
+        (isStaff() && resource.data.assignedDepartment == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department) ||
         (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
       );
 
-      // سجل الأحداث يتبع نفس صلاحيات البلاغ الأب
+      // سجل الأحداث
       match /events/{eventId} {
         allow read: if isSignedIn() && (
           isAdmin() || 
           (get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
-          (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getUserData().department)
+          (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.department)
         );
         allow create: if isSignedIn();
       }
