@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, Search } from 'lucide-react';
@@ -6,17 +5,21 @@ import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
 import placeholderImages from '@/lib/placeholder-images.json';
+import { useCustomer } from '@/context/customer-context';
 
 export function Header() {
+  const { lang } = useCustomer();
+  const isRtl = lang === 'ar';
+
   return (
-    <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
+    <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-background/90 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4">
       <div className="flex items-center">
         <div className="relative w-36 h-10">
           <Image
             src={placeholderImages.appLogo.src}
             alt="Wissal Logo"
             fill
-            className="object-contain object-right"
+            className="object-contain object-right dark:brightness-0 dark:invert"
             priority
           />
         </div>

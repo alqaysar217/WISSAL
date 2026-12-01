@@ -22,18 +22,13 @@ import { Complaint } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
-
-const statusTranslation: Record<string, string> = {
-  'NEW': 'جديد',
-  'IN_REVIEW': 'قيد المراجعة',
-  'SOLVED': 'تم الحل',
-  'CLOSED': 'مغلق',
-  'REJECTED': 'مرفوض'
-};
+import { useCustomer } from '@/context/customer-context';
 
 export default function CustomerHome() {
   const { user } = useUser();
   const firestore = useFirestore();
+  const { t, lang } = useCustomer();
+  const isRtl = lang === 'ar';
 
   // جلب البلاغات المرتبطة بالمستخدم (استعلام بسيط لتجنب خطأ الفهارس)
   const latestQuery = useMemoFirebase(() => {
@@ -59,7 +54,7 @@ export default function CustomerHome() {
   }, [rawComplaints]);
 
   return (
-    <div className="flex flex-col gap-5 p-4 pt-4 pb-24 relative min-h-full overflow-hidden">
+    <div className="flex flex-col gap-5 p-4 pt-4 pb-24 relative min-h-full overflow-hidden transition-colors">
       {/* Hexagonal Tech Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.04]" 
@@ -74,9 +69,9 @@ export default function CustomerHome() {
 
       <div className="relative z-10 flex flex-col gap-5">
         {/* Welcome Banner */}
-        <div className="flex flex-col gap-0.5">
-          <h1 className="text-xl font-bold tracking-tight">أهلاً بك في وصال</h1>
-          <p className="text-muted-foreground text-[13px]">نحن هنا لخدمتك والاستماع لملاحظاتك</p>
+        <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
+          <h1 className="text-xl font-bold tracking-tight">{t('welcome_back' as any)}</h1>
+          <p className="text-muted-foreground text-[13px]">{t('we_are_here' as any)}</p>
         </div>
 
         {/* Main Action Card */}
@@ -84,11 +79,11 @@ export default function CustomerHome() {
           <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20 rounded-md">
             <CardContent className="p-5">
               <div className="flex justify-between items-center relative z-10">
-                <div className="flex flex-col gap-1.5">
-                  <h2 className="text-lg font-bold">تقديم شكوى جديدة</h2>
-                  <p className="text-white/80 text-[11px] max-w-[180px]">أخبرنا بالتفاصيل وسنقوم بمتابعتها فوراً ومعالجتها بأسرع وقت.</p>
+                <div className={cn("flex flex-col gap-1.5", isRtl ? "text-right" : "text-left")}>
+                  <h2 className="text-lg font-bold">{t('submit_new_complaint' as any)}</h2>
+                  <p className="text-white/80 text-[11px] max-w-[180px]">{t('tell_us_details' as any)}</p>
                   <div className="mt-1 inline-flex items-center gap-1.5 bg-white/20 px-3 py-1 rounded-md text-[10px] font-bold">
-                    إبدأ الآن <ArrowRight className="w-3 h-3" />
+                    {t('start_now' as any)} <ArrowRight className={cn("w-3 h-3", isRtl ? "" : "rotate-180")} />
                   </div>
                 </div>
                 <div className="bg-white/15 p-3 rounded-md backdrop-blur-md border border-white/10">
@@ -102,22 +97,22 @@ export default function CustomerHome() {
         {/* Grid Actions */}
         <div className="grid grid-cols-2 gap-3">
           <Link href="/customer/ai">
-            <Card className="bg-white/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
+            <Card className="bg-white/80 dark:bg-card/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
                 <div className="relative w-14 h-14">
                   <Image src={placeholderImages.aiChatIcon.src} alt="Wissal AI" fill className="object-contain" />
                 </div>
-                <h3 className="font-bold text-[13px]">وصال الذكي</h3>
+                <h3 className="font-bold text-[13px]">{t('wissal_ai_nav' as any)}</h3>
               </CardContent>
             </Card>
           </Link>
           <Link href="/customer/complaints">
-            <Card className="bg-white/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
+            <Card className="bg-white/80 dark:bg-card/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
                 <div className="relative w-14 h-14">
                   <Image src={placeholderImages.callCenterIcon.src} alt="Complaints List" fill className="object-contain" />
                 </div>
-                <h3 className="font-bold text-[13px]">متابعة الشكاوى</h3>
+                <h3 className="font-bold text-[13px]">{t('follow_up_complaints' as any)}</h3>
               </CardContent>
             </Card>
           </Link>
@@ -126,10 +121,10 @@ export default function CustomerHome() {
         {/* Real Activity Section */}
         <div className="flex flex-col gap-3 mt-1">
           <div className="flex justify-between items-center px-1">
-            <h3 className="font-bold text-[15px]">نشاطك الأخير (الفعلي)</h3>
+            <h3 className="font-bold text-[15px]">{t('recent_activity' as any)}</h3>
             <Link href="/customer/complaints" className="text-primary text-[11px] flex items-center gap-0.5 font-bold">
-              عرض السجل
-              <ChevronLeft className="w-3 h-3" />
+              {t('view_history' as any)}
+              <ChevronLeft className={cn("w-3 h-3", !isRtl && "rotate-180")} />
             </Link>
           </div>
           
@@ -141,7 +136,7 @@ export default function CustomerHome() {
             <div className="flex flex-col gap-2">
                {latestComplaints.map(comp => (
                  <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
-                    <Card className="bg-white/60 backdrop-blur-sm border border-primary/5 rounded-md shadow-sm">
+                    <Card className="bg-white/60 dark:bg-card/60 backdrop-blur-sm border border-primary/5 rounded-md shadow-sm">
                        <CardContent className="p-3 flex items-center justify-between">
                           <div className="flex items-center gap-3">
                              <div className="w-8 h-8 rounded bg-primary/5 flex items-center justify-center">
@@ -155,7 +150,7 @@ export default function CustomerHome() {
                              </div>
                           </div>
                           <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">
-                             {statusTranslation[comp.status] || comp.status}
+                             {t(comp.status.toLowerCase() as any)}
                           </Badge>
                        </CardContent>
                     </Card>
@@ -163,14 +158,14 @@ export default function CustomerHome() {
                ))}
             </div>
           ) : (
-            <Card className="border-dashed border-2 bg-secondary/20 backdrop-blur-sm rounded-md">
+            <Card className="border-dashed border-2 bg-secondary/20 dark:bg-secondary/5 backdrop-blur-sm rounded-md">
               <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-                <div className="w-10 h-10 bg-white rounded-md flex items-center justify-center shadow-sm">
+                <div className="w-10 h-10 bg-white dark:bg-card rounded-md flex items-center justify-center shadow-sm">
                   <AlertCircle className="w-5 h-5 text-muted-foreground/50" />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <p className="font-bold text-[13px]">لا توجد طلبات نشطة</p>
-                  <p className="text-[10px] text-muted-foreground px-2">سيظهر سجل تفاعلك الحقيقي هنا عند تقديم أول بلاغ.</p>
+                  <p className="font-bold text-[13px]">{t('no_active_requests' as any)}</p>
+                  <p className="text-[10px] text-muted-foreground px-2">{isRtl ? 'سيظهر سجل تفاعلك الحقيقي هنا عند تقديم أول بلاغ.' : 'Your actual interaction history will appear here once you submit your first complaint.'}</p>
                 </div>
               </CardContent>
             </Card>
@@ -180,13 +175,13 @@ export default function CustomerHome() {
         {/* Security Banner */}
         <Card className="bg-primary/5 border-none mt-auto rounded-md border border-primary/10">
           <CardContent className="p-3.5 flex gap-3 items-center">
-            <div className="p-2 bg-white rounded-md shadow-sm shrink-0">
+            <div className="p-2 bg-white dark:bg-card rounded-md shadow-sm shrink-0">
               <ShieldCheck className="w-4 h-4 text-primary" />
             </div>
-            <div className="flex flex-col">
-              <h4 className="text-[11px] font-bold">أمانك يهمنا</h4>
+            <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
+              <h4 className="text-[11px] font-bold">{t('security_important' as any)}</h4>
               <p className="text-[9px] text-muted-foreground leading-relaxed">
-                بنك بن دول يلتزم بأعلى معايير الخصوصية. لا تشارك بياناتك السرية مع أحد.
+                {t('security_desc' as any)}
               </p>
             </div>
           </CardContent>

@@ -5,18 +5,20 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, ClipboardList, MessageSquare, Bot, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const navItems = [
-  { href: '/customer', label: 'الرئيسية', icon: Home },
-  { href: '/customer/complaints', label: 'شكاواي', icon: ClipboardList },
-  { href: '/customer/ai', label: 'وصال الذكي', icon: Bot },
-  { href: '/customer/notifications', label: 'الإشعارات', icon: MessageSquare },
-  { href: '/customer/profile', label: 'حسابي', icon: User },
-];
+import { useCustomer } from '@/context/customer-context';
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { t } = useCustomer();
   const [isCollapsed, setIsCollapsed] = useState(false);
+
+  const navItems = [
+    { href: '/customer', label: t('home' as any), icon: Home },
+    { href: '/customer/complaints', label: t('my_complaints_nav' as any), icon: ClipboardList },
+    { href: '/customer/ai', label: t('wissal_ai_nav' as any), icon: Bot },
+    { href: '/customer/notifications', label: t('notifications_nav' as any), icon: MessageSquare },
+    { href: '/customer/profile', label: t('profile_nav' as any), icon: User },
+  ];
 
   // Sync state with general toggle events
   useEffect(() => {
@@ -41,7 +43,7 @@ export function BottomNav() {
     )}>
       {/* Main Nav Bar */}
       <nav className={cn(
-        "w-full bg-background/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-1 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative"
+        "w-full bg-background/95 dark:bg-card/95 backdrop-blur-xl border-t border-primary/10 h-16 flex justify-around items-center px-1 pb-safe shadow-[0_-8px_30px_rgb(0,0,0,0.06)] transition-all duration-500 ease-in-out relative"
       )}>
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== '/customer' && pathname.startsWith(item.href));

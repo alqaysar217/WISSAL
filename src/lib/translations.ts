@@ -16,6 +16,25 @@ export const translations = {
     online_staff: "المناوبون حالياً",
     handle_critical: "معالجة الحالات الحرجة",
     
+    // Customer Side Nav & Home
+    home: "الرئيسية",
+    my_complaints_nav: "شكاواي",
+    wissal_ai_nav: "وصال الذكي",
+    notifications_nav: "الإشعارات",
+    profile_nav: "حسابي",
+    welcome_back: "أهلاً بك في وصال",
+    we_are_here: "نحن هنا لخدمتك والاستماع لملاحظاتك",
+    submit_new_complaint: "تقديم شكوى جديدة",
+    tell_us_details: "أخبرنا بالتفاصيل وسنقوم بمتابعتها فوراً ومعالجتها بأسرع وقت.",
+    start_now: "إبدأ الآن",
+    follow_up_complaints: "متابعة الشكاوى",
+    recent_activity: "نشاطك الأخير (الفعلي)",
+    view_history: "عرض السجل",
+    no_active_requests: "لا توجد طلبات نشطة",
+    security_important: "أمانك يهمنا",
+    security_desc: "بنك بن دول يلتزم بأعلى معايير الخصوصية. لا تشارك بياناتك السرية مع أحد.",
+    auto: "تلقائي",
+
     // Complaints Box
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كل الشكاوى",
@@ -327,6 +346,25 @@ export const translations = {
     urgent_security_alerts: "Security Alerts",
     online_staff: "Staff Online",
     handle_critical: "Handle Critical",
+
+    // Customer Side Nav & Home
+    home: "Home",
+    my_complaints_nav: "My Complaints",
+    wissal_ai_nav: "Wissal AI",
+    notifications_nav: "Notifications",
+    profile_nav: "Profile",
+    welcome_back: "Welcome back to Wissal",
+    we_are_here: "We are here to serve you and listen to your feedback",
+    submit_new_complaint: "New Complaint",
+    tell_us_details: "Tell us the details and we'll follow up immediately.",
+    start_now: "Start Now",
+    follow_up_complaints: "Follow up",
+    recent_activity: "Recent Activity",
+    view_history: "History",
+    no_active_requests: "No active requests",
+    security_important: "Your Security",
+    security_desc: "Bin Dowal Bank is committed to privacy. Never share your secret data.",
+    auto: "Auto",
 
     // Complaints Box
     complaints_box: "Complaints Box",
