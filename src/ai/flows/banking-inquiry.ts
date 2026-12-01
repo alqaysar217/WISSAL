@@ -22,10 +22,11 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  const API_KEY = process.env.GEMINI_API_KEY;
+  // قراءة المفتاح من ملف البيئة (يدعم كلا المسميين لضمان التوافق)
+  const API_KEY = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!API_KEY) {
-    return { response: "خطأ: لم يتم العثور على المفتاح (GEMINI_API_KEY) في إعدادات النظام." };
+    return { response: "خطأ: لم يتم العثور على المفتاح في إعدادات النظام. يرجى التأكد من إضافة (GEMINI_API_KEY) في ملف البيئة." };
   } 
 
   try {
@@ -38,7 +39,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 ## قواعد صارمة:
 - لا تطلب أرقام سرية (PIN) أو رموز تحقق (OTP).
 - أجب بلغة عربية بسيطة وودودة.
-- أنت مساعد للاستفسارات فقط حالياً.`
+- استند دائماً إلى معلومات بنكية عامة وموثوقة.`
       },
       ...(input.history || []).map(m => ({
         role: m.role,
@@ -59,7 +60,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it', // تم استخدام النسخة المستقرة بدلاً من :free لإصلاح مشكلة عدم التوفر
+        model: 'google/gemma-2-9b-it', // نموذج مستقر، مجاني أو بتكلفة زهيدة جداً، ويدعم العربية بامتياز
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 1000
@@ -69,21 +70,21 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     const data = await response.json();
     
     if (!response.ok) {
-      console.error('OpenRouter Error:', data);
-      const errorDetail = data.error?.message || "خطأ غير معروف في الخادم";
-      return { response: `عذراً، واجه المحرك مشكلة: ${errorDetail}` };
+      console.error('OpenRouter API Error:', data);
+      const errorDetail = data.error?.message || "مشكلة في توفر النموذج حالياً";
+      return { response: `عذراً، واجه المحرك مشكلة فنية: ${errorDetail}` };
     }
 
     if (!data.choices || data.choices.length === 0) {
-      return { response: "عذراً، لم أستطع توليد رد حالياً. يرجى إعادة صياغة سؤالك." };
+      return { response: "عذراً، لم أستطع توليد رد حالياً. يرجى محاولة صياغة السؤال بشكل مختلف." };
     }
 
     return {
-      response: data.choices[0].message.content || "عذراً، لم أفهم استفسارك بشكل صحيح."
+      response: data.choices[0].message.content || "عذراً، لم أفهم استفسارك بشكل دقيق."
     };
 
   } catch (error: any) {
-    console.error('AI Connection Error:', error);
-    return { response: "عذراً، حدث خطأ في الاتصال بالخادم الذكي. يرجى التأكد من اتصال الإنترنت." };
+    console.error('AI Connection Failure:', error);
+    return { response: "عذراً، حدث خطأ في الاتصال بالخادم الذكي. يرجى التحقق من اتصال الإنترنت وحالة النظام." };
   }
 }
