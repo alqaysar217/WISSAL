@@ -8,9 +8,11 @@ import {
   Send, 
   Plus,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 type Message = {
   id: string;
@@ -43,10 +45,11 @@ export default function AIChat() {
       id: '1',
       sender: 'AI',
       text: 'مرحباً بك! أنا "وصال الذكي"، مساعدك الشخصي في بنك بن دول. كيف يمكنني خدمتك اليوم؟',
-      time: '10:00'
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [visibleCount, setVisibleCount] = useState(7);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -65,29 +68,48 @@ export default function AIChat() {
     }
   }, [messages]);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  const handleSend = async (customInput?: string) => {
+    const textToSend = customInput || input;
+    if (!textToSend.trim() || isLoading) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
       sender: 'USER',
-      text: input,
+      text: textToSend,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
     setMessages(prev => [...prev, userMsg]);
-    setInput('');
+    if (!customInput) setInput('');
+    setIsLoading(true);
 
-    // Simulate AI Response
-    setTimeout(() => {
+    try {
+      // تحويل الرسائل لتناسب تنسيق الـ AI
+      const history = messages.map(m => ({
+        role: m.sender === 'AI' ? 'assistant' : 'user' as 'assistant' | 'user',
+        content: m.text
+      }));
+
+      const { response } = await bankingInquiry({ message: textToSend, history });
+
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
         sender: 'AI',
-        text: 'شكراً لاستفسارك. جاري البحث في قاعدة المعرفة المعتمدة لدينا للرد عليك بدقة...',
+        text: response,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, aiMsg]);
-    }, 1000);
+    } catch (e) {
+      const errorMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        sender: 'AI',
+        text: 'عذراً، حدث خطأ في الاتصال بالمساعد الذكي. يرجى المحاولة لاحقاً.',
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setMessages(prev => [...prev, errorMsg]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const toggleNav = (e: React.MouseEvent) => {
@@ -134,13 +156,21 @@ export default function AIChat() {
           </div>
         ))}
 
-        {messages.length === 1 && (
+        {isLoading && (
+          <div className="flex flex-col max-w-[85%] ml-auto items-start animate-pulse">
+            <div className="p-3 rounded-md bg-white/50 backdrop-blur-sm border border-primary/5">
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
+            </div>
+          </div>
+        )}
+
+        {messages.length === 1 && !isLoading && (
           <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-2">اقتراحات سريعة</p>
             {ALL_SUGGESTIONS.slice(0, visibleCount).map((s) => (
               <button 
                 key={s}
-                onClick={() => setInput(s)}
+                onClick={() => handleSend(s)}
                 className="flex items-center justify-between p-3 bg-white/60 hover:bg-primary/5 backdrop-blur-sm rounded-md text-xs text-right font-medium transition-all border border-primary/10 hover:border-primary/20 shadow-sm active:scale-[0.98]"
               >
                 {s}
@@ -189,14 +219,19 @@ export default function AIChat() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              disabled={isLoading}
             />
             <Button 
               size="icon" 
               className="rounded-md h-9 w-9 shrink-0 bg-premium-gradient border-none"
-              onClick={handleSend}
-              disabled={!input.trim()}
+              onClick={() => handleSend()}
+              disabled={!input.trim() || isLoading}
             >
-              <Send className="w-4 h-4 -rotate-[135deg]" />
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
+              ) : (
+                <Send className="w-4 h-4 -rotate-[135deg]" />
+              )}
             </Button>
           </div>
         </div>
