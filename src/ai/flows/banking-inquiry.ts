@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
- * يستخدم نموذج Gemma عبر OpenRouter لضمان السرعة والدقة في الردود البنكية.
+ * يستخدم نموذج Gemma عبر OpenRouter لضمان العمل في كافة المناطق وتجاوز القيود الجغرافية.
  */
 
 import { z } from 'zod';
@@ -26,8 +26,8 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   
   if (!OPENROUTER_API_KEY) {
-    // في حال عدم وجود المفتاح، نعيد رد محاكاة لتجنب تعطل النظام
-    return { response: "مرحباً بك! أنا وصال الذكي. حالياً يتم تجهيز اتصالي بالخادم الرئيسي، كيف يمكنني مساعدتك يدوياً؟" };
+    // في حال عدم وجود المفتاح، نعيد رد توضيحي بدلاً من تعطل التطبيق
+    return { response: "يرجى إضافة OPENROUTER_API_KEY في إعدادات البيئة (Environment Variables) ليعمل محرك جيما الذكي." };
   } 
 
   try {
@@ -40,24 +40,19 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Smart Assistant'
       },
       body: JSON.stringify({
+        // استخدام نموذج Gemma-2-9b-it المتاح مجاناً أو بتكلفة منخفضة ويدعم العربية بشكل جيد
         model: 'google/gemma-2-9b-it',
         messages: [
           {
             role: 'system',
             content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول للصرافة الإسلامية في اليمن.
-مهمتك هي مساعدة العملاء في استفساراتهم حول:
-1. فتح الحسابات (جارٍ، توفير، استثماري).
-2. خدمات البطاقات المصرفية (إصدار، إيقاف، تجديد).
-3. محفظة "بن دول باي" (Bin Dowal Pay).
-4. الحوالات المالية الداخلية والدولية.
-5. مواقع الفروع وأوقات الدوام (من الأحد للخميس، 8 ص - 4 م).
+مهمتك هي مساعدة العملاء في استفساراتهم حول خدمات البنك (فتح حسابات، بطاقات، حوالات، بن دول باي).
 
 ## قواعد صارمة:
 - لا تطلب أبداً أرقام بطاقات كاملة، أرقام سرية (PIN)، أو رموز تحقق (OTP).
-- إذا سألك العميل عن رصيده، أخبره أن بإمكانه رؤيته من صفحة "الحسابات" في التطبيق.
-- كن ودوداً، مهنياً، واستخدم لهجة يمنية مهذبة أو لغة عربية فصحى بسيطة.
-- إذا لم تكن متأكداً من معلومة، وجه العميل للاتصال بمركز الخدمة أو زيارة أقرب فرع.
-- لا تقم بتنفيذ أي عمليات مالية، أنت للاستفسارات فقط.`
+- كن ودوداً، مهنياً، واستخدم لغة عربية بسيطة وسهلة.
+- إذا لم تكن متأكداً من معلومة، وجه العميل لزيارة أقرب فرع أو الاتصال بمركز الخدمة.
+- أنت مساعد للاستفسارات فقط ولا تملك صلاحية تنفيذ أي عمليات مالية حالياً.`
           },
           ...(input.history || []).map(m => ({
             role: m.role,
@@ -74,14 +69,14 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     });
 
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي");
+    if (!response.ok) throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي عبر OpenRouter");
 
     return {
       response: data.choices[0].message.content || "عذراً، لم أستطع فهم استفسارك بشكل صحيح. هل يمكنك إعادة صياغته؟"
     };
 
   } catch (error: any) {
-    console.error('AI Banking Error:', error);
-    return { response: "عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بقاعدة المعرفة. يرجى المحاولة مرة أخرى لاحقاً." };
+    console.error('AI Banking Error (Gemma):', error);
+    return { response: "عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما. يرجى المحاولة مرة أخرى لاحقاً." };
   }
 }
