@@ -1,7 +1,6 @@
-
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" النهائي مع تعليمات التنسيق الاحترافية.
+ * @fileOverview محرك "وصال الذكي" النهائي مع تعليمات التنسيق الاحترافية المتطورة.
  */
 
 import { z } from 'zod';
@@ -33,15 +32,19 @@ const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافت�
 ## 1. تنسيق النصوص
 - **النص عريض Bold**
 - *النص مائل Italic*
-- \`كود داخل السطر\`
+- ***عريض ومائل***
 - ~~نص مشطوب~~
+- \`كود داخل السطر\`
 
 ## 2. العناوين
-استخدم مستويات العناوين التالية حسب أهمية المحتوى (H1 للرئيسي، H2 للفرعي، H3 للتفاصيل).
+استخدم مستويات العناوين التالية حسب أهمية المحتوى:
+- # العنوان الرئيسي H1
+- ## العنوان الفرعي H2
+- ### عنوان القسم H3
 
 ## 3. القوائم والجداول
-- استخدم القوائم النقطية والمرقمة لتنظيم المعلومات.
-- استخدم جداول Markdown لعرض البيانات المقارنة أو المبالغ المالية.
+استخدم القوائم النقطية والمرقمة لتنظيم المعلومات.
+استخدم جداول Markdown لعرض البيانات المقارنة أو المبالغ المالية بصيغة:
 | البند | التفاصيل | الحالة |
 |---|---|---|
 
@@ -50,10 +53,10 @@ const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد الافت�
 - --- استخدم الفواصل الأفقية للفصل بين المواضيع المختلفة.
 
 ## 5. الأكواد البرمجية
-استخدم كتل الأكواد (Code Blocks) عند شرح خطوات تقنية أو برمجة مع تحديد اللغة.
+استخدم كتل الأكواد (Code Blocks) عند الضرورة مع تحديد اللغة.
 
 ## 6. الرموز التعبيرية (Emojis)
-استخدم الرموز التعبيرية باعتدال (✅ ⚠️ ℹ️ 📌 💰 🏦 📞).
+استخدم الرموز التعبيرية باعتدال لزيادة حيوية النص (✅ ❌ ⚠️ ℹ️ 📌 💰 🏦 📞).
 
 ## 7. تنسيق النص العربي
 - حافظ على سلامة اتجاه الكتابة من اليمين إلى اليسار RTL.
@@ -105,7 +108,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
-    return { response: "⚠️ محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API." };
+    return { response: "<h3>⚠️ تنبيه إداري</h3><p>محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API.</p>" };
   }
 
   const isGoogle = apiKey.trim().startsWith('AIza');
@@ -119,6 +122,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     { role: 'user', content: input.message }
   ];
 
+  // إذا كان مفتاح جوجل، نستخدم النموذج المحدد مباشرة
   if (isGoogle) {
     const result = await executeRequest(apiKey, 'gemma-2-27b-it', apiMessages);
     if (result.ok) {
@@ -126,6 +130,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     }
   }
 
+  // نظام Fallback للمفاتيح الأخرى (OpenRouter)
   const modelQueue = [
     'google/gemma-3-27b-it:free',
     'google/gemma-2-9b-it:free',

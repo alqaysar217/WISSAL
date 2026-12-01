@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -56,6 +55,7 @@ export default function AIChat() {
   const { toast } = useToast();
 
   useEffect(() => {
+    // تحديث وقت الرسالة الأولى عند التحميل
     setMessages(prev => prev.map(m => 
       m.id === '1' ? { ...m, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
     ));
@@ -133,6 +133,7 @@ export default function AIChat() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden">
+      {/* Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03]" 
         style={{ 
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
@@ -140,6 +141,7 @@ export default function AIChat() {
         }} 
       />
 
+      {/* Messages Scroll Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 pt-2 relative z-10">
         {messages.map((msg) => (
           <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start animate-in fade-in slide-in-from-bottom-2")}>
@@ -154,6 +156,7 @@ export default function AIChat() {
                 </div>
               )}
               
+              {/* Copy Button for AI Messages */}
               {msg.sender === 'AI' && (
                 <button 
                   onClick={() => handleCopy(msg.text, msg.id)}
@@ -176,6 +179,7 @@ export default function AIChat() {
           </div>
         )}
 
+        {/* Quick Suggestions at start */}
         {messages.length === 1 && !isLoading && (
           <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
             <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-2">اقتراحات سريعة</p>
@@ -189,6 +193,7 @@ export default function AIChat() {
         )}
       </div>
 
+      {/* Input Area */}
       <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
         <div className="flex gap-2 items-center max-w-md mx-auto relative">
           <Button variant="outline" size="icon" className="rounded-md h-12 w-12 shrink-0 border-primary/10 text-primary bg-white shadow-sm" onClick={toggleNav}>

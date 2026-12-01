@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -185,12 +184,12 @@
 }
 
 .markdown-body code {
-  @apply bg-primary/5 px-1.5 py-0.5 rounded text-[0.9em] font-mono ltr text-left;
+  @apply bg-primary/5 px-1.5 py-0.5 rounded text-[0.9em] font-mono text-left;
   direction: ltr;
 }
 
 .markdown-body pre {
-  @apply bg-slate-900 text-slate-100 p-4 rounded-lg my-4 overflow-x-auto ltr;
+  @apply bg-slate-900 text-slate-100 p-4 rounded-lg my-4 overflow-x-auto text-left;
   direction: ltr;
 }
 
