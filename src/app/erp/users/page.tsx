@@ -103,19 +103,19 @@ export default function UsersManagement() {
       await sendPasswordResetEmail(auth, email);
       toast({
         variant: "premium",
-        title: isRtl ? "تم إرسال الرابط" : "Link Sent",
+        title: isRtl ? "تم إرسال رابط التعيين" : "Reset Link Sent",
         description: isRtl 
-          ? `تم إرسال بريد إعادة تعيين كلمة المرور إلى الموظف بنجاح.` 
-          : `Password reset email sent to the employee successfully.`,
+          ? `تم إرسال بريد إلكتروني رسمي للموظف (%EMAIL%) لتعيين كلمة مرور جديدة.` 
+          : `A formal reset email has been sent to the employee (%EMAIL%).`,
       });
     } catch (err: any) {
       console.error("Auth Email Error:", err);
       toast({
         variant: "destructive",
-        title: isRtl ? "فشل الإرسال" : "Send Failed",
+        title: isRtl ? "فشل إرسال البريد" : "Send Failed",
         description: isRtl 
-          ? "تأكد من صحة البريد الإلكتروني وتفعيله في نظام الـ Authentication." 
-          : "Ensure the email is valid and enabled in Authentication system.",
+          ? "تأكد من تفعيل موفر البريد الإلكتروني في إعدادات فايربيس." 
+          : "Ensure the email provider is enabled in Firebase settings.",
       });
     }
   };
