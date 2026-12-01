@@ -43,7 +43,7 @@ export default function AIChat() {
     {
       id: '1',
       sender: 'AI',
-      text: 'مرحباً بك! أنا وصال الذكي، مساعدك الشخصي في بنك بن دول. كيف يمكنني خدمتك اليوم؟',
+      text: 'مرحباً بك في بنك بن دول. أنا وصال الذكي، مساعدك الافتراضي الرسمي. كيف يمكنني مساعدتك في خدماتنا المصرفية اليوم؟',
       time: '' 
     }
   ]);
@@ -54,7 +54,6 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  // Define visibleCount to fix ReferenceError
   const visibleCount = 6;
 
   useEffect(() => {
@@ -119,7 +118,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: 'عذراً، واجهت مشكلة في الاتصال بالمحرك. يرجى التحقق من إعدادات المفتاح.',
+        text: 'عذراً، واجهت مشكلة فنية في الاتصال بالمحرك. يرجى التحقق من اتصال الإنترنت.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
