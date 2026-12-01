@@ -2,7 +2,6 @@
 /**
  * @fileOverview محرك "وصال الذكي" للإجابة على استفسارات عملاء بنك بن دول.
  * يستخدم نموذج Gemma المطور عبر OpenRouter لضمان العمل والمجانية وتجاوز القيود الإقليمية.
- * تم التحديث لاستخدام النسخة المجانية الحقيقية (google/gemma-2-9b-it:free) لتجنب أخطاء الرصيد.
  */
 
 import { z } from 'zod';
@@ -23,15 +22,13 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // قراءة المفتاح مباشرة داخل الدالة لضمان الوصول إليه في الـ Server Action
   const API_KEY = process.env.GEMINI_API_KEY;
   
   if (!API_KEY) {
-    return { response: "خطأ: لم يتم العثور على المفتاح (GEMINI_API_KEY) في إعدادات النظام. يرجى التأكد من إضافته." };
+    return { response: "خطأ: لم يتم العثور على المفتاح (GEMINI_API_KEY) في إعدادات النظام." };
   } 
 
   try {
-    // بناء الرسائل للسياق
     const apiMessages = [
       {
         role: 'system',
@@ -53,7 +50,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // الاتصال بـ OpenRouter باستخدام النموذج المجاني حصراً
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -63,7 +59,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free', // النسخة المجانية المضمونة
+        model: 'google/gemma-2-9b-it', // استخدام النسخة المستقرة المتاحة حالياً
         messages: apiMessages,
         temperature: 0.1,
         max_tokens: 1000
@@ -74,14 +70,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
-      const errorMsg = data.error?.message || "فشل الاتصال";
-      
-      // معالجة ذكية لرسائل الرصيد أو الأخطاء التقنية
-      if (response.status === 402 || errorMsg.toLowerCase().includes('credit') || errorMsg.toLowerCase().includes('balance')) {
-        return { response: "عذراً، يبدو أن هناك مشكلة في إعدادات النموذج المجاني حالياً. يرجى المحاولة بعد لحظات." };
-      }
-      
-      return { response: `عذراً، واجه المحرك مشكلة: ${errorMsg}` };
+      return { response: `عذراً، واجه المحرك مشكلة في الاتصال بالنموذج المختار. يرجى المحاولة مرة أخرى.` };
     }
 
     if (!data.choices || data.choices.length === 0) {
