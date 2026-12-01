@@ -30,6 +30,8 @@ import {
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -55,6 +57,7 @@ export function Sidebar() {
   const router = useRouter();
   const { t, lang } = useERP();
   const { state } = useSidebar();
+  const auth = useAuth();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
@@ -64,8 +67,17 @@ export function Sidebar() {
 
   if (!mounted) return null;
 
-  const handleLogout = () => {
-    router.push('/erp/login');
+  const handleLogout = async () => {
+    try {
+      if (auth) {
+        await signOut(auth);
+      }
+      router.push('/erp/login');
+    } catch (error) {
+      console.error("Logout Error:", error);
+      // Fallback redirect
+      router.push('/erp/login');
+    }
   };
 
   const menuItems = [
