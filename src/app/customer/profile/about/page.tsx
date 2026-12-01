@@ -33,7 +33,7 @@ export default function AboutPage() {
         {/* Header Section */}
         <div className="bg-premium-gradient text-white pt-6 pb-10 px-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
-          <div className={cn("relative z-10 flex items-center gap-4 mb-6", isRtl ? "flex-row" : "flex-row-reverse")}>
+          <div className="relative z-10 flex items-center gap-4 mb-6">
             <Button 
               variant="ghost" 
               size="icon" 

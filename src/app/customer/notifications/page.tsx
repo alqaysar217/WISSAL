@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -90,7 +89,7 @@ export default function NotificationsPage() {
                   !notif.isRead ? "bg-card backdrop-blur-sm ring-1 ring-primary/5" : "bg-card/60 backdrop-blur-sm opacity-80"
                 )}
               >
-                <CardContent className={cn("p-4 flex gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+                <CardContent className="p-4 flex gap-4">
                   <div className={cn(
                     "shrink-0 w-12 h-12 rounded-md flex items-center justify-center relative shadow-sm",
                     !notif.isRead ? "bg-premium-gradient text-white" : notif.color

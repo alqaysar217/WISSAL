@@ -81,8 +81,8 @@ export default function Profile() {
           {/* Personal Info */}
           <Link href="/customer/profile/edit">
             <Card className="border-none shadow-sm hover:shadow-md bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
-              <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
-                <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <CardContent className="p-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-4">
                   <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                     <User className="w-4.5 h-4.5" />
                   </div>
@@ -100,8 +100,8 @@ export default function Profile() {
 
           {/* App Mode */}
           <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
-              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+            <CardContent className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   {theme === 'dark' ? <Moon className="w-4.5 h-4.5" /> : <Sun className="w-4.5 h-4.5" />}
                 </div>
@@ -126,8 +126,8 @@ export default function Profile() {
 
           {/* Language */}
           <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
-              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+            <CardContent className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Languages className="w-4.5 h-4.5" />
                 </div>
@@ -161,8 +161,8 @@ export default function Profile() {
 
           {/* Notifications Toggle */}
           <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
-              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+            <CardContent className="p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Bell className="w-4.5 h-4.5" />
                 </div>
@@ -178,8 +178,8 @@ export default function Profile() {
           {/* About */}
           <Link href="/customer/profile/about">
             <Card className="border-none shadow-sm hover:shadow-md bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
-              <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
-                <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <CardContent className="p-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-4">
                   <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                     <Info className="w-4.5 h-4.5" />
                   </div>
