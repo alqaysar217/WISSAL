@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { UserCheck, Plus, Search, Filter, RotateCcw, Download, MoreVertical, Edit, Trash2, Mail, Phone, Loader2 } from 'lucide-react';
+import { UserCheck, Plus, Search, Filter, RotateCcw, Download, MoreVertical, Edit, Trash2, Mail, Phone, Loader2, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -29,10 +29,11 @@ export default function UsersManagement() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // Fetch all users with role NOT equal to CUSTOMER
+  // Fetch all users with role NOT equal to CUSTOMER (Staff Members)
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT']));
+    // Note: In a production environment, you'd likely have a specific flag or role check
+    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']));
   }, [firestore]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
@@ -40,22 +41,32 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
-      const matchesSearch = u.name?.toLowerCase().includes(search.toLowerCase()) || u.email?.toLowerCase().includes(search.toLowerCase());
+      const searchLower = search.toLowerCase();
+      const matchesSearch = 
+        u.name?.toLowerCase().includes(searchLower) || 
+        u.email?.toLowerCase().includes(searchLower) ||
+        u.phone?.includes(search);
+      
       const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
-      const matchesRole = roleFilter === 'all' || u.role === roleFilter;
+      const matchesRole = roleFilter === 'all' || u.role?.toLowerCase() === roleFilter.toLowerCase();
+      
       return matchesSearch && matchesStatus && matchesRole;
     });
   }, [staff, search, statusFilter, roleFilter]);
 
   const handleDelete = (userId: string, userName: string) => {
-    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف الموظف ${userName}؟` : `Are you sure you want to delete ${userName}?`)) return;
+    const confirmText = isRtl 
+      ? `هل أنت متأكد من حذف الموظف "${userName}" من النظام؟` 
+      : `Are you sure you want to delete staff member "${userName}"?`;
+      
+    if (!window.confirm(confirmText)) return;
     
     const docRef = doc(firestore, 'users', userId);
     deleteDocumentNonBlocking(docRef);
     
     toast({
       title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تم حذف سجل الموظف بنجاح." : "Staff record deleted successfully.",
+      description: isRtl ? "تم حذف سجل الموظف بنجاح من قاعدة البيانات." : "Staff record deleted successfully from database.",
     });
   };
 
@@ -67,7 +78,8 @@ export default function UsersManagement() {
   );
 
   return (
-    <div className="space-y-3 animate-in fade-in duration-700">
+    <div className="space-y-4 animate-in fade-in duration-700">
+      {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -87,19 +99,50 @@ export default function UsersManagement() {
         </Button>
       </div>
 
-      <UsersFilters 
-        search={search} setSearch={setSearch}
-        statusFilter={statusFilter} setStatusFilter={setStatusFilter}
-        roleFilter={roleFilter} setRoleFilter={setRoleFilter}
-        dateFrom={dateFrom} setDateFrom={setDateFrom}
-        dateTo={dateTo} setDateTo={setDateTo}
-      />
+      {/* Filters Bar */}
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[250px] group">
+            <Search className={cn(
+              "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
+              isRtl ? "right-3" : "left-3"
+            )} />
+            <Input 
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className={cn(
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-sm font-bold placeholder:text-muted-foreground/40 transition-all",
+                isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
+              )} 
+              placeholder={t('search_placeholder')} 
+            />
+          </div>
 
-      <div className="bg-card rounded-md border shadow-sm overflow-hidden">
+          <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+          </Button>
+
+          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
+
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" 
+            onClick={() => { setSearch(''); setStatusFilter('all'); setRoleFilter('all'); }}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Staff Table */}
+      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md">
         <Table>
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14">
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
+              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('roles')}</TableHead>
               <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>{t('status')}</TableHead>
@@ -117,7 +160,9 @@ export default function UsersManagement() {
                     </Avatar>
                     <div className="flex flex-col">
                       <span className="text-xs font-black">{user.name}</span>
-                      <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-70"><Mail className="w-2.5 h-2.5" /> {user.email}</span>
+                      <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-70">
+                        <Mail className="w-2.5 h-2.5" /> {user.email}
+                      </span>
                     </div>
                   </div>
                 </TableCell>
@@ -128,13 +173,13 @@ export default function UsersManagement() {
                 </TableCell>
                 <TableCell>
                   <Badge className="text-[9px] font-black bg-primary/10 text-primary border-none uppercase px-2 py-1">
-                    {t(user.role?.toLowerCase() as any)}
+                    {t(user.role?.toLowerCase() as any) || user.role}
                   </Badge>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1.5">
                     <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
-                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
+                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed_label')}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-center">
@@ -149,7 +194,7 @@ export default function UsersManagement() {
                        <div className="h-px bg-muted my-1" />
                        <DropdownMenuItem 
                         onClick={() => handleDelete(user.id, user.name)}
-                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5"
+                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold"
                        >
                           <Trash2 className="w-4 h-4" /> {t('delete')}
                        </DropdownMenuItem>
@@ -160,7 +205,7 @@ export default function UsersManagement() {
             )) : (
               <TableRow>
                 <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
-                   {lang === 'ar' ? 'لا يوجد موظفون...' : 'No staff found...'}
+                   {isRtl ? 'لا يوجد موظفون متاحون...' : 'No staff members available...'}
                 </TableCell>
               </TableRow>
             )}
