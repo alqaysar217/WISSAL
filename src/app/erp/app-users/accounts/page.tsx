@@ -16,7 +16,8 @@ import {
   Eye,
   Trash2,
   User as UserIcon,
-  Loader2
+  Loader2,
+  Download
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -70,8 +71,6 @@ export default function CustomerAccounts() {
   
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
 
   const [viewUser, setViewUser] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
@@ -98,11 +97,40 @@ export default function CustomerAccounts() {
       
       return matchesSearch && matchesStatus;
     }).sort((a, b) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      const dateA = a.createdAt ? (typeof a.createdAt === 'string' ? new Date(a.createdAt).getTime() : a.createdAt.seconds * 1000) : 0;
+      const dateB = b.createdAt ? (typeof b.createdAt === 'string' ? new Date(b.createdAt).getTime() : b.createdAt.seconds * 1000) : 0;
       return dateB - dateA;
     });
   }, [customers, search, statusFilter]);
+
+  const handleExport = () => {
+    if (filteredUsers.length === 0) return;
+    
+    const headers = isRtl 
+      ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
+      : "Name,Phone,Email,Status,Verified,Joined\n";
+    
+    const rows = filteredUsers.map(u => {
+      const dateStr = u.createdAt 
+        ? format(new Date(typeof u.createdAt === 'string' ? u.createdAt : u.createdAt.seconds * 1000), 'yyyy-MM-dd') 
+        : '---';
+      return `"${u.name}","${u.phone}","${u.email}",${u.status || 'active'},${u.verified ? (isRtl ? 'نعم' : 'Yes') : (isRtl ? 'لا' : 'No')},${dateStr}`;
+    }).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `customers_export_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: isRtl ? "تم التصدير" : "Exported",
+      description: isRtl ? "تم تحميل بيانات العملاء بنجاح." : "Customer data downloaded successfully.",
+    });
+  };
 
   const handleDelete = (userId: string, userName: string) => {
     if (!window.confirm(isRtl ? `هل أنت متأكد من حذف حساب ${userName}؟` : `Are you sure you want to delete ${userName}?`)) return;
@@ -132,7 +160,7 @@ export default function CustomerAccounts() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('customer_accounts')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{t('customer_accounts_desc')}</p>
+            <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'إدارة سجلات العملاء والتحقق من حالاتهم' : 'Manage customer records and verify status'}</p>
           </div>
         </div>
       </div>
@@ -180,7 +208,11 @@ export default function CustomerAccounts() {
             </PopoverContent>
           </Popover>
 
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+          <Button 
+            variant="outline" 
+            onClick={handleExport}
+            className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0"
+          >
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
@@ -235,7 +267,7 @@ export default function CustomerAccounts() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-[11px] font-mono text-muted-foreground">
-                  {u.createdAt ? format(new Date(u.createdAt.seconds * 1000), 'yyyy-MM-dd') : '---'}
+                  {u.createdAt ? format(new Date(typeof u.createdAt === 'string' ? u.createdAt : u.createdAt.seconds * 1000), 'yyyy-MM-dd') : '---'}
                 </TableCell>
                 <TableCell className="text-center">
                   <DropdownMenu>
