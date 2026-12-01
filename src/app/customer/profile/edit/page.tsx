@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -112,7 +111,7 @@ export default function EditProfile() {
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="relative group">
             <Avatar className="w-28 h-28 border-4 border-card shadow-xl transition-all group-hover:brightness-90">
-              <AvatarImage src={photoPreview || ""} />
+              <AvatarImage src={photoPreview || undefined} />
               <AvatarFallback className="bg-premium-gradient text-white text-3xl font-bold">
                 {name.charAt(0) || <User className="w-12 h-12" />}
               </AvatarFallback>

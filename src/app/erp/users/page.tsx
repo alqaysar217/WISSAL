@@ -218,7 +218,7 @@ export default function UsersManagement() {
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10 rounded-md">
-                      <AvatarImage src={user.photoURL} />
+                      <AvatarImage src={user.photoURL || undefined} />
                       <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{user.name?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">

@@ -36,7 +36,7 @@ import { PermissionTable } from './permission-table';
 // Firebase Imports
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, serverTimestamp } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import { useFirestore, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 
@@ -85,7 +85,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
       setName(userToEdit.name || '');
       setEmail(userToEdit.email || '');
       setPhone(userToEdit.phone || '');
-      setPassword(''); // Password shouldn't be editable directly for security
+      setPassword(''); 
       setPhotoPreview(userToEdit.photoURL || null);
       setSelectedDept(userToEdit.department || '');
       setSelectedRole(userToEdit.role?.toUpperCase() || '');
@@ -231,14 +231,14 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
              </TabsList>
           </div>
 
-          <div className="flex-1 overflow-y-auto min-h-0 bg-background/50 dark:bg-card/50 custom-scrollbar transition-colors">
+          <div className="flex-1 overflow-y-auto min-h-0 bg-background dark:bg-card custom-scrollbar transition-colors">
              <div className="p-8 pb-16">
                <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
                      <div className="md:col-span-3 flex flex-col items-center gap-4">
                         <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
                            <Avatar className="w-36 h-36 rounded-2xl border-4 border-card shadow-lg hover:brightness-90 transition-all overflow-hidden bg-muted">
-                             <AvatarImage src={photoPreview || ""} className="object-cover" />
+                             <AvatarImage src={photoPreview || undefined} className="object-cover" />
                              <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-16 h-12 opacity-30" /></AvatarFallback>
                            </Avatar>
                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-2xl">
@@ -269,7 +269,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
                               <Input 
                                 value={email}
-                                disabled={!!userToEdit} // Email can't be changed after creation
+                                disabled={!!userToEdit}
                                 onChange={e => setEmail(e.target.value)}
                                 placeholder="example@bindowal.com" 
                                 className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all disabled:opacity-50" 
