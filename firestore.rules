@@ -3,25 +3,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // دالة بسيطة للتحقق من تسجيل الدخول فقط
+    // دالة للتحقق من تسجيل الدخول
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // السماح بالقراءة والكتابة لكافة المستخدمين المسجلين (مؤقتاً للتطوير)
-    match /users/{userId} {
+    // فتح كافة الصلاحيات للقراءة والكتابة لأي مستخدم مسجل دخول (مؤقتاً للتطوير)
+    // سيتم استبدال هذا بنظام صلاحيات صارم (RBAC) قبل الإطلاق
+    match /{document=**} {
       allow read, write: if isSignedIn();
     }
 
-    match /complaints/{complaintId} {
-      allow read, write: if isSignedIn();
-      
-      match /events/{eventId} {
-        allow read, write: if isSignedIn();
-      }
-    }
-
-    // الحذف النهائي ممنوع دائماً للامتثال المصرفي
+    // الحذف النهائي ممنوع دائماً للامتثال المصرفي ومنع ضياع البيانات
     match /{document=**} {
       allow delete: if false;
     }
