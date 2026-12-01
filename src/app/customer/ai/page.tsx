@@ -10,8 +10,7 @@ import {
   Loader2,
   Copy,
   Check,
-  Bot,
-  ChevronRight
+  Bot
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -32,7 +31,6 @@ const ALL_SUGGESTIONS = [
   "كيف أحمي حسابي من الاحتيال؟",
   "ما هي مواعيد عمل الفروع؟",
   "كيف أحصل على تمويل شخصي؟",
-  "نسيت كلمة المرور، ماذا أفعل؟",
   "ما هي خدمة بن دول باي؟",
   "كيف أحول مبالغ دولياً؟",
   "ما هي شروط التمويل العقاري؟",
@@ -44,7 +42,8 @@ const ALL_SUGGESTIONS = [
   "ما هي رسوم التحويل المحلي؟",
   "كيف أحدث بياناتي الشخصية؟",
   "ما هي خدمة الرسائل القصيرة؟",
-  "أريد حجز موعد في الفرع."
+  "أريد حجز موعد في الفرع.",
+  "كيف أطلب دفتر شيكات؟"
 ];
 
 export default function AIChat() {
@@ -149,7 +148,7 @@ export default function AIChat() {
         }} 
       />
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-5 pb-32 pt-2 relative z-10 select-text custom-scrollbar">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-5 pb-32 pt-2 relative z-10 custom-scrollbar">
         {messages.map((msg) => (
           <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start")}>
             <div className={cn(

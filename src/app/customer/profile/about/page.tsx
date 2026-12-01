@@ -23,21 +23,17 @@ export default function AboutPage() {
     <div className="flex flex-col min-h-screen animate-in fade-in duration-500 pb-20 relative overflow-hidden bg-background">
       {/* Hexagonal Tech Background Pattern */}
       <div className="absolute inset-0 z-0 pointer-events-none">
-        {/* Hexagonal Grid Pattern */}
         <div className="absolute inset-0 opacity-[0.04]" 
           style={{ 
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
             backgroundSize: '52px 45px'
           }} 
         />
-        
-        {/* Subtle Glow Elements */}
         <div className="absolute top-[20%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px]" />
         <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
       <div className="relative z-10 flex flex-col">
-        {/* Header - Compact & Premium */}
         <div className="bg-premium-gradient text-white pt-6 pb-10 px-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
           <div className="relative z-10 flex items-center gap-4 mb-6">
@@ -67,17 +63,14 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* Content Body */}
         <div className="px-4 -mt-6 relative z-20 flex flex-col gap-6">
-          
-          {/* About the Bank Card */}
           <Card className="border-none shadow-xl shadow-primary/5 rounded-md overflow-hidden bg-white/90 backdrop-blur-sm">
             <CardContent className="p-5 flex flex-col gap-4">
               <div className="flex items-center gap-3 text-primary">
                 <div className="p-2 bg-primary/5 rounded-md">
                   <Building2 className="w-5 h-5" />
                 </div>
-                <h2 className="font-bold text-md">بنك بن دول للصرافة الإسلامية</h2>
+                <h2 className="font-bold text-base">بنك بن دول للصرافة الإسلامية</h2>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed text-justify">
                 يُعد بنك بن دول أحد المؤسسات المصرفية الرائدة في اليمن، حيث تأسس على قيم النزاهة والريادة. نسعى لتقديم حلول مالية مبتكرة متوافقة مع الشريعة الإسلامية، مع الالتزام التام بتطوير البنية التحتية الرقمية لخدمة مجتمعنا بأحدث التقنيات العالمية.
@@ -85,7 +78,6 @@ export default function AboutPage() {
             </CardContent>
           </Card>
 
-          {/* Who We Serve Section */}
           <div className="space-y-3">
             <h3 className="font-bold text-sm px-1 flex items-center gap-2">
               <Users2 className="w-4 h-4 text-primary" />
@@ -99,7 +91,6 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* System Departments Section */}
           <div className="space-y-3">
             <h3 className="font-bold text-sm px-1 flex items-center gap-2">
               <LayoutGrid className="w-4 h-4 text-primary" />
@@ -115,7 +106,6 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* Features Row */}
           <div className="grid grid-cols-1 gap-3">
             <FeatureItem 
               icon={ShieldCheck} 
@@ -134,7 +124,6 @@ export default function AboutPage() {
             />
           </div>
 
-          {/* Version Info */}
           <div className="py-6 text-center border-t border-dashed border-primary/10">
             <p className="text-[10px] font-bold text-primary uppercase tracking-widest">إصدار النظام 1.0.0</p>
             <p className="text-[9px] text-muted-foreground mt-1">جميع الحقوق محفوظة © بنك بن دول 2026</p>

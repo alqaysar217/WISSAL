@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,9 +15,7 @@ import {
   ArrowRight,
   Globe,
   Search,
-  UserPlus,
-  AlertCircle,
-  CheckCircle2
+  UserPlus
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -30,11 +27,10 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -98,19 +94,6 @@ export default function LoginPage() {
         return;
       }
 
-      const userData = snap.docs[0].data();
-      
-      if (userData.lockoutUntil && userData.lockoutUntil.toDate() > new Date()) {
-        const remaining = Math.ceil((userData.lockoutUntil.toDate().getTime() - Date.now()) / 1000);
-        toast({
-          variant: "destructive",
-          title: "محاولات كثيرة خاطئة",
-          description: `تم حظر الدخول مؤقتاً. حاول بعد ${remaining} ثانية.`,
-        });
-        setLoading(false);
-        return;
-      }
-
       const dynamicOtp = getDynamicOtp();
       setTimeout(() => {
         setStep('OTP');
@@ -119,13 +102,9 @@ export default function LoginPage() {
           title: "تم إرسال الرمز",
           description: `أدخل رمز التحقق: ${dynamicOtp}`,
         });
-      }, 1500);
+      }, 1000);
 
     } catch (err: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: 'users',
-        operation: 'list'
-      }));
       setLoading(false);
     }
   };
@@ -138,59 +117,41 @@ export default function LoginPage() {
     const enteredOtp = otp.join('');
     const expectedOtp = getDynamicOtp();
 
-    let userDocRef: any = null;
+    if (enteredOtp !== expectedOtp) {
+      toast({
+        variant: "destructive",
+        title: "رمز التحقق غير صحيح",
+        description: "يرجى التأكد من الرمز والمحاولة مرة أخرى.",
+      });
+      setLoading(false);
+      return;
+    }
+
+    const email = `${fullPhone}@wissal.bank`;
+    const password = `pass_${fullPhone}`;
 
     try {
-      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
-      const snap = await getDocs(q);
-      const userDoc = snap.docs[0];
-      userDocRef = userDoc.ref;
-      const userData = userDoc.data();
-
-      if (enteredOtp !== expectedOtp) {
-        const newFailures = (userData.failedAttempts || 0) + 1;
-        let updateData: any = { failedAttempts: newFailures, updatedAt: serverTimestamp() };
-
-        if (newFailures >= 3) {
-          const blockUntil = new Date(Date.now() + 60000);
-          updateData.lockoutUntil = blockUntil;
-          toast({
-            variant: "destructive",
-            title: "تم حظر الحساب مؤقتاً",
-            description: "أدخلت الرمز خطأ 3 مرات. يرجى الانتظار دقيقة.",
-          });
-          setStep('PHONE');
-        } else {
-          toast({
-            variant: "destructive",
-            title: "رمز التحقق غير صحيح",
-            description: `متبقي لك ${3 - newFailures} محاولات قبل الحظر.`,
-          });
-        }
-
-        await updateDoc(userDoc.ref, updateData);
-        setLoading(false);
-        return;
-      }
-
-      const email = `${fullPhone}@wissal.bank`;
-      const password = `pass_${fullPhone}`;
-
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
-      await updateDoc(userDoc.ref, {
+      const updateData = {
         failedAttempts: 0,
         lockoutUntil: null,
         deviceInfo: getDeviceInfo(),
         updatedAt: serverTimestamp()
-      });
+      };
+
+      // استخدام Non-blocking لمنع أخطاء الصلاحيات المزامنة
+      if (userCredential.user) {
+        setDocumentNonBlocking(collection(firestore, 'users').doc(userCredential.user.uid), updateData, { merge: true });
+      }
 
       router.push('/customer');
     } catch (error: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: userDocRef?.path || 'users',
-        operation: 'update'
-      }));
+      toast({
+        variant: "destructive",
+        title: "فشل الدخول",
+        description: "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.",
+      });
       setLoading(false);
     }
   };
@@ -234,7 +195,7 @@ export default function LoginPage() {
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
               <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4">
-                أدخل الرمز الذي أرسلناه لك
+                أدخل بياناتك للوصول إلى حسابك في وصال
               </p>
             </div>
 
@@ -265,10 +226,10 @@ export default function LoginPage() {
                           </div>
                         </PopoverContent>
                       </Popover>
-                      <Input
+                      <input
                         type="tel"
                         placeholder="7XXXXXXXX"
-                        className="h-14 pr-24 pl-4 text-right ltr rounded-md font-bold text-lg"
+                        className="flex h-14 w-full border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-24 pl-4 text-right ltr rounded-md font-bold text-lg border"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         required
@@ -287,7 +248,7 @@ export default function LoginPage() {
               <div className="space-y-6">
                 <div className="flex justify-between gap-3 ltr">
                   {otp.map((digit, i) => (
-                    <Input key={i} id={`otp-${i}`} type="number" className="w-14 h-16 text-center text-3xl font-bold rounded-md bg-slate-50" value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} />
+                    <input key={i} id={`otp-${i}`} type="number" className="flex h-16 w-14 border-input ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 border text-center text-3xl font-bold rounded-md bg-slate-50" value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} />
                   ))}
                 </div>
                 <div className="space-y-4">
