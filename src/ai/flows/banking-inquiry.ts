@@ -1,8 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور.
- * يعتمد على الاتصال المباشر بـ OpenRouter لضمان الاستقرار التام وتخطي مشاكل المكتبات.
- * تم اختيار نموذج Llama 3.1 8B المجاني لضمان العمل بدون رصيد وبأعلى موثوقية.
+ * تم تحديثه ليتطابق تماماً مع الكود الناجح للمستخدم لضمان الاستقرار.
  */
 
 import { z } from 'zod';
@@ -34,10 +33,9 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     const apiMessages = [
       {
         role: 'system',
-        content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول.
+        content: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول. 
 مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
-لا تطلب أرقاماً سرية، وإذا سأل العميل عن حسابه الشخصي وجهه لفتح بلاغ من قسم "شكاواي".
-أجب دائماً باللغة العربية.`
+أجب دائماً باللغة العربية بأسلوب واضح ومبسط.`
       },
       ...(input.history || []).map(m => ({
         role: m.role,
@@ -49,7 +47,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // استخدام Fetch مباشر كما في كودك الناجح لضمان تخطي أي تعارض في المكتبات
+    // استخدام Fetch مباشر وتطابق تام مع الكود الناجح للمستخدم
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -59,10 +57,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'meta-llama/llama-3.1-8b-instruct:free', // النموذج المجاني الأكثر استقراراً وتوفراً حالياً
+        model: 'google/gemma-2-27b-it', // الموديل المستخدم في كودك الناجح
         messages: apiMessages,
-        temperature: 0.3,
-        max_tokens: 1500
+        temperature: 0.1, // نفس الإعدادات في كودك الناجح
+        max_tokens: 2000
       })
     });
 
@@ -71,14 +69,14 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "فشل الاتصال بمزود الخدمة";
-      return { response: `عذراً، واجه المحرك مشكلة فنية: ${errorMsg}` };
+      return { response: `عذراً، واجه المحرك مشكلة تقنية: ${errorMsg}` };
     }
 
-    const aiResponse = data.choices?.[0]?.message?.content || "عذراً، لم أستطع توليد رد حالياً.";
+    const aiResponse = data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.";
     return { response: aiResponse };
 
   } catch (error: any) {
     console.error('AI Connection Failure:', error);
-    return { response: "عذراً، حدث خطأ فني في الاتصال بالخادم. يرجى التحقق من المفتاح وجودة الإنترنت." };
+    return { response: "عذراً، حدث خطأ فني في الاتصال بالخادم. يرجى التحقق من جودة الإنترنت." };
   }
 }
