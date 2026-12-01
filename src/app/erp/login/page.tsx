@@ -14,13 +14,14 @@ import {
   ShieldCheck,
   Sun,
   Moon,
-  AlertCircle
+  AlertCircle,
+  Wand2
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
@@ -50,11 +51,14 @@ export default function ERPLoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // التأكد من رتبة المستخدم في قاعدة البيانات
       const userDoc = await getDoc(doc(firestore, 'users', user.uid));
       const userData = userDoc.data();
 
       if (!userDoc.exists() || userData?.role === 'CUSTOMER') {
-        throw new Error('عذراً، هذا الحساب ليس لديه صلاحيات وصول للنظام الإداري.');
+        // إذا كان عميلاً، نقوم بتسجيل خروجه فوراً
+        await signOut(auth);
+        throw new Error('عذراً، هذا الحساب مخصص للتطبيق فقط وليس لديه صلاحيات إدارية.');
       }
 
       toast({
@@ -65,7 +69,7 @@ export default function ERPLoginPage() {
       window.location.href = '/erp';
     } catch (err: any) {
       console.error(err);
-      setError(err.message || 'فشل تسجيل الدخول. تأكد من البيانات.');
+      setError(err.message || 'بيانات الدخول غير صحيحة.');
       setLoading(false);
     }
   };
@@ -77,32 +81,38 @@ export default function ERPLoginPage() {
     const currentUser = auth.currentUser;
     if (currentUser) {
       try {
-        // ترقية الحساب ببيانات كاملة لضمان القبول في النظام
-        await setDoc(doc(firestore, 'users', currentUser.uid), {
+        // ترقية الحساب يدوياً إلى ADMIN مع تعبئة كافة الحقول لضمان عمل الفلاتر
+        const userRef = doc(firestore, 'users', currentUser.uid);
+        await setDoc(userRef, {
           uid: currentUser.uid,
-          name: currentUser.displayName || "مدير النظام التجريبي",
+          name: currentUser.displayName || "مدير النظام (مطور)",
           phone: currentUser.phoneNumber || "000000000",
-          email: currentUser.email || "admin@wissal.test",
+          email: currentUser.email || "admin@wissal.bank",
           role: 'ADMIN',
           department: 'it',
           status: 'active',
-          updatedAt: serverTimestamp()
+          updatedAt: serverTimestamp(),
+          createdAt: serverTimestamp() // إضافة في حال كان الحساب جديداً
         }, { merge: true });
 
         toast({
-          title: "تمت الترقية بنجاح",
-          description: "تم تحويل حسابك إلى ADMIN وفتح النظام.",
+          variant: "premium",
+          title: "تم تفعيل صلاحيات المدير",
+          description: "تم تحويل حسابك الحالي لمدير عام، سيتم إعادة توجيهك الآن.",
         });
 
-        // استخدام التوجيه المباشر للمتصفح لضمان تحديث الـ Context
-        window.location.href = '/erp';
+        // استخدام href لإعادة تحميل الصفحة بالكامل وتنظيف الكاش
+        setTimeout(() => {
+          window.location.href = '/erp';
+        }, 1000);
       } catch (e: any) {
-        setError("فشل ترقية الحساب. تأكد من جودة الاتصال.");
+        setError("فشل في تحديث الصلاحيات. تأكد من إعدادات Firestore.");
+        setDevLoading(false);
       }
     } else {
-      setError("يرجى تسجيل الدخول في تطبيق العميل أولاً كخطوة أولى.");
+      setError("يجب تسجيل الدخول كعميل أولاً في التطبيق، ثم الضغط على هذا الزر لترقية الحساب.");
+      setDevLoading(false);
     }
-    setDevLoading(false);
   };
 
   return (
@@ -140,7 +150,7 @@ export default function ERPLoginPage() {
           "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500",
           isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/90 backdrop-blur-md border-black/5"
         )}>
-          <div className="h-1.5 w-full bg-premium-gradient" />
+          <div className="h-2 w-full bg-premium-gradient" />
           <CardContent className="p-0">
             <div className="flex flex-col items-center gap-4 text-center p-8 pb-6">
               <div className="relative w-48 h-20">
@@ -153,8 +163,8 @@ export default function ERPLoginPage() {
                   />
               </div>
               <div className="space-y-1">
-                <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>نظام وصال الإداري</h1>
-                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>بوابة الموظفين والامتثال الرقابي</p>
+                <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>بوابة الإدارة والرقابة</h1>
+                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>نظام وصال – حماية وخصوصية مصرفية</p>
               </div>
             </div>
 
@@ -206,8 +216,8 @@ export default function ERPLoginPage() {
                 </Button>
 
                 <div className="relative py-2">
-                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
-                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-2 font-bold", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>خيار المطور</span></div>
+                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border opacity-20" /></div>
+                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-4 font-black tracking-widest", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>للمطورين فقط</span></div>
                 </div>
 
                 <Button 
@@ -215,9 +225,9 @@ export default function ERPLoginPage() {
                   onClick={handleDevLogin}
                   disabled={devLoading || loading}
                   variant="outline"
-                  className="w-full h-12 border-primary/20 text-primary font-black text-xs rounded-xl hover:bg-primary/5 gap-2"
+                  className="w-full h-12 border-primary/20 text-primary font-black text-[10px] rounded-xl hover:bg-primary/5 gap-2 uppercase tracking-tight"
                 >
-                  {devLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "دخول تجريبي بصلاحية مدير (ADMIN)"}
+                  {devLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Wand2 className="w-4 h-4" /> ترقية الحساب الحالي إلى مدير عام (ADMIN)</>}
                 </Button>
               </div>
             </form>
