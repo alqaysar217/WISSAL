@@ -9,10 +9,13 @@ import {
   Plus,
   ChevronUp,
   ChevronDown,
-  Loader2
+  Loader2,
+  Copy,
+  Check
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
+import { useToast } from '@/hooks/use-toast';
 
 type Message = {
   id: string;
@@ -45,8 +48,9 @@ export default function AIChat() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     // تحديد وقت الرسالة الأولى عند التحميل في المتصفح فقط لمنع خطأ الـ Hydration
@@ -64,6 +68,16 @@ export default function AIChat() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    toast({
+      title: "تم النسخ بنجاح",
+      description: "تم نسخ نص الرد إلى الحافظة.",
+    });
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const handleSend = async (customInput?: string) => {
     const textToSend = customInput || input;
@@ -128,8 +142,19 @@ export default function AIChat() {
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4 pb-32 pt-2 relative z-10">
         {messages.map((msg) => (
           <div key={msg.id} className={cn("flex flex-col max-w-[85%]", msg.sender === 'USER' ? "mr-auto items-end" : "ml-auto items-start animate-in fade-in slide-in-from-bottom-2")}>
-            <div className={cn("p-3 rounded-md text-[13px] leading-relaxed shadow-sm", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
+            <div className={cn("p-3 rounded-md text-[13px] leading-relaxed shadow-sm relative group", msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-white border border-primary/5 text-foreground")}>
               {msg.text}
+              
+              {/* Copy Button - Visible for AI messages or on hover */}
+              {msg.sender === 'AI' && (
+                <button 
+                  onClick={() => handleCopy(msg.text, msg.id)}
+                  className="absolute -left-10 top-0 p-2 bg-white border shadow-sm rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90"
+                  title="نسخ الرد"
+                >
+                  {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              )}
             </div>
             {msg.time && <span className="text-[10px] text-muted-foreground mt-1 px-1">{msg.time}</span>}
           </div>
