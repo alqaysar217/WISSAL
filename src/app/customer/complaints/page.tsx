@@ -37,6 +37,15 @@ const statusColorMap: Record<string, string> = {
   'REJECTED': 'bg-red-500/10 text-red-600 border-red-100'
 };
 
+// خريطة ألوان الشريط الجانبي الاحترافي
+const actionBarColorMap: Record<string, string> = {
+  'NEW': 'bg-purple-500',
+  'IN_REVIEW': 'bg-blue-500',
+  'SOLVED': 'bg-green-500',
+  'CLOSED': 'bg-slate-500',
+  'REJECTED': 'bg-red-500'
+};
+
 export default function ComplaintsList() {
   const { user } = useUser();
   const firestore = useFirestore();
@@ -178,38 +187,45 @@ export default function ComplaintsList() {
             <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
           </div>
         ) : filteredComplaints.length > 0 ? (
-          <div className="flex flex-col gap-3.5 animate-in slide-in-from-bottom-2 duration-500">
+          <div className="flex flex-col gap-3 animate-in slide-in-from-bottom-2 duration-500">
             {filteredComplaints.map((comp) => (
               <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
                 <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-card/80 backdrop-blur-sm border border-primary/5">
-                  <CardContent className="p-5 flex flex-col gap-5">
+                  {/* الشريط الجانبي الملون حسب الحالة */}
+                  <div className={cn(
+                    "absolute top-0 w-1.5 h-full transition-colors",
+                    isRtl ? "right-0" : "left-0",
+                    actionBarColorMap[comp.status] || "bg-muted"
+                  )} />
+
+                  <CardContent className="p-4 flex flex-col gap-4">
                     <div className="flex justify-between items-start">
-                      <div className={cn("flex flex-col gap-2 flex-1", isRtl ? "text-right" : "text-left")}>
+                      <div className={cn("flex flex-col gap-1.5 flex-1", isRtl ? "text-right" : "text-left")}>
                         <div className="flex items-center gap-1.5">
-                           <div className="p-1.5 bg-primary/5 rounded-md">
-                             <Hash className="w-3.5 h-3.5 text-primary" />
+                           <div className="p-1 bg-primary/5 rounded">
+                             <Hash className="w-3 h-3 text-primary" />
                            </div>
-                           <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none">
+                           <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest leading-none">
                              {comp.referenceNumber}
                            </span>
                         </div>
-                        <h3 className="font-bold text-[15px] text-foreground group-hover:text-primary transition-colors leading-relaxed line-clamp-1">
+                        <h3 className="font-bold text-[14px] text-foreground group-hover:text-primary transition-colors leading-relaxed line-clamp-1">
                           {comp.description}
                         </h3>
                       </div>
-                      <Badge variant="outline" className={cn("px-3 py-1.5 rounded-md text-[9px] font-black border-none shrink-0", statusColorMap[comp.status] || 'bg-muted')}>
+                      <Badge variant="outline" className={cn("px-2 py-1 rounded text-[8px] font-black border-none shrink-0", statusColorMap[comp.status] || 'bg-muted')}>
                         {t(comp.status.toLowerCase() as any)}
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between pt-4 border-t border-dashed border-primary/10">
+                    <div className="flex items-center justify-between pt-3 border-t border-dashed border-primary/10">
                       <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
-                          <Clock className="w-3.5 h-3.5 text-primary/40" />
+                        <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">
+                          <Clock className="w-3 h-3 text-primary/40" />
                           {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
                         </div>
                       </div>
-                      <ChevronLeft className={cn("w-4.5 h-4.5 text-primary/40 group-hover:translate-x-[-4px] transition-transform duration-300", !isRtl && "rotate-180")} />
+                      <ChevronLeft className={cn("w-4 h-4 text-primary/40 group-hover:translate-x-[-3px] transition-transform duration-300", !isRtl && "rotate-180")} />
                     </div>
                   </CardContent>
                 </Card>
