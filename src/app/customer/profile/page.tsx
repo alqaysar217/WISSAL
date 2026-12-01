@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useRouter } from 'next/navigation';
@@ -14,7 +15,8 @@ import {
   ChevronLeft,
   Sun,
   Monitor,
-  Phone
+  Phone,
+  ChevronRight
 } from 'lucide-react';
 import { useCustomer } from '@/context/customer-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -35,11 +37,13 @@ export default function Profile() {
   const getModeLabel = () => {
     if (theme === 'light') return t('light_mode');
     if (theme === 'dark') return t('dark_mode');
-    return t('auto' as any);
+    return t('auto');
   };
 
   return (
-    <div className="flex flex-col gap-6 p-4 pb-20 animate-in fade-in duration-500 relative min-h-full">
+    <div className="flex flex-col gap-6 p-4 pb-24 animate-in fade-in duration-500 relative min-h-full bg-background transition-colors">
+      <div className="bg-hex-pattern" />
+      
       <div className="relative z-10 flex flex-col gap-6">
         {/* Profile Header */}
         <div className="relative p-5 flex items-center gap-5 overflow-hidden rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/20 min-h-[120px]">
@@ -59,7 +63,7 @@ export default function Profile() {
               <div className="flex items-center gap-2">
                   <User className="w-4 h-4 text-white/50" />
                   <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
-                      {userProfile?.name || t('customer')}
+                      {userProfile?.name || t('home')}
                   </h2>
               </div>
               <div className="flex items-center gap-2">
@@ -77,28 +81,28 @@ export default function Profile() {
           
           {/* Personal Info */}
           <Link href="/customer/profile/edit">
-            <Card className="border-none shadow-sm hover:shadow-md bg-white/80 dark:bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
-              <CardContent className="p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+            <Card className="border-none shadow-sm hover:shadow-md bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
+              <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+                <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
                   <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                     <User className="w-4.5 h-4.5" />
                   </div>
                   <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
                     <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                      {t('customer_accounts' as any)}
+                      {t('customer_accounts')}
                     </span>
                     <span className="text-[11px] text-muted-foreground">{isRtl ? 'تحديث اسمك ومعلومات التواصل' : 'Update your name and info'}</span>
                   </div>
                 </div>
-                <ChevronLeft className={cn("w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
+                {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground/30" /> : <ChevronRight className="w-4 h-4 text-muted-foreground/30" />}
               </CardContent>
             </Card>
           </Link>
 
           {/* App Mode */}
-          <Card className="border-none shadow-sm bg-white/80 dark:bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className="p-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
+          <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
+            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   {theme === 'dark' ? <Moon className="w-4.5 h-4.5" /> : <Sun className="w-4.5 h-4.5" />}
                 </div>
@@ -122,9 +126,9 @@ export default function Profile() {
           </Card>
 
           {/* Language */}
-          <Card className="border-none shadow-sm bg-white/80 dark:bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className="p-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
+          <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
+            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Languages className="w-4.5 h-4.5" />
                 </div>
@@ -157,14 +161,14 @@ export default function Profile() {
           </Card>
 
           {/* Notifications Toggle */}
-          <Card className="border-none shadow-sm bg-white/80 dark:bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
-            <CardContent className="p-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
+          <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5">
+            <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
                 <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                   <Bell className="w-4.5 h-4.5" />
                 </div>
                 <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-                  <span className="text-sm font-bold text-foreground">{t('app_users' as any)}</span>
+                  <span className="text-sm font-bold text-foreground">{t('app_users')}</span>
                   <span className="text-[11px] text-muted-foreground">{isRtl ? 'إدارة الإشعارات والرسائل' : 'Manage notifications'}</span>
                 </div>
               </div>
@@ -174,20 +178,20 @@ export default function Profile() {
 
           {/* About */}
           <Link href="/customer/profile/about">
-            <Card className="border-none shadow-sm hover:shadow-md bg-white/80 dark:bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
-              <CardContent className="p-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-4">
+            <Card className="border-none shadow-sm hover:shadow-md bg-card/80 backdrop-blur-sm transition-all cursor-pointer group active:scale-[0.99] rounded-md overflow-hidden border border-primary/5">
+              <CardContent className={cn("p-3.5 flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+                <div className={cn("flex items-center gap-4", isRtl ? "flex-row" : "flex-row-reverse")}>
                   <div className="p-2.5 rounded-md bg-premium-gradient text-white shadow-lg shadow-primary/10">
                     <Info className="w-4.5 h-4.5" />
                   </div>
                   <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
                     <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                      {isRtl ? 'عن التطبيق' : 'About App'}
+                      {t('about_app')}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">{isRtl ? 'معلومات عن منصة وصال' : 'Wissal platform info'}</span>
+                    <span className="text-[11px] text-muted-foreground">{t('about_app_desc')}</span>
                   </div>
                 </div>
-                <ChevronLeft className={cn("w-4 h-4 text-muted-foreground/30 group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
+                {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground/30" /> : <ChevronRight className="w-4 h-4 text-muted-foreground/30" />}
               </CardContent>
             </Card>
           </Link>
@@ -197,7 +201,7 @@ export default function Profile() {
         <Button 
           variant="outline" 
           onClick={() => router.push('/login')}
-          className="text-destructive font-bold gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-white/80 dark:bg-card/80 backdrop-blur-sm shadow-sm"
+          className="text-destructive font-bold gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-card/80 backdrop-blur-sm shadow-sm"
         >
           <LogOut className="w-5 h-5" /> {t('logout')}
         </Button>

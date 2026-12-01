@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -16,7 +17,8 @@ import {
   Loader2,
   Phone,
   Mail,
-  ShieldCheck
+  ShieldCheck,
+  ArrowLeft
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -67,17 +69,21 @@ export default function EditProfile() {
     if (!userProfileRef || !user) return;
     setIsSaving(true);
     
+    // Sync email with phone number
+    const syncedEmail = `${phone.replace(/\D/g, '')}@wissal.bank`;
+
     setDocumentNonBlocking(userProfileRef, {
       name,
       photoURL: photoPreview,
+      email: syncedEmail,
       updatedAt: new Date().toISOString()
     }, { merge: true });
 
     setTimeout(() => {
       setIsSaving(false);
       toast({
-        title: t('update_success' as any),
-        description: t('update_success_desc' as any),
+        title: t('update_success'),
+        description: t('update_success_desc'),
       });
       router.back();
     }, 1000);
@@ -92,20 +98,15 @@ export default function EditProfile() {
   }
 
   return (
-    <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20 max-w-md mx-auto relative min-h-full overflow-hidden bg-background text-foreground">
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.04] dark:opacity-[0.07]" 
-        style={{ 
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='${isRtl ? '%230c46b1' : '%233b82f6'}' stroke-width='1'/%3E%3C/svg%3E")`,
-          backgroundSize: '52px 45px'
-        }} 
-      />
+    <div className="p-4 flex flex-col gap-6 animate-in fade-in duration-500 pb-20 max-w-md mx-auto relative min-h-full overflow-hidden bg-background text-foreground transition-colors">
+      <div className="bg-hex-pattern" />
 
       <div className="relative z-10 flex flex-col gap-6">
-        <div className="flex items-center gap-4 mt-4">
+        <div className={cn("flex items-center gap-4 mt-4", isRtl ? "flex-row" : "flex-row-reverse")}>
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-xl hover:bg-primary/10">
-            <ArrowRight className={cn("w-6 h-6", !isRtl && "rotate-180")} />
+            {isRtl ? <ArrowRight className="w-6 h-6" /> : <ArrowLeft className="w-6 h-6" />}
           </Button>
-          <h1 className="text-xl font-bold text-foreground tracking-tight">{t('edit_profile' as any)}</h1>
+          <h1 className="text-xl font-bold text-foreground tracking-tight">{t('edit_profile')}</h1>
         </div>
 
         <div className="flex flex-col items-center gap-4 py-6">
@@ -130,48 +131,48 @@ export default function EditProfile() {
               onChange={handleImageChange} 
             />
           </div>
-          <p className="text-[11px] text-muted-foreground font-black uppercase tracking-widest">{t('change_photo_hint' as any)}</p>
+          <p className="text-[11px] text-muted-foreground font-black uppercase tracking-widest">{t('change_photo_hint')}</p>
         </div>
 
-        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 mb-2 shadow-sm">
+        <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex gap-3 mb-2 shadow-sm">
           <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
           <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-            {t('edit_profile_desc' as any)}
+            {t('edit_profile_desc')}
           </p>
         </div>
 
         <div className="flex flex-col gap-5">
           <div className="space-y-2">
-            <Label className="text-xs font-black text-muted-foreground flex items-center gap-2 px-1 uppercase tracking-wider">
+            <Label className={cn("text-xs font-black text-muted-foreground flex items-center gap-2 px-1 uppercase tracking-wider", isRtl ? "flex-row" : "flex-row-reverse")}>
               <User className="w-3.5 h-3.5 text-primary" /> {t('full_name')}
             </Label>
             <Input 
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-14 rounded-xl border-primary/10 bg-card/80 backdrop-blur-sm shadow-sm text-base font-bold focus:ring-4 focus:ring-primary/5 transition-all"
+              className={cn("h-14 rounded-xl border-primary/10 bg-card/80 backdrop-blur-sm shadow-sm text-base font-bold focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "text-right" : "text-left")}
               placeholder={t('full_name')}
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-xs font-black text-muted-foreground flex items-center gap-2 opacity-50 px-1 uppercase tracking-wider">
-              <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone_readonly' as any)}
+          <div className="space-y-2 opacity-60">
+            <Label className={cn("text-xs font-black text-muted-foreground flex items-center gap-2 px-1 uppercase tracking-wider", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone_readonly')}
             </Label>
             <Input 
               disabled
               value={phone}
-              className="h-14 rounded-xl border-primary/10 bg-muted/40 text-base font-bold ltr text-right opacity-60 cursor-not-allowed"
+              className="h-14 rounded-xl border-primary/10 bg-muted/40 text-base font-bold ltr text-right cursor-not-allowed"
             />
           </div>
 
-          <div className="space-y-2">
-            <Label className="text-xs font-black text-muted-foreground flex items-center gap-2 opacity-50 px-1 uppercase tracking-wider">
-              <Mail className="w-3.5 h-3.5 text-primary" /> {t('email_readonly' as any)}
+          <div className="space-y-2 opacity-60">
+            <Label className={cn("text-xs font-black text-muted-foreground flex items-center gap-2 px-1 uppercase tracking-wider", isRtl ? "flex-row" : "flex-row-reverse")}>
+              <Mail className="w-3.5 h-3.5 text-primary" /> {t('email_readonly')}
             </Label>
             <Input 
               disabled
-              value={profile?.email || `${phone}@wissal.bank`}
-              className="h-14 rounded-xl border-primary/10 bg-muted/40 text-base font-medium ltr text-left opacity-60 cursor-not-allowed"
+              value={`${phone.replace(/\D/g, '')}@wissal.bank`}
+              className="h-14 rounded-xl border-primary/10 bg-muted/40 text-base font-medium ltr text-left cursor-not-allowed"
             />
           </div>
         </div>
@@ -186,7 +187,7 @@ export default function EditProfile() {
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <div className="flex items-center gap-2 uppercase tracking-wide">
-                {t('save_changes' as any)} <Check className="w-5 h-5" />
+                {t('save_changes')} <Check className="w-5 h-5" />
               </div>
             )}
           </Button>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -29,17 +30,33 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
     const savedLang = localStorage.getItem('wissal_lang') as Language;
     const savedTheme = localStorage.getItem('wissal_theme') as any;
     if (savedLang) setLang(savedLang);
-    if (savedTheme) setThemeState(savedTheme);
+    if (savedTheme) {
+      setThemeState(savedTheme);
+      applyTheme(savedTheme);
+    }
   }, []);
+
+  const applyTheme = (mode: string) => {
+    if (mode === 'dark') document.documentElement.classList.add('dark');
+    else if (mode === 'light') document.documentElement.classList.remove('dark');
+    else {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (prefersDark) document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+    }
+  };
 
   const setTheme = (newTheme: 'light' | 'dark' | 'auto') => {
     setThemeState(newTheme);
     localStorage.setItem('wissal_theme', newTheme);
+    applyTheme(newTheme);
   };
 
   const setLanguage = (newLang: Language) => {
     setLang(newLang);
     localStorage.setItem('wissal_lang', newLang);
+    document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = newLang;
   };
 
   // Fetch real user profile
@@ -53,24 +70,6 @@ export function CustomerProvider({ children }: { children: React.ReactNode }) {
     const translationSet = translations[lang] as any;
     return translationSet[key] || key;
   };
-
-  useEffect(() => {
-    const direction = lang === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.dir = direction;
-    document.documentElement.lang = lang;
-    
-    const applyTheme = (mode: string) => {
-      if (mode === 'dark') document.documentElement.classList.add('dark');
-      else if (mode === 'light') document.documentElement.classList.remove('dark');
-      else {
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        if (prefersDark) document.documentElement.classList.add('dark');
-        else document.documentElement.classList.remove('dark');
-      }
-    };
-
-    applyTheme(theme);
-  }, [lang, theme]);
 
   return (
     <CustomerContext.Provider value={{ 

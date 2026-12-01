@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -130,4 +131,9 @@
 
 .markdown-body strong {
   @apply font-black text-primary;
+}
+
+.ltr {
+  direction: ltr !important;
+  text-align: left !important;
 }

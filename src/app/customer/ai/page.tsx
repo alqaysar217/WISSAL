@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -76,7 +77,7 @@ export default function AIChat() {
     {
       id: '1',
       sender: 'AI',
-      text: t('ai_welcome_msg' as any) || (isRtl ? 'أهلاً بك.. أنا مساعدك البنكي الرسمي في بنك بن دول. كيف أقدر أساعدك في استفساراتك المصرفية اليوم؟' : 'Welcome.. I am your official banking assistant at Bin Dowal Bank. How can I help you today?'),
+      text: t('ai_welcome_msg'),
       time: '' 
     }
   ]);
@@ -92,13 +93,13 @@ export default function AIChat() {
 
   useEffect(() => {
     setMessages(prev => prev.map(m => 
-      m.id === '1' ? { ...m, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
+      m.id === '1' ? { ...m, text: t('ai_welcome_msg'), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
     ));
 
     const handleToggle = () => setIsNavVisible(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
     return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -168,16 +169,11 @@ export default function AIChat() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden select-text transition-colors">
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.03] dark:opacity-[0.05]" 
-        style={{ 
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-          backgroundSize: '52px 45px'
-        }} 
-      />
+      <div className="bg-hex-pattern" />
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-5 pb-32 pt-2 relative z-10 custom-scrollbar">
         {messages.map((msg) => (
-          <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? "ms-auto items-end" : "me-auto items-start")}>
+          <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? (isRtl ? "ms-auto items-end" : "me-auto items-start") : (isRtl ? "me-auto items-start" : "ms-auto items-end"))}>
             <div className={cn(
               "p-3 sm:p-4 rounded-xl shadow-sm relative group transition-all", 
               msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md dark:shadow-none"
@@ -195,7 +191,7 @@ export default function AIChat() {
               {msg.sender === 'AI' && (
                 <button 
                   onClick={() => handleCopy(msg.text, msg.id)}
-                  className="absolute -bottom-2 -left-2 rtl:-left-2 ltr:-right-2 p-1.5 bg-card border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20"
+                  className={cn("absolute -bottom-2 p-1.5 bg-card border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20", isRtl ? "-left-2" : "-right-2")}
                 >
                   {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
@@ -206,11 +202,11 @@ export default function AIChat() {
         ))}
 
         {isLoading && (
-          <div className="flex flex-col max-w-[85%] me-auto items-start animate-pulse">
+          <div className={cn("flex flex-col max-w-[85%] items-start animate-pulse", isRtl ? "me-auto" : "ms-auto")}>
             <div className="p-3 rounded-xl bg-card border border-primary/5 flex items-center gap-2 shadow-sm">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
               <span className="text-[11px] font-black text-muted-foreground uppercase tracking-widest">
-                {isRtl ? 'وصال يحلل طلبك...' : 'WISSAL IS ANALYZING...'}
+                {t('ai_analyzing')}
               </span>
             </div>
           </div>
@@ -218,11 +214,11 @@ export default function AIChat() {
 
         {messages.length === 1 && !isLoading && (
           <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
-            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60">
-               <Bot className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'اقتراحات سريعة' : 'QUICK SUGGESTIONS'}
+            <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
+               <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
             </p>
             {currentSuggestions.slice(0, visibleCount).map((s) => (
-              <button key={s} onClick={() => handleSend(s)} className="flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] text-start font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group">
+              <button key={s} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
                 <span className="flex-1">{s}</span>
                 <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
               </button>
@@ -232,7 +228,7 @@ export default function AIChat() {
                 onClick={() => setVisibleCount(prev => prev + 6)}
                 className="flex items-center justify-center p-3.5 text-[11px] font-black text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2 uppercase tracking-widest"
               >
-                {isRtl ? 'عرض المزيد من الاقتراحات' : 'Show more suggestions'} <ChevronDown className="w-4 h-4" />
+                {t('show_more_suggestions')} <ChevronDown className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -247,7 +243,7 @@ export default function AIChat() {
 
           <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner">
             <input 
-              className="flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40 text-start" 
+              className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
               placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
               value={input} 
               onChange={(e) => setInput(e.target.value)} 
