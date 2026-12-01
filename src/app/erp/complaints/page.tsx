@@ -22,17 +22,24 @@ export default function ERPComplaintsList() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
-  // جلب البيانات مع تطبيق فلاتر الصلاحيات (القسم) لضمان عدم حدوث خطأ Permission Denied
+  // جلب البيانات مع تطبيق فلاتر الصلاحيات الصارمة لضمان عدم حدوث خطأ Permission Denied
   const complaintsQuery = useMemoFirebase(() => {
+    // التأكد من وجود ملف مستخدم ودور وظيفي قبل البدء
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
-    // الموظف العادي والمدير يرى فقط بلاغات قسمه، بينما الأدمن يرى الكل
-    const baseConstraints = [
+    const baseConstraints: any[] = [
       where('status', 'not-in', ['SOLVED', 'CLOSED', 'CANCELLED']),
     ];
 
-    if (userProfile.role !== 'ADMIN' && userProfile.department) {
-      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+    // الموظف العادي والمدير يرى فقط بلاغات قسمه، بينما الأدمن يرى الكل
+    // إذا كان الموظف ليس أدمن، يجب توفر "قسم" في ملفه لفلترة البيانات، وإلا لن يسمح له النظام بالاستعلام
+    if (userProfile.role !== 'ADMIN') {
+      if (userProfile.department) {
+        baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+      } else {
+        // إذا كان موظفاً بدون قسم، نمنع الاستعلام لتجنب خطأ الصلاحيات
+        return null;
+      }
     }
 
     return query(

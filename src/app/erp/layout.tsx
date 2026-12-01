@@ -20,12 +20,20 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     setMounted(true);
   }, []);
 
-  // حماية المسارات: إذا كان المستخدم عميلاً، يتم توجيهه لقسم العملاء
+  const isLoginPage = pathname === '/erp/login';
+
+  // حماية المسارات: التحقق من الدور والتوجيه
   useEffect(() => {
-    if (mounted && !isProfileLoading && userProfile && userProfile.role === 'CUSTOMER' && pathname.startsWith('/erp')) {
-      router.push('/customer');
+    if (mounted && !isProfileLoading && !isLoginPage) {
+      if (!userProfile) {
+        // إذا لم يوجد ملف مستخدم (غير مسجل أو خطأ)، التوجيه لصفحة الدخول
+        router.push('/erp/login');
+      } else if (userProfile.role === 'CUSTOMER') {
+        // إذا كان عميلاً يحاول دخول الإدارة، التوجيه لصفحة العملاء
+        router.push('/customer');
+      }
     }
-  }, [mounted, isProfileLoading, userProfile, pathname, router]);
+  }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
   if (!mounted || isProfileLoading) {
     return (
@@ -35,8 +43,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  const isLoginPage = pathname === '/erp/login';
 
   if (isLoginPage) {
     return (
@@ -52,8 +58,8 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع رندرة المحتوى إذا كان المستخدم عميلاً (قبل إتمام الـ redirect)
-  if (userProfile?.role === 'CUSTOMER') {
+  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (قبل إتمام الـ redirect)
+  if (!userProfile || userProfile.role === 'CUSTOMER') {
     return null;
   }
   

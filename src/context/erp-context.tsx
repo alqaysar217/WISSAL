@@ -44,11 +44,12 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
+  // الصلاحيات تعتمد الآن على وجود ملف مستخدم صالح ودور غير 'CUSTOMER'
   const permissions = {
-    canCreate: userProfile?.role !== 'CUSTOMER',
-    canUpdate: userProfile?.role !== 'CUSTOMER',
-    canDelete: false,
-    canExport: userProfile?.role === 'ADMIN' || userProfile?.role === 'MANAGER',
+    canCreate: !!userProfile && userProfile.role !== 'CUSTOMER',
+    canUpdate: !!userProfile && userProfile.role !== 'CUSTOMER',
+    canDelete: false, // الحذف النهائي ممنوع دائماً للامتثال المصرفي
+    canExport: !!userProfile && (userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER'),
   };
 
   const t = (key: any) => {
@@ -82,6 +83,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
 
 export const useERP = () => {
   const context = useContext(ERPContext);
-  if (!context) throw new Error('useERP must be used within ERPProvider');
+  if (context === undefined) throw new Error('useERP must be used within ERPProvider');
   return context;
 };

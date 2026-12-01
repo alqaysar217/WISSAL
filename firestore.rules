@@ -8,14 +8,19 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // الحصول على بيانات المستخدم الحالي
+    // التحقق مما إذا كان مستند المستخدم موجوداً
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // الحصول على بيانات المستخدم الحالي بشكل آمن
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    // التحقق من الأدوار بشكل مرن
+    // التحقق من الأدوار بشكل مرن وآمن
     function hasRole(roles) {
-      return isSignedIn() && getUserData().role in roles;
+      return isSignedIn() && userDocExists() && getUserData().role in roles;
     }
 
     function isAdmin() {
@@ -43,21 +48,21 @@ service cloud.firestore {
       // يسمح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو أدمن، أو موظف في نفس القسم الموجه له البلاغ
       allow read: if isSignedIn() && (
         isAdmin() || 
-        resource.data.customerId == request.auth.uid ||
+        (userDocExists() && resource.data.customerId == request.auth.uid) ||
         (isStaff() && resource.data.assignedDepartment == getUserData().department)
       );
       
       allow update: if isSignedIn() && (
         isAdmin() || 
         (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
-        (resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        (userDocExists() && resource.data.customerId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
       );
 
       // سجل الأحداث يتبع نفس صلاحيات البلاغ الأب
       match /events/{eventId} {
         allow read: if isSignedIn() && (
           isAdmin() || 
-          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid ||
+          (userDocExists() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid) ||
           (isStaff() && get(/databases/$(database)/documents/complaints/$(complaintId)).data.assignedDepartment == getUserData().department)
         );
         allow create: if isSignedIn();
