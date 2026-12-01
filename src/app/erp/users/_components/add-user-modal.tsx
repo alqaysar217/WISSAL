@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { 
   UserCheck, 
   User, 
@@ -11,7 +11,8 @@ import {
   Search,
   Key,
   Loader2,
-  X
+  X,
+  Edit
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -32,16 +33,17 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { PermissionTable } from './permission-table';
 
-// Firebase Imports for real creation
+// Firebase Imports
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { useFirestore, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 
 interface AddUserModalProps {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
+  userToEdit?: any;
 }
 
 const departmentsList = [
@@ -51,7 +53,7 @@ const departmentsList = [
 
 const rolesList = ['TOP_MANAGEMENT', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'ADMIN'];
 
-export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
+export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProps) {
   const { t, lang } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -77,6 +79,22 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const [isRoleOpen, setIsRoleOpen] = useState(false);
 
+  // Load user data if editing
+  useEffect(() => {
+    if (userToEdit) {
+      setName(userToEdit.name || '');
+      setEmail(userToEdit.email || '');
+      setPhone(userToEdit.phone || '');
+      setPassword(''); // Password shouldn't be editable directly for security
+      setPhotoPreview(userToEdit.photoURL || null);
+      setSelectedDept(userToEdit.department || '');
+      setSelectedRole(userToEdit.role?.toUpperCase() || '');
+      setPermissions(userToEdit.permissions || {});
+    } else {
+      resetForm();
+    }
+  }, [userToEdit, isOpen]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -89,7 +107,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
   };
 
   const handleSave = async () => {
-    if (!name || !email || !password || !selectedRole || !selectedDept) {
+    if (!name || !email || (!userToEdit && !password) || !selectedRole || !selectedDept) {
       toast({ 
         variant: "destructive", 
         title: isRtl ? "بيانات ناقصة" : "Missing Data",
@@ -101,45 +119,60 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
     setIsSaving(true);
 
     try {
-      // Use a secondary auth instance to avoid signing out the current admin
-      const secondaryApp = getApps().find(a => a.name === 'secondary-creation') || initializeApp(firebaseConfig, 'secondary-creation');
-      const secondaryAuth = getAuth(secondaryApp);
-      
-      // 1. Create the user in Authentication
-      const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
-      const newUid = userCredential.user.uid;
+      if (userToEdit) {
+        // Edit Mode: Update existing Firestore document
+        const userDocRef = doc(firestore, 'users', userToEdit.id);
+        updateDocumentNonBlocking(userDocRef, {
+          name,
+          phone,
+          role: selectedRole.toUpperCase(),
+          department: selectedDept,
+          photoURL: photoPreview,
+          permissions: permissions,
+          updatedAt: serverTimestamp()
+        });
+        
+        toast({ 
+          title: isRtl ? "تم التحديث" : "Updated", 
+          description: isRtl ? "تم تحديث بيانات الموظف بنجاح" : "Staff data updated successfully" 
+        });
+      } else {
+        // Create Mode: Authentication + Firestore
+        const secondaryApp = getApps().find(a => a.name === 'secondary-creation') || initializeApp(firebaseConfig, 'secondary-creation');
+        const secondaryAuth = getAuth(secondaryApp);
+        
+        const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        const newUid = userCredential.user.uid;
+        await signOut(secondaryAuth);
 
-      // 2. Immediate Sign out of the secondary instance to be safe
-      await signOut(secondaryAuth);
+        const userDocRef = doc(firestore, 'users', newUid);
+        setDocumentNonBlocking(userDocRef, {
+          uid: newUid,
+          name,
+          email,
+          phone,
+          role: selectedRole.toUpperCase(),
+          department: selectedDept,
+          status: 'active',
+          photoURL: photoPreview,
+          permissions: permissions,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
 
-      // 3. Create the user document in Firestore using our existing setDocumentNonBlocking
-      const userDocRef = doc(firestore, 'users', newUid);
-      setDocumentNonBlocking(userDocRef, {
-        uid: newUid,
-        name,
-        email,
-        phone,
-        role: selectedRole.toUpperCase(),
-        department: selectedDept,
-        status: 'active',
-        photoURL: photoPreview,
-        permissions: permissions,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      toast({ 
-        title: isRtl ? "تم بنجاح" : "Success", 
-        description: isRtl ? "تم إنشاء حساب الموظف وحفظ بياناته بنجاح" : "Staff account created and data saved successfully" 
-      });
+        toast({ 
+          title: isRtl ? "تم الإنشاء" : "Created", 
+          description: isRtl ? "تم إنشاء حساب الموظف بنجاح" : "Staff account created successfully" 
+        });
+      }
       
       setIsOpen(false);
       resetForm();
     } catch (err: any) {
-      console.error("User Creation Error:", err);
+      console.error("Operation Error:", err);
       toast({ 
         variant: "destructive", 
-        title: isRtl ? "خطأ في الإنشاء" : "Creation Error", 
+        title: isRtl ? "خطأ في العملية" : "Operation Error", 
         description: err.message 
       });
     } finally {
@@ -168,11 +201,15 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
           <DialogHeader className="relative z-10">
              <div className="flex items-center gap-5">
                 <div className="w-14 h-14 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20 shadow-xl">
-                  <UserCheck className="w-8 h-8 text-white" />
+                  {userToEdit ? <Edit className="w-8 h-8 text-white" /> : <UserCheck className="w-8 h-8 text-white" />}
                 </div>
                 <div className={cn(isRtl ? "text-right" : "text-left")}>
-                  <DialogTitle className="text-2xl font-black">{t('add_user')}</DialogTitle>
-                  <DialogDescription className="text-white/70 font-medium">{t('add_user_desc')}</DialogDescription>
+                  <DialogTitle className="text-2xl font-black">
+                    {userToEdit ? (isRtl ? 'تعديل موظف' : 'Edit Employee') : t('add_user')}
+                  </DialogTitle>
+                  <DialogDescription className="text-white/70 font-medium">
+                    {userToEdit ? (isRtl ? 'تحديث معلومات وصلاحيات الموظف الحالي' : 'Update info and permissions of existing staff') : t('add_user_desc')}
+                  </DialogDescription>
                 </div>
              </div>
           </DialogHeader>
@@ -180,7 +217,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
         
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="px-8 border-b bg-muted/20 shrink-0">
+          <div className="px-8 border-b bg-muted/20 shrink-0 transition-colors">
              <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
                 <TabsTrigger value="basic" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-xs font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
                   <User className="w-4 h-4" /> {t('personal_info_security')}
@@ -194,7 +231,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
              </TabsList>
           </div>
 
-          <div className="flex-1 overflow-y-auto min-h-0 bg-background/50 dark:bg-card/50 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto min-h-0 bg-background/50 dark:bg-card/50 custom-scrollbar transition-colors">
              <div className="p-8 pb-16">
                <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
@@ -216,11 +253,6 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                            />
                         </div>
                         <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
-                        {photoPreview && (
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setPhotoPreview(null); }} className="text-destructive font-bold text-[9px] gap-1 h-7">
-                            <X className="w-3 h-3" /> إزالة الصورة
-                          </Button>
-                        )}
                      </div>
                      <div className="md:col-span-9 space-y-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -237,9 +269,10 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
                               <Input 
                                 value={email}
+                                disabled={!!userToEdit} // Email can't be changed after creation
                                 onChange={e => setEmail(e.target.value)}
                                 placeholder="example@bindowal.com" 
-                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all disabled:opacity-50" 
                               />
                            </div>
                            <div className="space-y-2">
@@ -251,16 +284,25 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                                 className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
                               />
                            </div>
-                           <div className="space-y-2">
-                              <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('password')}</Label>
-                              <Input 
-                                type="password" 
-                                value={password}
-                                onChange={e => setPassword(e.target.value)}
-                                placeholder="••••••••" 
-                                className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
-                              />
-                           </div>
+                           {!userToEdit && (
+                             <div className="space-y-2">
+                                <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('password')}</Label>
+                                <Input 
+                                  type="password" 
+                                  value={password}
+                                  onChange={e => setPassword(e.target.value)}
+                                  placeholder="••••••••" 
+                                  className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                                />
+                             </div>
+                           )}
+                           {userToEdit && (
+                             <div className="space-y-2 flex flex-col justify-end">
+                                <p className="text-[10px] text-muted-foreground mb-1">
+                                  {isRtl ? '* لا يمكن تغيير كلمة المرور من هنا لدواعي أمنية. استخدم زر "إرسال رابط التعيين" من الجدول.' : '* Password cannot be changed here for security. Use "Send Reset Link" from the table.'}
+                                </p>
+                             </div>
+                           )}
                         </div>
                      </div>
                   </div>
@@ -330,7 +372,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
           </div>
 
           {/* Footer - Fixed */}
-          <DialogFooter className="p-6 md:p-8 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0">
+          <DialogFooter className="p-6 md:p-8 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 transition-colors">
              <Button variant="ghost" onClick={() => setIsOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-muted/50 rounded-xl transition-all">{t('cancel')}</Button>
              <Button onClick={handleSave} disabled={isSaving} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : t('save_and_complete')}

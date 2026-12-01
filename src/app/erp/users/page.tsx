@@ -14,7 +14,8 @@ import {
   Mail, 
   Phone, 
   Loader2, 
-  Calendar 
+  Calendar,
+  Key
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -24,8 +25,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
-import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, useAuth } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
+import { sendPasswordResetEmail } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { AddUserModal } from './_components/add-user-modal';
 import { cn } from '@/lib/utils';
@@ -33,10 +35,12 @@ import { cn } from '@/lib/utils';
 export default function UsersManagement() {
   const { t, lang } = useERP();
   const firestore = useFirestore();
+  const auth = useAuth();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
 
   const [isNewUserOpen, setIsNewUserOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -68,10 +72,15 @@ export default function UsersManagement() {
     });
   }, [staff, search, statusFilter, roleFilter]);
 
+  const handleEdit = (user: any) => {
+    setEditingUser(user);
+    setIsNewUserOpen(true);
+  };
+
   const handleDelete = (userId: string, userName: string) => {
     const confirmText = isRtl 
-      ? `هل أنت متأكد من حذف الموظف "${userName}" من النظام؟` 
-      : `Are you sure you want to delete staff member "${userName}"?`;
+      ? `هل أنت متأكد من حذف الموظف "${userName}" من النظام؟ سيتم حذف بياناته من Firestore.` 
+      : `Are you sure you want to delete staff member "${userName}"? Firestore data will be removed.`;
       
     if (!window.confirm(confirmText)) return;
     
@@ -79,9 +88,26 @@ export default function UsersManagement() {
     deleteDocumentNonBlocking(docRef);
     
     toast({
-      title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تم حذف سجل الموظف بنجاح." : "Staff record deleted successfully.",
+      title: isRtl ? "تم الحذف المحلي" : "Locally Deleted",
+      description: isRtl ? "تم حذف سجل الموظف من Firestore. لحذف الحساب نهائياً يرجى استخدام Firebase Console." : "Staff record deleted from Firestore. To delete account permanently, use Firebase Console.",
     });
+  };
+
+  const handleResetPassword = async (email: string) => {
+    if (!auth || !email) return;
+    try {
+      await sendPasswordResetEmail(auth, email);
+      toast({
+        title: isRtl ? "تم إرسال الرابط" : "Link Sent",
+        description: isRtl ? "تم إرسال رابط تعيين كلمة المرور إلى بريد الموظف." : "Password reset link sent to staff email.",
+      });
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "فشل الإرسال" : "Send Failed",
+        description: err.message,
+      });
+    }
   };
 
   const handleExport = () => {
@@ -119,7 +145,7 @@ export default function UsersManagement() {
         </div>
 
         <Button 
-          onClick={() => setIsNewUserOpen(true)} 
+          onClick={() => { setEditingUser(null); setIsNewUserOpen(true); }} 
           className="h-11 px-6 rounded-md bg-premium-gradient border-none font-black shadow-lg shadow-primary/20 gap-2 text-white hover:scale-[1.02] transition-transform"
         >
            <Plus className="w-4 h-4" /> {t('add_user')}
@@ -224,11 +250,23 @@ export default function UsersManagement() {
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                       <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
+                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                       <DropdownMenuItem 
+                        onClick={() => handleEdit(user)}
+                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5"
+                       >
                           <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
                        </DropdownMenuItem>
+                       
+                       <DropdownMenuItem 
+                        onClick={() => handleResetPassword(user.email)}
+                        className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5"
+                       >
+                          <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
+                       </DropdownMenuItem>
+                       
                        <div className="h-px bg-muted my-1" />
+                       
                        <DropdownMenuItem 
                         onClick={() => handleDelete(user.id, user.name)}
                         className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold"
@@ -253,6 +291,7 @@ export default function UsersManagement() {
       <AddUserModal 
         isOpen={isNewUserOpen} 
         setIsOpen={setIsNewUserOpen} 
+        userToEdit={editingUser}
       />
     </div>
   );
