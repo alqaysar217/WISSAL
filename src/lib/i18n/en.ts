@@ -214,5 +214,12 @@ export const en = {
   export_data: "Export Data",
   settings_change: "Change Settings",
   login_sessions: "Staff Sessions Log",
-  login_sessions_desc: "Monitor staff activity within the administrative system for digital security."
+  login_sessions_desc: "Monitor staff activity within the administrative system for digital security.",
+  
+  // Deletion & Confirmation
+  delete_confirm_title: "Confirm Permanent Deletion",
+  delete_confirm_desc: "Are you sure you want to delete this staff record? Data will be permanently removed from Firestore and this action cannot be undone.",
+  delete_btn: "Delete Now",
+  update_success: "Updated Successfully",
+  update_success_desc: "Changes have been saved and staff record updated."
 }

@@ -16,7 +16,7 @@ import {
   Key
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -29,6 +29,16 @@ import { sendPasswordResetEmail } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { AddUserModal } from './_components/add-user-modal';
 import { cn } from '@/lib/utils';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function UsersManagement() {
   const { t, lang } = useERP();
@@ -43,7 +53,11 @@ export default function UsersManagement() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
 
-  // جلب الموظفين - نفلتر لاحقاً في الذاكرة لاستثناء المطورين المخفيين
+  // Delete State
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<any>(null);
+
+  // جلب الموظفين
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
@@ -57,7 +71,6 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
-      // 1. إخفاء المطورين (الحسابات التي تحمل وسم isDeveloper)
       if (u.isDeveloper) return false;
 
       const searchLower = search.toLowerCase();
@@ -78,25 +91,30 @@ export default function UsersManagement() {
     setIsNewUserOpen(true);
   };
 
-  const handleDelete = (userId: string, userName: string) => {
-    const confirmText = isRtl 
-      ? `هل أنت متأكد من حذف الموظف "${userName}"؟ سيتم حذف بياناته من قاعدة البيانات.` 
-      : `Are you sure you want to delete "${userName}"? Data will be removed from Firestore.`;
-      
-    if (!window.confirm(confirmText)) return;
+  const confirmDelete = (user: any) => {
+    setUserToDelete(user);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!userToDelete || !firestore) return;
     
-    const docRef = doc(firestore, 'users', userId);
+    const docRef = doc(firestore, 'users', userToDelete.id);
     deleteDocumentNonBlocking(docRef);
     
     toast({
+      variant: "success",
       title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تمت إزالة سجل الموظف بنجاح." : "Staff record removed successfully.",
+      description: isRtl ? `تمت إزالة سجل الموظف "${userToDelete.name}" بنجاح.` : `Staff record for "${userToDelete.name}" removed successfully.`,
     });
+
+    setIsDeleteDialogOpen(false);
+    setUserToDelete(null);
   };
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
-    auth.languageCode = 'ar'; 
+    auth.languageCode = lang; 
 
     try {
       await sendPasswordResetEmail(auth, email);
@@ -104,7 +122,7 @@ export default function UsersManagement() {
         variant: "success",
         title: isRtl ? "تم إرسال الرابط" : "Link Sent",
         description: isRtl 
-          ? `تم إرسال بريد إعادة التعيين (بالعربية) إلى: ${email}` 
+          ? `تم إرسال بريد إعادة التعيين الرسمي إلى: ${email}` 
           : `Password reset email sent to: ${email}`,
       });
     } catch (err: any) {
@@ -259,7 +277,7 @@ export default function UsersManagement() {
                           <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
                        </DropdownMenuItem>
                        <div className="h-px bg-muted my-1" />
-                       <DropdownMenuItem onClick={() => handleDelete(user.id, user.name)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold">
+                       <DropdownMenuItem onClick={() => confirmDelete(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold">
                           <Trash2 className="w-4 h-4" /> {t('delete')}
                        </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -282,6 +300,39 @@ export default function UsersManagement() {
         setIsOpen={setIsNewUserOpen} 
         userToEdit={editingUser}
       />
+
+      {/* AlertDialog for Deletion - Professional Design */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent 
+          className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
+          dir={isRtl ? 'rtl' : 'ltr'}
+        >
+          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
+            <Trash2 className="w-6 h-6 text-white" />
+          </div>
+
+          <AlertDialogHeader className="space-y-1.5 mb-6">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground">
+              {t('delete_confirm_title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1">
+              {t('delete_confirm_desc')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="w-full grid grid-cols-2 gap-3 mt-1">
+            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted hover:bg-muted/80 text-foreground transition-all">
+              {t('cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
+            >
+              {t('delete_btn')}
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
