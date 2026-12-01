@@ -72,6 +72,10 @@ export const ar = {
   delete_confirm_title: "تأكيد الحذف",
   delete_confirm_desc: "سيتم إزالة البلاغ نهائياً من سجلاتك. هل تود الاستمرار؟",
   delete_btn: "حذف الآن",
+  edit_description: "تعديل وصف المشكلة",
+  edit_desc_title: "تحديث تفاصيل البلاغ",
+  edit_desc_placeholder: "قم بتعديل وصف المشكلة هنا...",
+  save_update: "حفظ التعديلات",
 
   // Statuses
   all: "الكل",

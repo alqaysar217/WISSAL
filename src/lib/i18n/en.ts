@@ -72,6 +72,10 @@ export const en = {
   delete_confirm_title: "Confirm Deletion",
   delete_confirm_desc: "This will permanently remove the complaint from your history. Continue?",
   delete_btn: "Delete Now",
+  edit_description: "Edit Description",
+  edit_desc_title: "Update Complaint Details",
+  edit_desc_placeholder: "Update your problem description here...",
+  save_update: "Save Changes",
 
   // Statuses
   all: "All",
