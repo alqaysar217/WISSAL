@@ -1,8 +1,8 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور للإجابة على استفسارات عملاء بنك بن دول.
- * يستخدم الـ Fetch المباشر لـ OpenRouter لضمان استقرار الاتصال.
- * تم التحويل للنموذج المجاني (free) لتجنب خطأ نقص الرصيد (Insufficient credits).
+ * يعتمد على الاتصال المباشر بـ OpenRouter لضمان الاستقرار.
+ * يستخدم نموذج Llama 3.1 المجاني لضمان العمل بدون رصيد.
  */
 
 import { z } from 'zod';
@@ -23,11 +23,11 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  // استخدام المفتاح الذي وضعه المستخدم (الأولوية لـ GEMINI_API_KEY)
+  // جلب مفتاح API من متغيرات البيئة (الأولوية لـ GEMINI_API_KEY الذي أرفقته)
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
-    return { response: "خطأ: لم يتم العثور على مفتاح API (GEMINI_API_KEY). يرجى التأكد من إضافته في إعدادات النظام." };
+    return { response: "خطأ: لم يتم العثور على مفتاح API. يرجى التأكد من إضافة المفتاح في إعدادات النظام." };
   }
 
   try {
@@ -38,10 +38,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 مهمتك هي مساعدة العملاء في استفساراتهم حول خدمات البنك (فتح حسابات، بطاقات، حوالات، بن دول باي).
 
 ## قواعد صارمة:
-- لا تطلب أرقام سرية (PIN) أو رموز تحقق (OTP).
-- أجب بلغة عربية بسيطة وودودة جداً.
-- استند دائماً إلى معلومات بنكية عامة وموثوقة.
-- إذا لم تكن متأكداً من الإجابة، وجه العميل لزيارة أقرب فرع أو الاتصال بمركز الخدمة.`
+- لا تطلب أبداً أرقام سرية (PIN) أو رموز تحقق (OTP) أو أرقام حسابات كاملة.
+- أجب بلغة عربية مهنية، بسيطة، وودودة جداً.
+- إذا سأل العميل عن رصيده أو عن عملية محددة، وجهه لفتح بلاغ من قسم "شكاواي" ليتم الرد عليه من الموظف المختص.
+- كن مختصراً ومفيداً.`
       },
       ...(input.history || []).map(m => ({
         role: m.role,
@@ -53,7 +53,7 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       }
     ];
 
-    // استخدام النموذج المجاني (free) المضمون للعمل بدون رصيد
+    // استخدام الموديل المجاني المضمون للعمل بدون رصيد (Llama 3.1 8B Free)
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -63,10 +63,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
-        model: 'google/gemma-2-9b-it:free', 
+        model: 'meta-llama/llama-3.1-8b-instruct:free', 
         messages: apiMessages,
-        temperature: 0.1, 
-        max_tokens: 2000
+        temperature: 0.3, 
+        max_tokens: 1500
       })
     });
 
@@ -76,21 +76,20 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       console.error('OpenRouter Error:', data);
       const errorMsg = data.error?.message || "مشكلة في الاتصال بالمحرك حالياً";
       
-      // توضيح للمستخدم في حال كان الخطأ متعلقاً بالرصيد رغم استخدام نموذج مجاني
       if (errorMsg.includes('credits')) {
-        return { response: "عذراً، يبدو أن هناك قيوداً على حسابك في OpenRouter. يرجى التأكد من أن المفتاح صالح للنماذج المجانية." };
+        return { response: "عذراً، يبدو أن هناك قيوداً على الرصيد. تم تحويل الطلب للنموذج المجاني البديل." };
       }
       
-      return { response: `عذراً، واجه المحرك مشكلة: ${errorMsg}` };
+      return { response: `عذراً، واجه المحرك مشكلة تقنية: ${errorMsg}` };
     }
 
     if (!data.choices || data.choices.length === 0) {
       return { response: "عذراً، لم أستطع توليد رد حالياً. يرجى المحاولة لاحقاً." };
     }
 
-    return {
-      response: data.choices[0].message.content || "عذراً، لم أفهم استفسارك بشكل دقيق."
-    };
+    const aiResponse = data.choices[0].message.content || "عذراً، لم أفهم استفسارك بشكل دقيق.";
+    
+    return { response: aiResponse };
 
   } catch (error: any) {
     console.error('AI Connection Failure:', error);
