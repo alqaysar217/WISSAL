@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef } from 'react';
@@ -20,7 +21,6 @@ import {
   Upload, 
   LayoutGrid,
   FileText,
-  Image as ImageIcon,
   Loader2,
   AlertCircle,
   Search,
@@ -32,11 +32,14 @@ import {
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
 import { cn } from '@/lib/utils';
+import { useCustomer } from '@/context/customer-context';
 
 export default function NewComplaint() {
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
+  const { t, lang } = useCustomer();
+  const isRtl = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // جلب بيانات ملف المستخدم
@@ -47,7 +50,7 @@ export default function NewComplaint() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  // الخيارات الافتراضية: استفسارات عامة
+  // الخيارات الافتراضية
   const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
   const defaultType = defaultCategory.types.find(t => t.id === 'inq-other') || defaultCategory.types[0];
 
@@ -122,7 +125,7 @@ export default function NewComplaint() {
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
-      customerName: profile?.name || user.displayName || 'عميل وصال',
+      customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
       customerPhone: profile?.phone || user.phoneNumber || '',
       categoryId: selectedCategory.id,
       typeId: selectedType.id,
@@ -142,7 +145,7 @@ export default function NewComplaint() {
         addDocumentNonBlocking(collection(firestore, 'complaints', ref.id, 'events'), {
           type: 'CREATE',
           actorId: user.uid,
-          actorName: profile?.name || user.displayName || 'عميل وصال',
+          actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
           actorType: 'CUSTOMER',
           descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
           descriptionEn: 'Complaint created via Wissal App',
@@ -160,39 +163,34 @@ export default function NewComplaint() {
 
   const backgroundPattern = (
     <div className="absolute inset-0 z-0 pointer-events-none">
-      <div className="absolute inset-0 opacity-[0.04]" 
-        style={{ 
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-          backgroundSize: '52px 45px'
-        }} 
-      />
+      <div className="bg-hex-pattern" />
     </div>
   );
 
   if (isSuccess) {
     return (
-      <div className="relative min-h-full overflow-hidden flex flex-col bg-background">
+      <div className="relative min-h-full overflow-hidden flex flex-col bg-background transition-colors">
         {backgroundPattern}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in zoom-in duration-500">
           <div className="w-20 h-20 bg-green-500/10 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/10">
             <Check className="w-10 h-10 text-green-500" />
           </div>
           <div className="flex flex-col gap-2">
-            <h1 className="text-2xl font-bold text-foreground">تم إرسال بلاغك بنجاح</h1>
-            <p className="text-muted-foreground text-sm px-4">شكراً لتواصلك معنا. سنقوم بمراجعة طلبك والرد عليك في أقرب وقت ممكن.</p>
+            <h1 className="text-2xl font-bold text-foreground">{t('success_msg_title')}</h1>
+            <p className="text-muted-foreground text-sm px-4">{t('success_msg_desc')}</p>
           </div>
-          <Card className="w-full bg-white/40 backdrop-blur-md border border-primary/5 rounded-xl">
+          <Card className="w-full bg-card/40 backdrop-blur-md border border-primary/5 rounded-xl transition-colors">
             <CardContent className="p-4 flex flex-col gap-1">
-              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">رقم المرجع</span>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{t('ref_num_label')}</span>
               <span className="text-xl font-mono font-bold tracking-wider text-primary">{refNumber}</span>
             </CardContent>
           </Card>
           <div className="flex flex-col w-full gap-3 mt-4">
             <Button className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" onClick={() => router.push('/customer/complaints')}>
-              متابعة حالة البلاغ
+              {t('follow_up_btn')}
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/customer')}>
-              العودة للرئيسية
+              {t('back_home_btn')}
             </Button>
           </div>
         </div>
@@ -201,17 +199,17 @@ export default function NewComplaint() {
   }
 
   return (
-    <div className="relative min-h-full overflow-hidden bg-background">
+    <div className="relative min-h-full overflow-hidden bg-background transition-colors">
       {backgroundPattern}
       
       <div className="relative z-10 p-4 flex flex-col gap-5 pb-24 animate-in fade-in duration-500 max-w-md mx-auto">
         {/* العميل ومعلوماته في الأعلى */}
-        <div className="flex justify-between items-start mt-2 px-1">
-          <div className="flex flex-col gap-0.5">
-            <h1 className="text-xl font-bold text-foreground tracking-tight">تقديم بلاغ جديد</h1>
-            <p className="text-[11px] text-muted-foreground">يرجى تعبئة البيانات التالية بدقة</p>
+        <div className={cn("flex justify-between items-start mt-2 px-1", isRtl ? "flex-row" : "flex-row-reverse")}>
+          <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
+            <h1 className="text-xl font-bold text-foreground tracking-tight">{t('new_complaint_title')}</h1>
+            <p className="text-[11px] text-muted-foreground">{t('fill_data_accurately')}</p>
           </div>
-          <div className="flex flex-col items-end gap-0.5 text-right border-r-2 border-primary/20 pr-3">
+          <div className={cn("flex flex-col gap-0.5 text-right border-primary/20 pr-3", isRtl ? "items-end border-r-2" : "items-start border-l-2 pl-3")}>
             <span className="text-[12px] font-bold text-foreground truncate max-w-[140px]">
               {profile?.name || '...'}
             </span>
@@ -224,45 +222,46 @@ export default function NewComplaint() {
         {/* اختيارات المجال والنوع مع ميزة البحث */}
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
-            <Label className="text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider">
+            <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
               <LayoutGrid className="w-3.5 h-3.5 text-primary" />
-              مجال الخدمة
+              {t('service_domain')}
             </Label>
             <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
               <PopoverTrigger asChild>
-                <button className="flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm text-right">
-                  <span className="text-xs font-bold">{selectedCategory?.nameAr || "اختر المجال..."}</span>
+                <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-colors", isRtl ? "text-right" : "text-left flex-row-reverse")}>
+                  <span className="text-xs font-bold">{isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn || t('select_domain')}</span>
                   <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none" align="start">
+              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
                 <div className="p-3 border-b bg-muted/20">
                   <div className="relative group">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary" />
+                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
                     <Input 
-                      placeholder="ابحث عن مجال..." 
-                      className="h-9 pr-9 text-xs font-bold rounded-lg border-primary/10" 
+                      placeholder={t('search_domain')} 
+                      className={cn("h-9 text-xs font-bold rounded-lg border-primary/10", isRtl ? "pr-9" : "pl-9")} 
                       value={catSearch}
                       onChange={e => setCatSearch(e.target.value)}
                     />
                   </div>
                 </div>
-                <div className="max-h-64 overflow-y-auto py-1 bg-white">
+                <div className="max-h-64 overflow-y-auto py-1">
                   {filteredCategories.length > 0 ? (
                     filteredCategories.map(cat => (
                       <button 
                         key={cat.id} 
                         className={cn(
-                          "w-full text-right px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          isRtl ? "text-right" : "text-left",
                           selectedCategory?.id === cat.id ? "bg-primary/5 text-primary" : "text-foreground"
                         )}
                         onClick={() => handleCategoryChange(cat)}
                       >
-                        {cat.nameAr}
+                        {isRtl ? cat.nameAr : cat.nameEn}
                       </button>
                     ))
                   ) : (
-                    <div className="p-4 text-center text-xs text-muted-foreground italic">لا توجد نتائج</div>
+                    <div className="p-4 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
                   )}
                 </div>
               </PopoverContent>
@@ -270,48 +269,49 @@ export default function NewComplaint() {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider">
+            <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
               <Check className="w-3.5 h-3.5 text-primary" />
-              نوع المشكلة
+              {t('problem_type')}
             </Label>
             <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
               <PopoverTrigger asChild>
                 <button 
                   disabled={!selectedCategory}
-                  className="flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-white/90 backdrop-blur-sm shadow-sm text-right disabled:opacity-50"
+                  className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-colors disabled:opacity-50", isRtl ? "text-right" : "text-left flex-row-reverse")}
                 >
-                  <span className="text-xs font-bold">{selectedType?.nameAr || "حدد النوع..."}</span>
+                  <span className="text-xs font-bold">{selectedType ? (isRtl ? selectedType.nameAr : selectedType.nameEn) : t('select_type')}</span>
                   <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none" align="start">
+              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
                 <div className="p-3 border-b bg-muted/20">
                   <div className="relative group">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary" />
+                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
                     <Input 
-                      placeholder="ابحث عن نوع المشكلة..." 
-                      className="h-9 pr-9 text-xs font-bold rounded-lg border-primary/10" 
+                      placeholder={t('search_type')} 
+                      className={cn("h-9 text-xs font-bold rounded-lg border-primary/10", isRtl ? "pr-9" : "pl-9")} 
                       value={typeSearch}
                       onChange={e => setTypeSearch(e.target.value)}
                     />
                   </div>
                 </div>
-                <div className="max-h-64 overflow-y-auto py-1 bg-white">
+                <div className="max-h-64 overflow-y-auto py-1">
                   {filteredTypes.length > 0 ? (
                     filteredTypes.map(type => (
                       <button 
                         key={type.id} 
                         className={cn(
-                          "w-full text-right px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          isRtl ? "text-right" : "text-left",
                           selectedType?.id === type.id ? "bg-primary/5 text-primary" : "text-foreground"
                         )}
                         onClick={() => handleTypeChange(type)}
                       >
-                        {type.nameAr}
+                        {isRtl ? type.nameAr : type.nameEn}
                       </button>
                     ))
                   ) : (
-                    <div className="p-4 text-center text-xs text-muted-foreground italic">لا توجد نتائج</div>
+                    <div className="p-4 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
                   )}
                 </div>
               </PopoverContent>
@@ -321,21 +321,21 @@ export default function NewComplaint() {
 
         {selectedType && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-            <div className="bg-white/80 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-primary/5 space-y-5">
+            <div className="bg-card/80 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-primary/5 space-y-5 transition-colors">
               
               {/* الحقول الذكية المبسطة */}
               {selectedType.fields.length > 0 && (
                 <div className="space-y-4 pb-3 border-b border-dashed border-primary/10 mb-1">
-                  <p className="text-[9px] font-black text-primary uppercase tracking-widest px-1">معلومات تقنية إضافية</p>
+                  <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
                   {selectedType.fields.map(field => (
                     <div key={field.id} className="space-y-2">
-                      <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 px-1">
-                         <AlertCircle className="w-3 h-3 text-primary/60" /> {field.labelAr}
+                      <Label className={cn("text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 px-1", !isRtl && "flex-row-reverse")}>
+                         <AlertCircle className="w-3 h-3 text-primary/60" /> {isRtl ? field.labelAr : field.labelEn}
                         {field.required && <span className="text-destructive">*</span>}
                       </Label>
                       <Input 
-                        className="rounded-xl h-11 bg-secondary/30 border-primary/5 focus:bg-white transition-all text-xs font-bold" 
-                        placeholder={`أدخل ${field.labelAr}...`}
+                        className={cn("rounded-xl h-11 bg-secondary/30 border-primary/5 focus:bg-card transition-all text-xs font-bold", isRtl ? "text-right" : "text-left")} 
+                        placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
                         value={dynamicValues[field.id] || ''}
                         onChange={(e) => handleDynamicChange(field.id, e.target.value)}
                       />
@@ -345,13 +345,13 @@ export default function NewComplaint() {
               )}
 
               <div className="space-y-2">
-                <Label className="text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1">
+                <Label className={cn("text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
                   <FileText className="w-3.5 h-3.5 text-primary" />
-                  وصف المشكلة بالتفصيل
+                  {t('problem_description_label')}
                 </Label>
                 <Textarea 
-                  className="rounded-xl min-h-[140px] bg-secondary/30 border-primary/5 focus:bg-white transition-all resize-none text-[13px] leading-relaxed font-medium"
-                  placeholder="اشرح ما حدث معك بوضوح لنتمكن من مساعدتك..."
+                  className={cn("rounded-xl min-h-[140px] bg-secondary/30 border-primary/5 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium", isRtl ? "text-right" : "text-left")}
+                  placeholder={t('description_detail_placeholder')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
@@ -359,24 +359,24 @@ export default function NewComplaint() {
             </div>
 
             <div className="space-y-3">
-              <Label className="text-[12px] font-bold flex items-center gap-2 px-1 text-foreground">
+              <Label className={cn("text-[12px] font-bold flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
                 <Upload className="w-3.5 h-3.5 text-primary" />
-                المرفقات (اختياري)
+                {t('attachments_label')}
               </Label>
               
               <div className="flex flex-col gap-3">
                 {/* منطقة الرفع الموحدة */}
                 <button 
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center p-6 bg-white/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
+                  className="flex flex-col items-center justify-center p-6 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
                 >
                   <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors">
                     <Camera className="w-6 h-6 text-primary" />
                   </div>
                   <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs font-bold text-foreground">رفع صور أو ملفات PDF</span>
+                    <span className="text-xs font-bold text-foreground">{t('upload_files_title')}</span>
                     <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed">
-                      يرجى إرفاق صورة البطاقة، لقطة للمشكلة، أو أي مستندات تدعم طلبك.
+                      {t('upload_files_desc')}
                     </span>
                   </div>
                   <input 
@@ -393,11 +393,11 @@ export default function NewComplaint() {
                 {attachments.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     {attachments.map((file) => (
-                      <div key={file.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-white shadow-sm">
+                      <div key={file.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-card shadow-sm transition-colors">
                         {file.isImage ? (
                           <img src={file.preview} alt="preview" className="w-full h-full object-cover" />
                         ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-slate-50">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
                             <FileIcon className="w-8 h-8 text-primary/40" />
                             <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
                               {file.file.name}
@@ -406,7 +406,7 @@ export default function NewComplaint() {
                         )}
                         <button 
                           onClick={() => removeAttachment(file.id)}
-                          className="absolute top-1 left-1 p-1.5 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform"
+                          className={cn("absolute top-1 p-1.5 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform", isRtl ? "left-1" : "right-1")}
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -423,10 +423,10 @@ export default function NewComplaint() {
                 onClick={handleSubmit}
                 disabled={isSubmitting || !description || !selectedType || (selectedType.fields.some(f => f.required && !dynamicValues[f.id]))}
               >
-                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : 'إرسال البلاغ فوراً'}
+                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('submit_btn')}
               </Button>
-              <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-medium">
-                بالضغط على إرسال، أنت تقر بصحة البيانات المقدمة وتفوض البنك لمراجعة طلبك.
+              <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-medium leading-relaxed">
+                {t('agreement_text')}
               </p>
             </div>
           </div>
