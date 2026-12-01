@@ -64,6 +64,7 @@ export const en = {
   modified_label: "(Modified)",
   timeline_chat: "Timeline & Chat",
   reply_placeholder: "Type your reply here...",
+  reply: "Reply",
   loading_complaint: "Opening complaint file...",
   complaint_not_found: "Sorry, complaint not found.",
   submitted_on: "Submitted",

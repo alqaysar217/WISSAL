@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, addDoc } from 'firebase/firestore';
@@ -14,7 +14,10 @@ import {
   Image as ImageIcon,
   MoreVertical,
   Trash2,
-  Pencil
+  Pencil,
+  Paperclip,
+  X,
+  Camera
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,6 +65,9 @@ export default function ComplaintDetail() {
 
   const [msgInput, setMsgInput] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
+  const replyFileInputRef = useRef<HTMLInputElement>(null);
+  const replyInputRef = useRef<HTMLInputElement>(null);
   
   // States for Actions
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -81,10 +87,38 @@ export default function ComplaintDetail() {
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const newAttachments = await Promise.all(files.map(async file => {
+      const base64 = await fileToBase64(file);
+      return {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        preview: file.type.startsWith('image/') ? base64 : '',
+        base64
+      };
+    }));
+    setReplyAttachments(prev => [...prev, ...newAttachments]);
+  };
+
+  const removeReplyAttachment = (id: string) => {
+    setReplyAttachments(prev => prev.filter(a => a.id !== id));
+  };
+
   const handleSend = async () => {
-    if (!msgInput.trim() || !user || !complaintId) return;
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId) return;
     setIsSending(true);
     try {
+      const base64List = replyAttachments.map(a => a.base64);
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: 'MESSAGE',
         actorId: user.uid,
@@ -92,9 +126,11 @@ export default function ComplaintDetail() {
         actorType: 'CUSTOMER',
         descriptionAr: msgInput,
         descriptionEn: msgInput,
+        attachments: base64List,
         createdAt: serverTimestamp(),
       });
       setMsgInput('');
+      setReplyAttachments([]);
     } catch (e) {
       console.error(e);
     } finally {
@@ -118,9 +154,6 @@ export default function ComplaintDetail() {
       updatedAt: serverTimestamp()
     });
     
-    // ملاحظة: قمنا بإزالة إضافة حدث "تعديل الوصف" يدوياً لتجنب الزحام في المحادثة
-    // حيث يظهر مؤشر "معدل" في البطاقة العلوية أصلاً.
-
     // 2. تحليل الذكاء الاصطناعي الجديد بناءً على التعديل
     try {
       const aiResult = await bankingInquiry({ 
@@ -128,18 +161,18 @@ export default function ComplaintDetail() {
       });
       
       if (aiResult && aiResult.response) {
-        // البحث عن آخر رد للذكاء الاصطناعي لتحديثه بدلاً من إضافة رد جديد (استجابة لملاحظة العميل)
-        const lastAIEvent = events?.slice().reverse().find(e => e.actorId === 'wissal-ai');
+        // البحث عن آخر رد للذكاء الاصطناعي لتحديثه (نستخدم events الحالية من الحالة)
+        const lastAIEvent = events?.slice().reverse().find(e => e.actorType === 'AI');
         
         if (lastAIEvent) {
           const eventRef = doc(firestore, 'complaints', complaintId, 'events', lastAIEvent.id);
           updateDocumentNonBlocking(eventRef, {
             descriptionAr: aiResult.response,
             descriptionEn: aiResult.response,
-            createdAt: serverTimestamp() // تحديث الوقت ليظهر في الأسفل كأحدث رد
+            updatedAt: serverTimestamp() // تحديث وقت التعديل
           });
         } else {
-          // إذا لم يوجد رد سابق (حالة نادرة)، نضيف واحداً جديداً
+          // إذا لم يوجد رد سابق، نضيف واحداً جديداً
           await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
             type: 'MESSAGE',
             actorId: 'wissal-ai',
@@ -157,6 +190,11 @@ export default function ComplaintDetail() {
 
     setIsUpdatingDesc(false);
     setIsEditDialogOpen(false);
+  };
+
+  const scrollToReply = () => {
+    replyInputRef.current?.focus();
+    replyInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
 
   const getStatusLabel = (status: string) => {
@@ -184,7 +222,7 @@ export default function ComplaintDetail() {
   );
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors">
+    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors pb-24">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b p-4 flex items-center justify-between transition-colors">
         <div className="flex items-center gap-4">
@@ -229,7 +267,7 @@ export default function ComplaintDetail() {
         </DropdownMenu>
       </div>
 
-      <div className="p-4 flex flex-col gap-6 pb-32">
+      <div className="p-4 flex flex-col gap-6">
         {/* Info Card */}
         <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5 transition-colors">
            <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
@@ -263,7 +301,6 @@ export default function ComplaintDetail() {
                 </div>
               )}
 
-              {/* المرفقات المحفوظة فعلياً */}
               {(complaint as any).attachments && (complaint as any).attachments.length > 0 && (
                 <div className="pt-4 border-t border-dashed border-border/50 space-y-3">
                    <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-2", isRtl ? "text-right" : "text-left")}>
@@ -290,6 +327,9 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-5">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isCustomer = event.actorType === 'CUSTOMER';
+                const isAI = event.actorType === 'AI';
+                const isEmployee = event.actorType === 'EMPLOYEE';
+                
                 return (
                   <div key={event.id} className={cn(
                     "flex flex-col gap-1.5 max-w-[92%] transition-all",
@@ -306,13 +346,37 @@ export default function ComplaintDetail() {
                             {isRtl ? event.descriptionAr : event.descriptionEn}
                           </ReactMarkdown>
                         </div>
+                        
+                        {/* عرض المرفقات في المحادثة إن وجدت */}
+                        {(event as any).attachments && (event as any).attachments.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
+                            {(event as any).attachments.map((b64: string, idx: number) => (
+                              <img key={idx} src={b64} alt="attachment" className="rounded-md w-full aspect-square object-cover bg-black/10" />
+                            ))}
+                          </div>
+                        )}
                      </div>
-                     <span className={cn(
-                       "text-[9px] text-muted-foreground font-bold px-1 uppercase tracking-tighter opacity-70",
-                       isRtl ? (isCustomer ? "text-right" : "text-left") : (isCustomer ? "text-left" : "text-right")
+                     <div className={cn(
+                       "flex items-center gap-2 px-1",
+                       isRtl ? (isCustomer ? "flex-row-reverse" : "flex-row") : (isCustomer ? "flex-row" : "flex-row-reverse")
                      )}>
-                        {event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
-                     </span>
+                        <span className={cn(
+                          "text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-70"
+                        )}>
+                           {event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
+                        </span>
+                        
+                        {isEmployee && (
+                          <Button 
+                            variant="link" 
+                            size="sm" 
+                            onClick={scrollToReply}
+                            className="h-auto p-0 text-[10px] font-black text-primary uppercase"
+                          >
+                            {t('reply')}
+                          </Button>
+                        )}
+                     </div>
                   </div>
                 );
               })}
@@ -322,28 +386,65 @@ export default function ComplaintDetail() {
 
       {/* Reply Bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 dark:bg-card/90 backdrop-blur-xl border-t border-border z-50 transition-colors">
-         <div className="max-w-md mx-auto flex gap-2 items-center">
-            <div className={cn(
-              "flex-1 h-12 bg-muted/30 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all shadow-inner",
-              isRtl ? "text-right" : "text-left"
-            )}>
-               <input 
-                 className={cn("w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
-                 placeholder={t('reply_placeholder')}
-                 value={msgInput}
-                 onChange={(e) => setMsgInput(e.target.value)}
-                 onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-                 disabled={isSending}
-               />
+         <div className="max-w-md mx-auto space-y-3">
+            {/* معاينة المرفقات قبل الإرسال */}
+            {replyAttachments.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                {replyAttachments.map(a => (
+                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-md overflow-hidden border border-primary/10 shadow-sm bg-muted">
+                    <img src={a.preview} className="w-full h-full object-cover" />
+                    <button 
+                      onClick={() => removeReplyAttachment(a.id)}
+                      className="absolute top-0 right-0 p-1 bg-destructive text-white rounded-bl-md shadow-lg"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-2 items-center">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-12 w-12 rounded-md border-primary/10 bg-card shrink-0 hover:bg-primary/5"
+                onClick={() => replyFileInputRef.current?.click()}
+              >
+                <Paperclip className="w-5 h-5 text-primary/60" />
+              </Button>
+              <input 
+                type="file" 
+                ref={replyFileInputRef} 
+                className="hidden" 
+                accept="image/*" 
+                multiple 
+                onChange={handleReplyFileChange} 
+              />
+              
+              <div className={cn(
+                "flex-1 h-12 bg-muted/30 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all shadow-inner",
+                isRtl ? "text-right" : "text-left"
+              )}>
+                 <input 
+                   ref={replyInputRef}
+                   className={cn("w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
+                   placeholder={t('reply_placeholder')}
+                   value={msgInput}
+                   onChange={(e) => setMsgInput(e.target.value)}
+                   onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+                   disabled={isSending}
+                 />
+              </div>
+              <Button 
+                size="icon" 
+                className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
+                onClick={handleSend}
+                disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}
+              >
+                 {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+              </Button>
             </div>
-            <Button 
-              size="icon" 
-              className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none"
-              onClick={handleSend}
-              disabled={!msgInput.trim() || isSending}
-            >
-               {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
-            </Button>
          </div>
       </div>
 

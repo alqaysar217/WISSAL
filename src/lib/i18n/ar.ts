@@ -64,6 +64,7 @@ export const ar = {
   modified_label: "(معدّل)",
   timeline_chat: "الجدول الزمني والمحادثة",
   reply_placeholder: "اكتب ردك هنا...",
+  reply: "رد",
   loading_complaint: "جاري فتح ملف البلاغ...",
   complaint_not_found: "عذراً، البلاغ غير موجود.",
   submitted_on: "تقديم",
