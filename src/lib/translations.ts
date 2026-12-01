@@ -35,6 +35,16 @@ export const translations = {
     security_desc: "بنك بن دول يلتزم بأعلى معايير الخصوصية. لا تشارك بياناتك السرية مع أحد.",
     auto: "تلقائي",
 
+    // Profile Edit
+    edit_profile: "تعديل الملف الشخصي",
+    edit_profile_desc: "لأسباب أمنية، يمكنك فقط تعديل اسمك وصورتك. لتغيير رقم الهاتف، يرجى مراجعة أقرب فرع للبنك.",
+    change_photo_hint: "اضغط لتغيير الصورة الشخصية",
+    phone_readonly: "رقم الهاتف (للقراءة فقط)",
+    email_readonly: "البريد الإلكتروني (للقراءة فقط)",
+    save_changes: "حفظ التغييرات",
+    update_success: "تم التحديث بنجاح",
+    update_success_desc: "تم حفظ تغييرات ملفك الشخصي بنجاح.",
+
     // Complaints Box
     complaints_box: "صندوق الشكاوى",
     all_complaints: "كل الشكاوى",
@@ -365,6 +375,16 @@ export const translations = {
     security_important: "Your Security",
     security_desc: "Bin Dowal Bank is committed to privacy. Never share your secret data.",
     auto: "Auto",
+
+    // Profile Edit
+    edit_profile: "Edit Profile",
+    edit_profile_desc: "For security reasons, you can only edit your name and photo. To change your phone number, please visit your nearest branch.",
+    change_photo_hint: "Click to change profile photo",
+    phone_readonly: "Phone Number (Read-only)",
+    email_readonly: "Email (Read-only)",
+    save_changes: "Save Changes",
+    update_success: "Update Successful",
+    update_success_desc: "Your profile changes have been saved successfully.",
 
     // Complaints Box
     complaints_box: "Complaints Box",
