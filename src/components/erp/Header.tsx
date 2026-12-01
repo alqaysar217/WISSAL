@@ -4,7 +4,7 @@ import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 }
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useERP } from '@/context/erp-context';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import {
   Dialog,
@@ -17,17 +17,22 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 
 export function Header() {
-  const { lang, setLang, theme, toggleTheme } = useERP();
+  const { lang, setLang, theme, toggleTheme, userProfile, t } = useERP();
   const isRtl = lang === 'ar';
+
+  // Fallback data if profile is not loaded yet
+  const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
+  const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';
+  const displayDept = userProfile?.department ? t(userProfile.department as any) : '...';
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
-      {/* Group 1: Sidebar Toggle (Right in RTL, Left in LTR) */}
+      {/* Group 1: Sidebar Toggle */}
       <div className="flex items-center">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
       </div>
 
-      {/* Group 2: Utilities and Profile (Opposite Side - Left in RTL, Right in LTR) */}
+      {/* Group 2: Utilities and Profile */}
       <div className="flex items-center gap-2 sm:gap-4">
         {/* Language Switcher */}
         <Button 
@@ -59,16 +64,23 @@ export function Header() {
 
         <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
 
-        {/* Profile (Name, Role, Avatar) - Clickable for details */}
+        {/* Profile (Real User Data) */}
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center gap-3 cursor-pointer group hover:bg-primary/5 p-1.5 px-3 rounded-md transition-all">
               <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
-                <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">أحمد المطور</span>
-                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">مدير النظام</span>
+                <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">
+                  {displayName}
+                </span>
+                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">
+                  {displayRole}
+                </span>
               </div>
               <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform group-hover:scale-105">
-                <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">أ</AvatarFallback>
+                <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
+                <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">
+                  {userProfile?.name?.charAt(0) || 'U'}
+                </AvatarFallback>
               </Avatar>
             </div>
           </DialogTrigger>
@@ -78,11 +90,16 @@ export function Header() {
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
               <div className="flex flex-col items-center gap-4 relative z-10">
                 <Avatar className="w-24 h-24 border-4 border-white/20 shadow-2xl rounded-xl">
-                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">أ</AvatarFallback>
+                  <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
+                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">
+                    {userProfile?.name?.charAt(0) || 'U'}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="text-center space-y-1">
-                  <DialogTitle className="text-2xl font-black">أحمد المطور</DialogTitle>
-                  <p className="text-white/70 text-sm font-bold uppercase tracking-wider">مدير النظام (IT Department)</p>
+                  <DialogTitle className="text-2xl font-black">{displayName}</DialogTitle>
+                  <p className="text-white/70 text-sm font-bold uppercase tracking-wider">
+                    {displayRole} ({displayDept})
+                  </p>
                 </div>
               </div>
             </div>
@@ -95,7 +112,7 @@ export function Header() {
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                        <User className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الاسم الكامل' : 'Full Name'}
                     </Label>
-                    <Input disabled value="أحمد المطور" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100" />
+                    <Input disabled value={displayName} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100" />
                   </div>
 
                   {/* Email */}
@@ -103,7 +120,7 @@ export function Header() {
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                        <Mail className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'البريد الإلكتروني' : 'Email Address'}
                     </Label>
-                    <Input disabled value="admin@bindowal.com" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
+                    <Input disabled value={userProfile?.email || '---'} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
                   </div>
 
                   {/* Phone */}
@@ -111,7 +128,7 @@ export function Header() {
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                        <Phone className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'رقم الهاتف' : 'Phone Number'}
                     </Label>
-                    <Input disabled value="+967 777111222" className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
+                    <Input disabled value={userProfile?.phone || '---'} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
                   </div>
 
                   {/* Department & Role Info */}
@@ -120,13 +137,13 @@ export function Header() {
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                          <Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم' : 'Department'}
                       </Label>
-                      <Input disabled value={isRtl ? 'تقنية المعلومات' : 'IT'} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
+                      <Input disabled value={displayDept} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
                     </div>
                     <div className="space-y-1.5">
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                          <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'المستوى' : 'Level'}
                       </Label>
-                      <Input disabled value={isRtl ? 'مدير نظام' : 'System Admin'} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
+                      <Input disabled value={displayRole} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
                     </div>
                   </div>
                </div>
