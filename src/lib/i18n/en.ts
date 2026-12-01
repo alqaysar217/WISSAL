@@ -215,6 +215,7 @@ export const en = {
   settings_change: "Change Settings",
   login_sessions: "Staff Sessions Log",
   login_sessions_desc: "Monitor staff activity within the administrative system for digital security.",
+  login_time: "Login Time",
   
   // Deletion & Confirmation
   delete_confirm_title: "Confirm Permanent Deletion",
