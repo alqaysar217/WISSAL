@@ -12,8 +12,8 @@ import {
   Loader2,
   Inbox,
   Filter,
-  ArrowDownWideArrow,
-  ArrowUpWideArrow,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
   Check
 } from 'lucide-react';
 import Link from 'next/link';
@@ -135,7 +135,7 @@ export default function ComplaintsList() {
             )}
             title={isRtl ? 'ترتيب زمني' : 'Sort by date'}
           >
-            {sortOrder === 'desc' ? <ArrowDownWideArrow className="w-5 h-5" /> : <ArrowUpWideArrow className="w-5 h-5" />}
+            {sortOrder === 'desc' ? <ArrowDownWideNarrow className="w-5 h-5" /> : <ArrowUpNarrowWide className="w-5 h-5" />}
           </button>
 
           {/* Filter Popover */}
