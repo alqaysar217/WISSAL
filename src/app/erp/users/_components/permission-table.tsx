@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { 
   Table, 
   TableBody, 
@@ -34,12 +33,14 @@ const featureList = [
   { id: 'audit_log', labelKey: 'audit_log' }
 ];
 
-export function PermissionTable() {
+interface PermissionTableProps {
+  permissions: Record<string, boolean>;
+  setPermissions: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+}
+
+export function PermissionTable({ permissions, setPermissions }: PermissionTableProps) {
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
-
-  // State to track permissions interactively for the prototype
-  const [permissions, setPermissions] = useState<Record<string, boolean>>({});
 
   // Toggle everything in the matrix
   const toggleAll = (checked: boolean) => {
@@ -79,7 +80,7 @@ export function PermissionTable() {
        {/* 1. Global Master Toggle Card */}
        <div className="bg-primary/5 border border-primary/10 p-5 rounded-xl flex items-center justify-between group hover:bg-primary/10 transition-all shadow-sm">
           <div className="flex items-center gap-4">
-             <div className="w-12 h-12 rounded-xl bg-white shadow-sm flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300">
+             <div className="w-12 h-12 rounded-xl bg-background shadow-sm flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300 border border-primary/5">
                 <ShieldCheck className="w-6 h-6" />
              </div>
              <div className="flex flex-col gap-0.5">
@@ -94,9 +95,9 @@ export function PermissionTable() {
        </div>
 
        {/* 2. Detailed Matrix Table */}
-       <div className="bg-white rounded-2xl border border-primary/5 overflow-hidden shadow-sm">
+       <div className="bg-background dark:bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm transition-colors">
           <Table>
-             <TableHeader className="bg-muted/50">
+             <TableHeader className="bg-muted/30">
                <TableRow className="h-16 border-b-border/30">
                  <TableHead className={cn("font-black text-[11px] uppercase tracking-widest text-muted-foreground min-w-[200px]", isRtl ? "text-right" : "text-left")}>
                    {t('feature_interface')}
@@ -131,7 +132,7 @@ export function PermissionTable() {
              </TableHeader>
              <TableBody>
                {featureList.map((f) => (
-                 <TableRow key={f.id} className="hover:bg-primary/[0.01] border-b last:border-0 h-14 transition-colors">
+                 <TableRow key={f.id} className="hover:bg-primary/[0.01] border-b border-border/20 last:border-0 h-14 transition-colors">
                    <TableCell className="font-bold text-xs text-foreground/80 py-4">{t(f.labelKey as any)}</TableCell>
                    
                    {['v', 'c', 'u', 'd'].map((op) => (

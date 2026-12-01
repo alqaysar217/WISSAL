@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { 
   UserCheck, 
   User, 
@@ -10,7 +10,8 @@ import {
   ChevronDown, 
   Search,
   Key,
-  Loader2
+  Loader2,
+  X
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -24,12 +25,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { PermissionTable } from './permission-table';
+
+// Firebase Imports for real creation
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { firebaseConfig } from '@/firebase/config';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -41,38 +49,119 @@ const departmentsList = [
   'financing', 'security', 'branches', 'hr', 'agents', 'call_center', 'compliance'
 ];
 
-const rolesList = ['top_management', 'manager', 'employee'];
+const rolesList = ['TOP_MANAGEMENT', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'ADMIN'];
 
 export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
   const { t, lang } = useERP();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  
   const [activeTab, setActiveTab] = useState('basic');
   const [isSaving, setIsSaving] = useState(false);
   const isRtl = lang === 'ar';
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Form State
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [selectedDept, setSelectedDept] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
+  const [permissions, setPermissions] = useState<Record<string, boolean>>({});
+
+  // UI Search States
   const [deptSearch, setDeptSearch] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const [isRoleOpen, setIsRoleOpen] = useState(false);
 
-  const handleSave = () => {
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      toast({ title: t('save'), description: isRtl ? 'تم حفظ بيانات الموظف والصلاحيات بنجاح' : 'Staff data and permissions saved successfully' });
-      setIsOpen(false);
-    }, 1000);
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPhotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleResetPassword = () => {
-    toast({ title: t('reset_pass_link'), description: isRtl ? 'تم إرسال رابط إعادة التعيين للبريد الإلكتروني' : 'Reset link sent to email address' });
+  const handleSave = async () => {
+    if (!name || !email || !password || !selectedRole || !selectedDept) {
+      toast({ 
+        variant: "destructive", 
+        title: isRtl ? "بيانات ناقصة" : "Missing Data",
+        description: isRtl ? "يرجى تعبئة كافة الحقول المطلوبة" : "Please fill all required fields"
+      });
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      // Use a secondary auth instance to avoid signing out the current admin
+      const secondaryApp = getApps().find(a => a.name === 'secondary-creation') || initializeApp(firebaseConfig, 'secondary-creation');
+      const secondaryAuth = getAuth(secondaryApp);
+      
+      // 1. Create the user in Authentication
+      const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+      const newUid = userCredential.user.uid;
+
+      // 2. Immediate Sign out of the secondary instance to be safe
+      await signOut(secondaryAuth);
+
+      // 3. Create the user document in Firestore using our existing setDocumentNonBlocking
+      const userDocRef = doc(firestore, 'users', newUid);
+      setDocumentNonBlocking(userDocRef, {
+        uid: newUid,
+        name,
+        email,
+        phone,
+        role: selectedRole.toUpperCase(),
+        department: selectedDept,
+        status: 'active',
+        photoURL: photoPreview,
+        permissions: permissions,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      toast({ 
+        title: isRtl ? "تم بنجاح" : "Success", 
+        description: isRtl ? "تم إنشاء حساب الموظف وحفظ بياناته بنجاح" : "Staff account created and data saved successfully" 
+      });
+      
+      setIsOpen(false);
+      resetForm();
+    } catch (err: any) {
+      console.error("User Creation Error:", err);
+      toast({ 
+        variant: "destructive", 
+        title: isRtl ? "خطأ في الإنشاء" : "Creation Error", 
+        description: err.message 
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const resetForm = () => {
+    setName('');
+    setEmail('');
+    setPhone('');
+    setPassword('');
+    setPhotoPreview(null);
+    setSelectedDept('');
+    setSelectedRole('');
+    setPermissions({});
+    setActiveTab('basic');
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 border-none shadow-2xl rounded-2xl bg-card overflow-hidden">
+      <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 border-none shadow-2xl rounded-2xl bg-card overflow-hidden transition-colors">
         {/* Header - Fixed */}
         <div className="bg-premium-gradient p-6 text-white relative shrink-0">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
@@ -89,7 +178,7 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
           </DialogHeader>
         </div>
         
-        {/* Main Tabs - Content scrollable independently */}
+        {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="px-8 border-b bg-muted/20 shrink-0">
              <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
@@ -105,44 +194,72 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
              </TabsList>
           </div>
 
-          {/* This container handles the vertical scrolling for all tabs content */}
-          <div className="flex-1 overflow-y-auto min-h-0 bg-slate-50/30 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto min-h-0 bg-background/50 dark:bg-card/50 custom-scrollbar">
              <div className="p-8 pb-16">
                <TabsContent value="basic" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
                      <div className="md:col-span-3 flex flex-col items-center gap-4">
-                        <div className="relative group cursor-pointer">
-                           <Avatar className="w-36 h-36 rounded-2xl border-4 border-white shadow-sm hover:brightness-90 transition-all overflow-hidden bg-muted">
-                             <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-16 h-12" /></AvatarFallback>
+                        <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                           <Avatar className="w-36 h-36 rounded-2xl border-4 border-card shadow-lg hover:brightness-90 transition-all overflow-hidden bg-muted">
+                             <AvatarImage src={photoPreview || ""} className="object-cover" />
+                             <AvatarFallback className="bg-muted text-muted-foreground"><User className="w-16 h-12 opacity-30" /></AvatarFallback>
                            </Avatar>
-                           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/20 rounded-2xl">
+                           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-2xl">
                               <Camera className="w-10 h-10 text-white" />
                            </div>
+                           <input 
+                             type="file" 
+                             ref={fileInputRef} 
+                             className="hidden" 
+                             accept="image/*" 
+                             onChange={handleImageChange} 
+                           />
                         </div>
                         <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
+                        {photoPreview && (
+                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setPhotoPreview(null); }} className="text-destructive font-bold text-[9px] gap-1 h-7">
+                            <X className="w-3 h-3" /> إزالة الصورة
+                          </Button>
+                        )}
                      </div>
                      <div className="md:col-span-9 space-y-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('full_name')}</Label>
-                              <Input placeholder={t('full_name')} className="h-12 rounded-xl font-bold bg-white border-primary/5 shadow-sm" />
+                              <Input 
+                                value={name}
+                                onChange={e => setName(e.target.value)}
+                                placeholder={t('full_name')} 
+                                className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                              />
                            </div>
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
-                              <Input placeholder="example@bindowal.com" className="h-12 rounded-xl font-bold ltr text-left bg-white border-primary/5 shadow-sm" />
+                              <Input 
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                placeholder="example@bindowal.com" 
+                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                              />
                            </div>
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('phone')}</Label>
-                              <Input placeholder="7XXXXXXXX" className="h-12 rounded-xl font-bold ltr text-left bg-white border-primary/5 shadow-sm" />
+                              <Input 
+                                value={phone}
+                                onChange={e => setPhone(e.target.value)}
+                                placeholder="7XXXXXXXX" 
+                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                              />
                            </div>
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('password')}</Label>
-                              <div className="flex gap-2">
-                                 <Input type="password" placeholder="••••••••" className="h-12 rounded-xl font-bold bg-white border-primary/5 shadow-sm" />
-                                 <Button variant="outline" className="h-12 rounded-xl border-primary/10 gap-2 shrink-0 text-primary font-bold text-xs" onClick={handleResetPassword}>
-                                    <Key className="w-4 h-4" /> {t('reset_pass_link')}
-                                 </Button>
-                              </div>
+                              <Input 
+                                type="password" 
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                placeholder="••••••••" 
+                                className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
+                              />
                            </div>
                         </div>
                      </div>
@@ -155,12 +272,12 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                         <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
                         <Popover open={isDeptOpen} onOpenChange={setIsDeptOpen}>
                            <PopoverTrigger asChild>
-                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-white border-primary/5 shadow-sm">
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-background border-primary/10 shadow-sm hover:bg-muted/30">
                                {selectedDept ? t(selectedDept as any) : t('select_dept')}
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
                            </PopoverTrigger>
-                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-none" align="start">
+                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
                                  <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
@@ -181,12 +298,12 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                         <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('roles')}</Label>
                         <Popover open={isRoleOpen} onOpenChange={setIsRoleOpen}>
                            <PopoverTrigger asChild>
-                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-white border-primary/5 shadow-sm">
-                               {selectedRole ? t(selectedRole as any) : t('select_role')}
+                             <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-background border-primary/10 shadow-sm hover:bg-muted/30">
+                               {selectedRole ? t(selectedRole.toLowerCase() as any) : t('select_role')}
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
                            </PopoverTrigger>
-                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-none" align="start">
+                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
                                  <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
@@ -194,9 +311,9 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1">
-                               {rolesList.filter(r => t(r as any).includes(roleSearch)).map(role => (
+                               {rolesList.filter(r => t(r.toLowerCase() as any).includes(roleSearch)).map(role => (
                                  <button key={role} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedRole(role); setIsRoleOpen(false); }}>
-                                   {t(role as any)}
+                                   {t(role.toLowerCase() as any)}
                                  </button>
                                ))}
                              </div>
@@ -207,13 +324,13 @@ export function AddUserModal({ isOpen, setIsOpen }: AddUserModalProps) {
                </TabsContent>
 
                <TabsContent value="permissions" className="m-0 animate-in fade-in slide-in-from-bottom-2 duration-300 outline-none">
-                  <PermissionTable />
+                  <PermissionTable permissions={permissions} setPermissions={setPermissions} />
                </TabsContent>
              </div>
           </div>
 
           {/* Footer - Fixed */}
-          <DialogFooter className="p-6 md:p-8 bg-muted/20 border-t gap-3 shrink-0">
+          <DialogFooter className="p-6 md:p-8 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0">
              <Button variant="ghost" onClick={() => setIsOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-muted/50 rounded-xl transition-all">{t('cancel')}</Button>
              <Button onClick={handleSave} disabled={isSaving} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
                 {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : t('save_and_complete')}
