@@ -28,7 +28,7 @@ const API_KEY = process.env.GEMINI_API_KEY;
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   
   if (!API_KEY) {
-    return { response: "يرجى إضافة GEMINI_API_KEY في إعدادات البيئة (Environment Variables) ليعمل محرك جيما الذكي." };
+    return { response: "خطأ: لم يتم العثور على المفتاح (GEMINI_API_KEY) في إعدادات النظام. يرجى إضافته ليعمل المحرك." };
   } 
 
   try {
@@ -61,6 +61,8 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       headers: {
         'Authorization': `Bearer ${API_KEY}`,
         'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://wissal-bank.app', // مرجع اختياري مطلوب أحياناً
+        'X-Title': 'Wissal Bank Assistant'
       },
       body: JSON.stringify({
         model: 'google/gemma-2-27b-it',
@@ -74,7 +76,17 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     
     if (!response.ok) {
       console.error('OpenRouter Error:', data);
-      throw new Error(data.error?.message || "فشل الاتصال بمحرك الذكاء الاصطناعي");
+      const errorMsg = data.error?.message || "فشل الاتصال";
+      
+      if (response.status === 401) return { response: "عذراً، مفتاح API المستخدم غير صالح أو منتهي الصلاحية. يرجى التحقق منه في ملف .env" };
+      if (response.status === 402) return { response: "عذراً، يبدو أن رصيدك في OpenRouter قد نفذ. يرجى شحن الرصيد للمتابعة." };
+      if (response.status === 429) return { response: "عذراً، لقد تجاوزت عدد الطلبات المسموح بها حالياً. يرجى المحاولة بعد قليل." };
+      
+      throw new Error(errorMsg);
+    }
+
+    if (!data.choices || data.choices.length === 0) {
+      return { response: "عذراً، لم يقم المحرك بتوليد أي رد. يرجى المحاولة مرة أخرى." };
     }
 
     return {
@@ -83,6 +95,6 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 
   } catch (error: any) {
     console.error('AI Banking Error (Gemma):', error);
-    return { response: "عذراً، واجهت مشكلة تقنية بسيطة في الاتصال بمحرك جيما. يرجى التأكد من صحة المفتاح والمحاولة مرة أخرى." };
+    return { response: `عذراً، واجهت مشكلة تقنية في الاتصال بمحرك جيما. التفاصيل: ${error.message}` };
   }
 }
