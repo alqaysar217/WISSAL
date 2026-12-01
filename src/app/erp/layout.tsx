@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -8,7 +7,8 @@ import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ShieldAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   const { lang, theme, userProfile, isProfileLoading } = useERP();
@@ -36,7 +36,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
   // حالة التحميل الأولية أو انتظار ملف المستخدم
-  if (!mounted || isProfileLoading) {
+  if (!mounted || (isProfileLoading && !isLoginPage)) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
@@ -45,7 +45,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // إذا كانت صفحة الدخول، نعرضها دون الحاجة للملف
+  // إذا كانت صفحة الدخول، نعرضها
   if (isLoginPage) {
     return (
       <div 
@@ -60,13 +60,19 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف
-  // هذا يحمي من انطلاق الاستعلامات الإدارية قبل التحويل التلقائي
+  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (ما لم نكن في صفحة الدخول)
   if (!userProfile || userProfile.role === 'CUSTOMER') {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 opacity-50">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-xs font-bold uppercase tracking-widest">جاري توجيهك للمنصة الصحيحة...</p>
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6">
+        <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center">
+          <ShieldAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-black">دخول غير مصرح</h2>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto">عذراً، حسابك لا يملك الصلاحيات الكافية للوصول إلى لوحة التحكم الإدارية.</p>
+        </div>
+        <Button onClick={() => window.location.href = '/customer'} className="bg-primary px-8 rounded-xl font-bold">العودة لتطبيق العميل</Button>
+        <button onClick={() => window.location.href = '/erp/login'} className="text-xs font-bold text-muted-foreground underline">جرب تسجيل الدخول بحساب موظف</button>
       </div>
     );
   }
