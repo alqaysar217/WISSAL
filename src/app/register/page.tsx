@@ -149,10 +149,10 @@ export default function RegisterPage() {
   };
 
   const currentKey = isCustomPrefix ? (customPrefix.startsWith('+') ? customPrefix : `+${customPrefix}`) : detectedCountry.code;
-  const currentFlag = isCustomPrefix ? <Globe className="w-5 h-5 text-primary" /> : <span className="text-lg leading-none">{detectedCountry.flag}</span>;
+  const currentFlag = isCustomPrefix ? <Globe className="w-4 h-4 text-primary" /> : <span className="text-base leading-none">{detectedCountry.flag}</span>;
 
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 z-0 pointer-events-none opacity-[0.06]" 
         style={{ 
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
@@ -160,46 +160,46 @@ export default function RegisterPage() {
         }} 
       />
 
-      <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-sm flex flex-col items-center gap-4 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         
         <Card className="w-full border-none shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <div className="h-1.5 w-full bg-premium-gradient" />
-          <CardContent className="p-8 flex flex-col gap-6">
+          <CardContent className="p-6 flex flex-col gap-4">
             
-            <div className="flex flex-col items-center gap-4 mb-2">
-              <div className="relative w-48 h-20 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3 mb-1">
+              <div className="relative w-40 h-16 flex items-center justify-center">
                 <Image src={placeholderImages.appLogo.src} alt="Bin Dowal Bank Logo" fill className="object-contain" priority />
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
-                <p className="text-[9px] font-bold text-primary/60 uppercase tracking-[0.3em]">عضوية وصال الجديدة</p>
+                <p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.3em]">عضوية وصال الجديدة</p>
                 <span className="w-0.5 h-0.5 bg-primary/40 rounded-full" />
               </div>
             </div>
 
-            <div className="text-center space-y-1.5">
-              <h1 className="text-xl font-bold text-foreground tracking-tight">إنشاء حساب جديد</h1>
-              <p className="text-[11px] text-muted-foreground font-medium">انضم إلى منصة وصال لخدمات مصرفية أذكى</p>
+            <div className="text-center space-y-1">
+              <h1 className="text-lg font-bold text-foreground tracking-tight">إنشاء حساب جديد</h1>
+              <p className="text-[10px] text-muted-foreground font-medium">انضم إلى منصة وصال لخدمات مصرفية أذكى</p>
             </div>
 
-            <form onSubmit={handleRegister} className="space-y-5">
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name" className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <User className="w-3 text-primary" /> الاسم الكامل
                   </Label>
                   <Input 
                     id="name"
                     placeholder="أدخل اسمك الكامل"
-                    className="h-12 rounded-md bg-white border-input focus:border-primary focus:ring-4 focus:ring-primary/5 text-sm font-bold"
+                    className="h-11 rounded-md bg-white border-input focus:border-primary focus:ring-4 focus:ring-primary/5 text-xs font-bold"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="phone" className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                     <Smartphone className="w-3 text-primary" /> رقم الجوال
                   </Label>
                   <div className="relative group flex items-center">
@@ -219,9 +219,9 @@ export default function RegisterPage() {
                         <div className="flex flex-col p-1 bg-white">
                           <div className="p-2 border-b bg-slate-50/50">
                              <div className="relative">
-                               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
                                <Input 
-                                 className="h-9 pl-8 text-xs bg-white rounded-md border-primary/10 font-bold ltr text-left" 
+                                 className="h-8 pl-8 text-[10px] bg-white rounded-md border-primary/10 font-bold ltr text-left" 
                                  placeholder="بحث بالدولة أو المفتاح..."
                                  value={customPrefix}
                                  onChange={(e) => setCustomPrefix(e.target.value)}
@@ -234,7 +234,7 @@ export default function RegisterPage() {
                                 <button
                                   key={c.code}
                                   type="button"
-                                  className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 rounded-md text-right transition-colors"
+                                  className="w-full flex items-center gap-3 px-3 py-2 hover:bg-primary/5 rounded-md text-right transition-colors"
                                   onClick={() => {
                                     setDetectedCountry(c);
                                     setIsCustomPrefix(false);
@@ -243,12 +243,12 @@ export default function RegisterPage() {
                                   }}
                                 >
                                   <span className="text-lg leading-none">{c.flag}</span>
-                                  <span className="flex-1 text-[13px] font-bold">{c.label}</span>
-                                  <span className="text-xs font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
+                                  <span className="flex-1 text-xs font-bold">{c.label}</span>
+                                  <span className="text-[10px] font-bold text-muted-foreground ltr opacity-60">{c.code}</span>
                                 </button>
                               ))
                             ) : (
-                              <div className="p-4 text-center text-xs text-muted-foreground">لا توجد نتائج</div>
+                              <div className="p-4 text-center text-[10px] text-muted-foreground">لا توجد نتائج</div>
                             )}
                           </div>
                         </div>
@@ -258,7 +258,7 @@ export default function RegisterPage() {
                       id="phone"
                       type="tel"
                       placeholder="7XXXXXXXXX"
-                      className="h-12 pr-24 pl-4 text-right ltr rounded-md bg-white border-input focus:border-primary font-bold text-md"
+                      className="h-11 pr-24 pl-4 text-right ltr rounded-md bg-white border-input focus:border-primary font-bold text-sm"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       required
@@ -266,29 +266,29 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2 px-1">
-                  <div className="mt-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                <div className="flex items-start gap-1.5 px-1">
+                  <div className="mt-0.5">
+                    <ShieldCheck className="w-3 h-3 text-primary" />
                   </div>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  <p className="text-[9px] text-muted-foreground leading-tight">
                     بالتسجيل، أنت توافق على شروط الخدمة وسياسة الخصوصية الخاصة ببنك بن دول.
                   </p>
                 </div>
 
                 <Button 
                   type="submit" 
-                  className="w-full h-14 rounded-md font-bold text-base shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
+                  className="w-full h-12 rounded-md font-bold text-sm shadow-lg shadow-primary/20 bg-premium-gradient border-none hover:opacity-90 active:scale-[0.98] transition-all"
                   disabled={loading || !name || phone.length < 5}
                 >
                   {loading ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
                     'إنشاء الحساب'
                   )}
                 </Button>
 
-                <div className="text-center pt-2">
-                  <p className="text-[12px] text-muted-foreground font-medium">
+                <div className="text-center pt-1">
+                  <p className="text-[11px] text-muted-foreground font-medium">
                     لديك حساب بالفعل؟{' '}
                     <Link href="/login" className="text-primary font-bold hover:underline inline-flex items-center gap-1">
                       تسجيل الدخول <ArrowRight className="w-3.5 h-3.5" />

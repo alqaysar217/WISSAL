@@ -135,7 +135,6 @@ export default function LoginPage() {
       
       if (userCredential.user) {
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
-        // تحديث معلومات الجهاز والوقت بنمط غير معطل
         setDocumentNonBlocking(userDocRef, {
           deviceInfo: getDeviceInfo(),
           updatedAt: serverTimestamp()
@@ -166,7 +165,7 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 opacity-[0.06]" 
           style={{ 
@@ -176,48 +175,48 @@ export default function LoginPage() {
         />
       </div>
 
-      <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="w-full max-w-sm flex flex-col items-center gap-4 z-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <Card className="w-full border-none shadow-2xl rounded-md bg-white/95 backdrop-blur-sm overflow-hidden">
           <div className="h-1.5 w-full bg-premium-gradient" />
-          <CardContent className="p-8 flex flex-col gap-6">
-            <div className="flex flex-col items-center gap-4 mb-2">
-              <div className="relative w-48 h-20 flex items-center justify-center">
+          <CardContent className="p-6 flex flex-col gap-4">
+            <div className="flex flex-col items-center gap-3 mb-1">
+              <div className="relative w-40 h-16 flex items-center justify-center">
                 <Image src={placeholderImages.appLogo.src} alt="Bin Dowal Bank" fill className="object-contain" priority />
               </div>
-              <p className="text-[9px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
+              <p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
             </div>
 
-            <div className="text-center space-y-1.5">
-              <h1 className="text-xl font-bold text-foreground">
+            <div className="text-center space-y-1">
+              <h1 className="text-lg font-bold text-foreground">
                 {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
-              <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4">
+              <p className="text-[10px] text-muted-foreground font-medium leading-relaxed px-4">
                 أدخل بياناتك للوصول إلى حسابك في وصال
               </p>
             </div>
 
             {step === 'PHONE' ? (
-              <form onSubmit={handlePhoneSubmit} className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
+              <form onSubmit={handlePhoneSubmit} className="space-y-5">
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
                       <Smartphone className="w-3 text-primary" /> رقم الجوال
                     </Label>
                     <div className="relative flex items-center">
                       <Popover open={openPopover} onOpenChange={setOpenPopover}>
                         <PopoverTrigger asChild>
                           <button type="button" className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50/50 z-20 rounded-r-md border-input">
-                            <span className="text-lg ml-2">{detectedCountry.flag}</span>
+                            <span className="text-base ml-2">{detectedCountry.flag}</span>
                             <span className="text-xs font-bold text-primary ltr">{detectedCountry.code}</span>
                           </button>
                         </PopoverTrigger>
                         <PopoverContent className="w-64 p-0 rounded-md shadow-2xl" align="end">
                           <div className="max-h-64 overflow-y-auto py-1">
                             {COUNTRY_DATA.map((c) => (
-                              <button key={c.code} type="button" className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-primary/5 transition-all text-right" onClick={() => { setDetectedCountry(c); setOpenPopover(false); }}>
+                              <button key={c.code} type="button" className="w-full flex items-center gap-3 px-3 py-2 hover:bg-primary/5 transition-all text-right" onClick={() => { setDetectedCountry(c); setOpenPopover(false); }}>
                                 <span className="text-lg">{c.flag}</span>
-                                <span className="flex-1 text-[13px] font-bold">{c.label}</span>
-                                <span className="text-xs font-bold text-muted-foreground">{c.code}</span>
+                                <span className="flex-1 text-xs font-bold">{c.label}</span>
+                                <span className="text-[10px] font-bold text-muted-foreground">{c.code}</span>
                               </button>
                             ))}
                           </div>
@@ -226,33 +225,33 @@ export default function LoginPage() {
                       <input
                         type="tel"
                         placeholder="7XXXXXXXX"
-                        className="flex h-14 w-full border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-24 pl-4 text-right ltr rounded-md font-bold text-lg border"
+                        className="flex h-12 w-full border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-24 pl-4 text-right ltr rounded-md font-bold text-base border"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         required
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-base" disabled={loading || phone.length < 5}>
-                    {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'دخول'}
+                  <Button type="submit" className="w-full h-12 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-sm" disabled={loading || phone.length < 5}>
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'دخول'}
                   </Button>
-                  <div className="text-center pt-2">
-                    <p className="text-[12px] text-muted-foreground font-medium">ليس لديك حساب؟ <Link href="/register" className="text-primary font-bold hover:underline">إنشاء حساب جديد</Link></p>
+                  <div className="text-center pt-1">
+                    <p className="text-[11px] text-muted-foreground font-medium">ليس لديك حساب؟ <Link href="/register" className="text-primary font-bold hover:underline">إنشاء حساب جديد</Link></p>
                   </div>
                 </div>
               </form>
             ) : (
-              <div className="space-y-6">
-                <div className="flex justify-between gap-3 ltr">
+              <div className="space-y-5">
+                <div className="flex justify-between gap-2 ltr">
                   {otp.map((digit, i) => (
-                    <input key={i} id={`otp-${i}`} type="number" className="flex h-16 w-14 border-input ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 border text-center text-3xl font-bold rounded-md bg-slate-50" value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} />
+                    <input key={i} id={`otp-${i}`} type="number" className="flex h-14 w-12 border-input ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 border text-center text-2xl font-bold rounded-md bg-slate-50" value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} />
                   ))}
                 </div>
-                <div className="space-y-4">
-                  <Button onClick={handleLogin} className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-base" disabled={loading || otp.some(d => !d)}>
-                    {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
+                <div className="space-y-3">
+                  <Button onClick={handleLogin} className="w-full h-12 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none text-sm" disabled={loading || otp.some(d => !d)}>
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'تأكيد الرمز'}
                   </Button>
-                  <button onClick={() => setStep('PHONE')} className="w-full text-center text-[11px] font-bold text-primary/70">تعديل رقم الجوال</button>
+                  <button onClick={() => setStep('PHONE')} className="w-full text-center text-[10px] font-bold text-primary/70">تعديل رقم الجوال</button>
                 </div>
               </div>
             )}
