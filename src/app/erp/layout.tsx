@@ -22,45 +22,33 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 
   const isLoginPage = pathname === '/erp/login';
 
-  // حماية المسارات: التحقق من الدور والتوجيه
+  // حماية المسارات
   useEffect(() => {
     if (mounted && !isProfileLoading && !isLoginPage) {
       if (!userProfile) {
-        // إذا لم يوجد ملف مستخدم، التوجيه لصفحة الدخول
         router.push('/erp/login');
       } else if (userProfile.role === 'CUSTOMER') {
-        // إذا كان عميلاً يحاول دخول الإدارة، التوجيه لصفحة العملاء
         router.push('/customer');
       }
     }
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
-  // حالة التحميل الأولية أو انتظار ملف المستخدم
+  // انتظار التحميل الأولي
   if (!mounted || (isProfileLoading && !isLoginPage)) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">جاري التحقق من الصلاحيات الإدارية...</p>
+        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">تجهيز بيئة العمل...</p>
       </div>
     );
   }
 
-  // إذا كانت صفحة الدخول، نعرضها
+  // إذا كنا في صفحة الدخول، لا نحتاج للتحقق من الملف الشخصي هنا
   if (isLoginPage) {
-    return (
-      <div 
-        className={cn(
-          "min-h-screen bg-background text-foreground w-full font-body transition-colors duration-500",
-          theme === 'dark' ? 'dark' : ''
-        )} 
-        dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      >
-        {children}
-      </div>
-    );
+    return <div className={cn(theme === 'dark' ? 'dark' : '')}>{children}</div>;
   }
 
-  // منع رندرة المحتوى إذا كان المستخدم عميلاً أو ليس لديه ملف (ما لم نكن في صفحة الدخول)
+  // منع الرندرة لغير الموظفين
   if (!userProfile || userProfile.role === 'CUSTOMER') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6">
@@ -69,10 +57,9 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
         </div>
         <div className="space-y-2">
           <h2 className="text-xl font-black">دخول غير مصرح</h2>
-          <p className="text-sm text-muted-foreground max-w-xs mx-auto">عذراً، حسابك لا يملك الصلاحيات الكافية للوصول إلى لوحة التحكم الإدارية.</p>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto">هذا النظام مخصص للموظفين فقط.</p>
         </div>
-        <Button onClick={() => window.location.href = '/customer'} className="bg-primary px-8 rounded-xl font-bold">العودة لتطبيق العميل</Button>
-        <button onClick={() => window.location.href = '/erp/login'} className="text-xs font-bold text-muted-foreground underline">جرب تسجيل الدخول بحساب موظف</button>
+        <Button onClick={() => window.location.href = '/customer'} className="bg-primary px-8 rounded-xl font-bold">تطبيق العميل</Button>
       </div>
     );
   }
@@ -96,10 +83,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
                 backgroundSize: '52px 45px'
               }} 
             />
-            
-            <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] dark:bg-primary/10" />
-            <div className="absolute bottom-[-5%] left-[-5%] w-[400px] h-[400px] bg-primary/5 rounded-full blur-[100px] dark:bg-primary/10" />
-
             <div className="relative z-10 max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
               {children}
             </div>

@@ -39,7 +39,6 @@ export default function ERPLoginPage() {
 
   const isDark = theme === 'dark';
 
-  // تسجيل دخول اعتيادي للموظفين
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !firestore) return;
@@ -51,7 +50,6 @@ export default function ERPLoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      // التأكد من أن المستخدم لديه رتبة موظف في Firestore
       const userDoc = await getDoc(doc(firestore, 'users', user.uid));
       const userData = userDoc.data();
 
@@ -64,7 +62,7 @@ export default function ERPLoginPage() {
         description: `مرحباً بك مجدداً ${userData.name}`,
       });
       
-      router.push('/erp');
+      window.location.href = '/erp';
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'فشل تسجيل الدخول. تأكد من البيانات.');
@@ -72,33 +70,37 @@ export default function ERPLoginPage() {
     }
   };
 
-  // زر خاص للمطور لترقية حسابه الحالي لمدير ودخول النظام
   const handleDevLogin = async () => {
     if (!auth || !firestore) return;
     setDevLoading(true);
     
-    // إذا كان المستخدم مسجل دخول أصلاً (كعميل)، سنقوم بترقيته في Firestore
     const currentUser = auth.currentUser;
     if (currentUser) {
       try {
+        // ترقية الحساب ببيانات كاملة لضمان القبول في النظام
         await setDoc(doc(firestore, 'users', currentUser.uid), {
+          uid: currentUser.uid,
+          name: currentUser.displayName || "مدير النظام التجريبي",
+          phone: currentUser.phoneNumber || "000000000",
+          email: currentUser.email || "admin@wissal.test",
           role: 'ADMIN',
           department: 'it',
+          status: 'active',
           updatedAt: serverTimestamp()
         }, { merge: true });
 
         toast({
-          title: "تمت الترقية للدخول",
-          description: "تم منح حسابك الحالي صلاحية مدير (ADMIN) لدخول النظام.",
+          title: "تمت الترقية بنجاح",
+          description: "تم تحويل حسابك إلى ADMIN وفتح النظام.",
         });
 
-        // إجبار التوجه للـ ERP
+        // استخدام التوجيه المباشر للمتصفح لضمان تحديث الـ Context
         window.location.href = '/erp';
       } catch (e: any) {
-        setError("فشل ترقية الحساب. تأكد من تسجيل دخولك كعميل أولاً.");
+        setError("فشل ترقية الحساب. تأكد من جودة الاتصال.");
       }
     } else {
-      setError("يرجى تسجيل الدخول في تطبيق العميل أولاً، ثم العودة هنا لاستخدام الدخول التجريبي.");
+      setError("يرجى تسجيل الدخول في تطبيق العميل أولاً كخطوة أولى.");
     }
     setDevLoading(false);
   };
@@ -163,8 +165,8 @@ export default function ERPLoginPage() {
               </div>
             )}
 
-            <form onSubmit={handleLogin} className="p-8 pt-6 space-y-6">
-              <div className="space-y-5">
+            <form onSubmit={handleLogin} className="p-8 pt-4 space-y-6">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <Label className={cn("text-[10px] font-black uppercase tracking-widest px-1 flex items-center gap-2", isDark ? "text-blue-300/50" : "text-muted-foreground")}>
                     <User className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
@@ -175,23 +177,21 @@ export default function ERPLoginPage() {
                     placeholder="email@bindowal.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={cn("h-14 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
                   />
                 </div>
 
                 <div className="space-y-2">
-                   <div className="flex justify-between items-center px-1">
-                      <Label className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isDark ? "text-blue-300/50" : "text-muted-foreground")}>
-                        <Lock className="w-3.5 h-3.5 text-primary" /> كلمة المرور
-                      </Label>
-                   </div>
+                   <Label className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isDark ? "text-blue-300/50" : "text-muted-foreground")}>
+                    <Lock className="w-3.5 h-3.5 text-primary" /> كلمة المرور
+                  </Label>
                    <Input 
                     required
                     type="password"
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={cn("h-14 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl px-4 border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
                   />
                 </div>
               </div>
@@ -199,15 +199,15 @@ export default function ERPLoginPage() {
               <div className="flex flex-col gap-3">
                 <Button 
                   type="submit" 
-                  disabled={loading || devLoading || !email || !password}
-                  className="w-full h-14 bg-premium-gradient border-none text-white font-black text-base shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
+                  disabled={loading || devLoading}
+                  className="w-full h-12 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
                 >
-                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>دخول الموظفين <ShieldCheck className="w-5 h-5" /></>}
+                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>دخول الموظفين <ShieldCheck className="w-5 h-5" /></>}
                 </Button>
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
-                  <div className="relative flex justify-center text-[10px] uppercase"><span className="bg-card px-2 text-muted-foreground font-bold">أو للمطورين</span></div>
+                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-2 font-bold", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>خيار المطور</span></div>
                 </div>
 
                 <Button 
