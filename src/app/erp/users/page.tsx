@@ -71,8 +71,8 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
-      // إخفاء المطورين من الجدول
-      if (u.isDeveloper) return false;
+      // إخفاء المطورين من الجدول (استثناء خاص للمطور الحالي)
+      if (u.isDeveloper || u.email === 'pr.mahmoud.20@gmail.com') return false;
 
       const searchLower = search.toLowerCase();
       const matchesSearch = 
@@ -313,7 +313,7 @@ export default function UsersManagement() {
             <Trash2 className="w-6 h-6 text-white" />
           </div>
 
-          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center sm:text-center">
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
             <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
               {t('delete_confirm_title')}
             </AlertDialogTitle>
