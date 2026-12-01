@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور بنظام التحويل التلقائي (Smart Fallback).
- * يعتمد على الهيكل البرمجي الناجح للمستخدم لضمان تخطي أخطاء الرصيد والازدحام في OpenRouter.
+ * @fileOverview محرك "وصال الذكي" المطور بنظام كشف المزود التلقائي (Smart Provider Detection).
+ * يدعم مفاتيح Google AI Studio (المجانية تماماً) ومفاتيح OpenRouter (بنظام التحويل التلقائي).
  */
 
 import { z } from 'zod';
@@ -16,7 +16,6 @@ const BankingInquiryInputSchema = z.object({
 
 const BankingInquiryOutputSchema = z.object({
   response: z.string().describe("رد الذكاء الاصطناعي"),
-  rawError: z.any().optional().describe("الخطأ الخام في حال الفشل النهائي"),
   usedModel: z.string().optional().describe("النموذج الذي نجح في الرد")
 });
 
@@ -24,18 +23,40 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * دالة تنفيذ طلب API لنموذج محدد
+ * الكشف التلقائي عن مزود الخدمة بناءً على صيغة المفتاح
+ */
+function detectProvider(apiKey: string) {
+  if (apiKey.trim().startsWith('AIza')) {
+    return 'google';
+  }
+  return 'openrouter';
+}
+
+/**
+ * تنفيذ طلب API الفعلي لنموذج محدد ومزود محدد
  */
 async function executeRequest(apiKey: string, modelName: string, messages: any[]) {
+  const provider = detectProvider(apiKey);
+  const isGoogle = provider === 'google';
+  
+  const endpoint = isGoogle
+    ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
+    : 'https://openrouter.ai/api/v1/chat/completions';
+
+  const headers: Record<string, string> = {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json'
+  };
+
+  if (!isGoogle) {
+    headers['HTTP-Referer'] = 'https://wissal-bank.app';
+    headers['X-Title'] = 'Wissal Bank';
+  }
+
   try {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': 'https://wissal.bank',
-        'X-Title': 'Wissal Bank'
-      },
+      headers: headers,
       body: JSON.stringify({
         model: modelName,
         messages: messages,
@@ -55,17 +76,12 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
   const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
   
   if (!apiKey) {
-    return { response: "<h3>⚠️ تنبيه إداري</h3><p>محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API.</p>" };
+    return { response: "⚠️ محرك الذكاء الاصطناعي غير مهيأ. يرجى مراجعة إعدادات مفتاح الـ API." };
   }
 
-  // طابور النماذج المجانية (التحويل التلقائي)
-  const modelQueue = [
-    'google/gemma-3-27b-it:free',
-    'google/gemma-2-9b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free',
-    'openrouter/free'
-  ];
-
+  const provider = detectProvider(apiKey);
+  
+  // إعداد الرسائل
   const apiMessages = [
     {
       role: 'system',
@@ -83,31 +99,35 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     }
   ];
 
-  let lastError = null;
+  // إذا كان المفتاح من Google AI Studio، نستخدم النموذج الأصلي فوراً
+  if (provider === 'google') {
+    const result = await executeRequest(apiKey, 'gemma-2-27b-it', apiMessages);
+    if (result.ok) {
+      return { response: result.data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج." };
+    }
+  }
 
-  // محاولة التنقل بين النماذج حتى ينجح واحد منها
+  // إذا كان OpenRouter، نستخدم نظام التحويل التلقائي الذكي (Smart Fallback)
+  const modelQueue = [
+    'google/gemma-3-27b-it:free',
+    'google/gemma-2-9b-it:free',
+    'meta-llama/llama-3.3-70b-instruct:free',
+    'openrouter/free'
+  ];
+
   for (const modelName of modelQueue) {
     const result = await executeRequest(apiKey, modelName, apiMessages);
 
     if (result.ok) {
-      const aiResponse = result.data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.";
       return { 
-        response: aiResponse,
+        response: result.data.choices?.[0]?.message?.content || "أعتذر، لم أستطع استخلاص النتائج حالياً.",
         usedModel: modelName 
       };
     }
-
-    // تسجيل الخطأ للمحاولة التالية أو للعرض النهائي
-    lastError = result.data;
-    const errorMsg = result.data?.error?.message || "";
-    
-    // إذا كان الخطأ ليس له علاقة بالرصيد أو توفر الموديل، قد لا يفيد التبديل ولكننا سنستمر في الطابور للأمان
-    console.warn(`Model ${modelName} failed: ${errorMsg}. Trying next...`);
+    console.warn(`Model ${modelName} failed on OpenRouter. Trying next...`);
   }
 
-  // إذا فشلت كافة المحاولات في الطابور
   return { 
-    response: "<h3>❌ فشل في الاتصال</h3><p>عذراً، كافة المحركات المجانية مشغولة حالياً أو هناك مشكلة في الرصيد والمفتاح.</p>",
-    rawError: lastError
+    response: "<h3>❌ فشل في الاتصال</h3><p>عذراً، كافة المحركات المجانية مشغولة حالياً أو هناك مشكلة في الرصيد والمفتاح.</p>"
   };
 }
