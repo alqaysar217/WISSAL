@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Search, RotateCcw, Filter, Download, Calendar, ArrowDownWideArrow } from 'lucide-react';
@@ -128,8 +127,8 @@ export function FiltersBar({
           <PopoverTrigger asChild>
             <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
               <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-            </PopoverTrigger>
-          </PopoverContent>
+            </Button>
+          </PopoverTrigger>
           <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
             <div className="space-y-4">
               <div className="space-y-2">

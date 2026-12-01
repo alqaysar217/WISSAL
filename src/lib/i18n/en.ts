@@ -1,4 +1,3 @@
-
 export const en = {
   // Main
   dashboard: "Dashboard",
@@ -124,7 +123,7 @@ export const en = {
   priority: "Priority",
   date: "Date",
   actions: "Actions",
-  search_placeholder: "Search by name, phone, or ref...",
+  search_placeholder: "Search by desc, name, or ref...",
   period: "Period",
   filters: "Filters",
   export: "Export",

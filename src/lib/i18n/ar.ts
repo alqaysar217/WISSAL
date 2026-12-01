@@ -1,4 +1,3 @@
-
 export const ar = {
   // Main
   dashboard: "لوحة التحكم",
@@ -124,7 +123,7 @@ export const ar = {
   priority: "الأولوية",
   date: "التاريخ",
   actions: "إجراءات",
-  search_placeholder: "بحث بالاسم، الهاتف، أو المرجع...",
+  search_placeholder: "بحث بالوصف، الاسم، أو المرجع...",
   period: "الفترة",
   filters: "تصفية",
   export: "تصدير",
