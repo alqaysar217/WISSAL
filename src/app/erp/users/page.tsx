@@ -95,17 +95,26 @@ export default function UsersManagement() {
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
+    
+    // ضبط لغة البريد الإلكتروني لتكون متوافقة مع لغة الواجهة
+    auth.languageCode = lang; 
+
     try {
       await sendPasswordResetEmail(auth, email);
       toast({
         title: isRtl ? "تم إرسال الرابط" : "Link Sent",
-        description: isRtl ? "تم إرسال رابط تعيين كلمة المرور إلى بريد الموظف." : "Password reset link sent to staff email.",
+        description: isRtl 
+          ? `تم إرسال رابط تعيين كلمة المرور إلى ${email} بنجاح. يرجى التحقق من البريد الوارد أو الـ Spam.` 
+          : `Password reset link sent to ${email} successfully. Please check your inbox or Spam folder.`,
       });
     } catch (err: any) {
+      console.error("Auth Email Error:", err);
       toast({
         variant: "destructive",
         title: isRtl ? "فشل الإرسال" : "Send Failed",
-        description: err.message,
+        description: isRtl 
+          ? "تأكد من تفعيل خيار البريد في كونسول فايربيس وأن البريد مسجل فعلياً في نظام الدخول." 
+          : "Ensure Email provider is enabled in Firebase Console and the user exists in Auth.",
       });
     }
   };
@@ -132,7 +141,6 @@ export default function UsersManagement() {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-700">
-      {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -152,7 +160,6 @@ export default function UsersManagement() {
         </Button>
       </div>
 
-      {/* Filters Bar */}
       <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[250px] group">
@@ -190,7 +197,6 @@ export default function UsersManagement() {
         </div>
       </div>
 
-      {/* Staff Table */}
       <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md">
         <Table>
           <TableHeader className="bg-muted/30">
