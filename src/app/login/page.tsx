@@ -27,7 +27,7 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, serverTimestamp, doc } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -133,16 +133,14 @@ export default function LoginPage() {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
-      const updateData = {
-        failedAttempts: 0,
-        lockoutUntil: null,
-        deviceInfo: getDeviceInfo(),
-        updatedAt: serverTimestamp()
-      };
-
-      // استخدام Non-blocking لمنع أخطاء الصلاحيات المزامنة
       if (userCredential.user) {
-        setDocumentNonBlocking(collection(firestore, 'users').doc(userCredential.user.uid), updateData, { merge: true });
+        const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+        setDocumentNonBlocking(userDocRef, {
+          failedAttempts: 0,
+          lockoutUntil: null,
+          deviceInfo: getDeviceInfo(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
       }
 
       router.push('/customer');
@@ -204,7 +202,7 @@ export default function LoginPage() {
                 <div className="space-y-4">
                   <div className="space-y-2">
                     <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
-                      <Smartphone className="w-3 h-3 text-primary" /> رقم الجوال
+                      <Smartphone className="w-3 text-primary" /> رقم الجوال
                     </Label>
                     <div className="relative flex items-center">
                       <Popover open={openPopover} onOpenChange={setOpenPopover}>
@@ -236,7 +234,7 @@ export default function LoginPage() {
                       />
                     </div>
                   </div>
-                  <Button type="submit" className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || phone.length < 5}>
+                  <Button type="submit" className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || phone.length < 5}>
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'دخول'}
                   </Button>
                   <div className="text-center pt-2">
@@ -252,7 +250,7 @@ export default function LoginPage() {
                   ))}
                 </div>
                 <div className="space-y-4">
-                  <Button onClick={handleLogin} className="w-full h-14 rounded-md font-bold text-md shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || otp.some(d => !d)}>
+                  <Button onClick={handleLogin} className="w-full h-14 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" disabled={loading || otp.some(d => !d)}>
                     {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'تأكيد الرمز'}
                   </Button>
                   <button onClick={() => setStep('PHONE')} className="w-full text-center text-[11px] font-bold text-primary/70">تعديل رقم الجوال</button>

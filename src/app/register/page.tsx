@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -29,11 +28,10 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, serverTimestamp } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const COUNTRY_DATA = [
   { label: 'اليمن', code: '+967', flag: '🇾🇪', prefix: '967' },
@@ -99,8 +97,6 @@ export default function RegisterPage() {
     const cleanPhone = phone.replace(/\D/g, '');
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
-    let newUserDocPath = 'users';
-
     try {
       const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
       const querySnapshot = await getDocs(q);
@@ -120,9 +116,9 @@ export default function RegisterPage() {
 
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      newUserDocPath = `users/${user.uid}`;
 
-      await setDoc(doc(firestore, 'users', user.uid), {
+      const userDocRef = doc(firestore, 'users', user.uid);
+      setDocumentNonBlocking(userDocRef, {
         uid: user.uid,
         name: name.trim(),
         phone: fullPhone,
@@ -133,20 +129,20 @@ export default function RegisterPage() {
         deviceInfo: getDeviceInfo(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      }, { merge: true });
 
       toast({
-        variant: "success",
         title: "تم إنشاء الحساب بنجاح",
         description: "أهلاً بك في منصة وصال.",
       });
 
       router.push('/customer');
     } catch (error: any) {
-      errorEmitter.emit('permission-error', new FirestorePermissionError({
-        path: newUserDocPath,
-        operation: 'create'
-      }));
+      toast({
+        variant: "destructive",
+        title: "خطأ في التسجيل",
+        description: error.message || "حدث خطأ غير متوقع.",
+      });
     } finally {
       setLoading(false);
     }
@@ -192,7 +188,7 @@ export default function RegisterPage() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="name" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
-                    <User className="w-3 h-3 text-primary" /> الاسم الكامل
+                    <User className="w-3 text-primary" /> الاسم الكامل
                   </Label>
                   <Input 
                     id="name"
@@ -206,7 +202,7 @@ export default function RegisterPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="phone" className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest px-1 flex items-center gap-2">
-                    <Smartphone className="w-3 h-3 text-primary" /> رقم الجوال
+                    <Smartphone className="w-3 text-primary" /> رقم الجوال
                   </Label>
                   <div className="relative group flex items-center">
                     <Popover open={openPopover} onOpenChange={setOpenPopover}>
