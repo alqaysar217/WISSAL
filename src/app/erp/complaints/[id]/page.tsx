@@ -126,6 +126,42 @@ export default function ComplaintDetails() {
     });
   };
 
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (replyAttachments.length + files.length > 6) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
+        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى في الرد الواحد." : "Maximum 6 images per reply.",
+      });
+      return;
+    }
+
+    const newAttachments = await Promise.all(files.map(async file => {
+      const base64 = await fileToBase64(file);
+      return {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        preview: file.type.startsWith('image/') ? base64 : '',
+        base64
+      };
+    }));
+    setReplyAttachments(prev => [...prev, ...newAttachments]);
+  };
+
+  const removeAttachment = (id: string) => {
+    setReplyAttachments(prev => prev.filter(a => a.id !== id));
+  };
+
   const handleSendMessage = async () => {
     if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || isDeleted || !complaint) return;
     setIsSending(true);
