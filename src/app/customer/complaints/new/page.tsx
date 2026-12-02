@@ -37,7 +37,7 @@ import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 export default function NewComplaint() {
   const router = useRouter();
-  const { user } = user();
+  const { user } = useUser(); // تم إصلاح الخطأ هنا من user() إلى useUser()
   const firestore = useFirestore();
   const { t, lang } = useCustomer();
   const isRtl = lang === 'ar';
@@ -50,10 +50,6 @@ export default function NewComplaint() {
   }, [firestore, user?.uid]);
 
   const { data: profile } = useDoc(userProfileRef);
-
-  // الخيارات الافتراضية
-  const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'bank-accounts') || COMPLAINT_CATEGORIES[0];
-  const defaultType = defaultCategory.types[0];
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
@@ -77,6 +73,7 @@ export default function NewComplaint() {
   const handleCategoryChange = (category: Category) => {
     setSelectedCategory(category);
     // العميل لا يهمه نوع المشكلة بشكل دقيق، لذا نختار أول نوع متاح تلقائياً
+    // هذا النوع يحتوي على الحقول الذكية التي طلبها المستخدم (رقم الحساب، المحفظة، إلخ)
     const firstType = category.types[0] || null;
     setSelectedType(firstType);
     setDynamicValues({});
@@ -228,7 +225,6 @@ export default function NewComplaint() {
       {backgroundPattern}
       
       <div className="relative z-10 p-4 flex flex-col gap-5 pb-24 animate-in fade-in duration-500 max-w-md mx-auto">
-        {/* العميل ومعلوماته في الأعلى */}
         <div className={cn("flex justify-between items-start mt-2 px-1", isRtl ? "flex-row" : "flex-row-reverse")}>
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
             <h1 className="text-xl font-bold text-foreground tracking-tight">{t('new_complaint_title')}</h1>
@@ -244,7 +240,6 @@ export default function NewComplaint() {
           </div>
         </div>
 
-        {/* اختيار المجال مع ميزة البحث */}
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
             <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
@@ -302,8 +297,6 @@ export default function NewComplaint() {
         {selectedCategory && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-card/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6 transition-colors">
-              
-              {/* الحقل الذكي المتغير بناءً على المجال */}
               {selectedType && selectedType.fields.length > 0 && (
                 <div className="space-y-4 pb-4 border-b border-dashed border-primary/10">
                   <p className={cn("text-[10px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
