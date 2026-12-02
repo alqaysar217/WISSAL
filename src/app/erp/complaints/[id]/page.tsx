@@ -96,11 +96,15 @@ export default function ComplaintDetails() {
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     return events.filter(e => {
+      // إخفاء رسائل العميل عن الأقسام الفنية غير المخولة
       if (e.type === 'MESSAGE' && !canChatWithCustomer) return false;
       if (e.type === 'CREATE' && !canChatWithCustomer) return false;
+      
       if (isInternalMode) {
+        // في الوضع الداخلي نعرض الملاحظات والتحويلات وتغيير الحالة
         return (e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE');
       }
+      // في وضع العميل نعرض الرسائل المتبادلة والإنشاء وتغيير الحالة
       return (e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE');
     });
   }, [events, isInternalMode, canChatWithCustomer]);
@@ -181,7 +185,17 @@ export default function ComplaintDetails() {
         }
       } else {
         // رد مباشر للعميل -> إخطار العميل
-        await addDoc(collection(firestore, 'notifications'), { userId: complaint.customerId, titleAr: `رد جديد من البنك`, titleEn: `New Message from Bank`, bodyAr: `لديك رد جديد على بلاغك رقم ${complaint.referenceNumber}.`, bodyEn: `You have a new message regarding your complaint ${complaint.referenceNumber}.`, type: 'MESSAGE', complaintId: complaintId, isRead: false, createdAt: serverTimestamp() });
+        await addDoc(collection(firestore, 'notifications'), { 
+          userId: complaint.customerId, 
+          titleAr: `رد جديد من البنك`, 
+          titleEn: `New Message from Bank`, 
+          bodyAr: `لديك رد جديد على بلاغك رقم ${complaint.referenceNumber}.`, 
+          bodyEn: `You have a new message regarding your complaint ${complaint.referenceNumber}.`, 
+          type: 'MESSAGE', 
+          complaintId: complaintId, 
+          isRead: false, 
+          createdAt: serverTimestamp() 
+        });
       }
       setMsgInput('');
       setReplyAttachments([]);
@@ -196,13 +210,36 @@ export default function ComplaintDetails() {
     if (!complaintRef || !user || isDeleted || !complaint) return;
     await updateDoc(complaintRef, { status: newStatus, updatedAt: serverTimestamp() });
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'STATUS_CHANGE', actorId: user.uid, actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), actorType: 'EMPLOYEE', descriptionAr: `تغيير الحالة إلى: ${label}`, descriptionEn: `Status changed to: ${newStatus}`, createdAt: serverTimestamp(), metadata: { status: newStatus }
+      type: 'STATUS_CHANGE', 
+      actorId: user.uid, 
+      actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), 
+      actorType: 'EMPLOYEE', 
+      descriptionAr: `تغيير الحالة إلى: ${label}`, 
+      descriptionEn: `Status changed to: ${newStatus}`, 
+      createdAt: serverTimestamp(), 
+      metadata: { status: newStatus }
     });
+    
+    // إخطار خدمة العملاء والكول سنتر بتغييرات الحالة من الأقسام الفنية
     if (userProfile?.department !== 'customer_service' && userProfile?.department !== 'call_center') {
       ['customer_service', 'call_center'].forEach(async (dept) => {
         await sendNotification(null, dept, `تحديث حالة: ${complaint.referenceNumber}`, `Status Update: ${complaint.referenceNumber}`, `قام قسم ${t(userProfile?.department as any)} بتغيير حالة البلاغ إلى ${label}.`, `Department ${t(userProfile?.department as any)} changed status to ${newStatus}.`, 'STATUS');
       });
     }
+    
+    // إخطار العميل بتغيير الحالة
+    await addDoc(collection(firestore, 'notifications'), {
+      userId: complaint.customerId,
+      titleAr: `تحديث حالة بلاغك`,
+      titleEn: `Complaint Status Update`,
+      bodyAr: `تم تغيير حالة بلاغك رقم ${complaint.referenceNumber} إلى ${label}.`,
+      bodyEn: `Your complaint ${complaint.referenceNumber} status has been updated to ${newStatus}.`,
+      type: 'STATUS',
+      complaintId: complaintId,
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
+
     toast({ title: isRtl ? "تم التحديث" : "Updated" });
   };
 
@@ -211,7 +248,14 @@ export default function ComplaintDetails() {
     const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
     await updateDoc(complaintRef, { assignedDepartment: selectedDept, status: 'TRANSFERRED', updatedAt: serverTimestamp() });
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'TRANSFER', actorId: user?.uid || '', actorName: userProfile?.name || user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), actorType: 'EMPLOYEE', descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr}`, descriptionEn: `Routed to: ${deptObj?.nameEn}`, createdAt: serverTimestamp(), metadata: { targetDept: selectedDept, reason: transferReason }
+      type: 'TRANSFER', 
+      actorId: user?.uid || '', 
+      actorName: userProfile?.name || user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), 
+      actorType: 'EMPLOYEE', 
+      descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr}`, 
+      descriptionEn: `Routed to: ${deptObj?.nameEn}`, 
+      createdAt: serverTimestamp(), 
+      metadata: { targetDept: selectedDept, reason: transferReason }
     });
     await sendNotification(null, selectedDept, `بلاغ محول: ${complaint.referenceNumber}`, `New Transferred Complaint: ${complaint.referenceNumber}`, `تم تحويل بلاغ جديد لقسمكم بواسطة ${userProfile?.name}. السبب: ${transferReason}`, `A new complaint has been routed to your department by ${userProfile?.name}. Reason: ${transferReason}`, 'TRANSFER');
     setIsTransferOpen(false);
@@ -234,6 +278,7 @@ export default function ComplaintDetails() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 max-w-[1600px] mx-auto overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* Fixed Sticky Header */}
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0 mb-3 z-40 sticky top-0">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
@@ -290,7 +335,9 @@ export default function ComplaintDetails() {
         )}
       </div>
 
+      {/* Main Grid Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
+        {/* Left Side: Customer Data & Progress */}
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1 pb-4">
            <Card className="border-none shadow-sm bg-card rounded-md border border-border/50 shrink-0 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
@@ -338,62 +385,64 @@ export default function ComplaintDetails() {
            </Card>
         </div>
 
+        {/* Right Side: Conversation Area */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden h-full">
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
-              {(isInternalMode || isStaffOriginated) && (
-                <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
-                  <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
-                      <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
-                      <div className="flex items-center justify-between mb-3 border-b border-white/20 pb-2">
-                        <div className="flex items-center gap-2">
-                            <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">
-                              {isStaffOriginated ? (isRtl ? 'بيانات البلاغ المرفوع' : 'Raised Ticket') : (isRtl ? 'البلاغ الأصلي' : 'Original')}
-                            </Badge>
-                            <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
-                        </div>
-                        {isStaffOriginated && (
-                          <div className="flex items-center gap-2 bg-orange-500/30 px-2 py-0.5 rounded">
-                            <Lock className="w-3 h-3" />
-                            <span className="text-[10px] font-black uppercase">{isRtl ? 'بلاغ يدوي/داخلي' : 'Manual/Internal'}</span>
-                          </div>
-                        )}
+              
+              {/* ALWAYS SHOW INITIAL PROBLEM DATA BUBBLE AT THE TOP FOR ALL MODES */}
+              <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
+                <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
+                    <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
+                    <div className="flex items-center justify-between mb-3 border-b border-white/20 pb-2">
+                      <div className="flex items-center gap-2">
+                          <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">
+                            {isStaffOriginated ? (isRtl ? 'بيانات البلاغ المرفوع' : 'Raised Ticket') : (isRtl ? 'البلاغ الأصلي' : 'Original')}
+                          </Badge>
+                          <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
                       </div>
-                      <div className="space-y-4">
-                        <div className="bg-white/10 p-3 rounded-lg border border-white/5 space-y-2">
-                            <p className="font-bold text-xs flex items-center gap-2"><User className="w-3.5 h-3.5" /> {isRtl ? 'بيانات العميل صاحب المشكلة:' : 'Customer Details:'}</p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
-                                <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الاسم:' : 'Name:'}</span>
-                                <span className="text-[11px] font-black">{complaint.customerName}</span>
-                              </div>
-                              <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
-                                <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الهاتف:' : 'Phone:'}</span>
-                                <span className="text-[11px] font-black ltr">{complaint.customerPhone}</span>
-                              </div>
+                      {isStaffOriginated && (
+                        <div className="flex items-center gap-2 bg-orange-500/30 px-2 py-0.5 rounded">
+                          <Lock className="w-3 h-3" />
+                          <span className="text-[10px] font-black uppercase">{isRtl ? 'بلاغ يدوي/داخلي' : 'Manual/Internal'}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      <div className="bg-white/10 p-3 rounded-lg border border-white/5 space-y-2">
+                          <p className="font-bold text-xs flex items-center gap-2"><User className="w-3.5 h-3.5" /> {isRtl ? 'بيانات العميل صاحب المشكلة:' : 'Customer Details:'}</p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                              <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الاسم:' : 'Name:'}</span>
+                              <span className="text-[11px] font-black">{complaint.customerName}</span>
                             </div>
-                        </div>
-                        <div className="space-y-1">
-                            <span className="text-[10px] font-black opacity-60 uppercase">{isRtl ? 'وصف المشكلة من العميل:' : 'Problem Description:'}</span>
-                            <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
-                        </div>
-                        
-                        {(Object.keys(complaint.dynamicFields || {}).length > 0) && (
-                          <div className="space-y-3 pt-3 border-t border-white/10">
-                            <div className="flex flex-wrap gap-2">
-                              {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                                <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner">
-                                  <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
-                                  <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
-                                </div>
-                              ))}
+                            <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                              <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الهاتف:' : 'Phone:'}</span>
+                              <span className="text-[11px] font-black ltr">{complaint.customerPhone}</span>
                             </div>
                           </div>
-                        )}
                       </div>
-                  </div>
+                      <div className="space-y-1">
+                          <span className="text-[10px] font-black opacity-60 uppercase">{isRtl ? 'وصف المشكلة من العميل:' : 'Problem Description:'}</span>
+                          <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
+                      </div>
+                      
+                      {(Object.keys(complaint.dynamicFields || {}).length > 0) && (
+                        <div className="space-y-3 pt-3 border-t border-white/10">
+                          <div className="flex flex-wrap gap-2">
+                            {Object.entries(complaint.dynamicFields).map(([key, val]) => (
+                              <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner">
+                                <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
+                                <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                 </div>
-              )}
+              </div>
 
+              {/* Filtered Conversation Events */}
               {filteredEvents.filter(e => e.type !== 'CREATE').map((event) => {
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
                 const isInternal = event.type === 'INTERNAL_NOTE';
@@ -434,16 +483,31 @@ export default function ComplaintDetails() {
               <div ref={chatEndRef} />
            </div>
 
+           {/* Input Controls Bar */}
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20 sticky bottom-0">
               <div className="max-w-6xl mx-auto space-y-2">
-                 {replyAttachments.length > 0 && <div className="flex gap-2 overflow-x-auto pb-2 px-2">{replyAttachments.map(a => <div key={a.id} className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">{a.preview ? <img src={a.preview} className="w-full h-full object-cover" /> : <Paperclip className="w-4 h-4" />}<button onClick={() => removeAttachment(a.id)} className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg"><X className="w-3 h-3" /></button></div>)}</div>}
+                 {/* Attachment Previews */}
+                 {replyAttachments.length > 0 && (
+                   <div className="flex gap-2 overflow-x-auto pb-2 px-2 scrollbar-hide">
+                     {replyAttachments.map(a => (
+                       <div key={a.id} className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
+                         {a.preview ? <img src={a.preview} className="w-full h-full object-cover" /> : <Paperclip className="w-4 h-4" />}
+                         <button onClick={() => removeAttachment(a.id)} className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg">
+                           <X className="w-3 h-3" />
+                         </button>
+                       </div>
+                     ))}
+                   </div>
+                 )}
                  
                  <div className="flex items-center gap-2">
+                    {/* Source Toggle for Authorized Staff */}
                     {!isStaffOriginated && (
                       <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
                           <button 
                             onClick={() => canChatWithCustomer && setIsInternalMode(false)} 
                             className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isDeleted) && "opacity-30 cursor-not-allowed")}
+                            title={isRtl ? 'التواصل مع العميل' : 'Chat with Customer'}
                             disabled={!canChatWithCustomer || isDeleted}
                           >
                             <MessageSquare className="w-4 h-4" />
@@ -451,6 +515,7 @@ export default function ComplaintDetails() {
                           <button 
                             onClick={() => setIsInternalMode(true)} 
                             className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted")}
+                            title={isRtl ? 'الحوار الداخلي' : 'Internal Discussion'}
                           >
                             <Lock className="w-4 h-4" />
                           </button>
@@ -464,12 +529,42 @@ export default function ComplaintDetails() {
                       </div>
                     )}
 
-                    <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isDeleted && !isInternalMode) && "opacity-50 pointer-events-none")}>
-                        <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة للقسم المختص..." : "Note for specialized dept...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isDeleted && !isInternalMode) || isSending} />
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>
+                    <div className={cn(
+                      "flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", 
+                      isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", 
+                      (isDeleted && !isInternalMode) && "opacity-50 pointer-events-none"
+                    )}>
+                        <Input 
+                          className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" 
+                          placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة للقسم المختص..." : "Note for specialized dept...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} 
+                          value={msgInput} 
+                          onChange={e => setMsgInput(e.target.value)} 
+                          onKeyDown={e => e.key === 'Enter' && handleSendMessage()} 
+                          disabled={(isDeleted && !isInternalMode) || isSending} 
+                        />
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" 
+                          onClick={() => fileInputRef.current?.click()} 
+                          disabled={isSending}
+                        >
+                          <Paperclip className="w-4 h-4" />
+                        </Button>
                         <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleFileChange} />
                     </div>
-                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10", (isDeleted && !isInternalMode) ? "opacity-50 pointer-events-none" : "")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isDeleted && !isInternalMode) || isSending}>{isSending ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}</Button>
+                    <Button 
+                      size="icon" 
+                      className={cn(
+                        "w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", 
+                        isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10", 
+                        (isDeleted && !isInternalMode) ? "opacity-50 pointer-events-none" : ""
+                      )} 
+                      onClick={handleSendMessage} 
+                      disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isDeleted && !isInternalMode) || isSending}
+                    >
+                      {isSending ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+                    </Button>
                  </div>
               </div>
            </div>
