@@ -142,6 +142,9 @@ export default function NewComplaint() {
     
     const base64Attachments = attachments.map(a => a.base64);
 
+    // CRITICAL: Customer complaints always go to customer_service first.
+    // The categoryId is kept for classification and dynamic fields display,
+    // but the actual assigned queue is CS/CC for review and triage.
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
@@ -154,7 +157,7 @@ export default function NewComplaint() {
       description,
       dynamicFields: dynamicValues,
       attachments: base64Attachments,
-      assignedDepartment: selectedCategory.id, 
+      assignedDepartment: 'customer_service', // Always CS triage first
       entryChannel: 'APP',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -169,19 +172,19 @@ export default function NewComplaint() {
           actorId: user.uid,
           actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
           actorType: 'CUSTOMER',
-          descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
-          descriptionEn: 'Complaint created via Wissal App',
+          descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال ووصل إلى خدمة العملاء للمراجعة',
+          descriptionEn: 'Complaint created via Wissal App and reached Customer Service for review',
           createdAt: serverTimestamp(),
         });
 
-        // إخطار خدمة العملاء والكول سنتر
+        // Notify CS and CC only - they are the gatekeepers
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
             titleAr: `بلاغ جديد من العميل: ${newRef}`,
             titleEn: `New Customer Complaint: ${newRef}`,
-            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للمراجعة والتصنيف.`,
-            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs review.`,
+            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للمراجعة والفرز.`,
+            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs review and triage.`,
             type: 'SYSTEM',
             complaintId: ref.id,
             isRead: false,

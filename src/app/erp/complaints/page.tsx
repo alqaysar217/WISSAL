@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -24,7 +23,8 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // جلب كافة البلاغات وتصفيتها برمجياً لضمان الدقة وتجاوز مشاكل الفهارس
+  // Fetch all active complaints. We filter in-memory to ensure strict department isolation
+  // and handle multiple variations of department naming.
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
     return query(collection(firestore, 'complaints'));
@@ -35,6 +35,7 @@ export default function ERPComplaintsList() {
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
+    // Control Center (CS/CC/Admins) can see everything
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
@@ -44,19 +45,26 @@ export default function ERPComplaintsList() {
     const userDept = userProfile.department;
 
     let result = rawData.filter(item => {
-      // 1. صلاحية الرؤية حسب القسم
+      // 1. Visibility Check: Only Control Center sees unassigned or CS-assigned tickets.
+      // Technical departments ONLY see tickets explicitly assigned to them.
       if (!isControlCenter) {
-        const itemDept = item.assignedDepartment || item.categoryId;
-        // مطابقة مرنة للأقسام (مثلاً cards تطابق bank-cards)
-        const isMatch = itemDept === userDept || 
-                        itemDept?.replace('bank-', '') === userDept?.replace('bank-', '');
-        if (!isMatch) return false;
+        const itemAssignedDept = item.assignedDepartment;
+        
+        // If it's not assigned to current user's department, hide it.
+        // We do a flexible check for prefixes like 'bank-' or direct matching.
+        const matchesMyDept = 
+           itemAssignedDept === userDept || 
+           itemAssignedDept?.replace('bank-', '') === userDept?.replace('bank-', '') ||
+           itemAssignedDept?.replace('cards', 'bank-cards') === userDept ||
+           itemAssignedDept === userDept?.replace('bank-', '');
+
+        if (!matchesMyDept) return false;
       }
 
-      // 2. إخفاء المحذوف بواسطة العميل إلا في حالة البحث
+      // 2. Hide deleted by customer unless searching
       if (item.status === 'DELETED_BY_CUSTOMER' && !search) return false;
 
-      // 3. فلاتر البحث
+      // 3. Search Filters
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -66,8 +74,12 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 4. فلاتر الحالة والأولوية والتاريخ
-      const matchesStatus = status === 'all' ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') : item.status === status;
+      // 4. Status, Priority, Date Filters
+      // Default view hides solved/closed/deleted unless explicitly selected
+      const matchesStatus = status === 'all' 
+        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') 
+        : item.status === status;
+        
       const matchesPriority = priority === 'all' || item.priority === priority;
       
       const itemDate = item.createdAt?.toDate();
@@ -77,7 +89,7 @@ export default function ERPComplaintsList() {
       return matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
-    // الترتيب
+    // Final sorting
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;
@@ -88,7 +100,7 @@ export default function ERPComplaintsList() {
   }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder]);
 
   const realStats = useMemo(() => {
-    // الإحصائيات تعتمد على البيانات المفلترة حالياً للقسم
+    // Stats based on filtered data (what's visible to current dept)
     return {
       new: filteredData.filter(c => c.status === 'NEW').length,
       processing: filteredData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
