@@ -222,21 +222,21 @@ export default function NewComplaint() {
       <div className="relative min-h-full overflow-hidden flex flex-col bg-background transition-colors">
         {backgroundPattern}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in zoom-in duration-500">
-          <div className="w-20 h-20 bg-green-500/10 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/10">
-            <Check className="w-10 h-10 text-green-500" />
+          <div className="w-16 h-16 bg-green-500/10 rounded-md flex items-center justify-center shadow-lg shadow-green-500/10">
+            <Check className="w-8 h-8 text-green-500" />
           </div>
           <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-bold text-foreground">{t('success_msg_title')}</h1>
             <p className="text-muted-foreground text-sm px-4">{t('success_msg_desc')}</p>
           </div>
-          <Card className="w-full bg-card/40 backdrop-blur-md border border-primary/5 rounded-xl transition-colors">
+          <Card className="w-full bg-card/40 backdrop-blur-md border border-primary/5 rounded-md transition-colors">
             <CardContent className="p-4 flex flex-col gap-1">
               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">{t('ref_num_label')}</span>
               <span className="text-xl font-mono font-bold tracking-wider text-primary">{refNumber}</span>
             </CardContent>
           </Card>
           <div className="flex flex-col w-full gap-3 mt-4">
-            <Button className="w-full h-14 rounded-xl font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" onClick={() => router.push('/customer/complaints')}>
+            <Button className="w-full h-12 rounded-md font-bold shadow-lg shadow-primary/20 bg-premium-gradient border-none" onClick={() => router.push('/customer/complaints')}>
               {t('follow_up_btn')}
             </Button>
             <Button variant="ghost" className="w-full text-muted-foreground font-bold" onClick={() => router.push('/customer')}>
@@ -276,9 +276,9 @@ export default function NewComplaint() {
             </Label>
             <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
               <PopoverTrigger asChild>
-                <button className={cn("flex items-center justify-between w-full h-14 px-4 rounded-xl border-2 border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-all hover:border-primary/30", isRtl ? "text-right" : "text-left flex-row-reverse")}>
+                <button className={cn("flex items-center justify-between w-full h-14 px-4 rounded-md border-2 border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-all hover:border-primary/30", isRtl ? "text-right" : "text-left flex-row-reverse")}>
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/5 rounded-lg">
+                    <div className="p-2 bg-primary/5 rounded-md">
                       <HelpCircle className="w-5 h-5 text-primary/60" />
                     </div>
                     <span className="text-sm font-black">{selectedCategory ? (isRtl ? selectedCategory.nameAr : selectedCategory.nameEn) : t('select_domain')}</span>
@@ -286,13 +286,13 @@ export default function NewComplaint() {
                   <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-[340px] p-0 rounded-2xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
+              <PopoverContent className="w-[340px] p-0 rounded-md shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
                 <div className="p-3 border-b bg-muted/20">
                   <div className="relative group">
                     <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
                     <Input 
                       placeholder={t('search_domain')} 
-                      className={cn("h-10 text-xs font-bold rounded-xl border-primary/10 bg-background", isRtl ? "pr-10" : "pl-10")} 
+                      className={cn("h-10 text-xs font-bold rounded-md border-primary/10 bg-background", isRtl ? "pr-10" : "pl-10")} 
                       value={catSearch}
                       onChange={e => setCatSearch(e.target.value)}
                     />
@@ -324,7 +324,7 @@ export default function NewComplaint() {
 
         {selectedCategory && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-            <div className="bg-card/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6 transition-colors">
+            <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
               <div className="space-y-2">
                 <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
                   <AlertCircle className="w-3.5 h-3.5 text-primary" />
@@ -332,12 +332,12 @@ export default function NewComplaint() {
                 </Label>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border-2 border-primary/5 bg-secondary/10 backdrop-blur-sm shadow-sm transition-all hover:border-primary/20", isRtl ? "text-right" : "text-left flex-row-reverse")}>
+                    <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-md border-2 border-primary/5 bg-secondary/10 backdrop-blur-sm shadow-sm transition-all hover:border-primary/20", isRtl ? "text-right" : "text-left flex-row-reverse")}>
                       <span className="text-xs font-bold">{selectedType ? (isRtl ? selectedType.nameAr : selectedType.nameEn) : t('select_type')}</span>
                       <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
                     </button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl border-none bg-card" align={isRtl ? "start" : "end"}>
+                  <PopoverContent className="w-[300px] p-0 rounded-md shadow-2xl border-none bg-card" align={isRtl ? "start" : "end"}>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {selectedCategory.types.map(type => (
                         <button 
@@ -367,7 +367,7 @@ export default function NewComplaint() {
                         {field.required && <span className="text-destructive">*</span>}
                       </Label>
                       <Input 
-                        className={cn("rounded-xl h-14 bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all text-sm font-bold shadow-inner", isRtl ? "text-right" : "text-left")} 
+                        className={cn("rounded-md h-14 bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all text-sm font-bold shadow-inner", isRtl ? "text-right" : "text-left")} 
                         placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
                         value={dynamicValues[field.id] || ''}
                         onChange={(e) => handleDynamicChange(field.id, e.target.value)}
@@ -383,7 +383,7 @@ export default function NewComplaint() {
                   {t('problem_description_label')}
                 </Label>
                 <Textarea 
-                  className={cn("rounded-xl min-h-[140px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
+                  className={cn("rounded-md min-h-[140px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
                   placeholder={t('description_detail_placeholder')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -400,9 +400,9 @@ export default function NewComplaint() {
               <div className="flex flex-col gap-3">
                 <button 
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
+                  className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-md gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
                 >
-                  <div className="p-4 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors shadow-inner">
+                  <div className="p-4 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors shadow-inner">
                     <Camera className="w-8 h-8 text-primary" />
                   </div>
                   <div className="flex flex-col items-center gap-1">
@@ -424,7 +424,7 @@ export default function NewComplaint() {
                 {attachments.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     {attachments.map((a) => (
-                      <div key={a.id} className="relative group aspect-square rounded-xl overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
+                      <div key={a.id} className="relative group aspect-square rounded-md overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
                         {a.isImage ? (
                           <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
                         ) : (
@@ -437,7 +437,7 @@ export default function NewComplaint() {
                         )}
                         <button 
                           onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }}
-                          className={cn("absolute top-1 p-2 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
+                          className={cn("absolute top-1 p-2 bg-destructive text-white rounded-md shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -450,7 +450,7 @@ export default function NewComplaint() {
 
             <div className="pt-2">
               <Button 
-                className="w-full h-14 rounded-xl text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
+                className="w-full h-14 rounded-md text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
                 onClick={handleSubmit}
                 disabled={isSubmitting || !description || !selectedCategory || (selectedType?.fields.some(f => f.required && !dynamicValues[f.id]))}
               >

@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -24,7 +23,7 @@
     --border: 214 32% 91%;
     --input: 214 32% 91%;
     --ring: 221 83% 45%;
-    --radius: 8px;
+    --radius: 4px; /* Reduced from 8px for sharper look */
   }
 
   .dark {

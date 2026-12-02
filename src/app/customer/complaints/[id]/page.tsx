@@ -293,7 +293,7 @@ export default function ComplaintDetail() {
                     isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-3.5 rounded-xl text-[13px] leading-relaxed shadow-sm transition-colors border",
+                       "p-3.5 rounded-md text-[13px] leading-relaxed shadow-sm transition-colors border",
                        isMe 
                          ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
                          : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
@@ -336,7 +336,7 @@ export default function ComplaintDetail() {
             {replyAttachments.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2">
                 {replyAttachments.map(a => (
-                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
+                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
                     <img src={a.preview} className="w-full h-full object-cover" />
                     <button 
                       onClick={() => removeReplyAttachment(a.id)}
@@ -353,7 +353,7 @@ export default function ComplaintDetail() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-12 w-12 rounded-full border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all shadow-sm"
+                className="h-12 w-12 rounded-md border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all shadow-sm"
                 onClick={() => replyFileInputRef.current?.click()}
               >
                 <Paperclip className="w-5 h-5 text-primary" />
@@ -368,7 +368,7 @@ export default function ComplaintDetail() {
               />
               
               <div className={cn(
-                "flex-1 h-12 bg-muted/40 rounded-full border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:bg-card transition-all shadow-inner",
+                "flex-1 h-12 bg-muted/40 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:bg-card transition-all shadow-inner",
                 isRtl ? "text-right" : "text-left"
               )}>
                  <input 
@@ -383,7 +383,7 @@ export default function ComplaintDetail() {
               </div>
               <Button 
                 size="icon" 
-                className="h-12 w-12 rounded-full bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
+                className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
                 onClick={handleSend}
                 disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}
               >
@@ -395,7 +395,7 @@ export default function ComplaintDetail() {
 
       {/* Edit Description Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+        <DialogContent className="max-w-[340px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-5 text-white">
             <DialogHeader>
               <DialogTitle className="text-sm font-black flex items-center gap-2">
@@ -407,7 +407,7 @@ export default function ComplaintDetail() {
              <Textarea 
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                className="min-h-[140px] rounded-lg bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
+                className="min-h-[140px] rounded-md bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
              />
           </div>
           <DialogFooter className="p-4 bg-muted/10 border-t flex flex-row justify-end gap-2">
