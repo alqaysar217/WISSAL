@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -57,12 +58,12 @@ export default function UsersManagement() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<any>(null);
 
-  // جلب الموظفين (مع استثناء المطورين dev)
+  // Fetch staff based on the simplified roles
   const staffQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(
       collection(firestore, 'users'), 
-      where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT'])
+      where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
     );
   }, [firestore]);
 
@@ -71,7 +72,7 @@ export default function UsersManagement() {
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
     return staff.filter(u => {
-      // إخفاء المطورين من الجدول (استثناء خاص للمطور الحالي)
+      // Hide developers from standard table view
       if (u.isDeveloper || u.email === 'pr.mahmoud.20@gmail.com') return false;
 
       const searchLower = search.toLowerCase();
@@ -115,7 +116,6 @@ export default function UsersManagement() {
 
   const handleResetPassword = async (email: string) => {
     if (!auth || !email) return;
-    // ضبط لغة البريد لتكون متوافقة مع لغة الواجهة الحالية
     auth.languageCode = lang; 
 
     try {
@@ -263,7 +263,7 @@ export default function UsersManagement() {
                 <TableCell>
                   <div className="flex items-center gap-1.5">
                     <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
-                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed_label')}</span>
+                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
                   </div>
                 </TableCell>
                 <TableCell className="text-center">
@@ -303,7 +303,7 @@ export default function UsersManagement() {
         userToEdit={editingUser}
       />
 
-      {/* AlertDialog for Deletion - Professional Design & Centered Text */}
+      {/* AlertDialog for Deletion */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
           className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 

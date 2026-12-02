@@ -165,12 +165,12 @@ export const en = {
   priority: "Priority",
   all: "All",
   
-  // Roles & Depts
-  admin: "System Admin",
-  manager: "Manager",
+  // Roles & Depts (Simplified as per request)
+  admin: "Manager",
+  manager: "Head of Dept",
   employee: "Employee",
   support: "Support",
-  top_management: "Top Management",
+  top_management: "Manager",
   it: "IT",
   customer_service_dept: "Customer Service",
   finance: "Finance & Operations",

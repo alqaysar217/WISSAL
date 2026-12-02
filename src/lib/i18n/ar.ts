@@ -165,12 +165,12 @@ export const ar = {
   priority: "الأولوية",
   all: "الكل",
   
-  // الرتب والأقسام
-  admin: "مدير نظام",
-  manager: "مدير قسم",
+  // الرتب والأقسام (تم الحصر بناءً على الطلب)
+  admin: "مدير",
+  manager: "رئيس قسم",
   employee: "موظف",
   support: "دعم فني",
-  top_management: "الإدارة العليا",
+  top_management: "مدير",
   it: "تقنية المعلومات",
   customer_service_dept: "خدمة العملاء",
   finance: "المالية والعمليات",
@@ -381,8 +381,8 @@ export const ar = {
   operating_system: "Operating System",
   all_os: "All Systems",
   browser: "Browser",
-  select_staff: "Select employee to assign...",
-  select_shift: "Select shift period...",
+  select_staff: "إختيار الموظف للتكليف...",
+  select_shift: "إختيار فترة الوردية...",
   filters: "تصفية",
   
   // الحذف والتأكيد
@@ -413,7 +413,7 @@ export const ar = {
   status_dist_desc: "توزيع البلاغات حسب حالة المعالجة الحالية",
   dept_performance: "أداء الأقسام",
   dept_performance_desc: "efficiency comparison between bank departments",
-  staff_performance_chart: "Staff Performance",
+  staff_performance_chart: "أداء الموظفين",
   staff_performance: "أداء الموظفين",
   staff_perf_desc: "Top performing staff members in current period",
   smart_monitoring_alert: "تنبيه المراقبة الذكي",

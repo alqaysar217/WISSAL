@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -51,7 +52,8 @@ const departmentsList = [
   'financing', 'security', 'branches', 'hr', 'agents', 'call_center', 'compliance'
 ];
 
-const rolesList = ['TOP_MANAGEMENT', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'ADMIN'];
+// Simplified Roles List as requested
+const rolesList = ['ADMIN', 'MANAGER', 'EMPLOYEE'];
 
 export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProps) {
   const { t, lang } = useERP();
