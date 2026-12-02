@@ -113,7 +113,7 @@ export default function NotificationsPage() {
   };
 
   const getColorClass = (type: string, isRead: boolean) => {
-    if (!isRead) return "bg-premium-gradient text-white shadow-lg shadow-primary/20 scale-105 transition-all";
+    if (!isRead) return "bg-premium-gradient text-white shadow-lg scale-105 transition-all";
     
     switch (type) {
       case 'STATUS': return 'bg-blue-500/10 text-blue-600 border border-blue-500/5';
@@ -121,6 +121,16 @@ export default function NotificationsPage() {
       case 'SUCCESS': return 'bg-green-500/10 text-green-600 border border-green-500/5';
       case 'SECURITY': return 'bg-destructive/10 text-destructive border border-destructive/5';
       default: return 'bg-muted text-muted-foreground';
+    }
+  };
+
+  const getSideBorderColor = (type: string) => {
+    switch (type) {
+      case 'STATUS': return 'bg-blue-500';
+      case 'MESSAGE': return 'bg-primary';
+      case 'SUCCESS': return 'bg-green-500';
+      case 'SECURITY': return 'bg-destructive';
+      default: return 'bg-muted-foreground';
     }
   };
 
@@ -170,7 +180,7 @@ export default function NotificationsPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('search_notif_placeholder')}
                 className={cn(
-                  "h-11 bg-card/80 border-primary/10 rounded-xl text-xs font-bold focus:ring-4 focus:ring-primary/5 transition-all shadow-sm",
+                  "h-11 bg-card/80 border-primary/10 rounded-md text-xs font-bold focus:ring-4 focus:ring-primary/5 transition-all shadow-sm",
                   isRtl ? "pr-10" : "pl-10"
                 )}
              />
@@ -179,14 +189,14 @@ export default function NotificationsPage() {
           <Popover>
             <PopoverTrigger asChild>
               <button className={cn(
-                "w-11 h-11 flex items-center justify-center rounded-xl border border-primary/10 bg-card/80 shadow-sm transition-all active:scale-90",
+                "w-11 h-11 flex items-center justify-center rounded-md border border-primary/10 bg-card/80 shadow-sm transition-all active:scale-90",
                 typeFilter !== 'all' ? "bg-primary text-white" : "text-primary"
               )}>
                 <Filter className="w-5 h-5" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-1 rounded-xl border-none shadow-2xl bg-card" align={isRtl ? "start" : "end"}>
-               <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1">
+            <PopoverContent className="w-56 p-1 rounded-md border-none shadow-2xl bg-card" align={isRtl ? "start" : "end"}>
+               <div className="p-3 border-b bg-muted/20 rounded-t-md mb-1">
                   <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</span>
                </div>
                {typeOptions.map((opt) => (
@@ -194,7 +204,7 @@ export default function NotificationsPage() {
                    key={opt.value}
                    onClick={() => setTypeFilter(opt.value)}
                    className={cn(
-                     "w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold rounded-lg transition-all mb-0.5 last:mb-0",
+                     "w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold rounded-md transition-all mb-0.5 last:mb-0",
                      typeFilter === opt.value ? "bg-primary/10 text-primary" : "hover:bg-primary/5 text-foreground"
                    )}
                  >
@@ -225,13 +235,20 @@ export default function NotificationsPage() {
                   key={notif.id} 
                   onClick={() => handleMarkAsRead(notif.id, notif.complaintId)}
                   className={cn(
-                    "border-none shadow-sm transition-all active:scale-[0.99] relative overflow-hidden rounded-xl border border-primary/5 cursor-pointer group",
+                    "border-none shadow-sm transition-all active:scale-[0.99] relative overflow-hidden rounded-md border border-primary/5 cursor-pointer group",
                     !notif.isRead ? "bg-card backdrop-blur-md ring-1 ring-primary/20 shadow-xl" : "bg-card/60 backdrop-blur-sm opacity-80"
                   )}
                 >
+                  {/* Side Border Bar */}
+                  <div className={cn(
+                    "absolute top-0 w-1 h-full",
+                    isRtl ? "right-0" : "left-0",
+                    getSideBorderColor(notif.type)
+                  )} />
+
                   <CardContent className="p-4 flex gap-4">
                     <div className={cn(
-                      "shrink-0 w-12 h-12 rounded-xl flex items-center justify-center relative shadow-sm",
+                      "shrink-0 w-12 h-12 rounded-md flex items-center justify-center relative shadow-sm",
                       getColorClass(notif.type, notif.isRead)
                     )}>
                       <Icon className="w-5.5 h-5.5" />
@@ -269,10 +286,6 @@ export default function NotificationsPage() {
                       )}
                     </div>
                   </CardContent>
-                  
-                  {!notif.isRead && (
-                    <div className={cn("absolute top-0 w-1 h-full bg-premium-gradient", isRtl ? "right-0" : "left-0")} />
-                  )}
                 </Card>
               );
             })}
