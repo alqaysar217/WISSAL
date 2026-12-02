@@ -12,15 +12,10 @@ import {
   Loader2,
   AlertCircle,
   ArrowLeft,
-  Image as ImageIcon,
   MoreVertical,
   Trash2,
-  Pencil,
   Paperclip,
   X,
-  Camera,
-  Check,
-  ChevronDown,
   XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -48,14 +43,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ComplaintDetail() {
@@ -77,12 +64,10 @@ export default function ComplaintDetail() {
   const replyInputRef = useRef<HTMLInputElement>(null);
   
   // States for Actions
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [editDesc, setEditDesc] = useState('');
-  const [isUpdatingDesc, setIsUpdatingDesc] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -168,53 +153,61 @@ export default function ComplaintDetail() {
     if (replyInputRef.current) replyInputRef.current.focus();
   };
 
-  const handleUpdateDescription = async () => {
-    if (!complaintRef || !editDesc.trim() || !user || !complaint || !firestore) return;
-    setIsUpdatingDesc(true);
-    
-    await updateDoc(complaintRef, { description: editDesc, updatedAt: serverTimestamp() });
-
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'MESSAGE',
-      actorId: user.uid,
-      actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
-      actorType: 'CUSTOMER',
-      descriptionAr: `قام العميل بتعديل وصف المشكلة: ${editDesc}`,
-      descriptionEn: `Customer updated problem description: ${editDesc}`,
-      createdAt: serverTimestamp(),
-    });
-
-    setIsUpdatingDesc(false);
-    setIsEditDialogOpen(false);
-    toast({ title: isRtl ? "تم التحديث" : "Updated" });
-  };
-
   const handleCancelComplaint = async () => {
     if (!complaintRef || !user || !firestore) return;
     setIsCanceling(true);
 
-    await updateDoc(complaintRef, { status: 'CANCELLED', updatedAt: serverTimestamp() });
+    try {
+      await updateDoc(complaintRef, { status: 'CANCELLED', updatedAt: serverTimestamp() });
 
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'STATUS_CHANGE',
-      actorId: user.uid,
-      actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
-      actorType: 'CUSTOMER',
-      descriptionAr: 'تم إلغاء البلاغ بواسطة العميل',
-      descriptionEn: 'Complaint cancelled by customer',
-      createdAt: serverTimestamp(),
-    });
+      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+        type: 'STATUS_CHANGE',
+        actorId: user.uid,
+        actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
+        actorType: 'CUSTOMER',
+        descriptionAr: 'تم إلغاء البلاغ بواسطة العميل',
+        descriptionEn: 'Complaint cancelled by customer',
+        createdAt: serverTimestamp(),
+      });
 
-    setIsCanceling(false);
-    setIsCancelDialogOpen(false);
-    toast({ title: isRtl ? "تم إلغاء البلاغ" : "Complaint Cancelled" });
+      toast({ 
+        variant: "success",
+        title: isRtl ? "تم الإلغاء" : "Cancelled",
+        description: isRtl ? "تم إلغاء البلاغ بنجاح" : "Complaint cancelled successfully"
+      });
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "خطأ" : "Error",
+        description: isRtl ? "فشل إلغاء البلاغ" : "Failed to cancel complaint"
+      });
+    } finally {
+      setIsCanceling(false);
+      setIsCancelDialogOpen(false);
+    }
   };
 
   const handleDeleteComplaint = async () => {
     if (!complaintRef || !firestore) return;
-    await deleteDoc(complaintRef);
-    toast({ title: isRtl ? "تم حذف البلاغ" : "Complaint Deleted" });
-    router.push('/customer/complaints');
+    setIsDeleting(true);
+
+    try {
+      await deleteDoc(complaintRef);
+      toast({ 
+        variant: "success",
+        title: isRtl ? "تم الحذف" : "Deleted",
+        description: isRtl ? "تم حذف البلاغ نهائياً" : "Complaint deleted permanently"
+      });
+      router.push('/customer/complaints');
+    } catch (e) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "خطأ" : "Error",
+        description: isRtl ? "فشل حذف البلاغ" : "Failed to delete complaint"
+      });
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+    }
   };
 
   const getStatusLabel = (status: string) => {
@@ -266,27 +259,18 @@ export default function ComplaintDetail() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold rounded-md border-primary/5 shadow-2xl p-1">
-            <DropdownMenuItem 
-              onClick={() => { setEditDesc(complaint.description); setIsEditDialogOpen(true); }}
-              className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md"
-            >
-              <Pencil className="w-4 h-4 text-primary" /> {t('edit')}
-            </DropdownMenuItem>
-            
             {complaint.status !== 'CANCELLED' && complaint.status !== 'CLOSED' && (
               <DropdownMenuItem 
                 onClick={() => setIsCancelDialogOpen(true)}
-                className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-orange-600"
+                className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-orange-600 hover:bg-orange-50"
               >
                 <XCircle className="w-4 h-4" /> {t('cancel_complaint')}
               </DropdownMenuItem>
             )}
 
-            <div className="h-px bg-muted my-1" />
-            
             <DropdownMenuItem 
               onClick={() => setIsDeleteDialogOpen(true)}
-              className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-destructive"
+              className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-destructive hover:bg-destructive/5"
             >
               <Trash2 className="w-4 h-4" /> {t('delete_complaint')}
             </DropdownMenuItem>
@@ -456,78 +440,61 @@ export default function ComplaintDetail() {
          </div>
       </div>
 
-      {/* Edit Description Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="bg-premium-gradient p-5 text-white">
-            <DialogHeader>
-              <DialogTitle className="text-sm font-black flex items-center gap-2">
-                <Pencil className="w-4 h-4" /> {isRtl ? 'تعديل الوصف' : 'Edit Description'}
-              </DialogTitle>
-            </DialogHeader>
-          </div>
-          <div className="p-4">
-             <Textarea 
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                className="min-h-[140px] rounded-lg bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
-             />
-          </div>
-          <DialogFooter className="p-4 bg-muted/10 border-t flex flex-row justify-end gap-2">
-            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)} className="h-9 px-4 text-[10px] font-bold rounded-lg">
-              {t('cancel')}
-            </Button>
-            <Button 
-              onClick={handleUpdateDescription}
-              disabled={isUpdatingDesc || !editDesc.trim()}
-              className="h-9 bg-premium-gradient text-white font-black text-[10px] rounded-lg px-6 shadow-lg"
-            >
-              {isUpdatingDesc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('save')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Cancel Confirmation */}
+      {/* Cancel Confirmation - Professional Centered Style */}
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
-        <AlertDialogContent className="max-w-[320px] rounded-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-black">{t('confirm_cancel_title')}</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+        <AlertDialogContent className="max-w-[300px] rounded-xl border-none border-t-4 border-orange-500 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-xl shadow-orange-900/10 mb-4 animate-in zoom-in duration-500">
+            <XCircle className="w-8 h-8 text-white" />
+          </div>
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
+              {t('confirm_cancel_title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
               {t('confirm_cancel_desc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="rounded-xl font-bold text-xs">{t('cancel')}</AlertDialogCancel>
+          <div className="w-full grid grid-cols-2 gap-3">
+            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted hover:bg-muted/80 text-foreground transition-all">
+              {t('cancel')}
+            </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleCancelComplaint}
               disabled={isCanceling}
-              className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black text-xs"
+              className="h-10 bg-gradient-to-br from-orange-500 to-orange-700 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-orange-900/10 border-none transition-all active:scale-95"
             >
               {isCanceling ? <Loader2 className="w-4 h-4 animate-spin" /> : t('cancel_complaint')}
             </AlertDialogAction>
-          </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Confirmation */}
+      {/* Delete Confirmation - Professional Centered Style */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="max-w-[320px] rounded-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-lg font-black">{t('confirm_delete_title')}</AlertDialogTitle>
-            <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+        <AlertDialogContent className="max-w-[300px] rounded-xl border-none border-t-4 border-destructive shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-destructive to-red-900 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
+            <Trash2 className="w-8 h-8 text-white" />
+          </div>
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
+              {t('confirm_delete_title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
               {t('confirm_delete_desc')}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel className="rounded-xl font-bold text-xs">{t('cancel')}</AlertDialogCancel>
+          <div className="w-full grid grid-cols-2 gap-3">
+            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted hover:bg-muted/80 text-foreground transition-all">
+              {t('cancel')}
+            </AlertDialogCancel>
             <AlertDialogAction 
               onClick={handleDeleteComplaint}
-              className="bg-destructive hover:bg-destructive/90 text-white rounded-xl font-black text-xs"
+              disabled={isDeleting}
+              className="h-10 bg-gradient-to-br from-destructive to-red-900 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
             >
-              {t('delete')}
+              {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('delete')}
             </AlertDialogAction>
-          </AlertDialogFooter>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </div>
