@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -20,7 +19,8 @@ import {
   Paperclip,
   X,
   Camera,
-  Check
+  Check,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,7 +55,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Textarea } from '@/components/ui/textarea';
-import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ComplaintDetail() {
@@ -74,9 +73,9 @@ export default function ComplaintDetail() {
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const replyInputRef = useRef<HTMLInputElement>(null);
   
   // States for Actions
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editDesc, setEditDesc] = useState('');
   const [isUpdatingDesc, setIsUpdatingDesc] = useState(false);
@@ -165,26 +164,10 @@ export default function ComplaintDetail() {
     if (replyInputRef.current) replyInputRef.current.focus();
   };
 
-  const replyInputRef = useRef<HTMLInputElement>(null);
-
-  const handleDelete = () => {
-    if (!complaintRef || !complaintId) return;
-    // We don't have a deleteDocumentNonBlocking specifically imported here but we can use the pattern
-    toast({
-      title: isRtl ? "جاري الحذف..." : "Deleting...",
-    });
-    router.push('/customer/complaints');
-  };
-
   const handleUpdateDescription = async () => {
     if (!complaintRef || !editDesc.trim() || !user || !complaint || !firestore) return;
     setIsUpdatingDesc(true);
     
-    const updateData = {
-      description: editDesc,
-      updatedAt: serverTimestamp()
-    };
-
     // Use internal setDoc with merge or updateDoc
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'MESSAGE',
@@ -342,13 +325,13 @@ export default function ComplaintDetail() {
                   </div>
                 );
               })}
-              <div ref={scrollRef} />
+              <div ref={scrollRef} className="h-4" />
            </div>
         </div>
       </div>
 
-      {/* Reply Bar - Chat Style */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 dark:bg-card/90 backdrop-blur-xl border-t border-border z-50 transition-colors">
+      {/* Reply Bar - Chat Style - Fixed at the very bottom with high Z-index */}
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 dark:bg-card/95 backdrop-blur-xl border-t border-border z-[70] transition-all duration-300">
          <div className="max-w-md mx-auto space-y-3">
             {replyAttachments.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2">
@@ -370,7 +353,7 @@ export default function ComplaintDetail() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-12 w-12 rounded-full border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all"
+                className="h-12 w-12 rounded-full border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all shadow-sm"
                 onClick={() => replyFileInputRef.current?.click()}
               >
                 <Paperclip className="w-5 h-5 text-primary" />

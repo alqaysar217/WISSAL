@@ -27,9 +27,10 @@ export function BottomNav() {
     return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
   }, []);
 
-  // On AI chat page, default to collapsed
+  // Collapse on specific pages like AI chat or Complaint Details
   useEffect(() => {
-    if (pathname === '/customer/ai') {
+    const isDetailView = pathname.startsWith('/customer/complaints/') && pathname !== '/customer/complaints' && pathname !== '/customer/complaints/new';
+    if (pathname === '/customer/ai' || isDetailView) {
       setIsCollapsed(true);
     } else {
       setIsCollapsed(false);
