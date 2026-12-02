@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, updateDoc, doc, writeBatch, or } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -43,7 +43,6 @@ export default function StaffNotificationsPage() {
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
-  // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
@@ -51,29 +50,34 @@ export default function StaffNotificationsPage() {
     setMounted(true);
   }, []);
 
-  // جلب التنبيهات الموجهة للمستخدم أو لقسمه
+  // جلب كافة التنبيهات وتصفيتها برمجياً لضمان الوصول لكافة الرسائل الموجهة للقسم
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    return query(
-      collection(firestore, 'notifications'),
-      or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', userProfile?.department || 'none')
-      )
-    );
-  }, [firestore, user?.uid, userProfile?.department]);
+    return query(collection(firestore, 'notifications'));
+  }, [firestore, user?.uid]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
   const notifications = useMemo(() => {
-    if (!rawNotifications) return [];
+    if (!rawNotifications || !userProfile) return [];
     
+    const userDept = userProfile.department;
+
     return [...rawNotifications]
       .filter(n => {
+        // 1. التحقق من الجهة المستهدفة (المستخدم نفسه أو قسمه)
+        const isForMe = n.userId === user?.uid;
+        const isForMyDept = n.targetDepartment === userDept || 
+                            n.targetDepartment?.replace('bank-', '') === userDept?.replace('bank-', '');
+        
+        if (!isForMe && !isForMyDept) return false;
+
+        // 2. البحث النصي
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
         
+        // 3. فلترة النوع
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
         return matchesSearch && matchesType;
@@ -83,7 +87,7 @@ export default function StaffNotificationsPage() {
         const dateB = b.createdAt?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawNotifications, searchQuery, typeFilter, isRtl]);
+  }, [rawNotifications, searchQuery, typeFilter, isRtl, userProfile, user?.uid]);
 
   const handleMarkAsRead = async (id: string, complaintId?: string) => {
     if (!firestore) return;
