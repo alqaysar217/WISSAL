@@ -23,7 +23,8 @@ import {
   Zap,
   PlayCircle,
   X,
-  Phone
+  Phone,
+  Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -80,9 +81,11 @@ export default function ComplaintDetails() {
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
-  const isStaffOriginated = complaint && complaint.entryChannel !== 'APP';
+  const isStaffOriginated = complaint && complaint.entryChannel && complaint.entryChannel !== 'APP';
 
   const canChatWithCustomer = useMemo(() => {
+    // فقط موظفي خدمة العملاء والكول سنتر والإدارة يمكنهم فتح شات مع العميل
+    // ولكن في البلاغات المرفوعة يدوياً، نمنع ذلك برمجياً في الواجهة لاحقاً
     if (!userProfile) return false;
     const isAuthorizedDept = userProfile.department === 'customer_service' || userProfile.department === 'call_center';
     const isAuthorizedRole = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.role === 'MANAGER';
@@ -90,19 +93,30 @@ export default function ComplaintDetails() {
   }, [userProfile]);
 
   useEffect(() => {
-    if (isStaffOriginated) setIsInternalMode(true);
-    else if (canChatWithCustomer) setIsInternalMode(false);
-    else setIsInternalMode(true);
+    // إذا كان البلاغ مرفوع يدوياً، المحادثة دائماً داخلية
+    if (isStaffOriginated) {
+      setIsInternalMode(true);
+    } else {
+      // لبلاغات التطبيق، الوضع الافتراضي يعتمد على الصلاحية
+      if (canChatWithCustomer) setIsInternalMode(false);
+      else setIsInternalMode(true);
+    }
   }, [isStaffOriginated, canChatWithCustomer]);
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     return events.filter(e => {
+      // إخفاء رسائل العميل لمن ليس له صلاحية
       if (e.type === 'MESSAGE' && !canChatWithCustomer) return false;
       if (e.type === 'CREATE' && !canChatWithCustomer) return false;
-      return isInternalMode 
-        ? (e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE')
-        : (e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE');
+      
+      // إذا كنا في وضع الحوار الداخلي، نظهر الملاحظات والتحويلات والحالات
+      if (isInternalMode) {
+        return (e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE');
+      }
+      
+      // إذا كنا في وضع العميل، نظهر الرسائل والحالات فقط
+      return (e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE');
     });
   }, [events, isInternalMode, canChatWithCustomer]);
 
@@ -161,7 +175,7 @@ export default function ComplaintDetails() {
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: isInternalMode ? 'INTERNAL_NOTE' : 'MESSAGE',
         actorId: user.uid,
-        actorName: user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
+        actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
         actorType: 'EMPLOYEE',
         descriptionAr: msgInput,
         descriptionEn: msgInput,
@@ -184,7 +198,7 @@ export default function ComplaintDetails() {
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'STATUS_CHANGE',
       actorId: user.uid,
-      actorName: user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
+      actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
       actorType: 'EMPLOYEE',
       descriptionAr: `تغيير الحالة إلى: ${label}`,
       descriptionEn: `Status changed to: ${newStatus}`,
@@ -218,7 +232,7 @@ export default function ComplaintDetails() {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 max-w-[1600px] mx-auto overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* 1. Header Area - Non-sticky, Fixed by height structure */}
+      {/* 1. Header Area - Fixed */}
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0 mb-3 z-40">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
@@ -275,10 +289,10 @@ export default function ComplaintDetails() {
         )}
       </div>
 
-      {/* 2. Main Content Grid - Independent Scroll Containers */}
+      {/* 2. Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
         
-        {/* Left Sidebar (Identity) - Independent Scroll */}
+        {/* Left Sidebar (Identity) */}
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1 pb-4">
            <Card className="border-none shadow-sm bg-card rounded-md border border-border/50 shrink-0 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
@@ -295,7 +309,9 @@ export default function ComplaintDetails() {
                  <div className="grid grid-cols-1 gap-2 pt-2">
                     <div className="flex justify-between items-center p-2 bg-muted/20 rounded-md border border-border/30">
                        <span className="text-[9px] font-black text-muted-foreground uppercase">{t('entry_channel_label')}</span>
-                       <span className="text-[10px] font-black text-primary">{complaint.entryChannel ? t(('channel_' + complaint.entryChannel.toLowerCase()) as any) : (isRtl ? 'تطبيق الجوال' : 'Mobile App')}</span>
+                       <span className="text-[10px] font-black text-primary">
+                         {complaint.entryChannel ? t(('channel_' + complaint.entryChannel.toLowerCase()) as any) : (isRtl ? 'تطبيق الجوال' : 'Mobile App')}
+                       </span>
                     </div>
                  </div>
                  <div className="space-y-2">
@@ -324,44 +340,83 @@ export default function ComplaintDetails() {
            </Card>
         </div>
 
-        {/* 3. Main Action Chat Area - Fixed Height with Internal Scroll */}
+        {/* 3. Main Action Chat Area */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
               
-              {/* Original Complaint Context Bubble */}
-              <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
-                 <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
-                    <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
-                    <div className="flex items-center justify-between mb-3 border-b border-white/20 pb-2">
-                       <div className="flex items-center gap-2">
-                          <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">{isStaffOriginated ? (isRtl ? 'بيانات البلاغ المرفوع' : 'Raised Ticket') : (isRtl ? 'البلاغ الأصلي' : 'Original')}</Badge>
-                          <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
-                       </div>
-                       {isStaffOriginated && <span className="text-[10px] font-black bg-orange-500/30 px-2 py-0.5 rounded uppercase">{isRtl ? 'بلاغ داخلي' : 'Internal Ticket'}</span>}
-                    </div>
-                    <div className="space-y-4">
-                       <div className="bg-white/10 p-3 rounded-lg border border-white/5 space-y-2">
-                          <p className="font-bold text-xs flex items-center gap-2"><User className="w-3.5 h-3.5" /> {isRtl ? 'بيانات العميل:' : 'Customer:'}</p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                             <div className="flex items-center gap-2 bg-black/10 p-2 rounded"><span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الاسم:' : 'Name:'}</span><span className="text-[11px] font-black">{complaint.customerName}</span></div>
-                             <div className="flex items-center gap-2 bg-black/10 p-2 rounded"><span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الهاتف:' : 'Phone:'}</span><span className="text-[11px] font-black ltr">{complaint.customerPhone}</span></div>
+              {/* Original Complaint Context Bubble (Only in Internal Mode or Manual Ticket) */}
+              {(isInternalMode || isStaffOriginated) && (
+                <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
+                  <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
+                      <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
+                      <div className="flex items-center justify-between mb-3 border-b border-white/20 pb-2">
+                        <div className="flex items-center gap-2">
+                            <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">
+                              {isStaffOriginated ? (isRtl ? 'بيانات البلاغ المرفوع' : 'Raised Ticket') : (isRtl ? 'البلاغ الأصلي' : 'Original')}
+                            </Badge>
+                            <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
+                        </div>
+                        {isStaffOriginated && (
+                          <div className="flex items-center gap-2 bg-orange-500/30 px-2 py-0.5 rounded">
+                            <Lock className="w-3 h-3" />
+                            <span className="text-[10px] font-black uppercase">{isRtl ? 'بلاغ يدوي/داخلي' : 'Manual/Internal'}</span>
                           </div>
-                       </div>
-                       <div className="space-y-1">
-                          <span className="text-[10px] font-black opacity-60 uppercase">{isRtl ? 'وصف المشكلة:' : 'Description:'}</span>
-                          <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
-                       </div>
-                       {Object.keys(complaint.dynamicFields || {}).length > 0 && (
-                         <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
-                           {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                             <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner"><span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span><span className="text-[11px] font-black tracking-tight">{String(val)}</span></div>
-                           ))}
-                         </div>
-                       )}
-                    </div>
-                 </div>
-              </div>
+                        )}
+                      </div>
+                      <div className="space-y-4">
+                        <div className="bg-white/10 p-3 rounded-lg border border-white/5 space-y-2">
+                            <p className="font-bold text-xs flex items-center gap-2"><User className="w-3.5 h-3.5" /> {isRtl ? 'بيانات العميل صاحب المشكلة:' : 'Customer Details:'}</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                                <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الاسم:' : 'Name:'}</span>
+                                <span className="text-[11px] font-black">{complaint.customerName}</span>
+                              </div>
+                              <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                                <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الهاتف:' : 'Phone:'}</span>
+                                <span className="text-[11px] font-black ltr">{complaint.customerPhone}</span>
+                              </div>
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <span className="text-[10px] font-black opacity-60 uppercase">{isRtl ? 'وصف المشكلة من العميل:' : 'Problem Description:'}</span>
+                            <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
+                        </div>
+                        
+                        {(Object.keys(complaint.dynamicFields || {}).length > 0 || (complaint as any).attachments?.length > 0) && (
+                          <div className="space-y-3 pt-3 border-t border-white/10">
+                            {Object.keys(complaint.dynamicFields || {}).length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {Object.entries(complaint.dynamicFields).map(([key, val]) => (
+                                  <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner">
+                                    <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
+                                    <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            
+                            {(complaint as any).attachments?.length > 0 && (
+                              <div className="space-y-2">
+                                <span className="text-[9px] font-black uppercase opacity-60">{isRtl ? 'المرفقات المرفوعة:' : 'Attachments:'}</span>
+                                <div className="grid grid-cols-4 gap-2">
+                                  {(complaint as any).attachments.map((b64: string, idx: number) => (
+                                    <img key={idx} src={b64} className="rounded border border-white/20 aspect-square object-cover bg-white/5" alt="at" />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                  </div>
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-60">
+                      {isRtl ? 'بيانات النظام' : 'System Data'} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'hh:mm a') : '...'}
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* Chat Stream */}
               {filteredEvents.filter(e => e.type !== 'CREATE').map((event) => {
@@ -390,11 +445,36 @@ export default function ComplaintDetails() {
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20">
               <div className="max-w-6xl mx-auto space-y-2">
                  {replyAttachments.length > 0 && <div className="flex gap-2 overflow-x-auto pb-2 px-2">{replyAttachments.map(a => <div key={a.id} className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">{a.preview ? <img src={a.preview} className="w-full h-full object-cover" /> : <Paperclip className="w-4 h-4" />}<button onClick={() => removeAttachment(a.id)} className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg"><X className="w-3 h-3" /></button></div>)}</div>}
+                 
                  <div className="flex items-center gap-2">
-                    <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
-                        <button onClick={() => canChatWithCustomer && setIsInternalMode(false)} disabled={isDeleted || !canChatWithCustomer} className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isDeleted) && "opacity-30 cursor-not-allowed")}><MessageSquare className="w-4 h-4" /></button>
-                        <button onClick={() => setIsInternalMode(true)} className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted")}><Lock className="w-4 h-4" /></button>
-                    </div>
+                    {/* نظام التبديل يظهر فقط في بلاغات التطبيق */}
+                    {!isStaffOriginated && (
+                      <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
+                          <button 
+                            onClick={() => canChatWithCustomer && setIsInternalMode(false)} 
+                            disabled={isDeleted || !canChatWithCustomer} 
+                            className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isDeleted) && "opacity-30 cursor-not-allowed")}
+                            title={isRtl ? 'محادثة العميل' : 'Customer Chat'}
+                          >
+                            <MessageSquare className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => setIsInternalMode(true)} 
+                            className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted")}
+                            title={isRtl ? 'ملاحظات داخلية' : 'Internal Notes'}
+                          >
+                            <Lock className="w-4 h-4" />
+                          </button>
+                      </div>
+                    )}
+
+                    {isStaffOriginated && (
+                      <div className="bg-orange-500/10 border border-orange-500/20 px-3 h-10 rounded-lg flex items-center gap-2 text-orange-600 shrink-0">
+                        <Info className="w-3.5 h-3.5" />
+                        <span className="text-[10px] font-black uppercase tracking-tight">{isRtl ? 'حوار داخلي فقط' : 'Internal Only'}</span>
+                      </div>
+                    )}
+
                     <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isDeleted && !isInternalMode) && "opacity-50 pointer-events-none")}>
                         <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "رسالة للقسم (داخلية)..." : "Internal...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isDeleted && !isInternalMode) || isSending} />
                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>

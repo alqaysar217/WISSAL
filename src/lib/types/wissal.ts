@@ -80,6 +80,7 @@ export interface Complaint {
   priority: ComplaintPriority;
   description: string;
   dynamicFields: Record<string, any>;
+  entryChannel?: string;
   assignedTo?: string;
   assignedDepartment?: string;
   createdAt: Timestamp;
