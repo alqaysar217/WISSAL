@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -27,7 +28,18 @@ export default function ERPComplaintsList() {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseConstraints: any[] = [];
-    if (userProfile.role !== 'ADMIN' && userProfile.department) {
+    
+    // من يرى كافة البلاغات؟
+    // خدمة العملاء، مركز الاتصال، الإدارة العليا، مدير النظام، والمطور
+    const seesEverything = 
+      userProfile.isDeveloper || 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'TOP_MANAGEMENT' || 
+      userProfile.department === 'customer_service' || 
+      userProfile.department === 'call_center';
+
+    if (!seesEverything && userProfile.department) {
+      // الأقسام الأخرى ترى فقط البلاغات المسندة إليها حالياً
       baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
     }
 
@@ -118,7 +130,6 @@ export default function ERPComplaintsList() {
   
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت برمجياً (Block) وليس Sticky لتجنب التداخل */}
       <div className="flex flex-col gap-5 pb-6 shrink-0">
         <ComplaintsHeader titleKey="all_complaints" />
 
@@ -137,7 +148,6 @@ export default function ERPComplaintsList() {
         </div>
       </div>
 
-      {/* الجدول الآن مرن ويأخذ المساحة المتبقية مع تمرير داخلي فقط */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
     </div>
   );

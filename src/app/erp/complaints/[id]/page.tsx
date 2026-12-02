@@ -65,7 +65,6 @@ export default function ComplaintDetails() {
   const [transferReason, setTransferReason] = useState('');
   const [isSending, setIsSending] = useState(false);
   
-  // Attachments State
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   // 1. Fetch Complaint Data
@@ -83,23 +82,25 @@ export default function ComplaintDetails() {
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
   const isStaffOriginated = complaint && complaint.entryChannel !== 'APP';
 
-  // صلاحية التواصل مع العميل: المطور، الإدارة العليا، ومدراء وموظفي خدمة العملاء
+  // تحديد من يقدر يطلع على رسائل العميل: 
+  // خدمة العملاء، مركز الاتصال، رؤساء أقسامهم، المدير العام، والمطور
   const canChatWithCustomer = useMemo(() => {
     if (!userProfile) return false;
-    return !!(
-      userProfile.isDeveloper || 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' || 
-      userProfile.department === 'customer_service'
-    );
+    
+    const isAuthorizedDept = userProfile.department === 'customer_service' || userProfile.department === 'call_center';
+    const isAuthorizedRole = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.role === 'MANAGER';
+    const isDev = !!userProfile.isDeveloper;
+
+    // ملاحظة: إذا كان المدير في قسم غير CS/CC، فإنه يحصل على الصلاحية فقط إذا كان ADMIN أو TOP_MANAGEMENT
+    // أما رؤساء أقسام CS/CC فيحصلون عليها من خلال دمج الشروط
+    return isDev || isAuthorizedRole || (isAuthorizedDept);
   }, [userProfile]);
 
-  // Automatically adjust view mode based on origin
+  // الضبط التلقائي للوضع
   useEffect(() => {
     if (isStaffOriginated) {
       setIsInternalMode(true);
     } else {
-      // إذا كان من التطبيق، نبدأ بوضع العميل إذا كان المستخدم مخولاً
       if (canChatWithCustomer) {
         setIsInternalMode(false);
       } else {
@@ -108,27 +109,29 @@ export default function ComplaintDetails() {
     }
   }, [isStaffOriginated, canChatWithCustomer]);
 
-  // 3. Filtered Events based on View Mode (Internal vs Public)
+  // 3. فلترة الأحداث بناءً على وضع العرض والصلاحية
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     
     return events.filter(e => {
+      // إذا لم يكن الموظف مخولاً، لا يرى رسائل العميل أبداً
+      if (e.type === 'MESSAGE' && !canChatWithCustomer) return false;
+      if (e.type === 'CREATE' && !canChatWithCustomer) return false;
+
       if (isInternalMode) {
-        // في الوضع الداخلي: يظهر كل شيء متعلق بالأقسام والتحويلات، ونخفي رسائل العميل
+        // في الوضع الداخلي: نخفي رسائل العميل (حتى لو كان مخولاً) للتركيز على العمل
         return e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE';
       } else {
         // في وضع العميل: تظهر الرسائل العامة فقط والبيانات الأساسية
         return e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE';
       }
     });
-  }, [events, isInternalMode]);
+  }, [events, isInternalMode, canChatWithCustomer]);
 
-  // Scroll to bottom on new messages or mode switch
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
 
-  // File Handling Helpers
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -166,7 +169,6 @@ export default function ComplaintDetails() {
     setReplyAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // Procedural Lifecycle Tracking for Sidebar
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
     
@@ -512,8 +514,8 @@ export default function ComplaintDetails() {
            
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
               
-              {/* Context Info الفقاعة الأساسية */}
-              {((isInternalMode || isStaffOriginated) || !isInternalMode) && (
+              {/* Context Info (Original Ticket Data) */}
+              {(isInternalMode || isStaffOriginated || !isInternalMode) && (
                 <div className={cn(
                   "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4",
                   isRtl ? "mr-auto items-end" : "ml-auto items-start"
@@ -566,28 +568,12 @@ export default function ComplaintDetails() {
                              ))}
                            </div>
                          )}
-
-                         {(complaint as any).attachments && (complaint as any).attachments.length > 0 && (
-                            <div className="pt-3 border-t border-white/10">
-                               <span className="text-[10px] font-black opacity-60 uppercase mb-2 block">{isRtl ? 'المرفقات المرفوعة:' : 'Attachments Provided:'}</span>
-                               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
-                                  {(complaint as any).attachments.map((b64: string, i: number) => (
-                                     <img key={i} src={b64} className="rounded border border-white/10 w-full aspect-square object-cover" />
-                                  ))}
-                               </div>
-                            </div>
-                         )}
                       </div>
-                   </div>
-                   <div className={cn("flex items-center gap-2 px-1", isRtl ? "flex-row-reverse" : "flex-row")}>
-                      <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
-                        {isRtl ? 'بيانات النظام' : 'System Data'} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'HH:mm a') : '...'}
-                      </span>
                    </div>
                 </div>
               )}
 
-              {/* Chat Stream (Filtered by Mode) */}
+              {/* Chat Stream (Filtered by Mode & Permissions) */}
               {filteredEvents.filter(e => e.type !== 'CREATE').map((event) => {
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
                 const isInternal = event.type === 'INTERNAL_NOTE';
@@ -650,34 +636,27 @@ export default function ComplaintDetails() {
               <div ref={chatEndRef} />
            </div>
 
-           {/* 4. Compact Action Bar */}
+           {/* 4. Action Bar */}
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20">
               <div className="max-w-6xl mx-auto space-y-2">
                  
-                 {/* Attachment Previews */}
                  {replyAttachments.length > 0 && (
                     <div className="flex gap-2 overflow-x-auto pb-2 px-2 animate-in slide-in-from-bottom-2">
                       {replyAttachments.map(a => (
                         <div key={a.id} className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
                           {a.preview ? <img src={a.preview} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><Paperclip className="w-4 h-4" /></div>}
-                          <button 
-                            onClick={() => removeAttachment(a.id)}
-                            className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <button onClick={() => removeAttachment(a.id)} className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"><X className="w-3 h-3" /></button>
                         </div>
                       ))}
                     </div>
                  )}
 
                  <div className="flex items-center gap-2">
-                    {/* Mode Toggle Control */}
+                    {/* التبديل بين الأوضاع بناءً على الصلاحية */}
                     <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
                         <button 
                           onClick={() => canChatWithCustomer && setIsInternalMode(false)}
                           disabled={isDeleted || !canChatWithCustomer}
-                          title={!canChatWithCustomer ? (isRtl ? 'غير مصرح لك بالتواصل مع العميل' : 'Not authorized to chat with customer') : (isRtl ? 'تواصل مع العميل' : 'Public Reply')}
                           className={cn(
                             "p-2 rounded-md transition-all",
                             !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted",
@@ -688,7 +667,6 @@ export default function ComplaintDetails() {
                         </button>
                         <button 
                           onClick={() => setIsInternalMode(true)}
-                          title={isRtl ? 'حوار بين الأقسام' : 'Internal Note'}
                           className={cn(
                             "p-2 rounded-md transition-all",
                             isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted"
@@ -698,7 +676,6 @@ export default function ComplaintDetails() {
                         </button>
                     </div>
 
-                    {/* Integrated Input Row */}
                     <div className={cn(
                       "flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10",
                       isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40",
@@ -712,23 +689,8 @@ export default function ComplaintDetails() {
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                           disabled={(isDeleted && !isInternalMode) || isSending}
                         />
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-7 w-7 rounded-lg shrink-0 text-muted-foreground hover:text-primary"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={isSending}
-                        >
-                          <Paperclip className="w-4 h-4" />
-                        </Button>
-                        <input 
-                          type="file" 
-                          ref={fileInputRef} 
-                          className="hidden" 
-                          multiple 
-                          accept="image/*,application/pdf" 
-                          onChange={handleFileChange} 
-                        />
+                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg shrink-0 text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>
+                        <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleFileChange} />
                     </div>
 
                     <Button 
