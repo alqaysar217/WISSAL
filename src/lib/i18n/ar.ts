@@ -93,6 +93,13 @@ export const ar = {
 
   // الملف الشخصي والإعدادات
   edit_profile: "تعديل الملف الشخصي",
+  edit_profile_desc: "تستطيع هنا تحديث اسمك وصورتك الشخصية. رقم الهاتف والبريد الإلكتروني مرتبطان بحسابك البنكي ولا يمكن تعديلهما حالياً لأسباب أمنية.",
+  change_photo_hint: "اضغط لتغيير الصورة الشخصية",
+  phone_readonly: "رقم الهاتف (غير قابل للتعديل)",
+  email_readonly: "البريد الإلكتروني (غير قابل للتعديل)",
+  save_changes: "حفظ التغييرات",
+  update_success: "تم التحديث بنجاح",
+  update_success_desc: "تم حفظ التغييرات وتحديث بيانات ملفك الشخصي بنجاح.",
   customer_accounts_desc: "تحديث اسمك ومعلومات التواصل الخاصة بك",
   app_theme: "مظهر التطبيق",
   app_theme_desc: "التغيير بين الوضع الفاتح والداكن",
@@ -293,8 +300,6 @@ export const ar = {
   source_placeholder: "أدخل نصوص السياسات أو الوثائق هنا...",
   visual_preferences: "Visual Preferences",
   visual_preferences_desc: "تخصيص لغة ومظهر واجهة النظام",
-  light_mode: "الوضع الفاتح",
-  dark_mode: "الوضع الداكن",
   ai_services: "AI Services",
   ai_services_desc: "التحكم في تفعيل الردود والتحليلات الآلية",
   auto_response: "الرد الآلي الذكي",

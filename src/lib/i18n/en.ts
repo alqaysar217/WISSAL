@@ -92,6 +92,13 @@ export const en = {
 
   // Profile & Settings
   edit_profile: "Edit Profile",
+  edit_profile_desc: "You can update your name and profile photo here. Phone and Email are linked to your banking identity and cannot be changed here.",
+  change_photo_hint: "Click to change profile photo",
+  phone_readonly: "Phone Number (Read-only)",
+  email_readonly: "Email Address (Read-only)",
+  save_changes: "Save Changes",
+  update_success: "Updated Successfully",
+  update_success_desc: "Your profile information has been updated successfully.",
   customer_accounts_desc: "Update your name and contact information",
   app_theme: "App Theme",
   app_theme_desc: "Switch between light and dark mode",
@@ -285,8 +292,6 @@ export const en = {
   source_placeholder: "Enter policy text or documents here...",
   visual_preferences: "Visual Preferences",
   visual_preferences_desc: "Customize language and appearance",
-  light_mode: "Light Mode",
-  dark_mode: "Dark Mode",
   ai_services: "AI Services",
   ai_services_desc: "Control automated responses and analysis",
   auto_response: "Smart Auto-Response",
