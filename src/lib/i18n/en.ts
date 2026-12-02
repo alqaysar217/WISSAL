@@ -66,6 +66,12 @@ export const en = {
   hour_ago: "An hour ago",
   days_ago: "2 days ago",
 
+  // Wissal AI View
+  ai_welcome_msg: "Welcome to Wissal AI! I am your banking assistant, how can I help you today?",
+  ai_analyzing: "Analyzing...",
+  quick_suggestions: "Quick Suggestions",
+  show_more_suggestions: "Show more suggestions",
+
   // New Complaint (Customer Side)
   new_complaint_title: "Submit New Complaint",
   fill_data_accurately: "Please fill the data accurately for faster processing",
