@@ -1,5 +1,7 @@
+
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,7 +17,8 @@ import {
   Sun,
   Monitor,
   Phone,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
 import { useCustomer } from '@/context/customer-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -24,8 +27,13 @@ import { cn } from '@/lib/utils';
 
 export default function Profile() {
   const router = useRouter();
-  const { lang, setLang, theme, setTheme, t, userProfile } = useCustomer();
+  const { lang, setLang, theme, setTheme, t, userProfile, isProfileLoading } = useCustomer();
+  const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const toggleMode = () => {
     if (theme === 'light') setTheme('dark');
@@ -39,6 +47,15 @@ export default function Profile() {
     return t('auto');
   };
 
+  if (!mounted || isProfileLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4 opacity-40">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري التحميل...' : 'Loading Profile...'}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6 p-4 pb-24 animate-in fade-in duration-500 relative min-h-full bg-background transition-colors">
       <div className="bg-hex-pattern" />
@@ -49,8 +66,8 @@ export default function Profile() {
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
           
           <div className="relative z-10 shrink-0">
-            <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden">
-              <AvatarImage src={userProfile?.photoURL || ""} />
+            <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
+              <AvatarImage src={userProfile?.photoURL || ""} className="object-cover" />
               <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
                 {userProfile?.name?.charAt(0) || <User className="w-9 h-9" />}
               </AvatarFallback>
@@ -59,13 +76,13 @@ export default function Profile() {
 
           <div className={cn("relative z-10 flex flex-col gap-2 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
+              <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
                   <User className="w-4 h-4 text-white/50" />
                   <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
                       {userProfile?.name || t('home')}
                   </h2>
               </div>
-              <div className="flex items-center gap-2">
+              <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
                   <Phone className="w-3.5 h-3.5 text-white/50" />
                   <p className="text-[12px] text-white/80 font-medium ltr opacity-80 tracking-wider">
                       {userProfile?.phone || '...'}
@@ -88,9 +105,9 @@ export default function Profile() {
                   </div>
                   <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
                     <span className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                      {t('customer_accounts')}
+                      {t('edit_profile')}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">{isRtl ? 'تحديث اسمك ومعلومات التواصل' : 'Update your name and info'}</span>
+                    <span className="text-[11px] text-muted-foreground">{t('customer_accounts_desc')}</span>
                   </div>
                 </div>
                 {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground/30" /> : <ChevronRight className="w-4 h-4 text-muted-foreground/30" />}
@@ -114,7 +131,7 @@ export default function Profile() {
                 variant="secondary" 
                 size="sm" 
                 onClick={toggleMode}
-                className="h-9 gap-2 rounded-md bg-secondary/80 hover:bg-secondary text-[11px] font-bold border border-primary/5 px-3"
+                className="h-9 gap-2 rounded-md bg-secondary/80 hover:bg-secondary text-[11px] font-black border border-primary/5 px-3"
               >
                 {theme === 'light' && <Sun className="w-3.5 h-3.5 text-orange-500" />}
                 {theme === 'dark' && <Moon className="w-3.5 h-3.5 text-primary" />}
@@ -133,14 +150,14 @@ export default function Profile() {
                 </div>
                 <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
                   <span className="text-sm font-bold text-foreground">{t('language')}</span>
-                  <span className="text-[11px] text-muted-foreground">Ar / En</span>
+                  <span className="text-[11px] text-muted-foreground">{t('language_sub')}</span>
                 </div>
               </div>
               <div className="flex bg-secondary/50 p-1 rounded-md border border-primary/5">
                 <button 
                   onClick={() => setLang('ar')}
                   className={cn(
-                    "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
+                    "w-10 h-8 flex items-center justify-center text-[11px] font-black rounded-md transition-all",
                     lang === 'ar' ? "bg-white dark:bg-primary dark:text-white shadow-sm text-primary" : "text-muted-foreground"
                   )}
                 >
@@ -149,7 +166,7 @@ export default function Profile() {
                 <button 
                   onClick={() => setLang('en')}
                   className={cn(
-                    "w-10 h-8 flex items-center justify-center text-[11px] font-bold rounded-md transition-all",
+                    "w-10 h-8 flex items-center justify-center text-[11px] font-black rounded-md transition-all",
                     lang === 'en' ? "bg-white dark:bg-primary dark:text-white shadow-sm text-primary" : "text-muted-foreground"
                   )}
                 >
@@ -167,8 +184,8 @@ export default function Profile() {
                   <Bell className="w-4.5 h-4.5" />
                 </div>
                 <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-                  <span className="text-sm font-bold text-foreground">{t('app_users')}</span>
-                  <span className="text-[11px] text-muted-foreground">{isRtl ? 'إدارة الإشعارات والرسائل' : 'Manage notifications'}</span>
+                  <span className="text-sm font-bold text-foreground">{t('notifications_title')}</span>
+                  <span className="text-[11px] text-muted-foreground">{t('manage_notif_desc')}</span>
                 </div>
               </div>
               <Switch defaultChecked />
@@ -200,16 +217,16 @@ export default function Profile() {
         <Button 
           variant="outline" 
           onClick={() => router.push('/login')}
-          className="text-destructive font-bold gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-card/80 backdrop-blur-sm shadow-sm"
+          className="text-destructive font-black gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-card/80 backdrop-blur-sm shadow-sm transition-all"
         >
-          <LogOut className="w-5 h-5" /> {t('logout')}
+          <LogOut className={cn("w-5 h-5", !isRtl && "rotate-180")} /> {t('logout')}
         </Button>
 
         <div className="text-center pt-8 space-y-1">
-          <p className="text-[10px] text-muted-foreground font-bold tracking-widest uppercase">
+          <p className="text-[10px] text-muted-foreground font-black tracking-widest uppercase">
             {isRtl ? 'وصال – بنك بن دول' : 'Wissal - Bin Dowal Bank'}
           </p>
-          <p className="text-[9px] text-muted-foreground/60">
+          <p className="text-[9px] text-muted-foreground/60 font-medium">
             {isRtl ? 'إصدار 1.0.0 | جميع الحقوق محفوظة © 2026' : 'v1.0.0 | All Rights Reserved © 2026'}
           </p>
         </div>

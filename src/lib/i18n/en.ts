@@ -90,6 +90,21 @@ export const en = {
   follow_up_btn: "Follow-up Complaint",
   back_home_btn: "Back to Home",
 
+  // Profile & Settings
+  edit_profile: "Edit Profile",
+  customer_accounts_desc: "Update your name and contact information",
+  app_theme: "App Theme",
+  app_theme_desc: "Switch between light and dark mode",
+  language: "Language",
+  language_sub: "Arabic / English",
+  manage_notif_desc: "Manage incoming alerts and messages",
+  about_app: "About App",
+  about_app_desc: "Info about Wissal and Bin Dowal Bank",
+  logout: "Logout",
+  light_mode: "Light Mode",
+  dark_mode: "Dark Mode",
+  auto: "Auto",
+
   // Labels & Common
   add_user: "Add Employee",
   add_user_desc: "Manage and add system staff and define their permissions",
