@@ -66,6 +66,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   useFirestore, 
   useCollection, 
@@ -108,6 +115,7 @@ export default function ShiftsManagement() {
 
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
   const [selectedShift, setSelectedShift] = useState<any>(null);
+  const [selectedStatus, setSelectedStatus] = useState<'active' | 'scheduled'>('scheduled');
   const [staffSearch, setStaffSearch] = useState('');
   
   const [editingAssignment, setEditingAssignment] = useState<any>(null);
@@ -146,7 +154,7 @@ export default function ShiftsManagement() {
       shiftId: selectedShift.id,
       shiftNameAr: selectedShift.nameAr,
       shiftNameEn: selectedShift.nameEn,
-      status: 'scheduled',
+      status: selectedStatus,
       date: format(new Date(), 'yyyy-MM-dd'),
       createdAt: serverTimestamp(),
     });
@@ -154,6 +162,7 @@ export default function ShiftsManagement() {
     setIsAssignOpen(false);
     setSelectedStaff(null);
     setSelectedShift(null);
+    setSelectedStatus('scheduled');
     toast({
       variant: "success",
       title: t('save'),
@@ -173,6 +182,7 @@ export default function ShiftsManagement() {
       shiftId: selectedShift.id,
       shiftNameAr: selectedShift.nameAr,
       shiftNameEn: selectedShift.nameEn,
+      status: selectedStatus,
       updatedAt: serverTimestamp(),
     });
 
@@ -180,6 +190,7 @@ export default function ShiftsManagement() {
     setEditingAssignment(null);
     setSelectedShift(null);
     setSelectedStaff(null);
+    setSelectedStatus('scheduled');
     toast({
       variant: "success",
       title: t('update_success'),
@@ -310,6 +321,7 @@ export default function ShiftsManagement() {
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</TableHead>
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('shift_name')}</TableHead>
+                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('status')}</TableHead>
                   <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('actions')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -335,6 +347,12 @@ export default function ShiftsManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className={cn("w-1.5 h-1.5 rounded-full", item.status === 'active' ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-slate-400")} />
+                        <span className="text-[10px] font-black">{item.status === 'active' ? (isRtl ? 'نشط حالياً' : 'Active Now') : (isRtl ? 'مجدول للعمل' : 'Scheduled')}</span>
+                      </div>
+                    </TableCell>
                     <TableCell className="text-center">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -348,6 +366,7 @@ export default function ShiftsManagement() {
                               setEditingAssignment(item);
                               setSelectedShift(shifts?.find(s => s.id === item.shiftId));
                               setSelectedStaff(staffList?.find(s => s.id === item.staffId));
+                              setSelectedStatus(item.status || 'scheduled');
                               setIsEditAssignOpen(true);
                             }}
                             className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
@@ -367,7 +386,7 @@ export default function ShiftsManagement() {
                   </TableRow>
                 )) : (
                   <TableRow>
-                     <TableCell colSpan={4} className="h-32 text-center text-muted-foreground italic opacity-50">
+                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50">
                         {isRtl ? 'لا يوجد نشاط مسجل حالياً.' : 'No shift activity recorded.'}
                      </TableCell>
                   </TableRow>
@@ -494,6 +513,19 @@ export default function ShiftsManagement() {
                     </PopoverContent>
                  </Popover>
               </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الحالة التشغيلية' : 'Operational Status'}</Label>
+                 <Select value={selectedStatus} onValueChange={(v: any) => setSelectedStatus(v)}>
+                    <SelectTrigger className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                       <SelectItem value="active">{isRtl ? 'نشط حالياً (على رأس العمل)' : 'Active Now (On Duty)'}</SelectItem>
+                       <SelectItem value="scheduled">{isRtl ? 'مجدول للعمل (لم يبدأ بعد)' : 'Scheduled (Not Started)'}</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
            </div>
            <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
               <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
@@ -512,7 +544,7 @@ export default function ShiftsManagement() {
               <DialogHeader className="relative z-10">
                  <DialogTitle className="text-xl font-black uppercase tracking-tight">{isRtl ? 'تعديل الجدولة' : 'Edit Assignment'}</DialogTitle>
                  <DialogDescription className="text-white/70 font-medium">
-                   {isRtl ? 'تحديث الموظف والوردية للمهمة الحالية' : 'Update staff and shift for current task'}
+                   {isRtl ? 'تحديث الموظف والوردية والحالة للمهمة الحالية' : 'Update staff, shift and status for current task'}
                  </DialogDescription>
               </DialogHeader>
            </div>
@@ -567,6 +599,19 @@ export default function ShiftsManagement() {
                        </div>
                     </PopoverContent>
                  </Popover>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'تعديل الحالة' : 'Edit Status'}</Label>
+                 <Select value={selectedStatus} onValueChange={(v: any) => setSelectedStatus(v)}>
+                    <SelectTrigger className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                       <SelectItem value="active">{isRtl ? 'نشط حالياً' : 'Active Now'}</SelectItem>
+                       <SelectItem value="scheduled">{isRtl ? 'مجدول للعمل' : 'Scheduled'}</SelectItem>
+                    </SelectContent>
+                 </Select>
               </div>
            </div>
            <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
