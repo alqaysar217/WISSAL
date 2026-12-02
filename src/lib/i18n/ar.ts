@@ -51,6 +51,22 @@ export const ar = {
   notifications_nav: "التنبيهات",
   profile_nav: "الملف الشخصي",
 
+  // واجهة التنبيهات
+  notifications_title: "التنبيهات",
+  notifications_desc: "تابع آخر تحديثات بلاغاتك والرسائل الهامة من البنك",
+  mark_all_read: "تحديد الكل كمقروء",
+  notif_status_update: "تحديث في حالة البلاغ",
+  notif_status_body: "تم تغيير حالة بلاغك رقم WD-2023-9110 إلى 'قيد المراجعة'.",
+  notif_new_msg: "رسالة جديدة من الموظف",
+  notif_new_msg_body: "قام موظف خدمة العملاء بالرد على استفسارك الأخير.",
+  notif_success_solve: "تم حل المشكلة بنجاح",
+  notif_solve_body: "سعدنا بخدمتك، تم إغلاق البلاغ بنجاح بعد التأكد من الحل.",
+  notif_security_alert: "تنبيه أمني جديد",
+  notif_security_body: "تم تسجيل دخول جديد لحسابك من جهاز غير معروف.",
+  just_now: "الآن",
+  hour_ago: "منذ ساعة",
+  days_ago: "منذ يومين",
+
   // واجهة "بلاغ جديد" للعميل
   new_complaint_title: "تقديم بلاغ جديد",
   fill_data_accurately: "يرجى تعبئة البيانات بدقة لضمان سرعة المعالجة",
@@ -345,7 +361,7 @@ export const ar = {
   complaint_details: "تفاصيل البلاغ",
   problem_description: "وصف المشكلة",
   timeline_chat: "المحادثة والحل",
-  technical_info: "البيانات المرفقة",
+  technical_info: "المعلومات الفنية",
   submitted_on: "تاريخ التقديم",
   entry_channel_label: "قناة الورود",
   no_results_found: "لا توجد نتائج مطابقة",

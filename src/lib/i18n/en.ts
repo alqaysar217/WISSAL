@@ -50,6 +50,22 @@ export const en = {
   notifications_nav: "Notifications",
   profile_nav: "Profile",
 
+  // Notifications Page
+  notifications_title: "Notifications",
+  notifications_desc: "Follow the latest updates on your complaints and important messages from the bank",
+  mark_all_read: "Mark all as read",
+  notif_status_update: "Complaint Status Update",
+  notif_status_body: "Your complaint WD-2023-9110 status has been changed to 'In Review'.",
+  notif_new_msg: "New Message from Staff",
+  notif_new_msg_body: "A customer service representative has replied to your recent inquiry.",
+  notif_success_solve: "Problem Solved Successfully",
+  notif_solve_body: "Glad to serve you, the complaint has been closed after verifying the solution.",
+  notif_security_alert: "New Security Alert",
+  notif_security_body: "A new login was detected from an unrecognized device.",
+  just_now: "Just now",
+  hour_ago: "An hour ago",
+  days_ago: "2 days ago",
+
   // New Complaint (Customer Side)
   new_complaint_title: "Submit New Complaint",
   fill_data_accurately: "Please fill the data accurately for faster processing",
