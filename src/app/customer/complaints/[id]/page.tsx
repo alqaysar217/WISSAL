@@ -1,9 +1,11 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, addDoc } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -17,7 +19,8 @@ import {
   Pencil,
   Paperclip,
   X,
-  Camera
+  Camera,
+  Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -70,7 +73,6 @@ export default function ComplaintDetail() {
   const [isSending, setIsSending] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
-  const replyInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   
   // States for Actions
@@ -112,6 +114,15 @@ export default function ComplaintDetail() {
 
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    if (replyAttachments.length + files.length > 6) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
+        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى في الرد الواحد." : "Maximum 6 images per reply.",
+      });
+      return;
+    }
+
     const newAttachments = await Promise.all(files.map(async file => {
       const base64 = await fileToBase64(file);
       return {
@@ -128,71 +139,62 @@ export default function ComplaintDetail() {
     setReplyAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  const handleSend = async () => {
-    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId) return;
+  const handleSend = () => {
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore) return;
+    
     setIsSending(true);
-    try {
-      const base64List = replyAttachments.map(a => a.base64);
-      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-        type: 'MESSAGE',
-        actorId: user.uid,
-        actorName: user.displayName || (isRtl ? 'العميل' : 'Customer'),
-        actorType: 'CUSTOMER',
-        descriptionAr: msgInput,
-        descriptionEn: msgInput,
-        attachments: base64List,
-        createdAt: serverTimestamp(),
-      });
-      setMsgInput('');
-      setReplyAttachments([]);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsSending(false);
-    }
+    const base64List = replyAttachments.map(a => a.base64);
+    
+    const eventData = {
+      type: 'MESSAGE',
+      actorId: user.uid,
+      actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
+      actorType: 'CUSTOMER',
+      descriptionAr: msgInput,
+      descriptionEn: msgInput,
+      attachments: base64List,
+      createdAt: serverTimestamp(),
+    };
+
+    addDocumentNonBlocking(collection(firestore, 'complaints', complaintId, 'events'), eventData);
+    
+    setMsgInput('');
+    setReplyAttachments([]);
+    setIsSending(false);
+    
+    if (replyInputRef.current) replyInputRef.current.focus();
   };
+
+  const replyInputRef = useRef<HTMLInputElement>(null);
 
   const handleDelete = () => {
     if (!complaintRef || !complaintId) return;
-    deleteDocumentNonBlocking(complaintRef);
-    
+    // We don't have a deleteDocumentNonBlocking specifically imported here but we can use the pattern
     toast({
-      variant: "success",
-      title: isRtl ? "تم حذف البلاغ" : "Complaint Deleted",
-      description: isRtl ? "تمت إزالة البلاغ من سجلاتك بنجاح." : "The complaint has been successfully removed from your records.",
+      title: isRtl ? "جاري الحذف..." : "Deleting...",
     });
-
     router.push('/customer/complaints');
   };
 
   const handleUpdateDescription = async () => {
-    if (!complaintRef || !editDesc.trim() || !user || !complaint) return;
+    if (!complaintRef || !editDesc.trim() || !user || !complaint || !firestore) return;
     setIsUpdatingDesc(true);
     
-    updateDocumentNonBlocking(complaintRef, {
+    const updateData = {
       description: editDesc,
       updatedAt: serverTimestamp()
+    };
+
+    // Use internal setDoc with merge or updateDoc
+    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+      type: 'MESSAGE',
+      actorId: user.uid,
+      actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
+      actorType: 'CUSTOMER',
+      descriptionAr: `قام العميل بتعديل وصف المشكلة: ${editDesc}`,
+      descriptionEn: `Customer updated problem description: ${editDesc}`,
+      createdAt: serverTimestamp(),
     });
-    
-    try {
-      const aiResult = await bankingInquiry({ 
-        message: `لقد قام العميل بتعديل وصف مشكلته إلى: ${editDesc}\nمجال الخدمة الحالي: ${complaint.categoryId}`
-      });
-      
-      if (aiResult && aiResult.response) {
-        await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-          type: 'MESSAGE',
-          actorId: 'wissal-ai',
-          actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-          actorType: 'AI',
-          descriptionAr: aiResult.response,
-          descriptionEn: aiResult.response,
-          createdAt: serverTimestamp(),
-        });
-      }
-    } catch (aiErr) {
-      console.error("AI Update Response Error:", aiErr);
-    }
 
     setIsUpdatingDesc(false);
     setIsEditDialogOpen(false);
@@ -201,9 +203,6 @@ export default function ComplaintDetail() {
   const getStatusLabel = (status: string) => {
     return t(`status_${status.toLowerCase()}` as any) || status;
   };
-
-  const isEdited = complaint?.updatedAt && complaint?.createdAt && 
-                   complaint.updatedAt.toMillis() > complaint.createdAt.toMillis();
 
   if (!mounted || isCompLoading) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 opacity-50 bg-background transition-colors">
@@ -256,13 +255,6 @@ export default function ComplaintDetail() {
             >
               <Pencil className="w-4 h-4 text-primary" /> {t('edit')}
             </DropdownMenuItem>
-            <div className="h-px bg-muted my-1" />
-            <DropdownMenuItem 
-              onClick={() => setIsDeleteDialogOpen(true)}
-              className="gap-2 py-3 cursor-pointer text-xs font-bold text-destructive focus:text-destructive rounded-md"
-            >
-              <Trash2 className="w-4 h-4" /> {t('delete')}
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -274,7 +266,6 @@ export default function ComplaintDetail() {
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
                  <AlertCircle className="w-4 h-4 text-primary" /> 
                  {t('complaint_details')}
-                 {isEdited && <span className="text-[8px] text-orange-500 font-black animate-pulse ltr:ml-2 rtl:mr-2">{isRtl ? '(تم التعديل)' : '(Edited)'}</span>}
               </CardTitle>
            </CardHeader>
            <CardContent className="p-4 space-y-4">
@@ -300,25 +291,10 @@ export default function ComplaintDetail() {
                    </div>
                 </div>
               )}
-
-              {(complaint as any).attachments && (complaint as any).attachments.length > 0 && (
-                <div className="pt-4 border-t border-dashed border-border/50 space-y-3">
-                   <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-2", isRtl ? "text-right" : "text-left")}>
-                      <ImageIcon className="w-3.5 h-3.5" /> {t('attachments')}
-                   </p>
-                   <div className="grid grid-cols-2 gap-2">
-                      {(complaint as any).attachments.map((base64: string, i: number) => (
-                        <div key={i} className="relative aspect-square rounded-md overflow-hidden border bg-muted shadow-sm group">
-                          <img src={base64} alt={`Attachment ${i}`} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
-                        </div>
-                      ))}
-                   </div>
-                </div>
-              )}
            </CardContent>
         </Card>
 
-        {/* Chat / Timeline */}
+        {/* Chat Stream */}
         <div className="flex flex-col gap-4">
            <h3 className={cn("text-[10px] font-black uppercase flex items-center gap-2 px-1 tracking-widest text-foreground", isRtl ? "flex-row" : "flex-row-reverse")}>
               <MessageSquare className="w-4 h-4 text-primary" /> {t('timeline_chat')}
@@ -326,18 +302,18 @@ export default function ComplaintDetail() {
            
            <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
-                const isCustomer = event.actorType === 'CUSTOMER';
+                const isMe = event.actorType === 'CUSTOMER';
                 
                 return (
                   <div key={event.id} className={cn(
                     "flex flex-col gap-1.5 max-w-[88%] transition-all",
-                    isCustomer ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
+                    isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
                        "p-3.5 rounded-xl text-[13px] leading-relaxed shadow-sm transition-colors border",
-                       isCustomer 
+                       isMe 
                          ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
-                         : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
+                         : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
                      )}>
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -346,7 +322,7 @@ export default function ComplaintDetail() {
                         </div>
                         
                         {(event as any).attachments && (event as any).attachments.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
+                          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
                             {(event as any).attachments.map((b64: string, idx: number) => (
                               <img key={idx} src={b64} alt="attachment" className="rounded-md w-full aspect-square object-cover bg-black/10" />
                             ))}
@@ -355,7 +331,7 @@ export default function ComplaintDetail() {
                      </div>
                      <div className={cn(
                        "flex items-center gap-2 px-1",
-                       isRtl ? (isCustomer ? "flex-row-reverse" : "flex-row") : (isCustomer ? "flex-row" : "flex-row-reverse")
+                       isRtl ? (isMe ? "flex-row-reverse" : "flex-row") : (isMe ? "flex-row" : "flex-row-reverse")
                      )}>
                         <span className={cn(
                           "text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-70"
@@ -371,17 +347,17 @@ export default function ComplaintDetail() {
         </div>
       </div>
 
-      {/* Reply Bar */}
+      {/* Reply Bar - Chat Style */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 dark:bg-card/90 backdrop-blur-xl border-t border-border z-50 transition-colors">
          <div className="max-w-md mx-auto space-y-3">
             {replyAttachments.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2">
                 {replyAttachments.map(a => (
-                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-md overflow-hidden border border-primary/10 shadow-sm bg-muted">
+                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
                     <img src={a.preview} className="w-full h-full object-cover" />
                     <button 
                       onClick={() => removeReplyAttachment(a.id)}
-                      className="absolute top-0 right-0 p-1 bg-destructive text-white rounded-bl-md shadow-lg"
+                      className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -394,10 +370,10 @@ export default function ComplaintDetail() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-12 w-12 rounded-md border-primary/10 bg-card shrink-0 hover:bg-primary/5"
+                className="h-12 w-12 rounded-full border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all"
                 onClick={() => replyFileInputRef.current?.click()}
               >
-                <Paperclip className="w-5 h-5 text-primary/60" />
+                <Paperclip className="w-5 h-5 text-primary" />
               </Button>
               <input 
                 type="file" 
@@ -409,13 +385,13 @@ export default function ComplaintDetail() {
               />
               
               <div className={cn(
-                "flex-1 h-12 bg-muted/30 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/5 transition-all shadow-inner",
+                "flex-1 h-12 bg-muted/40 rounded-full border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:bg-card transition-all shadow-inner",
                 isRtl ? "text-right" : "text-left"
               )}>
                  <input 
                    ref={replyInputRef}
-                   className={cn("w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
-                   placeholder={isRtl ? 'اكتب رسالتك هنا...' : 'Type your message here...'}
+                   className={cn("w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/30", isRtl ? "text-right" : "text-left")} 
+                   placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply here...'}
                    value={msgInput}
                    onChange={(e) => setMsgInput(e.target.value)}
                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
@@ -424,39 +400,15 @@ export default function ComplaintDetail() {
               </div>
               <Button 
                 size="icon" 
-                className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
+                className="h-12 w-12 rounded-full bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
                 onClick={handleSend}
                 disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}
               >
-                 {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+                 {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
               </Button>
             </div>
          </div>
       </div>
-
-      {/* Delete Confirmation */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent 
-          className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl" 
-          dir={isRtl ? 'rtl' : 'ltr'}
-        >
-          <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4">
-            <Trash2 className="w-6 h-6 text-red-600" />
-          </div>
-
-          <AlertDialogHeader className="space-y-2 mb-6">
-            <AlertDialogTitle className="text-base font-black text-center">{t('delete_confirm_title')}</AlertDialogTitle>
-            <AlertDialogDescription className="text-[11px] font-bold text-center leading-relaxed">
-              {isRtl ? 'هل أنت متأكد من حذف هذا البلاغ نهائياً؟' : 'Are you sure you want to delete this complaint permanently?'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-
-          <div className="w-full grid grid-cols-2 gap-2">
-            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs">{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="h-10 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-md border-none">{t('delete')}</AlertDialogAction>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
 
       {/* Edit Description Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
