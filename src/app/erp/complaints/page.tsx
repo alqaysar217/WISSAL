@@ -7,7 +7,7 @@ import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
 import { ComplaintsStats } from './_components/complaints-stats';
-import { Info, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Complaint } from '@/lib/types/wissal';
 import { useERP } from '@/context/erp-context';
 
@@ -139,22 +139,6 @@ export default function ERPComplaintsList() {
 
       {/* الجدول الآن مرن ويأخذ المساحة المتبقية مع تمرير داخلي فقط */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
-
-      <div className="mt-4 p-3 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative shrink-0">
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
-            <Info className="w-4 h-4 text-primary" />
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'بيئة العمل المتقدمة' : 'Advanced Workspace'}</p>
-            <p className="text-[9px] text-white/40 font-medium leading-tight">
-               {isRtl 
-                ? 'تم تثبيت الواجهة العلوية وتفعيل التمرير الداخلي للجدول لضمان أقصى درجات التركيز والتحكم.' 
-                : 'Top interface is now fixed with internal table scroll for maximum focus and control.'}
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
