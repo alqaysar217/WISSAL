@@ -91,8 +91,6 @@ export default function ComplaintDetails() {
     const isAuthorizedRole = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.role === 'MANAGER';
     const isDev = !!userProfile.isDeveloper;
 
-    // ملاحظة: إذا كان المدير في قسم غير CS/CC، فإنه يحصل على الصلاحية فقط إذا كان ADMIN أو TOP_MANAGEMENT
-    // أما رؤساء أقسام CS/CC فيحصلون عليها من خلال دمج الشروط
     return isDev || isAuthorizedRole || (isAuthorizedDept);
   }, [userProfile]);
 
@@ -114,15 +112,12 @@ export default function ComplaintDetails() {
     if (!events) return [];
     
     return events.filter(e => {
-      // إذا لم يكن الموظف مخولاً، لا يرى رسائل العميل أبداً
       if (e.type === 'MESSAGE' && !canChatWithCustomer) return false;
       if (e.type === 'CREATE' && !canChatWithCustomer) return false;
 
       if (isInternalMode) {
-        // في الوضع الداخلي: نخفي رسائل العميل (حتى لو كان مخولاً) للتركيز على العمل
         return e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE';
       } else {
-        // في وضع العميل: تظهر الرسائل العامة فقط والبيانات الأساسية
         return e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE';
       }
     });
@@ -355,10 +350,10 @@ export default function ComplaintDetails() {
   if (!complaint) return <div className="p-8 text-center bg-background min-h-screen font-bold">{t('not_found' as any)}</div>;
 
   return (
-    <div className="flex flex-col gap-3 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-2 h-[calc(100vh-80px)]" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col gap-3 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-2 h-full" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* 1. Header Area */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0">
+      {/* 1. Header Area - Sticky */}
+      <div className="sticky top-0 z-40 flex flex-col md:flex-row items-center justify-between gap-4 bg-card/95 backdrop-blur-md p-3 rounded-md shadow-sm border border-border/50 shrink-0">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
             {isRtl ? <ArrowRight className="w-4 h-4" /> : <ArrowRight className="w-4 h-4 rotate-180" />}
