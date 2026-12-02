@@ -75,6 +75,7 @@ export function Header() {
               <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
                 <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">
                   {displayName}
+                  <span className="mx-1 text-primary/60 font-bold">({displayDept})</span>
                 </span>
                 <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">
                   {displayRole}
@@ -91,7 +92,7 @@ export function Header() {
           <DialogContent className="max-w-md p-0 border-none shadow-2xl rounded-xl overflow-hidden bg-card">
             {/* Modal Header with Gradient Background */}
             <div className="bg-premium-gradient p-8 text-white relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
               <div className="flex flex-col items-center gap-4 relative z-10">
                 <Avatar className="w-24 h-24 border-4 border-white/20 shadow-2xl rounded-xl">
                   <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
