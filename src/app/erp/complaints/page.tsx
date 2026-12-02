@@ -119,11 +119,11 @@ export default function ERPComplaintsList() {
   
   return (
     <div className="flex flex-col animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت - تم إلغاء الهوامش السفلية الزائدة */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 space-y-4 border-b border-border/10 pb-2">
+      {/* الجزء العلوي الثابت */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-0 space-y-4 border-b border-border/10">
         <ComplaintsHeader titleKey="all_complaints" />
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pb-2">
           <FiltersBar 
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
@@ -138,7 +138,7 @@ export default function ERPComplaintsList() {
         </div>
       </div>
 
-      {/* الجدول يلتصق مباشرة بدون gap-4 */}
+      {/* الجدول يلتصق مباشرة بالهيدر المثبت */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
 
       <div className="mt-6 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">

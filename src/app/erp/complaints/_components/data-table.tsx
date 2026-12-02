@@ -6,14 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Link from 'next/link';
 import { format } from 'date-fns';
 
@@ -40,29 +32,41 @@ export function DataTable({ data, isLoading }: DataTableProps) {
 
   return (
     <div className="bg-card border-x border-b shadow-sm overflow-hidden transition-colors flex flex-col relative rounded-b-md">
-      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت حقيقي */}
+      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت حقيقي باستخدام CSS Sticky */}
       <div className="overflow-y-auto max-h-[calc(100vh-320px)] relative custom-scrollbar scroll-smooth">
-        <Table className="relative border-separate border-spacing-0 w-full">
-          <TableHeader className="sticky top-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
-            <TableRow className="h-12 hover:bg-transparent border-none bg-muted/95 backdrop-blur-md">
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('reference')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('customer')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('status')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('priority')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('date')}</TableHead>
-              <TableHead className={cn("w-12 text-center font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4")}>{t('actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <table className="relative border-separate border-spacing-0 w-full text-sm">
+          <thead className="sticky top-0 z-40">
+            <tr className="h-12 bg-muted backdrop-blur-md">
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+                {t('reference')}
+              </th>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+                {t('customer')}
+              </th>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+                {t('status')}
+              </th>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+                {t('priority')}
+              </th>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+                {t('date')}
+              </th>
+              <th className="sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)] w-12 text-center">
+                {t('actions')}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-card">
             {data.length > 0 ? (
               data.map((comp) => (
-                <TableRow key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/50 h-14">
-                  <TableCell className={cn("px-4", alignment)}>
+                <tr key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/50 h-14">
+                  <td className={cn("px-4 border-b border-border/30", alignment)}>
                     <Link href={`/erp/complaints/${comp.id}`} className="flex flex-col group">
                       <span className="text-[12px] font-black text-primary uppercase tracking-tighter hover:underline decoration-2 underline-offset-4">{comp.referenceNumber}</span>
                     </Link>
-                  </TableCell>
-                  <TableCell className={cn("px-4", alignment)}>
+                  </td>
+                  <td className={cn("px-4 border-b border-border/30", alignment)}>
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded bg-muted flex items-center justify-center text-primary/40">
                         <User className="w-3.5 h-3.5" />
@@ -72,16 +76,16 @@ export function DataTable({ data, isLoading }: DataTableProps) {
                         <span className="text-[8px] text-muted-foreground font-bold ltr opacity-70">{comp.customerPhone}</span>
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell className={cn("px-4", alignment)}>
+                  </td>
+                  <td className={cn("px-4 border-b border-border/30", alignment)}>
                     <Badge variant="outline" className={cn(
                       "rounded-md border-none text-[8px] font-black py-1 px-2.5 uppercase tracking-wider",
                       getStatusStyles(comp.status)
                     )}>
                       {t(('status_' + comp.status.toLowerCase()) as any)}
                     </Badge>
-                  </TableCell>
-                  <TableCell className={cn("px-4", alignment)}>
+                  </td>
+                  <td className={cn("px-4 border-b border-border/30", alignment)}>
                      <div className="flex items-center gap-2">
                        <div className={cn("w-2 h-2 rounded-full", 
                          comp.priority === 'CRITICAL' ? "bg-destructive animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]" : 
@@ -89,28 +93,28 @@ export function DataTable({ data, isLoading }: DataTableProps) {
                        )} />
                        <span className="text-[9px] font-black uppercase tracking-tight">{t(comp.priority.toLowerCase() as any)}</span>
                      </div>
-                  </TableCell>
-                  <TableCell className={cn("font-mono text-[10px] text-muted-foreground px-4", alignment)}>
+                  </td>
+                  <td className={cn("font-mono text-[10px] text-muted-foreground px-4 border-b border-border/30", alignment)}>
                     {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
-                  </TableCell>
-                  <TableCell className="text-center px-4">
+                  </td>
+                  <td className="text-center px-4 border-b border-border/30">
                      <Link href={`/erp/complaints/${comp.id}`}>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group">
                           <ChevronLeft className={cn("w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
                         </Button>
                      </Link>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))
             ) : (
-              <TableRow>
-                <TableCell colSpan={7} className="h-32 text-center text-muted-foreground font-bold italic opacity-60">
+              <tr>
+                <td colSpan={6} className="h-32 text-center text-muted-foreground font-bold italic opacity-60">
                   {isRtl ? 'لا توجد بلاغات مسجلة...' : 'No complaints found...'}
-                </TableCell>
-              </TableRow>
+                </td>
+              </tr>
             )}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
     </div>
   );

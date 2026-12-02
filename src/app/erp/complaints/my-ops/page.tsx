@@ -41,7 +41,7 @@ export default function MyOperations() {
     return {
       new: rawData.filter(c => c.status === 'NEW').length,
       processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
-      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURNED'].includes(c.status)).length,
+      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURN'].includes(c.status)).length,
       critical: rawData.filter(c => c.priority === 'CRITICAL').length
     };
   }, [rawData]);
@@ -67,11 +67,11 @@ export default function MyOperations() {
 
   return (
     <div className="flex flex-col animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت - تم إلغاء الهوامش السفلية الزائدة */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-2 space-y-4 border-b border-border/10">
+      {/* الجزء العلوي الثابت */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-0 space-y-4 border-b border-border/10">
         <ComplaintsHeader titleKey="my_operations" />
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 pb-2">
           <FiltersBar 
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
