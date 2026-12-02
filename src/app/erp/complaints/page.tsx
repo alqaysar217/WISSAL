@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -118,12 +117,12 @@ export default function ERPComplaintsList() {
   );
   
   return (
-    <div className="flex flex-col animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-0 space-y-4 border-b border-border/10">
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700">
+      {/* الجزء العلوي الثابت برمجياً (Block) وليس Sticky لتجنب التداخل */}
+      <div className="flex flex-col gap-5 pb-6 shrink-0">
         <ComplaintsHeader titleKey="all_complaints" />
 
-        <div className="flex flex-col gap-2 pb-2">
+        <div className="flex flex-col gap-3">
           <FiltersBar 
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
@@ -138,20 +137,20 @@ export default function ERPComplaintsList() {
         </div>
       </div>
 
-      {/* الجدول يلتصق مباشرة بالهيدر المثبت */}
+      {/* الجدول الآن مرن ويأخذ المساحة المتبقية مع تمرير داخلي فقط */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
 
-      <div className="mt-6 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
+      <div className="mt-4 p-3 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative shrink-0">
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
-            <Info className="w-4.5 h-4.5 text-primary" />
+          <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
+            <Info className="w-4 h-4 text-primary" />
           </div>
           <div className="flex flex-col gap-0.5">
-            <p className="text-[11px] font-black uppercase tracking-widest">{isRtl ? 'بيئة البحث المتقدم والترتيب' : 'Advanced Search & Sorting'}</p>
-            <p className="text-[10px] text-white/50 font-medium max-w-2xl leading-relaxed">
+            <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'بيئة العمل المتقدمة' : 'Advanced Workspace'}</p>
+            <p className="text-[9px] text-white/40 font-medium leading-tight">
                {isRtl 
-                ? 'يمكنك الآن البحث بالوصف أو الاسم أو الهاتف، وترتيب النتائج تصاعدياً أو تنازلياً لضمان أفضل تجربة رقابية.' 
-                : 'You can now search by description, name, or phone, and sort results ascending or descending for the best monitoring experience.'}
+                ? 'تم تثبيت الواجهة العلوية وتفعيل التمرير الداخلي للجدول لضمان أقصى درجات التركيز والتحكم.' 
+                : 'Top interface is now fixed with internal table scroll for maximum focus and control.'}
             </p>
           </div>
         </div>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { MoreHorizontal, User, Clock, Calendar as CalendarIcon, ChevronLeft } from 'lucide-react';
@@ -21,7 +20,7 @@ export function DataTable({ data, isLoading }: DataTableProps) {
 
   if (isLoading) {
     return (
-      <div className="h-64 flex items-center justify-center bg-card rounded-md border border-dashed border-border">
+      <div className="flex-1 flex items-center justify-center bg-card rounded-md border border-dashed border-border min-h-[300px]">
         <div className="flex flex-col items-center gap-3">
            <Clock className="w-8 h-8 text-primary/30 animate-pulse" />
            <span className="text-xs font-bold text-muted-foreground tracking-widest uppercase">{t('loading')}</span>
@@ -31,28 +30,29 @@ export function DataTable({ data, isLoading }: DataTableProps) {
   }
 
   return (
-    <div className="bg-card border-x border-b shadow-sm overflow-hidden transition-colors flex flex-col relative rounded-b-md">
-      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت حقيقي باستخدام CSS Sticky */}
-      <div className="overflow-y-auto max-h-[calc(100vh-320px)] relative custom-scrollbar scroll-smooth">
+    <div className="bg-card border shadow-sm overflow-hidden transition-colors flex flex-col flex-1 min-h-0 rounded-md">
+      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت حقيقي */}
+      <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
         <table className="relative border-separate border-spacing-0 w-full text-sm">
           <thead className="sticky top-0 z-40">
-            <tr className="h-12 bg-muted backdrop-blur-md">
-              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+            <tr className="bg-muted">
+              {/* تم تثبيت الخلفية لتكون معتمة ومنع التداخل البصري */}
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
                 {t('reference')}
               </th>
-              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
                 {t('customer')}
               </th>
-              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
                 {t('status')}
               </th>
-              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
                 {t('priority')}
               </th>
-              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
+              <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)]", alignment)}>
                 {t('date')}
               </th>
-              <th className="sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)] w-12 text-center">
+              <th className="sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 h-12 shadow-[0_1px_0_rgba(0,0,0,0.05)] w-16 text-center">
                 {t('actions')}
               </th>
             </tr>
@@ -108,8 +108,11 @@ export function DataTable({ data, isLoading }: DataTableProps) {
               ))
             ) : (
               <tr>
-                <td colSpan={6} className="h-32 text-center text-muted-foreground font-bold italic opacity-60">
-                  {isRtl ? 'لا توجد بلاغات مسجلة...' : 'No complaints found...'}
+                <td colSpan={6} className="h-48 text-center text-muted-foreground font-bold italic opacity-40">
+                  <div className="flex flex-col items-center gap-2">
+                    <Clock className="w-8 h-8 opacity-20" />
+                    <span>{isRtl ? 'لا توجد بلاغات مسجلة حالياً...' : 'No complaints found...'}</span>
+                  </div>
                 </td>
               </tr>
             )}

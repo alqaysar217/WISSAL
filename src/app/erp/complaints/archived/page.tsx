@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -73,12 +72,12 @@ export default function ArchivedComplaints() {
   }, [rawData, search, status, priority, sortOrder]);
 
   return (
-    <div className="flex flex-col animate-in fade-in duration-700">
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700">
       {/* الجزء العلوي الثابت */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-0 space-y-4 border-b border-border/10">
+      <div className="flex flex-col gap-5 pb-6 shrink-0">
         <ComplaintsHeader titleKey="archived_complaints" />
 
-        <div className="flex flex-col gap-2 pb-2">
+        <div className="flex flex-col gap-3">
           <FiltersBar 
             search={search} setSearch={setSearch}
             status={status} setStatus={setStatus}
