@@ -39,64 +39,64 @@ export function DataTable({ data, isLoading }: DataTableProps) {
   }
 
   return (
-    <div className="bg-card rounded-md border border-border shadow-sm overflow-hidden transition-colors flex flex-col">
-      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت */}
-      <div className="overflow-auto max-h-[calc(100vh-380px)] relative custom-scrollbar">
-        <Table className="relative border-separate border-spacing-0">
-          <TableHeader className="bg-muted/95 backdrop-blur-md sticky top-0 z-20 shadow-sm">
-            <TableRow className="h-14 hover:bg-transparent border-none">
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b", alignment)}>{t('reference')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b", alignment)}>{t('customer')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b", alignment)}>{t('status')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b", alignment)}>{t('priority')}</TableHead>
-              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b", alignment)}>{t('date')}</TableHead>
-              <TableHead className={cn("w-12 text-center font-black text-[10px] uppercase tracking-widest border-b")}>{t('actions')}</TableHead>
+    <div className="bg-card border-x border-b shadow-sm overflow-hidden transition-colors flex flex-col relative rounded-b-md">
+      {/* حاوية الجدول مع تمرير داخلي ورأس ثابت حقيقي */}
+      <div className="overflow-y-auto max-h-[calc(100vh-320px)] relative custom-scrollbar scroll-smooth">
+        <Table className="relative border-separate border-spacing-0 w-full">
+          <TableHeader className="sticky top-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+            <TableRow className="h-12 hover:bg-transparent border-none bg-muted/95 backdrop-blur-md">
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('reference')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('customer')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('status')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('priority')}</TableHead>
+              <TableHead className={cn("font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4", alignment)}>{t('date')}</TableHead>
+              <TableHead className={cn("w-12 text-center font-black text-[10px] uppercase tracking-widest border-b bg-muted/95 px-4")}>{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.length > 0 ? (
               data.map((comp) => (
-                <TableRow key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/50 h-16">
-                  <TableCell className={alignment}>
+                <TableRow key={comp.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/50 h-14">
+                  <TableCell className={cn("px-4", alignment)}>
                     <Link href={`/erp/complaints/${comp.id}`} className="flex flex-col group">
-                      <span className="text-[13px] font-black text-primary uppercase tracking-tighter hover:underline decoration-2 underline-offset-4">{comp.referenceNumber}</span>
+                      <span className="text-[12px] font-black text-primary uppercase tracking-tighter hover:underline decoration-2 underline-offset-4">{comp.referenceNumber}</span>
                     </Link>
                   </TableCell>
-                  <TableCell className={alignment}>
+                  <TableCell className={cn("px-4", alignment)}>
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded bg-muted flex items-center justify-center text-primary/40">
-                        <User className="w-4 h-4" />
+                      <div className="w-7 h-7 rounded bg-muted flex items-center justify-center text-primary/40">
+                        <User className="w-3.5 h-3.5" />
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-xs font-black text-foreground">{comp.customerName}</span>
-                        <span className="text-[9px] text-muted-foreground font-bold ltr opacity-70">{comp.customerPhone}</span>
+                        <span className="text-[11px] font-black text-foreground">{comp.customerName}</span>
+                        <span className="text-[8px] text-muted-foreground font-bold ltr opacity-70">{comp.customerPhone}</span>
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className={alignment}>
+                  <TableCell className={cn("px-4", alignment)}>
                     <Badge variant="outline" className={cn(
-                      "rounded-md border-none text-[9px] font-black py-1.5 px-3 uppercase tracking-wider",
+                      "rounded-md border-none text-[8px] font-black py-1 px-2.5 uppercase tracking-wider",
                       getStatusStyles(comp.status)
                     )}>
                       {t(('status_' + comp.status.toLowerCase()) as any)}
                     </Badge>
                   </TableCell>
-                  <TableCell className={alignment}>
+                  <TableCell className={cn("px-4", alignment)}>
                      <div className="flex items-center gap-2">
                        <div className={cn("w-2 h-2 rounded-full", 
                          comp.priority === 'CRITICAL' ? "bg-destructive animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]" : 
                          comp.priority === 'HIGH' ? "bg-orange-500" : "bg-blue-400"
                        )} />
-                       <span className="text-[10px] font-black uppercase tracking-tight">{t(comp.priority.toLowerCase() as any)}</span>
+                       <span className="text-[9px] font-black uppercase tracking-tight">{t(comp.priority.toLowerCase() as any)}</span>
                      </div>
                   </TableCell>
-                  <TableCell className={cn("font-mono text-[11px] text-muted-foreground", alignment)}>
+                  <TableCell className={cn("font-mono text-[10px] text-muted-foreground px-4", alignment)}>
                     {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell className="text-center px-4">
                      <Link href={`/erp/complaints/${comp.id}`}>
-                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-muted group">
-                          <ChevronLeft className={cn("w-4 h-4 text-muted-foreground group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group">
+                          <ChevronLeft className={cn("w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
                         </Button>
                      </Link>
                   </TableCell>

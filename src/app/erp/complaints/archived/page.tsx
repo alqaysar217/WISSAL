@@ -23,7 +23,6 @@ export default function ArchivedComplaints() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // جلب البيانات (استعلام مبسط لتجنب أخطاء الفهارس المركبة)
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -43,7 +42,6 @@ export default function ArchivedComplaints() {
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 
-  // حساب الإحصائيات الحقيقية
   const realStats = useMemo(() => {
     if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
     return {
@@ -54,7 +52,6 @@ export default function ArchivedComplaints() {
     };
   }, [rawData]);
 
-  // الترتيب والفلترة في الذاكرة لضمان الاستقرار
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     return rawData
@@ -76,9 +73,9 @@ export default function ArchivedComplaints() {
   }, [rawData, search, status, priority, sortOrder]);
 
   return (
-    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-4 space-y-4 border-b border-border/10">
+    <div className="flex flex-col animate-in fade-in duration-700">
+      {/* الجزء العلوي الثابت - تم إلغاء الهوامش السفلية الزائدة */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-2 space-y-4 border-b border-border/10">
         <ComplaintsHeader titleKey="archived_complaints" />
 
         <div className="flex flex-col gap-2">

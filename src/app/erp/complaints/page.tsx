@@ -24,7 +24,6 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // استعلام مبسط لجلب كافة بلاغات القسم أو كافة البلاغات للآدمن
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -41,7 +40,6 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // حساب الإحصائيات الحقيقية من البيانات المسترجعة
   const realStats = useMemo(() => {
     if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
     
@@ -53,12 +51,10 @@ export default function ERPComplaintsList() {
     };
   }, [rawData]);
 
-  // التصفية والترتيب المتقدم في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     
     let result = rawData.filter(item => {
-      // إخفاء المحذوف بواسطة العميل في القائمة العامة إلا إذا كان البحث برقم المرجع
       if (item.status === 'DELETED_BY_CUSTOMER' && !search) return false;
 
       const searchLower = search.toLowerCase();
@@ -81,7 +77,6 @@ export default function ERPComplaintsList() {
       return matchesSearch && matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
-    // الترتيب
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;
@@ -123,9 +118,9 @@ export default function ERPComplaintsList() {
   );
   
   return (
-    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-4 space-y-4 border-b border-border/10">
+    <div className="flex flex-col animate-in fade-in duration-700">
+      {/* الجزء العلوي الثابت - تم إلغاء الهوامش السفلية الزائدة */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 space-y-4 border-b border-border/10 pb-2">
         <ComplaintsHeader titleKey="all_complaints" />
 
         <div className="flex flex-col gap-2">
@@ -143,9 +138,10 @@ export default function ERPComplaintsList() {
         </div>
       </div>
 
+      {/* الجدول يلتصق مباشرة بدون gap-4 */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
 
-      <div className="mt-2 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
+      <div className="mt-6 p-4 bg-[#0a192f] text-white rounded-md flex items-center justify-between border-l-4 border-primary overflow-hidden relative group shadow-2xl">
         <div className="relative z-10 flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-md">
             <Info className="w-4.5 h-4.5 text-primary" />

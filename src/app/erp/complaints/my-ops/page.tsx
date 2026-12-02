@@ -21,7 +21,6 @@ export default function MyOperations() {
   const [priority, setPriority] = useState('all');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // جلب البلاغات المسندة للموظف (استعلام مبسط)
   const myOpsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -37,7 +36,6 @@ export default function MyOperations() {
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
-  // حساب الإحصائيات الحقيقية للعمليات الخاصة
   const realStats = useMemo(() => {
     if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
     return {
@@ -48,7 +46,6 @@ export default function MyOperations() {
     };
   }, [rawData]);
 
-  // الترتيب والفلترة الإضافية في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     return rawData
@@ -57,7 +54,6 @@ export default function MyOperations() {
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
         
-        // أمنياً: التأكد أن الموظف يرى فقط بلاغات قسمه حتى لو كانت مسندة إليه بالخطأ
         const matchesDept = userProfile?.role === 'ADMIN' || !userProfile?.department || item.assignedDepartment === userProfile.department;
 
         return matchesSearch && matchesStatus && matchesPriority && matchesDept;
@@ -70,9 +66,9 @@ export default function MyOperations() {
   }, [rawData, search, status, priority, userProfile, sortOrder]);
 
   return (
-    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-4 space-y-4 border-b border-border/10">
+    <div className="flex flex-col animate-in fade-in duration-700">
+      {/* الجزء العلوي الثابت - تم إلغاء الهوامش السفلية الزائدة */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-2 space-y-4 border-b border-border/10">
         <ComplaintsHeader titleKey="my_operations" />
 
         <div className="flex flex-col gap-2">
