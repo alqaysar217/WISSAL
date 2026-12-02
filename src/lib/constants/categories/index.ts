@@ -1,4 +1,3 @@
-
 import { Category } from "../../types/wissal";
 import { accountsCategory } from "./accounts";
 import { bankingAppCategory } from "./banking-app";
@@ -30,12 +29,12 @@ const servicePointsCategory: Category = {
   nameEn: "Branches & Services",
   icon: "Building2",
   types: [
-    { id: "svc-delay", nameAr: "تأخر تقديم الخدمة", nameEn: "Service Delay", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل / موظف)", labelEn: "Name (Branch/Agent/Staff)", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "svc-liquidity", nameAr: "عدم توفر سيولة", nameEn: "No Liquidity", defaultPriority: "HIGH", slaHours: 24, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل)", labelEn: "Name (Branch/Agent)", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "svc-hours", nameAr: "عدم الالتزام بأوقات العمل", nameEn: "Working Hours", defaultPriority: "LOW", slaHours: 48, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل)", labelEn: "Name (Branch/Agent)", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "svc-manager", nameAr: "شكوى على مدير فرع أو مسؤول", nameEn: "Manager Complaint", defaultPriority: "MEDIUM", slaHours: 72, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل)", labelEn: "Name (Branch/Agent)", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "svc-refusal", nameAr: "رفض تقديم الخدمة للعميل", nameEn: "Service Refusal", defaultPriority: "HIGH", slaHours: 24, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل)", labelEn: "Name (Branch/Agent)", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "svc-no-receipt", nameAr: "عدم تسليم إيصال العملية", nameEn: "No Receipt", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "الاسم (فرع / وكيل)", labelEn: "Name (Branch/Agent)", type: "text", required: true, sensitivity: "PUBLIC" }] }
+    { id: "svc-delay", nameAr: "تأخر تقديم الخدمة", nameEn: "Service Delay", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "svc-liquidity", nameAr: "عدم توفر سيولة", nameEn: "No Liquidity", defaultPriority: "HIGH", slaHours: 24, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "svc-hours", nameAr: "عدم الالتزام بأوقات العمل", nameEn: "Working Hours", defaultPriority: "LOW", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "svc-manager", nameAr: "شكوى على مدير فرع أو مسؤول", nameEn: "Manager Complaint", defaultPriority: "MEDIUM", slaHours: 72, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "svc-refusal", nameAr: "رفض تقديم الخدمة للعميل", nameEn: "Service Refusal", defaultPriority: "HIGH", slaHours: 24, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "svc-no-receipt", nameAr: "عدم تسليم إيصال العملية", nameEn: "No Receipt", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] }
   ]
 };
 
@@ -46,11 +45,11 @@ const employeesCategory: Category = {
   nameEn: "Employees",
   icon: "Users",
   types: [
-    { id: "emp-treatment", nameAr: "سوء تعامل أو عدم احترام", nameEn: "Poor Treatment", defaultPriority: "MEDIUM", slaHours: 72, fields: [{ id: "target-name", labelAr: "اسم الموظف أو الفرع", labelEn: "Staff/Branch Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "emp-assist", nameAr: "عدم تقديم المساعدة المطلوبة", nameEn: "No Assistance", defaultPriority: "LOW", slaHours: 72, fields: [{ id: "target-name", labelAr: "اسم الموظف أو الفرع", labelEn: "Staff/Branch Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "emp-wrong-info", nameAr: "تقديم معلومات خاطئة للعميل", nameEn: "Wrong Information", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الموظف أو الفرع", labelEn: "Staff/Branch Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "emp-delay", nameAr: "تأخر متعمد في إنجاز المعاملة", nameEn: "Deliberate Delay", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الموظف أو الفرع", labelEn: "Staff/Branch Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
-    { id: "emp-privacy", nameAr: "إفشاء معلومات العميل", nameEn: "Privacy Breach", defaultPriority: "CRITICAL", slaHours: 12, fields: [{ id: "target-name", labelAr: "اسم الموظف أو الفرع", labelEn: "Staff/Branch Name", type: "text", required: true, sensitivity: "PUBLIC" }] }
+    { id: "emp-treatment", nameAr: "سوء تعامل أو عدم احترام", nameEn: "Poor Treatment", defaultPriority: "MEDIUM", slaHours: 72, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "emp-assist", nameAr: "عدم تقديم المساعدة المطلوبة", nameEn: "No Assistance", defaultPriority: "LOW", slaHours: 72, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "emp-wrong-info", nameAr: "تقديم معلومات خاطئة للعميل", nameEn: "Wrong Information", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "emp-delay", nameAr: "تأخر متعمد في إنجاز المعاملة", nameEn: "Deliberate Delay", defaultPriority: "MEDIUM", slaHours: 48, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] },
+    { id: "emp-privacy", nameAr: "إفشاء معلومات العميل", nameEn: "Privacy Breach", defaultPriority: "CRITICAL", slaHours: 12, fields: [{ id: "target-name", labelAr: "اسم الفرع أو الموظف", labelEn: "Branch or Staff Name", type: "text", required: true, sensitivity: "PUBLIC" }] }
   ]
 };
 

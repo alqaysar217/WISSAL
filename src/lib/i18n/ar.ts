@@ -58,7 +58,7 @@ export const ar = {
   upload_files_desc: "يمكنك رفع حتى 6 صور (لقطات شاشة، إيصالات، مستندات)",
   submit_btn: "إرسال البلاغ الآن",
   agreement_text: "بإرسالك لهذا البلاغ، أنت تقر بصحة المعلومات الواردة فيه وتتحمل المسؤولية القانونية والمصرفية المترتبة عليها.",
-  technical_info_title: "معلومات فنية إضافية",
+  technical_info_title: "البيانات المطلوبة",
   no_results: "لا توجد نتائج مطابقة",
   success_msg_title: "تم استلام بلاغك بنجاح",
   success_msg_desc: "شكراً لك، تم تسجيل بلاغك في النظام وسيقوم فريقنا بمراجعته والرد عليك في أقرب وقت ممكن.",
@@ -117,10 +117,11 @@ export const ar = {
 
   // ترجمة معرفات الحقول (Field IDs)
   "acc-num": "رقم الحساب",
+  "wallet-num": "رقم المحفظة",
   "card-num": "رقم البطاقة",
-  "target-name": "الجهة المعنية",
+  "target-name": "اسم الفرع أو الموظف",
   "contract-ref": "مرجع العقد",
-  "trans-ref": "مرجع الحوالة",
+  "trans-ref": "رقم الحوالة أو اسم المستلم",
 
   // إحصائيات لوحة التحكم
   welcome_msg: "مرحباً بك في نظام وصال الإداري.",
@@ -335,7 +336,7 @@ export const ar = {
   complaint_details: "تفاصيل البلاغ",
   problem_description: "وصف المشكلة",
   timeline_chat: "المحادثة والحل",
-  technical_info: "المعلومات الفنية",
+  technical_info: "البيانات المرفقة",
   submitted_on: "تاريخ التقديم",
   entry_channel_label: "قناة الورود"
 }

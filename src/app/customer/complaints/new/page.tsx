@@ -26,7 +26,8 @@ import {
   ChevronDown,
   X,
   Camera,
-  FileIcon
+  FileIcon,
+  HelpCircle
 } from 'lucide-react';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { Category, ComplaintType } from '@/lib/types/wissal';
@@ -36,7 +37,7 @@ import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 export default function NewComplaint() {
   const router = useRouter();
-  const { user } = useUser();
+  const { user } = user();
   const firestore = useFirestore();
   const { t, lang } = useCustomer();
   const isRtl = lang === 'ar';
@@ -51,11 +52,11 @@ export default function NewComplaint() {
   const { data: profile } = useDoc(userProfileRef);
 
   // الخيارات الافتراضية
-  const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
-  const defaultType = defaultCategory.types.find(t => t.id === 'inq-other') || defaultCategory.types[0];
+  const defaultCategory = COMPLAINT_CATEGORIES.find(c => c.id === 'bank-accounts') || COMPLAINT_CATEGORIES[0];
+  const defaultType = defaultCategory.types[0];
 
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(defaultCategory);
-  const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultType);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean, base64?: string }[]>([]);
@@ -65,9 +66,7 @@ export default function NewComplaint() {
 
   // States for search
   const [catSearch, setCatSearch] = useState('');
-  const [typeSearch, setTypeSearch] = useState('');
   const [isCatOpen, setIsCatOpen] = useState(false);
-  const [isTypeOpen, setIsTypeOpen] = useState(false);
 
   const filteredCategories = useMemo(() => {
     return COMPLAINT_CATEGORIES.filter(c => 
@@ -75,26 +74,14 @@ export default function NewComplaint() {
     );
   }, [catSearch]);
 
-  const filteredTypes = useMemo(() => {
-    if (!selectedCategory) return [];
-    return selectedCategory.types.filter(t => 
-      t.nameAr.includes(typeSearch) || t.nameEn.toLowerCase().includes(typeSearch.toLowerCase())
-    );
-  }, [selectedCategory, typeSearch]);
-
   const handleCategoryChange = (category: Category) => {
     setSelectedCategory(category);
-    setSelectedType(category.types[0] || null);
+    // العميل لا يهمه نوع المشكلة بشكل دقيق، لذا نختار أول نوع متاح تلقائياً
+    const firstType = category.types[0] || null;
+    setSelectedType(firstType);
     setDynamicValues({});
     setCatSearch('');
     setIsCatOpen(false);
-  };
-
-  const handleTypeChange = (type: ComplaintType) => {
-    setSelectedType(type);
-    setDynamicValues({});
-    setTypeSearch('');
-    setIsTypeOpen(false);
   };
 
   const handleDynamicChange = (fieldId: string, value: string) => {
@@ -137,7 +124,6 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     
-    // استخراج فقط سلاسل Base64 للحفظ
     const base64Attachments = attachments.map(a => a.base64);
 
     const complaintData = {
@@ -151,7 +137,7 @@ export default function NewComplaint() {
       priority: selectedType.defaultPriority,
       description,
       dynamicFields: dynamicValues,
-      attachments: base64Attachments, // حفظ الصور فعلياً
+      attachments: base64Attachments,
       assignedDepartment: selectedCategory.id, 
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -159,10 +145,8 @@ export default function NewComplaint() {
 
     const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
 
-    // معالجة رد الذكاء الاصطناعي في الخلفية
     complaintRefPromise?.then(async (ref) => {
       if (ref) {
-        // 1. إضافة حدث الإنشاء
         await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
           type: 'CREATE',
           actorId: user.uid,
@@ -173,7 +157,6 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // 2. تحليل الذكاء الاصطناعي للمشكلة والرد الفوري
         try {
           const aiResult = await bankingInquiry({ 
             message: `وصف المشكلة: ${description}\nمجال الخدمة: ${selectedCategory.nameAr}\nنوع المشكلة: ${selectedType.nameAr}`
@@ -261,7 +244,7 @@ export default function NewComplaint() {
           </div>
         </div>
 
-        {/* اختيارات المجال والنوع مع ميزة البحث */}
+        {/* اختيار المجال مع ميزة البحث */}
         <div className="grid grid-cols-1 gap-4">
           <div className="space-y-2">
             <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
@@ -270,30 +253,35 @@ export default function NewComplaint() {
             </Label>
             <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
               <PopoverTrigger asChild>
-                <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-colors", isRtl ? "text-right" : "text-left flex-row-reverse")}>
-                  <span className="text-xs font-bold">{isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn || t('select_domain')}</span>
+                <button className={cn("flex items-center justify-between w-full h-14 px-4 rounded-xl border-2 border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-all hover:border-primary/30", isRtl ? "text-right" : "text-left flex-row-reverse")}>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary/5 rounded-lg">
+                      <HelpCircle className="w-5 h-5 text-primary/60" />
+                    </div>
+                    <span className="text-sm font-black">{selectedCategory ? (isRtl ? selectedCategory.nameAr : selectedCategory.nameEn) : t('select_domain')}</span>
+                  </div>
                   <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
+              <PopoverContent className="w-[340px] p-0 rounded-2xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
                 <div className="p-3 border-b bg-muted/20">
                   <div className="relative group">
-                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
                     <Input 
                       placeholder={t('search_domain')} 
-                      className={cn("h-9 text-xs font-bold rounded-lg border-primary/10", isRtl ? "pr-9" : "pl-9")} 
+                      className={cn("h-10 text-xs font-bold rounded-xl border-primary/10 bg-background", isRtl ? "pr-10" : "pl-10")} 
                       value={catSearch}
                       onChange={e => setCatSearch(e.target.value)}
                     />
                   </div>
                 </div>
-                <div className="max-h-64 overflow-y-auto py-1">
+                <div className="max-h-80 overflow-y-auto py-1 custom-scrollbar">
                   {filteredCategories.length > 0 ? (
                     filteredCategories.map(cat => (
                       <button 
                         key={cat.id} 
                         className={cn(
-                          "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
+                          "w-full px-4 py-4 text-sm font-bold hover:bg-primary/5 transition-colors border-b border-border/30 last:border-0",
                           isRtl ? "text-right" : "text-left",
                           selectedCategory?.id === cat.id ? "bg-primary/5 text-primary" : "text-foreground"
                         )}
@@ -303,57 +291,7 @@ export default function NewComplaint() {
                       </button>
                     ))
                   ) : (
-                    <div className="p-4 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="space-y-2">
-            <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
-              <Check className="w-3.5 h-3.5 text-primary" />
-              {t('problem_type')}
-            </Label>
-            <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
-              <PopoverTrigger asChild>
-                <button 
-                  disabled={!selectedCategory}
-                  className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-colors disabled:opacity-50", isRtl ? "text-right" : "text-left flex-row-reverse")}
-                >
-                  <span className="text-xs font-bold">{selectedType ? (isRtl ? selectedType.nameAr : selectedType.nameEn) : t('select_type')}</span>
-                  <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
-                <div className="p-3 border-b bg-muted/20">
-                  <div className="relative group">
-                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-                    <Input 
-                      placeholder={t('search_type')} 
-                      className={cn("h-9 text-xs font-bold rounded-lg border-primary/10", isRtl ? "pr-9" : "pl-9")} 
-                      value={typeSearch}
-                      onChange={e => setTypeSearch(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="max-h-64 overflow-y-auto py-1">
-                  {filteredTypes.length > 0 ? (
-                    filteredTypes.map(type => (
-                      <button 
-                        key={type.id} 
-                        className={cn(
-                          "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors",
-                          isRtl ? "text-right" : "text-left",
-                          selectedType?.id === type.id ? "bg-primary/5 text-primary" : "text-foreground"
-                        )}
-                        onClick={() => handleTypeChange(type)}
-                      >
-                        {isRtl ? type.nameAr : type.nameEn}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="p-4 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
+                    <div className="p-8 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
                   )}
                 </div>
               </PopoverContent>
@@ -361,22 +299,22 @@ export default function NewComplaint() {
           </div>
         </div>
 
-        {selectedType && (
+        {selectedCategory && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-            <div className="bg-card/80 backdrop-blur-sm p-4 rounded-xl shadow-sm border border-primary/5 space-y-5 transition-colors">
+            <div className="bg-card/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6 transition-colors">
               
-              {/* الحقول الذكية المبسطة */}
-              {selectedType.fields.length > 0 && (
-                <div className="space-y-4 pb-3 border-b border-dashed border-primary/10 mb-1">
-                  <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
+              {/* الحقل الذكي المتغير بناءً على المجال */}
+              {selectedType && selectedType.fields.length > 0 && (
+                <div className="space-y-4 pb-4 border-b border-dashed border-primary/10">
+                  <p className={cn("text-[10px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
                   {selectedType.fields.map(field => (
-                    <div key={field.id} className="space-y-2">
-                      <Label className={cn("text-[11px] font-bold text-muted-foreground flex items-center gap-1.5 px-1", !isRtl && "flex-row-reverse")}>
-                         <AlertCircle className="w-3 h-3 text-primary/60" /> {isRtl ? field.labelAr : field.labelEn}
+                    <div key={field.id} className="space-y-2 animate-in zoom-in-95 duration-300">
+                      <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-1.5 px-1", !isRtl && "flex-row-reverse")}>
+                         <AlertCircle className="w-4 h-4 text-primary" /> {isRtl ? field.labelAr : field.labelEn}
                         {field.required && <span className="text-destructive">*</span>}
                       </Label>
                       <Input 
-                        className={cn("rounded-xl h-11 bg-secondary/30 border-primary/5 focus:bg-card transition-all text-xs font-bold", isRtl ? "text-right" : "text-left")} 
+                        className={cn("rounded-xl h-14 bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all text-sm font-bold shadow-inner", isRtl ? "text-right" : "text-left")} 
                         placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
                         value={dynamicValues[field.id] || ''}
                         onChange={(e) => handleDynamicChange(field.id, e.target.value)}
@@ -387,12 +325,12 @@ export default function NewComplaint() {
               )}
 
               <div className="space-y-2">
-                <Label className={cn("text-[11px] font-bold text-muted-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
-                  <FileText className="w-3.5 h-3.5 text-primary" />
+                <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
+                  <FileText className="w-4 h-4 text-primary" />
                   {t('problem_description_label')}
                 </Label>
                 <Textarea 
-                  className={cn("rounded-xl min-h-[140px] bg-secondary/30 border-primary/5 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium", isRtl ? "text-right" : "text-left")}
+                  className={cn("rounded-xl min-h-[140px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
                   placeholder={t('description_detail_placeholder')}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -401,23 +339,22 @@ export default function NewComplaint() {
             </div>
 
             <div className="space-y-3">
-              <Label className={cn("text-[12px] font-bold flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
-                <Upload className="w-3.5 h-3.5 text-primary" />
+              <Label className={cn("text-[12px] font-black flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
+                <Upload className="w-4 h-4 text-primary" />
                 {t('attachments_label')}
               </Label>
               
               <div className="flex flex-col gap-3">
-                {/* منطقة الرفع الموحدة */}
                 <button 
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center p-6 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
+                  className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-xl gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
                 >
-                  <div className="p-3 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors">
-                    <Camera className="w-6 h-6 text-primary" />
+                  <div className="p-4 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors shadow-inner">
+                    <Camera className="w-8 h-8 text-primary" />
                   </div>
                   <div className="flex flex-col items-center gap-1">
-                    <span className="text-xs font-bold text-foreground">{t('upload_files_title')}</span>
-                    <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed">
+                    <span className="text-sm font-black text-foreground">{t('upload_files_title')}</span>
+                    <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed font-bold">
                       {t('upload_files_desc')}
                     </span>
                   </div>
@@ -431,26 +368,25 @@ export default function NewComplaint() {
                   />
                 </button>
 
-                {/* قائمة الملفات المختارة */}
                 {attachments.length > 0 && (
                   <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     {attachments.map((a) => (
-                      <div key={a.id} className="relative group aspect-square rounded-xl overflow-hidden border bg-card shadow-sm transition-colors">
+                      <div key={a.id} className="relative group aspect-square rounded-xl overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
                         {a.isImage ? (
                           <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
-                            <FileIcon className="w-8 h-8 text-primary/40" />
+                            <FileIcon className="w-10 h-10 text-primary/40" />
                             <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
                               {a.file.name}
                             </span>
                           </div>
                         )}
                         <button 
-                          onClick={() => removeAttachment(a.id)}
-                          className={cn("absolute top-1 p-1.5 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform", isRtl ? "left-1" : "right-1")}
+                          onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }}
+                          className={cn("absolute top-1 p-2 bg-destructive text-white rounded-lg shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
                         >
-                          <X className="w-3 h-3" />
+                          <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ))}
@@ -461,13 +397,13 @@ export default function NewComplaint() {
 
             <div className="pt-2">
               <Button 
-                className="w-full h-14 rounded-xl text-base font-bold shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
+                className="w-full h-14 rounded-xl text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
                 onClick={handleSubmit}
-                disabled={isSubmitting || !description || !selectedType || (selectedType.fields.some(f => f.required && !dynamicValues[f.id]))}
+                disabled={isSubmitting || !description || !selectedCategory || (selectedType?.fields.some(f => f.required && !dynamicValues[f.id]))}
               >
-                {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('submit_btn')}
+                {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : t('submit_btn')}
               </Button>
-              <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-medium leading-relaxed">
+              <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-bold leading-relaxed opacity-70">
                 {t('agreement_text')}
               </p>
             </div>
