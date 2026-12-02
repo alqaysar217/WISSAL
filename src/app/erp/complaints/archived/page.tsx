@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -24,19 +25,10 @@ export default function ArchivedComplaints() {
 
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-
-    const baseConstraints = [
-      where('status', 'in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED']),
-    ];
-
-    if (userProfile.role !== 'ADMIN' && userProfile.department) {
-      baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
-    }
-
-    return query(
-      collection(firestore, 'complaints'),
-      ...baseConstraints
-    );
+    const baseConstraints = [where('status', 'in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'])];
+    const seesEverything = userProfile.isDeveloper || userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.department === 'customer_service' || userProfile.department === 'call_center';
+    if (!seesEverything && userProfile.department) baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
+    return query(collection(firestore, 'complaints'), ...baseConstraints);
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
@@ -55,13 +47,9 @@ export default function ArchivedComplaints() {
     if (!rawData) return [];
     return rawData
       .filter(item => {
-        const matchesSearch = 
-          item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
-          item.customerName.toLowerCase().includes(search.toLowerCase());
-        
+        const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || item.customerName.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
-
         return matchesSearch && matchesStatus && matchesPriority;
       })
       .sort((a, b) => {
@@ -72,28 +60,14 @@ export default function ArchivedComplaints() {
   }, [rawData, search, status, priority, sortOrder]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="flex flex-col gap-5 pb-6 shrink-0">
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
+      <div className="flex flex-col gap-4 pb-6 shrink-0 bg-background z-40">
         <ComplaintsHeader titleKey="archived_complaints" />
-
         <div className="flex flex-col gap-3">
-          <FiltersBar 
-            search={search} setSearch={setSearch}
-            status={status} setStatus={setStatus}
-            priority={priority} setPriority={setPriority}
-            dateFrom={dateFrom} setDateFrom={setDateFrom}
-            dateTo={dateTo} setDateTo={setDateTo}
-            sortOrder={sortOrder} setSortOrder={setSortOrder}
-            onReset={() => {
-              setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');
-            }}
-            onExport={() => {}}
-          />
+          <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} onExport={() => {}} />
           <ComplaintsStats stats={realStats} />
         </div>
       </div>
-
       <DataTable data={filteredData} isLoading={isLoading} />
     </div>
   );

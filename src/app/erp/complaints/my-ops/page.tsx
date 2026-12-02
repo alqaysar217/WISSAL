@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -22,15 +23,7 @@ export default function MyOperations() {
 
   const myOpsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-
-    const baseConstraints = [
-      where('assignedTo', '==', userProfile.uid),
-    ];
-
-    return query(
-      collection(firestore, 'complaints'),
-      ...baseConstraints
-    );
+    return query(collection(firestore, 'complaints'), where('assignedTo', '==', userProfile.uid));
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
@@ -52,41 +45,24 @@ export default function MyOperations() {
         const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
-        
-        const matchesDept = userProfile?.role === 'ADMIN' || !userProfile?.department || item.assignedDepartment === userProfile.department;
-
-        return matchesSearch && matchesStatus && matchesPriority && matchesDept;
+        return matchesSearch && matchesStatus && matchesPriority;
       })
       .sort((a, b) => {
         const dateA = a.createdAt?.toMillis() || 0;
         const dateB = b.createdAt?.toMillis() || 0;
         return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
       });
-  }, [rawData, search, status, priority, userProfile, sortOrder]);
+  }, [rawData, search, status, priority, sortOrder]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700">
-      {/* الجزء العلوي الثابت */}
-      <div className="flex flex-col gap-5 pb-6 shrink-0">
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
+      <div className="flex flex-col gap-4 pb-6 shrink-0 bg-background z-40">
         <ComplaintsHeader titleKey="my_operations" />
-
         <div className="flex flex-col gap-3">
-          <FiltersBar 
-            search={search} setSearch={setSearch}
-            status={status} setStatus={setStatus}
-            priority={priority} setPriority={setPriority}
-            dateFrom="" setDateFrom={() => {}}
-            dateTo="" setDateTo={() => {}}
-            sortOrder={sortOrder} setSortOrder={setSortOrder}
-            onReset={() => {
-              setSearch(''); setStatus('all'); setPriority('all'); setSortOrder('desc');
-            }}
-            onExport={() => {}}
-          />
+          <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom="" setDateFrom={() => {}} dateTo="" setDateTo={() => {}} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setSortOrder('desc');}} onExport={() => {}} />
           <ComplaintsStats stats={realStats} />
         </div>
       </div>
-
       <DataTable data={filteredData} isLoading={isLoading} />
     </div>
   );
