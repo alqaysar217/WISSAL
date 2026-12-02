@@ -155,10 +155,14 @@ export default function ShiftsManagement() {
   };
 
   const handleUpdateAssignment = () => {
-    if (!editingAssignment || !selectedShift) return;
+    if (!editingAssignment || !selectedShift || !selectedStaff) return;
 
     const docRef = doc(firestore, 'shiftAssignments', editingAssignment.id);
     updateDocumentNonBlocking(docRef, {
+      staffId: selectedStaff.id,
+      staffName: selectedStaff.name,
+      staffPhone: selectedStaff.phone || '',
+      staffDept: selectedStaff.department || 'customer_service',
       shiftId: selectedShift.id,
       shiftNameAr: selectedShift.nameAr,
       shiftNameEn: selectedShift.nameEn,
@@ -169,6 +173,7 @@ export default function ShiftsManagement() {
     setIsEditAssignOpen(false);
     setEditingAssignment(null);
     setSelectedShift(null);
+    setSelectedStaff(null);
     toast({
       title: t('update_success'),
       description: isRtl ? 'تم تحديث بيانات الجدولة بنجاح' : 'Schedule data updated successfully',
@@ -332,6 +337,7 @@ export default function ShiftsManagement() {
                             onClick={() => {
                               setEditingAssignment(item);
                               setSelectedShift(shifts?.find(s => s.id === item.shiftId));
+                              setSelectedStaff(staffList?.find(s => s.id === item.staffId));
                               setIsEditAssignOpen(true);
                             }}
                             className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
@@ -496,13 +502,43 @@ export default function ShiftsManagement() {
               <DialogHeader className="relative z-10">
                  <DialogTitle className="text-xl font-black uppercase tracking-tight">{isRtl ? 'تعديل الجدولة' : 'Edit Assignment'}</DialogTitle>
                  <DialogDescription className="text-white/70 font-medium">
-                   {isRtl ? 'تحديث فترة المناوبة أو الحالة للموظف' : 'Update shift period or status for staff member'}
+                   {isRtl ? 'تحديث الموظف والوردية للمهمة الحالية' : 'Update staff and shift for current task'}
                  </DialogDescription>
               </DialogHeader>
            </div>
            <div className="p-6 space-y-6">
               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('shift_name')}</Label>
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_staff')}</Label>
+                 <Popover>
+                    <PopoverTrigger asChild>
+                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
+                          {selectedStaff ? selectedStaff.name : t('select_staff')}
+                          <Search className="w-4 h-4 opacity-40" />
+                       </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
+                       <div className="p-2 border-b bg-muted/10 mb-1">
+                          <Input 
+                            className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" 
+                            placeholder={t('search_placeholder')} 
+                            value={staffSearch}
+                            onChange={e => setStaffSearch(e.target.value)}
+                          />
+                       </div>
+                       <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                          {filteredStaffForSearch.map(s => (
+                            <button key={s.id} onClick={() => setSelectedStaff(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaff?.id === s.id && "text-primary bg-primary/5")}>
+                               <span>{s.name}</span>
+                               <span className="text-[9px] text-muted-foreground opacity-60 uppercase tracking-tighter">({t(s.department as any)})</span>
+                            </button>
+                          ))}
+                       </div>
+                    </PopoverContent>
+                 </Popover>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_shift')}</Label>
                  <Popover>
                     <PopoverTrigger asChild>
                        <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
