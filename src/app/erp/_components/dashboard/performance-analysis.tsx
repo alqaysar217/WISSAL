@@ -13,23 +13,23 @@ export function PerformanceAnalysis() {
   const isRtl = lang === 'ar';
 
   const deptLoadData = useMemo(() => [
-    { name: 'it', incoming: 45, solved: 40 },
-    { name: 'customer_service', incoming: 120, solved: 110 },
-    { name: 'finance', incoming: 30, solved: 28 },
-    { name: 'accounts', incoming: 95, solved: 85 },
-    { name: 'app', incoming: 150, solved: 130 },
-    { name: 'transfers', incoming: 110, solved: 105 },
-    { name: 'cards', incoming: 85, solved: 75 },
     { name: 'call_center', incoming: 180, solved: 175 },
-  ].sort((a, b) => b.incoming - a.incoming), []);
+    { name: 'app', incoming: 150, solved: 130 },
+    { name: 'customer_service_dept', incoming: 120, solved: 110 },
+    { name: 'transfers', incoming: 110, solved: 105 },
+    { name: 'accounts', incoming: 95, solved: 85 },
+    { name: 'cards', incoming: 85, solved: 75 },
+    { name: 'it', incoming: 45, solved: 40 },
+    { name: 'finance', incoming: 30, solved: 28 },
+  ], []);
 
   const staffPerformanceData = useMemo(() => [
     { name: 'Ahmed', solved: 142 },
     { name: 'Sarah', solved: 125 },
-    { name: 'Omar', solved: 98 },
-    { name: 'Khaled', solved: 110 },
     { name: 'Fatima', solved: 115 },
-  ].sort((a, b) => b.solved - a.solved), []);
+    { name: 'Khaled', solved: 110 },
+    { name: 'Omar', solved: 98 },
+  ], []);
 
   return (
     <div className="space-y-6">
@@ -71,7 +71,7 @@ export function PerformanceAnalysis() {
                 <Tooltip 
                   cursor={{fill: 'hsl(var(--primary)/0.05)'}}
                   contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
-                  formatter={(value: any, name: any, props: any) => [value, t(name as any)]}
+                  formatter={(value: any, name: any) => [value, t(name as any)]}
                 />
                 <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name="complaints_count" barSize={12} />
                 <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="solved_count" barSize={12} />

@@ -68,9 +68,12 @@ export function VolumeTrend() {
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
               <XAxis dataKey="name" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
               <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
-              <Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
-              <Area type="monotone" dataKey="complaints" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorComplaints)" strokeWidth={3} />
-              <Area type="monotone" dataKey="solved" stroke="#22c55e" fillOpacity={1} fill="url(#colorSolved)" strokeWidth={3} />
+              <Tooltip 
+                contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} 
+                formatter={(value: any, name: any) => [value, t(name as any)]}
+              />
+              <Area type="monotone" dataKey="complaints" name="complaints_count" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorComplaints)" strokeWidth={3} />
+              <Area type="monotone" dataKey="solved" name="solved_count" stroke="#22c55e" fillOpacity={1} fill="url(#colorSolved)" strokeWidth={3} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

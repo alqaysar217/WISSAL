@@ -236,5 +236,32 @@ export const ar = {
   delete_confirm_desc: "هل أنت متأكد من رغبتك في حذف هذا السجل؟ سيتم حذف الموظف من قاعدة البيانات نهائياً ولا يمكن التراجع عن هذا الإجراء.",
   delete_btn: "حذف الآن",
   update_success: "تم التحديث بنجاح",
-  update_success_desc: "تم حفظ التغييرات وتحديث سجل الموظف."
+  update_success_desc: "تم حفظ التغييرات وتحديث سجل الموظف.",
+
+  // إضافات الداشبورد
+  reports_desc: "محرك الرؤى والتحليلات التشغيلية",
+  complaints_count: "إجمالي البلاغات",
+  solved_count: "البلاغات المحلولة",
+  avg_resolution_time: "متوسط زمن الحل",
+  growth_rate: "معدل النمو",
+  monthly_volume: "حجم البلاغات الشهري",
+  volume_comparison_desc: "مقارنة بين الوارد والمحلول خلال العام",
+  jan: "يناير", feb: "فبراير", mar: "مارس", apr: "أبريل", may: "مايو", jun: "يونيو",
+  jul: "يوليو", aug: "أغسطس", sep: "سبتمبر", oct: "أكتوبر", nov: "نوفمبر", dec: "ديسمبر",
+  by_channel: "توزيع القنوات",
+  channel_dist_desc: "القنوات الأكثر استخداماً لتقديم البلاغات",
+  channel_app: "تطبيق الجوال",
+  channel_whatsapp: "واتساب",
+  channel_call: "مركز الاتصال",
+  channel_branch: "زيارة الفرع",
+  most_used: "القناة الأكثر استخداماً",
+  by_status: "تحليل الحالات",
+  status_dist_desc: "توزيع البلاغات حسب حالة المعالجة الحالية",
+  dept_performance: "أداء الأقسام",
+  dept_performance_desc: "مقارنة كفاءة المعالجة بين أقسام البنك",
+  staff_performance_chart: "أداء الموظفين",
+  staff_perf_desc: "الموظفون الأكثر إنجازاً خلال الفترة الحالية",
+  smart_monitoring_alert: "تنبيه المراقبة الذكي",
+  smart_alert_desc: "تم رصد ارتفاع في بلاغات 'تطبيقات مصرفية' بنسبة 15% خلال آخر ساعتين. يُنصح بتوجيه دعم إضافي لهذا القسم.",
+  view_analysis: "عرض التحليل المفصل"
 }

@@ -27,7 +27,6 @@ export function KPISummary() {
 }
 
 function KPIItem({ title, value, trend, up, icon: Icon, color, bg }: any) {
-  const { t } = useERP();
   return (
     <Card className="border-none shadow-sm relative group overflow-hidden bg-card/80 backdrop-blur-sm transition-all hover:shadow-xl hover:-translate-y-1 rounded-md border-t-4 border-primary/20">
       <CardContent className="p-5 flex flex-col gap-4">

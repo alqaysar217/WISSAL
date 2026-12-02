@@ -19,11 +19,11 @@ export function DistributionAnalysis() {
   ], [t]);
 
   const statusData = useMemo(() => [
-    { name: t('new'), value: 120, color: '#A855F7' },
-    { name: t('solved'), value: 450, color: '#22C55E' },
-    { name: t('rejected'), value: 45, color: '#EF4444' },
-    { name: t('referred'), value: 85, color: '#F59E0B' },
+    { name: t('status_solved'), value: 450, color: '#22C55E' },
+    { name: t('status_new'), value: 120, color: '#A855F7' },
     { name: t('in_progress'), value: 110, color: '#3B82F6' },
+    { name: t('referred'), value: 85, color: '#F59E0B' },
+    { name: t('status_rejected'), value: 45, color: '#EF4444' },
   ].sort((a, b) => b.value - a.value), [t]);
 
   return (
