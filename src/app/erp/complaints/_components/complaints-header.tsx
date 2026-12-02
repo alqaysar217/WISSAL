@@ -18,7 +18,9 @@ import {
   Search,
   ChevronDown,
   AlertCircle,
-  Hash
+  Hash,
+  Zap,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -44,6 +46,7 @@ import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { ComplaintPriority } from '@/lib/types/wissal';
 
 interface ComplaintsHeaderProps {
   titleKey: 'all_complaints' | 'archived_complaints' | 'my_operations';
@@ -66,6 +69,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [categoryId, setCategoryId] = useState('');
   const [typeId, setTypeId] = useState('');
   const [channel, setChannel] = useState('');
+  const [priority, setPriority] = useState<ComplaintPriority>('MEDIUM');
   const [description, setDescription] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
@@ -144,18 +148,18 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
     const complaintData = {
       referenceNumber: refNumber,
-      customerId: `EXT-${customerPhone.substring(0, 5)}`, // معرف افتراضي للعملاء من خارج التطبيق
+      customerId: `EXT-${customerPhone.substring(0, 5)}`, 
       customerName,
       customerPhone,
       categoryId,
       typeId,
       entryChannel: channel,
       status: 'NEW',
-      priority: selectedType?.defaultPriority || 'MEDIUM',
+      priority: priority,
       description,
       dynamicFields: dynamicValues,
       attachments, 
-      assignedDepartment: categoryId, // توجيه أولي للقسم المختار
+      assignedDepartment: categoryId, 
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       createdBy: user.uid,
@@ -167,14 +171,13 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       
       complaintRefPromise?.then(async (ref) => {
         if (ref) {
-          // تسجيل حدث الإنشاء
           await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
             type: 'CREATE',
             actorId: user.uid,
             actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
             actorType: 'EMPLOYEE',
-            descriptionAr: `تم تسجيل بلاغ يدوي عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)}`,
-            descriptionEn: `Manual complaint registered via ${channel}`,
+            descriptionAr: `تم تسجيل بلاغ يدوي عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)} وبأولوية ${t(priority.toLowerCase() as any)}`,
+            descriptionEn: `Manual complaint registered via ${channel} with ${priority} priority`,
             createdAt: serverTimestamp(),
           });
         }
@@ -200,6 +203,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     setCategoryId('');
     setTypeId('');
     setChannel('');
+    setPriority('MEDIUM');
     setDescription('');
     setAttachments([]);
     setDynamicValues({});
@@ -259,7 +263,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               {/* Department & Type */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')} (القسم الموجه له)
+                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')}
                 </Label>
                 <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
                   <PopoverTrigger asChild>
@@ -277,7 +281,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredCategories.map(cat => (
-                        <button key={cat.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setDynamicValues({}); setIsCatOpen(false); }}>
+                        <button key={cat.id} className={cn("w-full text-right px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setDynamicValues({}); setIsCatOpen(false); }}>
                           {isRtl ? cat.nameAr : cat.nameEn}
                         </button>
                       ))}
@@ -306,7 +310,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredTypes.map(type => (
-                        <button key={type.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setDynamicValues({}); setIsTypeOpen(false); }}>
+                        <button key={type.id} className={cn("w-full text-right px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setDynamicValues({}); setIsTypeOpen(false); }}>
                           {isRtl ? type.nameAr : type.nameEn}
                         </button>
                       ))}
@@ -342,14 +346,27 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               )}
 
               {/* Entry Channel */}
-              <div className="space-y-2 md:col-span-2">
+              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <MessageCircle className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')} (القناة التي وردت منها المشكلة)
+                  <MessageCircle className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')}
                 </Label>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <ChannelButton active={channel === 'WHATSAPP'} onClick={() => setChannel('WHATSAPP')} icon={MessageCircle} label={t('channel_whatsapp')} />
                   <ChannelButton active={channel === 'CALL'} onClick={() => setChannel('CALL')} icon={Phone} label={t('channel_call')} />
                   <ChannelButton active={channel === 'BRANCH'} onClick={() => setChannel('BRANCH')} icon={Building2} label={t('channel_branch')} />
+                </div>
+              </div>
+
+              {/* Priority Selector */}
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                   <Zap className="w-3.5 h-3.5 text-primary" /> {t('priority')}
+                </Label>
+                <div className="grid grid-cols-4 gap-2">
+                   <PriorityButton active={priority === 'CRITICAL'} onClick={() => setPriority('CRITICAL')} color="red" icon={AlertTriangle} label={t('critical')} />
+                   <PriorityButton active={priority === 'HIGH'} onClick={() => setPriority('HIGH')} color="orange" icon={Zap} label={t('high')} />
+                   <PriorityButton active={priority === 'MEDIUM'} onClick={() => setPriority('MEDIUM')} color="blue" icon={Check} label={t('medium')} />
+                   <PriorityButton active={priority === 'LOW'} onClick={() => setPriority('LOW')} color="slate" icon={ChevronDown} label={t('low')} />
                 </div>
               </div>
 
@@ -406,6 +423,35 @@ function ChannelButton({ active, onClick, icon: Icon, label }: any) {
     <button onClick={onClick} className={cn("flex flex-col items-center justify-center gap-2 p-3 rounded-lg border transition-all text-center group", active ? "bg-primary/10 border-primary text-primary shadow-inner" : "bg-muted/30 border-transparent text-muted-foreground hover:bg-muted/50")}>
       <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", active ? "text-primary" : "text-muted-foreground")} />
       <span className="text-[9px] font-black uppercase tracking-tighter">{label}</span>
+    </button>
+  );
+}
+
+function PriorityButton({ active, onClick, icon: Icon, label, color }: any) {
+  const colorMap: Record<string, string> = {
+    red: "text-destructive border-destructive/20 bg-destructive/5 hover:bg-destructive/10",
+    orange: "text-orange-500 border-orange-500/20 bg-orange-500/5 hover:bg-orange-500/10",
+    blue: "text-blue-500 border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10",
+    slate: "text-slate-500 border-slate-500/20 bg-slate-500/5 hover:bg-slate-500/10",
+  };
+
+  const activeColorMap: Record<string, string> = {
+    red: "bg-destructive text-white border-destructive shadow-md",
+    orange: "bg-orange-500 text-white border-orange-500 shadow-md",
+    blue: "bg-blue-500 text-white border-blue-500 shadow-md",
+    slate: "bg-slate-500 text-white border-slate-500 shadow-md",
+  };
+
+  return (
+    <button 
+      onClick={onClick} 
+      className={cn(
+        "flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border transition-all text-center group", 
+        active ? activeColorMap[color] : colorMap[color]
+      )}
+    >
+      <Icon className={cn("w-4 h-4 transition-transform group-hover:scale-110", active ? "text-white" : "")} />
+      <span className="text-[8px] font-black uppercase tracking-tighter">{label}</span>
     </button>
   );
 }
