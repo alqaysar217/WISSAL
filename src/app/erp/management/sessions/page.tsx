@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -16,7 +17,9 @@ import {
   Filter,
   Download,
   RotateCcw,
-  LogOut
+  LogOut,
+  Loader2,
+  Inbox
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,19 +41,23 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { format, formatDistance } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
-  switch (os) {
-    case 'android': return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
-    case 'ios': return <Smartphone className={cn("w-4 h-4 text-slate-400", className)} />;
-    case 'windows': return <Monitor className={cn("w-4 h-4 text-blue-500", className)} />;
-    case 'macos': return <Laptop className={cn("w-4 h-4 text-slate-500", className)} />;
-    default: return <Globe className={cn("w-4 h-4 text-primary", className)} />;
-  }
+  const osLower = os?.toLowerCase() || '';
+  if (osLower.includes('android')) return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
+  if (osLower.includes('ios') || osLower.includes('iphone') || osLower.includes('ipad')) return <Smartphone className={cn("w-4 h-4 text-slate-400", className)} />;
+  if (osLower.includes('win')) return <Monitor className={cn("w-4 h-4 text-blue-500", className)} />;
+  if (osLower.includes('mac')) return <Laptop className={cn("w-4 h-4 text-slate-500", className)} />;
+  return <Globe className={cn("w-4 h-4 text-primary", className)} />;
 };
 
 export default function StaffSessions() {
   const { t, lang } = useERP();
+  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
   // Filter States
@@ -65,75 +72,50 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
-  const mockStaffSessions = useMemo(() => [
-    { 
-      id: '1', 
-      staff: isRtl ? 'أحمد المطور' : 'Ahmed Developer', 
-      role: 'admin', 
-      device: isRtl ? 'ماك بوك برو M3' : 'MacBook Pro M3', 
-      os: 'macos', 
-      location: isRtl ? 'المكلا، اليمن' : 'Mukalla, Yemen', 
-      ip: '10.0.0.45', 
-      login: '2024-05-20 08:00', 
-      logout: '2024-05-20 16:05', 
-      duration: isRtl ? '8س 5د' : '8h 5m' 
-    },
-    { 
-      id: '2', 
-      staff: isRtl ? 'سارة محمد' : 'Sarah Mohamed', 
-      role: 'manager', 
-      device: isRtl ? 'آيباد برو' : 'iPad Pro', 
-      os: 'ios', 
-      location: isRtl ? 'المكلا، اليمن' : 'Mukalla, Yemen', 
-      ip: '10.0.0.12', 
-      login: '2024-05-20 08:02', 
-      logout: '2024-05-20 16:10', 
-      duration: isRtl ? '8س 8د' : '8h 8m' 
-    },
-    { 
-      id: '3', 
-      staff: isRtl ? 'عمر المختار' : 'Omar Al-Mukhtar', 
-      role: 'employee', 
-      device: isRtl ? 'كمبيوتر ويندوز 11' : 'Windows 11 PC', 
-      os: 'windows', 
-      location: isRtl ? 'سيئون، اليمن' : 'Seiyun, Yemen', 
-      ip: '192.168.10.5', 
-      login: '2024-05-20 16:00', 
-      logout: '---', 
-      duration: 'Active' 
-    },
-    { 
-      id: '4', 
-      staff: isRtl ? 'خالد بن علي' : 'Khaled Bin Ali', 
-      role: 'employee', 
-      device: isRtl ? 'كمبيوتر ويندوز 11' : 'Windows 11 PC', 
-      os: 'windows', 
-      location: isRtl ? 'عدن، اليمن' : 'Aden, Yemen', 
-      ip: '172.16.0.4', 
-      login: '2024-05-20 16:05', 
-      logout: '---', 
-      duration: 'Active' 
-    },
-  ], [isRtl]);
+  // جلب الجلسات الحقيقية من Firestore
+  const sessionsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'loginSessions'), orderBy('loginTime', 'desc'));
+  }, [firestore]);
+
+  const { data: realSessions, isLoading } = useCollection(sessionsQuery);
 
   const filteredSessions = useMemo(() => {
-    return mockStaffSessions.filter(s => {
-      const matchesSearch = s.staff.toLowerCase().includes(search.toLowerCase()) || s.device.toLowerCase().includes(search.toLowerCase());
-      const matchesOS = osFilter === 'all' || s.os === osFilter;
+    if (!realSessions) return [];
+    return realSessions.filter(s => {
+      const matchesSearch = 
+        s.staffName?.toLowerCase().includes(search.toLowerCase()) || 
+        s.deviceInfo?.platform?.toLowerCase().includes(search.toLowerCase());
       
-      const sessionDate = new Date(s.login.split(' ')[0]);
-      const matchesFrom = !dateFrom || sessionDate >= new Date(dateFrom);
-      const matchesTo = !dateTo || sessionDate <= new Date(dateTo);
+      const matchesOS = osFilter === 'all' || s.deviceInfo?.platform?.toLowerCase().includes(osFilter.toLowerCase());
+      
+      const sessionDate = s.loginTime?.toDate();
+      const matchesFrom = !dateFrom || (sessionDate && sessionDate >= new Date(dateFrom));
+      const matchesTo = !dateTo || (sessionDate && sessionDate <= new Date(dateTo));
 
       return matchesSearch && matchesOS && matchesFrom && matchesTo;
     });
-  }, [search, osFilter, dateFrom, dateTo, mockStaffSessions]);
+  }, [search, osFilter, dateFrom, dateTo, realSessions]);
 
   const handleReset = () => {
     setSearch('');
     setDateFrom('');
     setDateTo('');
     setOsFilter('all');
+  };
+
+  const getDuration = (login: any, logout: any) => {
+    if (!login) return '---';
+    if (!logout) return isRtl ? 'نشط' : 'Active';
+    
+    try {
+      return formatDistance(login.toDate(), logout.toDate(), { 
+        locale: isRtl ? ar : enUS,
+        addSuffix: false 
+      });
+    } catch (e) {
+      return '---';
+    }
   };
 
   if (!mounted) return null;
@@ -169,8 +151,6 @@ export default function StaffSessions() {
       {/* Filter Bar */}
       <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
-          
-          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -187,60 +167,26 @@ export default function StaffSessions() {
             />
           </div>
 
-          {/* 2. Period Selection */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-                {(dateFrom || dateTo) && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">!</span>}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none transition-colors" />
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none transition-colors" />
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
-          {/* 3. OS Filter */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
-                {osFilter !== 'all' && <span className="w-4 h-4 flex items-center justify-center bg-primary text-white text-[8px] rounded-full font-black">1</span>}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-48 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-               <p className="text-[9px] font-black uppercase text-muted-foreground p-2 border-b border-border/50">{t('operating_system')}</p>
-               {['all', 'ios', 'android', 'windows', 'macos'].map(os => (
-                 <button 
-                  key={os} 
-                  onClick={() => setOsFilter(os)}
-                  className={cn(
-                    "w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors rounded-md flex items-center justify-between",
-                    osFilter === os ? "bg-primary/5 text-primary" : "text-foreground"
-                  )}
-                 >
-                    {os === 'all' ? t('all_os') : os.toUpperCase()}
-                    {os !== 'all' && <OSIcon os={os} className="w-3 h-3 opacity-50" />}
-                 </button>
-               ))}
-            </PopoverContent>
-          </Popover>
-
-          {/* 4. Export */}
-          <Button variant="outline" className="h-10 px-4 gap-2 border-border bg-background text-xs font-black rounded-md hover:bg-muted transition-all">
-            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
-          </Button>
-
-          {/* 5. Reset */}
           <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-all shrink-0" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
@@ -261,39 +207,48 @@ export default function StaffSessions() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredSessions.length > 0 ? filteredSessions.map((s) => (
+            {isLoading ? (
+              <TableRow>
+                 <TableCell colSpan={6} className="h-48 text-center">
+                    <div className="flex flex-col items-center justify-center gap-3 opacity-50">
+                       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                       <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
+                    </div>
+                 </TableCell>
+              </TableRow>
+            ) : filteredSessions.length > 0 ? filteredSessions.map((s) => (
               <TableRow key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10 rounded-md shadow-sm">
-                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{s.staff.charAt(0)}</AvatarFallback>
+                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{s.staffName?.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col">
-                      <span className="text-xs font-black">{s.staff}</span>
-                      <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t(s.role as any)}</span>
+                      <span className="text-xs font-black">{s.staffName}</span>
+                      <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t(s.role?.toLowerCase() as any)}</span>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell className="text-[10px] font-mono font-bold text-muted-foreground ltr whitespace-nowrap">
-                   <div className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-green-500" /> {s.login}</div>
+                   <div className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-green-500" /> {s.loginTime ? format(s.loginTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
                 </TableCell>
                 <TableCell className="text-[10px] font-mono font-bold text-muted-foreground ltr whitespace-nowrap">
-                   <div className="flex items-center gap-1.5"><LogOut className="w-3 h-3 text-destructive" /> {s.logout}</div>
+                   <div className="flex items-center gap-1.5"><LogOut className="w-3 h-3 text-destructive" /> {s.logoutTime ? format(s.logoutTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
                 </TableCell>
                 <TableCell className="text-center">
                    <Badge variant="outline" className={cn(
                      "text-[9px] font-black border-none rounded-md px-3 py-1",
-                     s.duration === 'Active' ? "bg-green-500/10 text-green-600 animate-pulse" : "bg-muted text-muted-foreground"
+                     s.status === 'active' ? "bg-green-500/10 text-green-600 animate-pulse" : "bg-muted text-muted-foreground"
                    )}>
-                      {s.duration === 'Active' ? t('active') : s.duration}
+                      {getDuration(s.loginTime, s.logoutTime)}
                    </Badge>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 bg-muted rounded shadow-sm border border-border/20">
-                      <OSIcon os={s.os} />
+                      <OSIcon os={s.deviceInfo?.platform || ''} />
                     </div>
-                    <span className="text-[10px] font-bold text-foreground">{s.device}</span>
+                    <span className="text-[10px] font-bold text-foreground truncate max-w-[100px]">{s.deviceInfo?.platform || 'Desktop'}</span>
                   </div>
                 </TableCell>
                 <TableCell>
@@ -307,8 +262,8 @@ export default function StaffSessions() {
               <TableRow>
                 <TableCell colSpan={6} className="h-48 text-center">
                   <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
-                    <History className="w-12 h-12" />
-                    <p className="text-sm font-bold">{t('loading')}</p>
+                    <Inbox className="w-12 h-12" />
+                    <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات حالياً' : 'No records found'}</p>
                   </div>
                 </TableCell>
               </TableRow>

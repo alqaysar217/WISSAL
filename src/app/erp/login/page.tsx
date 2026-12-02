@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -22,12 +23,12 @@ import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ERPLoginPage() {
   const router = useRouter();
-  const { theme, toggleTheme, userProfile, isProfileLoading } = useERP();
+  const { theme, toggleTheme, userProfile } = useERP();
   const { user: authUser } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -40,12 +41,34 @@ export default function ERPLoginPage() {
 
   const isDark = theme === 'dark';
 
-  // إذا تم التعرف على المستخدم كـ ADMIN من خلال الـ Context، نوجهه مباشرة
   useEffect(() => {
-    if (userProfile?.role === 'ADMIN') {
+    if (userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.role === 'MANAGER' || userProfile?.role === 'EMPLOYEE') {
       router.replace('/erp');
     }
   }, [userProfile, router]);
+
+  const recordLoginSession = async (uid: string, userData: any) => {
+    if (!firestore) return;
+    
+    try {
+      await addDoc(collection(firestore, 'loginSessions'), {
+        staffId: uid,
+        staffName: userData.name,
+        role: userData.role,
+        loginTime: serverTimestamp(),
+        status: 'active',
+        deviceInfo: {
+          userAgent: navigator.userAgent,
+          platform: navigator.platform,
+          language: navigator.language
+        },
+        location: 'المكلا، اليمن', // Mock location for dev
+        ip: '10.0.0.12' // Mock IP
+      });
+    } catch (e) {
+      console.error("Session Recording Error:", e);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,11 +84,14 @@ export default function ERPLoginPage() {
       const userDoc = await getDoc(doc(firestore, 'users', user.uid));
       const userData = userDoc.data();
 
-      if (!userDoc.exists() || (userData?.role !== 'ADMIN' && userData?.role !== 'EMPLOYEE')) {
+      if (!userDoc.exists() || userData?.role === 'CUSTOMER') {
         setError('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
         setLoading(false);
         return;
       }
+
+      // توثيق الجلسة حقيقياً
+      await recordLoginSession(user.uid, userData);
 
       toast({
         title: "تم تسجيل الدخول",
@@ -76,7 +102,7 @@ export default function ERPLoginPage() {
     } catch (err: any) {
       console.error(err);
       if (err.code === 'auth/invalid-credential') {
-        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد من إنشاء الحساب في قائمة Authentication أولاً.');
+        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
       } else {
         setError(err.message || 'حدث خطأ أثناء تسجيل الدخول.');
       }
@@ -84,16 +110,20 @@ export default function ERPLoginPage() {
     }
   };
 
-  const handleDeveloperAccess = () => {
-    if (!authUser) {
-      setError('يرجى تسجيل الدخول أولاً من تطبيق العميل، ثم العودة هنا للتحقق من صلاحية الإدارة.');
+  const handleDeveloperAccess = async () => {
+    if (!authUser || !firestore) {
+      setError('يرجى تسجيل الدخول أولاً كمسؤول.');
       return;
     }
     
-    if (userProfile?.role === 'ADMIN') {
+    const userDoc = await getDoc(doc(firestore, 'users', authUser.uid));
+    const userData = userDoc.data();
+
+    if (userData?.role === 'ADMIN' || userData?.isDeveloper) {
+      await recordLoginSession(authUser.uid, userData);
       router.replace('/erp');
     } else {
-      setError('حسابك الحالي مسجل كـ "عميل". تأكد من تحديث رتبتك في Firestore إلى ADMIN.');
+      setError('حسابك الحالي لا يملك صلاحية المطور.');
     }
   };
 
@@ -206,7 +236,7 @@ export default function ERPLoginPage() {
                   variant="outline"
                   className="w-full h-12 border-primary/20 text-primary font-black text-xs rounded-xl hover:bg-primary/5 gap-2 uppercase"
                 >
-                  <Terminal className="w-4 h-4" /> الدخول عبر صلاحيات ADMIN
+                  <Terminal className="w-4 h-4" /> الدخول عبر صلاحيات المطور
                 </Button>
               </div>
             </form>

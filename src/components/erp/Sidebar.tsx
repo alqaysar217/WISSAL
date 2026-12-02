@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -30,8 +31,9 @@ import {
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -55,9 +57,10 @@ import {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { state } = useSidebar();
   const auth = useAuth();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
@@ -69,13 +72,24 @@ export function Sidebar() {
 
   const handleLogout = async () => {
     try {
-      if (auth) {
+      if (auth && firestore && userProfile) {
+        // البحث عن آخر جلسة نشطة للموظف وإغلاقها
+        const sessionsRef = collection(firestore, 'loginSessions');
+        const q = query(sessionsRef, where('staffId', '==', userProfile.uid), where('status', '==', 'active'));
+        const querySnapshot = await getDocs(q);
+        
+        querySnapshot.forEach(async (sessionDoc) => {
+          await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
+            logoutTime: serverTimestamp(),
+            status: 'completed'
+          });
+        });
+
         await signOut(auth);
       }
       router.push('/erp/login');
     } catch (error) {
       console.error("Logout Error:", error);
-      // Fallback redirect
       router.push('/erp/login');
     }
   };

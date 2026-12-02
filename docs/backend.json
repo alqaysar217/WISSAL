@@ -21,6 +21,23 @@
       },
       "required": ["name", "role"]
     },
+    "LoginSession": {
+      "title": "Login Session",
+      "description": "سجلات دخول وخروج الموظفين",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "role": { "type": "string" },
+        "loginTime": { "type": "string", "format": "date-time" },
+        "logoutTime": { "type": "string", "format": "date-time" },
+        "deviceInfo": { "type": "object" },
+        "ip": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "completed"] }
+      },
+      "required": ["staffId", "loginTime", "status"]
+    },
     "Complaint": {
       "title": "Complaint",
       "description": "سجل الشكوى الرئيسي",
@@ -98,6 +115,10 @@
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "ملفات المستخدمين والصلاحيات"
+    },
+    "/loginSessions/{sessionId}": {
+      "schema": "LoginSession",
+      "description": "سجلات دخول وخروج الموظفين والنشاط"
     },
     "/complaints/{complaintId}": {
       "schema": "Complaint",
