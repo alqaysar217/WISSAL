@@ -21,7 +21,10 @@ import {
   Lock,
   ArrowRightLeft,
   Trash2,
-  LayoutGrid
+  LayoutGrid,
+  UserCheck,
+  UserPlus,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +77,22 @@ export default function ComplaintDetails() {
 
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
 
+  // 3. Document Lifecycle Tracking Logic
+  const lifecycle = useMemo(() => {
+    if (!events) return { receiver: null, solver: null, transfers: [] };
+    
+    // الموظف الذي استلم البلاغ (أول إجراء لموظف)
+    const receiver = events.find(e => e.actorType === 'EMPLOYEE');
+    
+    // الموظف الذي حل المشكلة
+    const solver = [...events].reverse().find(e => e.type === 'STATUS_CHANGE' && e.metadata?.status === 'SOLVED' || (e.descriptionEn?.toLowerCase().includes('solved') && e.actorType === 'EMPLOYEE'));
+    
+    // عمليات التحويل
+    const transfers = events.filter(e => e.type === 'TRANSFER');
+
+    return { receiver, solver, transfers };
+  }, [events]);
+
   const handleSendMessage = async () => {
     if (!msgInput.trim() || !user || !complaintId || isDeleted || !complaint) return;
 
@@ -122,6 +141,7 @@ export default function ComplaintDetails() {
       descriptionAr: `تغيير الحالة إلى: ${label}`,
       descriptionEn: `Status changed to: ${newStatus}`,
       createdAt: serverTimestamp(),
+      metadata: { status: newStatus }
     });
 
     await addDoc(collection(firestore, 'notifications'), {
@@ -174,7 +194,7 @@ export default function ComplaintDetails() {
   if (!complaint) return <div className="p-8 text-center bg-background min-h-screen font-bold">{t('not_found' as any)}</div>;
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-8">
+    <div className="flex flex-col gap-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-8" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header Area */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-card p-4 rounded-md shadow-sm border-t-4 border-primary sticky top-0 z-30 transition-all gap-4">
         <div className="flex items-center gap-4">
@@ -188,11 +208,11 @@ export default function ComplaintDetails() {
                   "text-[10px] font-black uppercase py-1 px-3 border-none rounded-md",
                   isDeleted ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600"
                 )}>
-                  {t(complaint.status.toLowerCase() as any)}
+                  {t(('status_' + complaint.status.toLowerCase()) as any)}
                 </Badge>
              </div>
              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest opacity-70">
-                {isRtl ? 'القسم الحالي:' : 'Current Dept:'} {t(complaint.assignedDepartment as any || complaint.categoryId as any)}
+                {isRtl ? 'القسم المالك حالياً:' : 'Current Dept:'} {t(complaint.assignedDepartment as any || complaint.categoryId as any)}
              </p>
           </div>
         </div>
@@ -262,8 +282,9 @@ export default function ComplaintDetails() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Customer Profile & Attachments */}
+        {/* Left Column: Customer Profile & Staff Lifecycle */}
         <div className="lg:col-span-4 flex flex-col gap-6">
+           {/* 1. Customer Card */}
            <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md border-t-2 border-primary/20">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
                 <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
@@ -285,7 +306,7 @@ export default function ComplaintDetails() {
                     <div className="flex justify-between items-center p-3 bg-muted/20 rounded-lg border border-border/30">
                        <span className="text-[9px] font-black text-muted-foreground uppercase">{t('entry_channel_label')}</span>
                        <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black uppercase px-2.5 py-1">
-                          {t(`channel_${complaint.entryChannel?.toLowerCase()}` as any) || t('channel_app')}
+                          {t(`channel_${complaint.entryChannel?.toLowerCase()}` as any) || (isRtl ? 'تطبيق الجوال' : 'Mobile App')}
                        </Badge>
                     </div>
 
@@ -316,23 +337,62 @@ export default function ComplaintDetails() {
               </CardContent>
            </Card>
 
-           <Card className="bg-slate-900 text-white border-none shadow-xl rounded-xl overflow-hidden hidden lg:block">
-              <CardContent className="p-6 space-y-4">
-                 <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/20 rounded-lg"><ShieldAlert className="w-5 h-5 text-primary" /></div>
-                    <h3 className="text-sm font-black uppercase tracking-widest">{isRtl ? 'بروتوكول خدمة العملاء' : 'CS Protocol'}</h3>
+           {/* 2. Staff Lifecycle Tracking Card */}
+           <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md border-t-2 border-orange-500/20">
+              <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
+                <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
+                  <UserCheck className="w-4 h-4 text-orange-500" /> {isRtl ? 'مسار معالجة الموظفين' : 'Staff Processing Path'}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-5 space-y-5">
+                 <div className="flex flex-col gap-6 relative">
+                    {/* Visual Vertical Line */}
+                    <div className={cn("absolute top-2 w-0.5 h-[calc(100%-16px)] bg-border/50", isRtl ? "right-4" : "left-4")} />
+
+                    {/* Step 1: Received */}
+                    <div className="flex items-start gap-4 relative z-10">
+                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center border-2 border-background shadow-sm shrink-0">
+                          <UserPlus className="w-3.5 h-3.5 text-primary" />
+                       </div>
+                       <div className="flex flex-col gap-0.5">
+                          <span className="text-[10px] font-black text-muted-foreground uppercase">{isRtl ? 'الاستقبال والمراجعة' : 'Received By'}</span>
+                          <span className="text-xs font-black">{lifecycle.receiver?.actorName || (isRtl ? 'بانتظار الاستلام' : 'Pending')}</span>
+                          {lifecycle.receiver && <span className="text-[9px] text-muted-foreground font-mono">{format(lifecycle.receiver.createdAt.toDate(), 'yyyy-MM-dd HH:mm')}</span>}
+                       </div>
+                    </div>
+
+                    {/* Step 2: Transferred (If any) */}
+                    {lifecycle.transfers.length > 0 && lifecycle.transfers.map((tEvent, idx) => (
+                      <div key={tEvent.id} className="flex items-start gap-4 relative z-10">
+                        <div className="w-8 h-8 rounded-full bg-orange-500/10 flex items-center justify-center border-2 border-background shadow-sm shrink-0">
+                           <ArrowRightLeft className="w-3.5 h-3.5 text-orange-600" />
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                           <span className="text-[10px] font-black text-orange-600 uppercase">{isRtl ? `عملية تحويل #${idx + 1}` : `Transfer #${idx + 1}`}</span>
+                           <span className="text-xs font-black">{tEvent.actorName}</span>
+                           <span className="text-[9px] text-muted-foreground leading-relaxed italic">{isRtl ? tEvent.descriptionAr : tEvent.descriptionEn}</span>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Step 3: Solved */}
+                    <div className="flex items-start gap-4 relative z-10">
+                       <div className={cn("w-8 h-8 rounded-full flex items-center justify-center border-2 border-background shadow-sm shrink-0", lifecycle.solver ? "bg-green-500/10" : "bg-muted")}>
+                          <CheckCircle2 className={cn("w-3.5 h-3.5", lifecycle.solver ? "text-green-600" : "text-muted-foreground")} />
+                       </div>
+                       <div className="flex flex-col gap-0.5">
+                          <span className="text-[10px] font-black text-muted-foreground uppercase">{isRtl ? 'حل وإغلاق المشكلة' : 'Solved By'}</span>
+                          <span className="text-xs font-black">{lifecycle.solver?.actorName || (isRtl ? 'قيد المعالجة' : 'In Progress')}</span>
+                          {lifecycle.solver && <span className="text-[9px] text-muted-foreground font-mono">{format(lifecycle.solver.createdAt.toDate(), 'yyyy-MM-dd HH:mm')}</span>}
+                       </div>
+                    </div>
                  </div>
-                 <p className="text-[10px] text-white/50 leading-relaxed font-medium">
-                    {isRtl 
-                      ? 'كافة البلاغات الواردة يتم استقبالها أولاً عبر قسم خدمة العملاء. يتم التحليل المبدئي ثم التحويل للقسم الفني المختص عند الحاجة.' 
-                      : 'All incoming complaints are first received by Customer Service. Initial analysis is performed before routing to technical departments.'}
-                 </p>
               </CardContent>
            </Card>
         </div>
 
-        {/* Right Column: Dynamic Activity & Chat Stream */}
-        <div className="lg:col-span-8 flex flex-col h-[800px] bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
+        {/* Right Column: Activity Stream */}
+        <div className="lg:col-span-8 flex flex-col h-[850px] bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            <div className="p-4 border-b bg-muted/10 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
                  <MessageSquare className="w-5 h-5 text-primary" />
@@ -344,24 +404,23 @@ export default function ComplaintDetails() {
            </div>
 
            <div className="flex-1 overflow-y-auto p-6 space-y-8 bg-muted/5 custom-scrollbar flex flex-col">
-              {/* Special View: First Event (Original Submission) */}
+              {/* Original Submission Entry */}
               <div className="flex flex-col gap-4 animate-in slide-in-from-top-4 duration-700">
                  <div className="flex items-center gap-4">
                     <div className="h-px flex-1 bg-border/50" />
-                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{isRtl ? 'البلاغ الأصلي' : 'Original Submission'}</span>
+                    <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{isRtl ? 'وصف المشكلة الأصلي' : 'Original Description'}</span>
                     <div className="h-px flex-1 bg-border/50" />
                  </div>
                  
                  <Card className="border-2 border-primary/10 shadow-lg bg-card/50 backdrop-blur-sm overflow-hidden">
                     <CardHeader className="bg-primary/5 p-4 border-b border-primary/5">
                        <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                          <FileText className="w-4 h-4 text-primary" /> {isRtl ? 'وصف المشكلة والبيانات الفنية' : 'Description & Technical Info'}
+                          <FileText className="w-4 h-4 text-primary" /> {isRtl ? 'تفاصيل البيانات الفنية' : 'Description & Technical Info'}
                        </CardTitle>
                     </CardHeader>
                     <CardContent className="p-5 space-y-6">
                        <div className="space-y-1.5">
-                          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{t('problem_description')}</span>
-                          <p className="text-sm font-medium leading-relaxed text-foreground bg-muted/20 p-4 rounded-lg border border-border/40">
+                          <p className="text-sm font-medium leading-relaxed text-foreground bg-muted/20 p-4 rounded-lg border border-border/40 whitespace-pre-wrap">
                              {complaint.description}
                           </p>
                        </div>
@@ -380,7 +439,7 @@ export default function ComplaintDetails() {
                  </Card>
               </div>
 
-              {/* Chat Timeline */}
+              {/* Chat Timeline Events */}
               {events?.filter(e => e.type !== 'CREATE').map((event) => {
                 const isSystemEvent = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
                 const isInternal = event.type === 'INTERNAL_NOTE';
@@ -438,11 +497,11 @@ export default function ComplaintDetails() {
                       onClick={() => setIsInternalMode(false)}
                       disabled={isDeleted}
                       className={cn("text-[9px] font-black px-5 py-2 rounded-md transition-all uppercase tracking-widest flex items-center gap-2", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted/50", isDeleted && "opacity-50 cursor-not-allowed")}
-                    ><MessageSquare className="w-3.5 h-3.5" /> {isRtl ? 'رسالة للعميل' : 'Public Reply'}</button>
+                    ><MessageSquare className="w-3.5 h-3.5" /> {isRtl ? 'رد للعميل' : 'Public Reply'}</button>
                     <button 
                       onClick={() => setIsInternalMode(true)}
                       className={cn("text-[9px] font-black px-5 py-2 rounded-md transition-all uppercase tracking-widest flex items-center gap-2", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted/50")}
-                    ><Lock className="w-3.5 h-3.5" /> {isRtl ? 'ملاحظة داخلية' : 'Internal Note'}</button>
+                    ><Lock className="w-3.5 h-3.5" /> {isRtl ? 'ملاحظة للموظفين' : 'Staff Note'}</button>
                  </div>
 
                  <div className="flex gap-3">
@@ -453,7 +512,7 @@ export default function ComplaintDetails() {
                     )}>
                        <Input 
                           className="border-none shadow-none focus-visible:ring-0 text-sm font-bold bg-transparent placeholder:text-muted-foreground/30" 
-                          placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة داخلية للموظفين..." : "Type internal staff note...") : (isRtl ? "اكتب ردك للعميل هنا..." : "Type reply to customer...")}
+                          placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة داخلية لطاقم العمل..." : "Type internal staff note...") : (isRtl ? "اكتب ردك المباشر للعميل هنا..." : "Type direct reply to customer...")}
                           value={msgInput}
                           onChange={(e) => setMsgInput(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
