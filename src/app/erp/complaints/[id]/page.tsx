@@ -22,7 +22,8 @@ import {
   Clock,
   Zap,
   PlayCircle,
-  X
+  X,
+  Phone
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -58,7 +59,7 @@ export default function ComplaintDetails() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [msgInput, setMsgInput] = useState('');
-  const [isInternalMode, setIsInternalMode] = useState(false);
+  const [isInternalMode, setIsInternalMode] = useState(true); // Default to true now
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
@@ -80,6 +81,14 @@ export default function ComplaintDetails() {
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
+  const isStaffOriginated = complaint && complaint.entryChannel !== 'APP';
+
+  // Automatically adjust view mode based on origin
+  useEffect(() => {
+    if (isStaffOriginated) {
+      setIsInternalMode(true);
+    }
+  }, [isStaffOriginated]);
 
   // 3. Filtered Events based on View Mode (Internal vs Public)
   const filteredEvents = useMemo(() => {
@@ -108,7 +117,7 @@ export default function ComplaintDetails() {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
+      reader.onload = (event) => resolve(event.target?.result as string);
       reader.onerror = error => reject(error);
     });
   };
@@ -265,17 +274,20 @@ export default function ComplaintDetails() {
       metadata: { status: newStatus }
     });
 
-    await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.customerId,
-      complaintId: complaintId,
-      titleAr: 'تحديث في حالة البلاغ',
-      titleEn: 'Complaint Status Update',
-      bodyAr: `تم تغيير حالة بلاغك رقم ${complaint.referenceNumber} إلى "${label}"`,
-      bodyEn: `Your complaint ${complaint.referenceNumber} status changed to "${newStatus}"`,
-      type: 'STATUS',
-      isRead: false,
-      createdAt: serverTimestamp()
-    });
+    // Notify customer only if it's an app-originated complaint
+    if (complaint.entryChannel === 'APP') {
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          complaintId: complaintId,
+          titleAr: 'تحديث في حالة البلاغ',
+          titleEn: 'Complaint Status Update',
+          bodyAr: `تم تغيير حالة بلاغك رقم ${complaint.referenceNumber} إلى "${label}"`,
+          bodyEn: `Your complaint ${complaint.referenceNumber} status changed to "${newStatus}"`,
+          type: 'STATUS',
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+    }
     
     toast({ title: isRtl ? "تم التحديث" : "Updated", description: label });
   };
@@ -472,7 +484,7 @@ export default function ComplaintDetails() {
                     )) : (
                       <div className="flex flex-col items-center py-4 opacity-30 gap-2">
                          <Clock className="w-6 h-6" />
-                         <span className="text-[9px] font-black uppercase tracking-widest">{isRtl ? 'بانتظار المراجعة' : 'Awaiting Review'}</span>
+                         <span className="text-[9px] font-black uppercase tracking-widest">{isRtl ? 'بانتظار الإجراء' : 'Awaiting Review'}</span>
                       </div>
                     )}
                  </div>
@@ -484,35 +496,77 @@ export default function ComplaintDetails() {
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
-              {/* Original Complaint Bubble */}
-              {!isInternalMode && (
+              
+              {/* Context Info (For Internal Mode or Staff-Originated Complaints) */}
+              {(isInternalMode || isStaffOriginated) && (
                 <div className={cn(
-                  "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700",
+                  "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4",
                   isRtl ? "mr-auto items-end" : "ml-auto items-start"
                 )}>
-                   <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group">
+                   <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
                       <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
-                      <div className="flex items-center gap-2 mb-3 border-b border-white/20 pb-2">
-                         <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">{isRtl ? 'البلاغ الأصلي' : 'Original'}</Badge>
-                         <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
+                      <div className="flex items-center justify-between mb-3 border-b border-white/20 pb-2">
+                         <div className="flex items-center gap-2">
+                            <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">
+                                {isStaffOriginated ? (isRtl ? 'بيانات البلاغ المرفوع' : 'Raised Complaint Info') : (isRtl ? 'البلاغ الأصلي' : 'Original')}
+                            </Badge>
+                            <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
+                         </div>
+                         {isStaffOriginated && (
+                            <span className="text-[10px] font-black bg-orange-500/30 px-2 py-0.5 rounded uppercase">
+                                {isRtl ? 'بلاغ داخلي' : 'Internal Ticket'}
+                            </span>
+                         )}
                       </div>
                       
-                      <p className="font-medium whitespace-pre-wrap leading-snug mb-4 text-xs">{complaint.description}</p>
-                      
-                      {Object.keys(complaint.dynamicFields || {}).length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
-                          {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                            <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/15 transition-all shadow-inner">
-                               <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
-                               <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                      <div className="space-y-4">
+                         <div className="bg-white/10 p-3 rounded-lg border border-white/5 space-y-2">
+                            <p className="font-bold text-xs flex items-center gap-2">
+                               <User className="w-3.5 h-3.5" /> {isRtl ? 'بيانات العميل صاحب المشكلة:' : 'Customer Identity:'}
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                               <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                                  <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الاسم:' : 'Name:'}</span>
+                                  <span className="text-[11px] font-black">{complaint.customerName}</span>
+                               </div>
+                               <div className="flex items-center gap-2 bg-black/10 p-2 rounded">
+                                  <span className="text-[9px] font-black opacity-60 uppercase">{isRtl ? 'الهاتف:' : 'Phone:'}</span>
+                                  <span className="text-[11px] font-black ltr">{complaint.customerPhone}</span>
+                               </div>
                             </div>
-                          ))}
-                        </div>
-                      )}
+                         </div>
+
+                         <div className="space-y-1">
+                            <span className="text-[10px] font-black opacity-60 uppercase">{isRtl ? 'وصف المشكلة:' : 'Problem Description:'}</span>
+                            <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
+                         </div>
+                         
+                         {Object.keys(complaint.dynamicFields || {}).length > 0 && (
+                           <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
+                             {Object.entries(complaint.dynamicFields).map(([key, val]) => (
+                               <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/15 transition-all shadow-inner">
+                                  <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
+                                  <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                               </div>
+                             ))}
+                           </div>
+                         )}
+
+                         {(complaint as any).attachments && (complaint as any).attachments.length > 0 && (
+                            <div className="pt-3 border-t border-white/10">
+                               <span className="text-[10px] font-black opacity-60 uppercase mb-2 block">{isRtl ? 'المرفقات المرفوعة:' : 'Attachments Provided:'}</span>
+                               <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                                  {(complaint as any).attachments.map((b64: string, i: number) => (
+                                     <img key={i} src={b64} className="rounded border border-white/10 w-full aspect-square object-cover" />
+                                  ))}
+                               </div>
+                            </div>
+                         )}
+                      </div>
                    </div>
                    <div className={cn("flex items-center gap-2 px-1", isRtl ? "flex-row-reverse" : "flex-row")}>
                       <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
-                        {complaint.customerName} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'HH:mm a') : '...'}
+                        {isRtl ? 'بيانات النظام' : 'System Data'} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'HH:mm a') : '...'}
                       </span>
                    </div>
                 </div>
@@ -603,15 +657,16 @@ export default function ComplaintDetails() {
                  )}
 
                  <div className="flex items-center gap-2">
-                    {/* Mode Toggle Control */}
+                    {/* Mode Toggle Control - Disabled if staff-originated */}
                     <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
                         <button 
-                          onClick={() => setIsInternalMode(false)}
-                          disabled={isDeleted}
-                          title={isRtl ? 'تواصل مع العميل' : 'Public Reply'}
+                          onClick={() => !isStaffOriginated && setIsInternalMode(false)}
+                          disabled={isDeleted || isStaffOriginated}
+                          title={isStaffOriginated ? (isRtl ? 'بلاغ داخلي - لا يوجد تواصل مع العميل' : 'Internal Ticket - No Customer Channel') : (isRtl ? 'تواصل مع العميل' : 'Public Reply')}
                           className={cn(
                             "p-2 rounded-md transition-all",
-                            !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted"
+                            !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted",
+                            isStaffOriginated && "opacity-30 cursor-not-allowed"
                           )}
                         >
                           <MessageSquare className="w-4 h-4" />
@@ -632,7 +687,7 @@ export default function ComplaintDetails() {
                     <div className={cn(
                       "flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10",
                       isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40",
-                      isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
+                      (isDeleted && !isInternalMode) && "opacity-50 pointer-events-none"
                     )}>
                         <Input 
                           className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8 placeholder:text-muted-foreground/40" 
@@ -640,7 +695,7 @@ export default function ComplaintDetails() {
                           value={msgInput}
                           onChange={(e) => setMsgInput(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                          disabled={isDeleted && !isInternalMode || isSending}
+                          disabled={(isDeleted && !isInternalMode) || isSending}
                         />
                         <Button 
                           variant="ghost" 
