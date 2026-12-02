@@ -82,6 +82,7 @@ export const en = {
   reference: "Reference",
   date: "Date",
   priority: "Priority",
+  all: "All",
   
   // Roles & Depts
   admin: "System Admin",
@@ -119,6 +120,7 @@ export const en = {
 
   // Field Translation Keys
   "acc-num": "Account Number",
+  "wallet-num": "Wallet Number",
   "card-num": "Card Number",
   "target-name": "Target Name",
   "contract-ref": "Contract Ref",
@@ -189,33 +191,24 @@ export const en = {
   handle_critical: "Handle Critical Cases",
   
   // Statuses
-  all: "All",
+  status_all: "All",
   status_new: "New",
-  new_status: "New",
+  status_pending_review: "Pending Review",
   status_in_review: "In Review",
-  in_review: "In Review",
+  status_waiting_for_customer: "Waiting for Customer",
+  status_assigned: "Assigned",
+  status_transferred: "Transferred",
+  status_in_progress: "In Progress",
+  status_returned: "Returned",
   status_solved: "Solved",
-  solved: "Solved",
   status_closed: "Closed",
-  closed: "Closed",
   status_rejected: "Rejected",
-  rejected: "Rejected",
   status_cancelled: "Cancelled",
+  status_reopened: "Reopened",
   status_deleted_by_customer: "Deleted by Customer",
   filter_by_status: "Filter by Status",
-  active: "Online Now",
-  status_closed_label: "Inactive",
-
-  // System Cleanup
-  clean_auth_title: "Clean Authentication",
-  clean_auth_desc: "Due to security restrictions, the user list cannot be fetched directly from the browser.",
-  wipe_command: "Wipe Command",
-  open_console: "Open Firebase Console",
-  clean_firestore_title: "Clean Firestore Records",
-  delete_all_records: "Delete All Filtered Records",
-  loading: "Loading...",
   
-  // Priorities & Orders
+  // priorities
   all_priorities: "All Priorities",
   critical: "Critical",
   high: "High",
@@ -263,6 +256,7 @@ export const en = {
   auto_response_desc: "Allow AI to provide initial answers to general inquiries",
   auto_classification: "Auto Classification",
   auto_classification_desc: "Automatically determine category and priority from description",
+  general_settings: "General Settings",
   save_settings: "Save Settings",
   notification_management: "Notifications",
   all_actions: "All Actions",

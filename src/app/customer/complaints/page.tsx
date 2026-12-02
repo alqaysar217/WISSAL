@@ -32,19 +32,15 @@ import {
 
 const statusColorMap: Record<string, string> = {
   'NEW': 'bg-purple-500/10 text-purple-600 border-purple-100',
-  'IN_REVIEW': 'bg-blue-500/10 text-blue-600 border-blue-100',
+  'IN_PROGRESS': 'bg-blue-500/10 text-blue-600 border-blue-100',
   'SOLVED': 'bg-green-500/10 text-green-600 border-green-100',
-  'CLOSED': 'bg-slate-500/10 text-slate-600 border-slate-100',
-  'REJECTED': 'bg-red-500/10 text-red-600 border-red-100',
   'CANCELLED': 'bg-orange-500/10 text-orange-600 border-orange-100'
 };
 
 const actionBarColorMap: Record<string, string> = {
   'NEW': 'bg-purple-500',
-  'IN_REVIEW': 'bg-blue-500',
+  'IN_PROGRESS': 'bg-blue-500',
   'SOLVED': 'bg-green-500',
-  'CLOSED': 'bg-slate-500',
-  'REJECTED': 'bg-red-500',
   'CANCELLED': 'bg-orange-500'
 };
 
@@ -100,7 +96,8 @@ export default function ComplaintsList() {
     setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc');
   };
 
-  const statusOptions = ['all', 'NEW', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'];
+  // الحالة المطلوبة فقط: الكل، جديد، ملغي، تم الحل، قيد المعالجة
+  const statusOptions = ['all', 'NEW', 'CANCELLED', 'SOLVED', 'IN_PROGRESS'];
 
   if (!mounted) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-3 opacity-30">
