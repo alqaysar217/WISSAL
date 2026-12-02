@@ -1,3 +1,4 @@
+
 'use client';
 
 import { MoreHorizontal, User, Clock, Calendar as CalendarIcon, ChevronLeft } from 'lucide-react';
@@ -31,7 +32,7 @@ export function DataTable({ data, isLoading }: DataTableProps) {
       <div className="h-64 flex items-center justify-center bg-card rounded-md border border-dashed border-border">
         <div className="flex flex-col items-center gap-3">
            <Clock className="w-8 h-8 text-primary/30 animate-pulse" />
-           <span className="text-xs font-bold text-muted-foreground tracking-widest uppercase">{t('loading' as any)}</span>
+           <span className="text-xs font-bold text-muted-foreground tracking-widest uppercase">{t('loading')}</span>
         </div>
       </div>
     );
@@ -75,13 +76,13 @@ export function DataTable({ data, isLoading }: DataTableProps) {
                     "rounded-md border-none text-[9px] font-black py-1.5 px-3 uppercase tracking-wider",
                     getStatusStyles(comp.status)
                   )}>
-                    {t(comp.status.toLowerCase() as any)}
+                    {t(('status_' + comp.status.toLowerCase()) as any)}
                   </Badge>
                 </TableCell>
                 <TableCell className={alignment}>
                    <div className="flex items-center gap-2">
                      <div className={cn("w-2 h-2 rounded-full", 
-                       comp.priority === 'CRITICAL' ? "bg-destructive animate-pulse" : 
+                       comp.priority === 'CRITICAL' ? "bg-destructive animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]" : 
                        comp.priority === 'HIGH' ? "bg-orange-500" : "bg-blue-400"
                      )} />
                      <span className="text-[10px] font-black uppercase tracking-tight">{t(comp.priority.toLowerCase() as any)}</span>
@@ -93,7 +94,7 @@ export function DataTable({ data, isLoading }: DataTableProps) {
                 <TableCell className="text-center">
                    <Link href={`/erp/complaints/${comp.id}`}>
                       <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-muted group">
-                        <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
+                        <ChevronLeft className={cn("w-4 h-4 text-muted-foreground group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
                       </Button>
                    </Link>
                 </TableCell>
@@ -102,7 +103,7 @@ export function DataTable({ data, isLoading }: DataTableProps) {
           ) : (
             <TableRow>
               <TableCell colSpan={7} className="h-32 text-center text-muted-foreground font-bold italic opacity-60">
-                {lang === 'ar' ? 'لا توجد بلاغات مسجلة...' : 'No complaints found...'}
+                {isRtl ? 'لا توجد بلاغات مسجلة...' : 'No complaints found...'}
               </TableCell>
             </TableRow>
           )}
@@ -115,9 +116,12 @@ export function DataTable({ data, isLoading }: DataTableProps) {
 function getStatusStyles(status: string) {
   switch (status) {
     case 'NEW': return 'bg-purple-500/10 text-purple-600';
-    case 'IN_REVIEW': return 'bg-blue-500/10 text-blue-600';
+    case 'IN_REVIEW': 
+    case 'IN_PROGRESS': return 'bg-blue-500/10 text-blue-600';
     case 'SOLVED': return 'bg-green-500/10 text-green-600';
     case 'CLOSED': return 'bg-slate-500/10 text-slate-600';
+    case 'CANCELLED': return 'bg-orange-500/10 text-orange-600';
+    case 'DELETED_BY_CUSTOMER': return 'bg-red-500/10 text-red-600';
     default: return 'bg-muted text-muted-foreground';
   }
 }

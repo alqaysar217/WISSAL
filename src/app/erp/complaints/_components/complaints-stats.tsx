@@ -1,23 +1,33 @@
+
 'use client';
 
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { Inbox, Clock, Timer, AlertCircle } from 'lucide-react';
 
-export function ComplaintsStats() {
+interface StatsProps {
+  stats: {
+    new: number;
+    processing: number;
+    pending: number;
+    critical: number;
+  };
+}
+
+export function ComplaintsStats({ stats }: StatsProps) {
   const { t } = useERP();
 
-  const stats = [
-    { label: t('status_new'), value: '24', color: 'text-purple-600', bg: 'bg-purple-500/10', icon: Inbox },
-    { label: t('processing_now'), value: '42', color: 'text-blue-600', bg: 'bg-blue-500/10', icon: Clock },
-    { label: t('pending_tasks'), value: '12', color: 'text-orange-500', bg: 'bg-orange-500/10', icon: Timer },
-    { label: t('critical'), value: '5', color: 'text-destructive', bg: 'bg-destructive/10', icon: AlertCircle },
+  const items = [
+    { label: t('status_new'), value: stats.new.toString(), color: 'text-purple-600', bg: 'bg-purple-500/10', icon: Inbox },
+    { label: t('processing_now'), value: stats.processing.toString(), color: 'text-blue-600', bg: 'bg-blue-500/10', icon: Clock },
+    { label: t('pending_tasks'), value: stats.pending.toString(), color: 'text-orange-500', bg: 'bg-orange-500/10', icon: Timer },
+    { label: t('critical'), value: stats.critical.toString(), color: 'text-destructive', bg: 'bg-destructive/10', icon: AlertCircle },
   ];
 
   return (
     <div className="w-full">
       <div className="flex items-center bg-card/60 backdrop-blur-md p-1 rounded-md border border-border/40 shadow-sm w-full transition-all duration-300">
-        {stats.map((stat, i) => (
+        {items.map((stat, i) => (
           <div 
             key={i} 
             className="flex-1 flex items-center justify-center gap-1.5 md:gap-3 group whitespace-nowrap border-r last:border-0 border-border/20 px-2 py-0.5"

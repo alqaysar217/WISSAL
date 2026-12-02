@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -23,7 +24,7 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // استعلام مبسط
+  // استعلام مبسط لجلب كافة بلاغات القسم أو كافة البلاغات للآدمن
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
@@ -40,11 +41,26 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
+  // حساب الإحصائيات الحقيقية من البيانات المسترجعة
+  const realStats = useMemo(() => {
+    if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
+    
+    return {
+      new: rawData.filter(c => c.status === 'NEW').length,
+      processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
+      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURNED'].includes(c.status)).length,
+      critical: rawData.filter(c => c.priority === 'CRITICAL').length
+    };
+  }, [rawData]);
+
   // التصفية والترتيب المتقدم في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     
     let result = rawData.filter(item => {
+      // إخفاء المحذوف بواسطة العميل في القائمة العامة إلا إذا كان البحث برقم المرجع
+      if (item.status === 'DELETED_BY_CUSTOMER' && !search) return false;
+
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -53,7 +69,7 @@ export default function ERPComplaintsList() {
         (item.description && item.description.toLowerCase().includes(searchLower));
       
       const matchesStatus = status === 'all' 
-        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED') 
+        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') 
         : item.status === status;
 
       const matchesPriority = priority === 'all' || item.priority === priority;
@@ -121,7 +137,7 @@ export default function ERPComplaintsList() {
           onReset={handleReset}
           onExport={handleExport}
         />
-        <ComplaintsStats />
+        <ComplaintsStats stats={realStats} />
       </div>
 
       <DataTable data={filteredData} isLoading={isDataLoading} />
