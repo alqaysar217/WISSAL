@@ -216,6 +216,8 @@ export const en = {
   settings_change: "Change Settings",
   login_sessions: "Staff Sessions Log",
   login_sessions_desc: "Monitor staff activity within the administrative system for digital security.",
+  session_protection: "Session Protection Protocol",
+  session_protection_desc: "All administrative sessions are automatically documented with geo-location and device fingerprinting to ensure maximum security.",
   login_time: "Login Time",
   logout_time: "Logout Time",
   duration: "Duration",
@@ -226,6 +228,7 @@ export const en = {
   browser: "Browser",
   select_staff: "Select employee to assign...",
   select_shift: "Select shift period...",
+  filters: "Filters",
   
   // Deletion & Confirmation
   delete_confirm_title: "Confirm Permanent Deletion",

@@ -39,13 +39,6 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
-const mockStaffSessions = [
-  { id: '1', staff: 'أحمد المطور', role: 'admin', device: 'MacBook Pro M3', os: 'macos', location: 'Mukalla, Yemen', ip: '10.0.0.45', login: '2024-05-20 08:00', logout: '2024-05-20 16:05', duration: '8h 5m' },
-  { id: '2', staff: 'سارة محمد', role: 'manager', device: 'iPad Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '10.0.0.12', login: '2024-05-20 08:02', logout: '2024-05-20 16:10', duration: '8h 8m' },
-  { id: '3', staff: 'عمر المختار', role: 'employee', device: 'Windows 11 PC', os: 'windows', location: 'Seiyun, Yemen', ip: '192.168.10.5', login: '2024-05-20 16:00', logout: '---', duration: 'Active' },
-  { id: '4', staff: 'خالد بن علي', role: 'employee', device: 'Windows 11 PC', os: 'windows', location: 'Aden, Yemen', ip: '172.16.0.4', login: '2024-05-20 16:05', logout: '---', duration: 'Active' },
-];
-
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   switch (os) {
     case 'android': return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
@@ -72,6 +65,57 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
+  const mockStaffSessions = useMemo(() => [
+    { 
+      id: '1', 
+      staff: isRtl ? 'أحمد المطور' : 'Ahmed Developer', 
+      role: 'admin', 
+      device: isRtl ? 'ماك بوك برو M3' : 'MacBook Pro M3', 
+      os: 'macos', 
+      location: isRtl ? 'المكلا، اليمن' : 'Mukalla, Yemen', 
+      ip: '10.0.0.45', 
+      login: '2024-05-20 08:00', 
+      logout: '2024-05-20 16:05', 
+      duration: isRtl ? '8س 5د' : '8h 5m' 
+    },
+    { 
+      id: '2', 
+      staff: isRtl ? 'سارة محمد' : 'Sarah Mohamed', 
+      role: 'manager', 
+      device: isRtl ? 'آيباد برو' : 'iPad Pro', 
+      os: 'ios', 
+      location: isRtl ? 'المكلا، اليمن' : 'Mukalla, Yemen', 
+      ip: '10.0.0.12', 
+      login: '2024-05-20 08:02', 
+      logout: '2024-05-20 16:10', 
+      duration: isRtl ? '8س 8د' : '8h 8m' 
+    },
+    { 
+      id: '3', 
+      staff: isRtl ? 'عمر المختار' : 'Omar Al-Mukhtar', 
+      role: 'employee', 
+      device: isRtl ? 'كمبيوتر ويندوز 11' : 'Windows 11 PC', 
+      os: 'windows', 
+      location: isRtl ? 'سيئون، اليمن' : 'Seiyun, Yemen', 
+      ip: '192.168.10.5', 
+      login: '2024-05-20 16:00', 
+      logout: '---', 
+      duration: 'Active' 
+    },
+    { 
+      id: '4', 
+      staff: isRtl ? 'خالد بن علي' : 'Khaled Bin Ali', 
+      role: 'employee', 
+      device: isRtl ? 'كمبيوتر ويندوز 11' : 'Windows 11 PC', 
+      os: 'windows', 
+      location: isRtl ? 'عدن، اليمن' : 'Aden, Yemen', 
+      ip: '172.16.0.4', 
+      login: '2024-05-20 16:05', 
+      logout: '---', 
+      duration: 'Active' 
+    },
+  ], [isRtl]);
+
   const filteredSessions = useMemo(() => {
     return mockStaffSessions.filter(s => {
       const matchesSearch = s.staff.toLowerCase().includes(search.toLowerCase()) || s.device.toLowerCase().includes(search.toLowerCase());
@@ -83,7 +127,7 @@ export default function StaffSessions() {
 
       return matchesSearch && matchesOS && matchesFrom && matchesTo;
     });
-  }, [search, osFilter, dateFrom, dateTo]);
+  }, [search, osFilter, dateFrom, dateTo, mockStaffSessions]);
 
   const handleReset = () => {
     setSearch('');
@@ -103,7 +147,7 @@ export default function StaffSessions() {
             <History className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('staff_sessions')}</h1>
+            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_sessions')}</h1>
             <p className="text-muted-foreground text-xs font-medium">{t('login_sessions_desc')}</p>
           </div>
         </div>
