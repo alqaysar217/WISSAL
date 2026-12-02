@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -61,7 +62,6 @@ export default function ComplaintDetails() {
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
   const [isSending, setIsSending] = useState(false);
-  
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   const complaintRef = useMemoFirebase(() => 
@@ -137,22 +137,12 @@ export default function ComplaintDetails() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 6) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
-        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى في الرد الواحد." : "Maximum 6 images per reply.",
-      });
+      toast({ variant: "destructive", title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded" });
       return;
     }
-
     const newAttachments = await Promise.all(files.map(async file => {
       const base64 = await fileToBase64(file);
-      return {
-        id: Math.random().toString(36).substr(2, 9),
-        file,
-        preview: file.type.startsWith('image/') ? base64 : '',
-        base64
-      };
+      return { id: Math.random().toString(36).substr(2, 9), file, preview: file.type.startsWith('image/') ? base64 : '', base64 };
     }));
     setReplyAttachments(prev => [...prev, ...newAttachments]);
   };
@@ -183,43 +173,16 @@ export default function ComplaintDetails() {
         if (isFromTechnical) {
           // الرد قادم من قسم فني -> نخطر موظفي CS/CC
           ['customer_service', 'call_center'].forEach(async (dept) => {
-            await sendNotification(
-              null, 
-              dept, 
-              `رد داخلي من قسم ${t(userProfile?.department as any)}`,
-              `New internal reply from ${t(userProfile?.department as any)}`,
-              `تم إضافة ملاحظة جديدة على البلاغ ${complaint.referenceNumber}`,
-              `New internal note added to ${complaint.referenceNumber}`,
-              'MESSAGE'
-            );
+            await sendNotification(null, dept, `رد داخلي من قسم ${t(userProfile?.department as any)}`, `New internal reply from ${t(userProfile?.department as any)}`, `تم إضافة ملاحظة جديدة على البلاغ ${complaint.referenceNumber}`, `New internal note added to ${complaint.referenceNumber}`, 'MESSAGE');
           });
         } else {
           // الرد قادم من CS/CC -> نخطر القسم المستهدف بالبلاغ
-          await sendNotification(
-            null,
-            complaint.assignedDepartment || complaint.categoryId,
-            `استفسار جديد من خدمة العملاء`,
-            `New inquiry from Customer Service`,
-            `تم إضافة استفسار داخلي جديد على البلاغ ${complaint.referenceNumber}`,
-            `New internal inquiry added to ${complaint.referenceNumber}`,
-            'MESSAGE'
-          );
+          await sendNotification(null, complaint.assignedDepartment || complaint.categoryId, `استفسار جديد من خدمة العملاء`, `New inquiry from Customer Service`, `تم إضافة استفسار داخلي جديد على البلاغ ${complaint.referenceNumber}`, `New internal inquiry added to ${complaint.referenceNumber}`, 'MESSAGE');
         }
       } else {
-        // رد مباشر للعميل -> نخطر العميل في تطبيقه (اختياري حسب الحاجة)
-        await addDoc(collection(firestore, 'notifications'), {
-          userId: complaint.customerId,
-          titleAr: `رد جديد من البنك`,
-          titleEn: `New Message from Bank`,
-          bodyAr: `لديك رد جديد على بلاغك رقم ${complaint.referenceNumber}. يرجى التحقق من المحادثة.`,
-          bodyEn: `You have a new message regarding your complaint ${complaint.referenceNumber}.`,
-          type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
+        // رد مباشر للعميل -> إخطار العميل
+        await addDoc(collection(firestore, 'notifications'), { userId: complaint.customerId, titleAr: `رد جديد من البنك`, titleEn: `New Message from Bank`, bodyAr: `لديك رد جديد على بلاغك رقم ${complaint.referenceNumber}.`, bodyEn: `You have a new message regarding your complaint ${complaint.referenceNumber}.`, type: 'MESSAGE', complaintId: complaintId, isRead: false, createdAt: serverTimestamp() });
       }
-
       setMsgInput('');
       setReplyAttachments([]);
     } catch (e) {
@@ -233,31 +196,13 @@ export default function ComplaintDetails() {
     if (!complaintRef || !user || isDeleted || !complaint) return;
     await updateDoc(complaintRef, { status: newStatus, updatedAt: serverTimestamp() });
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'STATUS_CHANGE',
-      actorId: user.uid,
-      actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
-      actorType: 'EMPLOYEE',
-      descriptionAr: `تغيير الحالة إلى: ${label}`,
-      descriptionEn: `Status changed to: ${newStatus}`,
-      createdAt: serverTimestamp(),
-      metadata: { status: newStatus }
+      type: 'STATUS_CHANGE', actorId: user.uid, actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), actorType: 'EMPLOYEE', descriptionAr: `تغيير الحالة إلى: ${label}`, descriptionEn: `Status changed to: ${newStatus}`, createdAt: serverTimestamp(), metadata: { status: newStatus }
     });
-
-    // إخطار CS/CC بتحديث الحالة إذا كان المُحدِّث قسماً فنياً
     if (userProfile?.department !== 'customer_service' && userProfile?.department !== 'call_center') {
       ['customer_service', 'call_center'].forEach(async (dept) => {
-        await sendNotification(
-          null, 
-          dept, 
-          `تحديث حالة: ${complaint.referenceNumber}`,
-          `Status Update: ${complaint.referenceNumber}`,
-          `قام قسم ${t(userProfile?.department as any)} بتغيير حالة البلاغ إلى ${label}.`,
-          `Department ${t(userProfile?.department as any)} changed status to ${newStatus}.`,
-          'STATUS'
-        );
+        await sendNotification(null, dept, `تحديث حالة: ${complaint.referenceNumber}`, `Status Update: ${complaint.referenceNumber}`, `قام قسم ${t(userProfile?.department as any)} بتغيير حالة البلاغ إلى ${label}.`, `Department ${t(userProfile?.department as any)} changed status to ${newStatus}.`, 'STATUS');
       });
     }
-
     toast({ title: isRtl ? "تم التحديث" : "Updated" });
   };
 
@@ -265,28 +210,10 @@ export default function ComplaintDetails() {
     if (!complaintRef || !selectedDept || isDeleted || !complaint) return;
     const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
     await updateDoc(complaintRef, { assignedDepartment: selectedDept, status: 'TRANSFERRED', updatedAt: serverTimestamp() });
-    
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'TRANSFER',
-      actorId: user?.uid || '',
-      actorName: userProfile?.name || user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
-      actorType: 'EMPLOYEE',
-      descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr}`,
-      descriptionEn: `Routed to: ${deptObj?.nameEn}`,
-      createdAt: serverTimestamp(),
-      metadata: { targetDept: selectedDept, reason: transferReason }
+      type: 'TRANSFER', actorId: user?.uid || '', actorName: userProfile?.name || user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), actorType: 'EMPLOYEE', descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr}`, descriptionEn: `Routed to: ${deptObj?.nameEn}`, createdAt: serverTimestamp(), metadata: { targetDept: selectedDept, reason: transferReason }
     });
-
-    await sendNotification(
-      null, 
-      selectedDept, 
-      `بلاغ محول: ${complaint.referenceNumber}`, 
-      `New Transferred Complaint: ${complaint.referenceNumber}`,
-      `تم تحويل بلاغ جديد لقسمكم بواسطة ${userProfile?.name}. السبب: ${transferReason}`, 
-      `A new complaint has been routed to your department by ${userProfile?.name}. Reason: ${transferReason}`,
-      'TRANSFER'
-    );
-
+    await sendNotification(null, selectedDept, `بلاغ محول: ${complaint.referenceNumber}`, `New Transferred Complaint: ${complaint.referenceNumber}`, `تم تحويل بلاغ جديد لقسمكم بواسطة ${userProfile?.name}. السبب: ${transferReason}`, `A new complaint has been routed to your department by ${userProfile?.name}. Reason: ${transferReason}`, 'TRANSFER');
     setIsTransferOpen(false);
     setTransferReason('');
     toast({ title: isRtl ? "تم التحويل" : "Transferred" });
@@ -296,12 +223,8 @@ export default function ComplaintDetails() {
     if (!events) return [];
     const steps: any[] = [];
     events.forEach((event) => {
-      if (event.type === 'TRANSFER') {
-        steps.push({ id: 'step-transfer-' + event.id, icon: ArrowRightLeft, title: isRtl ? 'تم التحويل بواسطة' : 'Transferred by', actor: event.actorName, time: event.createdAt, desc: isRtl ? event.descriptionAr : event.descriptionEn, type: 'TRANSFER' });
-      }
-      if (event.type === 'STATUS_CHANGE' && event.metadata?.status === 'SOLVED') {
-        steps.push({ id: 'step-solve-' + event.id, icon: CheckCircle2, title: isRtl ? 'تم الحل النهائي' : 'Solved by', actor: event.actorName, time: event.createdAt, type: 'SOLVE', active: true });
-      }
+      if (event.type === 'TRANSFER') steps.push({ id: 'step-transfer-' + event.id, icon: ArrowRightLeft, title: isRtl ? 'تم التحويل بواسطة' : 'Transferred by', actor: event.actorName, time: event.createdAt, desc: isRtl ? event.descriptionAr : event.descriptionEn, type: 'TRANSFER' });
+      if (event.type === 'STATUS_CHANGE' && event.metadata?.status === 'SOLVED') steps.push({ id: 'step-solve-' + event.id, icon: CheckCircle2, title: isRtl ? 'تم الحل النهائي' : 'Solved by', actor: event.actorName, time: event.createdAt, type: 'SOLVE', active: true });
     });
     return steps;
   }, [events, isRtl]);

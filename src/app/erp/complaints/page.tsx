@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, or } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
@@ -24,12 +24,30 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  // منطق الرؤية: خدمة العملاء والكول سنتر والمدراء يرون كل شيء
+  // الأقسام الفنية ترى فقط ما تم تحويله إليها (assignedDepartment) أو ما هو في مجال تخصصها (categoryId)
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-    const baseConstraints: any[] = [];
-    const seesEverything = userProfile.isDeveloper || userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.department === 'customer_service' || userProfile.department === 'call_center';
-    if (!seesEverything && userProfile.department) baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
-    return query(collection(firestore, 'complaints'), ...baseConstraints);
+    
+    const isControlCenter = 
+      userProfile.isDeveloper || 
+      userProfile.role === 'ADMIN' || 
+      userProfile.department === 'customer_service' || 
+      userProfile.department === 'call_center';
+
+    if (isControlCenter) {
+      // رؤية شاملة
+      return query(collection(firestore, 'complaints'));
+    } else {
+      // رؤية مقيدة للقسم الفني فقط
+      return query(
+        collection(firestore, 'complaints'),
+        or(
+          where('assignedDepartment', '==', userProfile.department),
+          where('categoryId', '==', userProfile.department)
+        )
+      );
+    }
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
@@ -69,7 +87,6 @@ export default function ERPComplaintsList() {
   
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
-      {/* Upper Area - Fixed (shrink-0) */}
       <div className="flex flex-col gap-4 pb-6 shrink-0 z-40 bg-background">
         <ComplaintsHeader titleKey="all_complaints" />
         <div className="flex flex-col gap-3">
@@ -77,8 +94,6 @@ export default function ERPComplaintsList() {
           <ComplaintsStats stats={realStats} />
         </div>
       </div>
-
-      {/* Independent Scroll for Data Table */}
       <DataTable data={filteredData} isLoading={isDataLoading} />
     </div>
   );
