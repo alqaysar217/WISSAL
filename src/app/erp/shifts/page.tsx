@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   Clock, 
   Save,
@@ -14,7 +13,6 @@ import {
   Trash2,
   Edit,
   History,
-  ArrowRight,
   Search,
   Loader2,
   Phone,
@@ -38,7 +36,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Dialog,
   DialogContent,
@@ -58,11 +56,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   useFirestore, 
   useCollection, 
   useMemoFirebase, 
   addDocumentNonBlocking, 
+  updateDocumentNonBlocking,
   deleteDocumentNonBlocking 
 } from '@/firebase';
 import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
@@ -89,6 +95,8 @@ export default function ShiftsManagement() {
   // 2. Local UI State
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isEditAssignOpen, setIsEditAssignOpen] = useState(false);
+  
   const [newShiftNameAr, setNewShiftNameAr] = useState('');
   const [newShiftNameEn, setNewShiftNameEn] = useState('');
   const [newShiftStart, setNewShiftStart] = useState('08:00');
@@ -97,6 +105,8 @@ export default function ShiftsManagement() {
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
   const [selectedShift, setSelectedShift] = useState<any>(null);
   const [staffSearch, setStaffSearch] = useState('');
+  
+  const [editingAssignment, setEditingAssignment] = useState<any>(null);
 
   // 3. Logic Handlers
   const handleAddShift = () => {
@@ -144,13 +154,36 @@ export default function ShiftsManagement() {
     });
   };
 
+  const handleUpdateAssignment = () => {
+    if (!editingAssignment || !selectedShift) return;
+
+    const docRef = doc(firestore, 'shiftAssignments', editingAssignment.id);
+    updateDocumentNonBlocking(docRef, {
+      shiftId: selectedShift.id,
+      shiftNameAr: selectedShift.nameAr,
+      shiftNameEn: selectedShift.nameEn,
+      status: editingAssignment.status,
+      updatedAt: serverTimestamp(),
+    });
+
+    setIsEditAssignOpen(false);
+    setEditingAssignment(null);
+    setSelectedShift(null);
+    toast({
+      title: t('update_success'),
+      description: isRtl ? 'تم تحديث بيانات الجدولة بنجاح' : 'Schedule data updated successfully',
+    });
+  };
+
   const handleDeleteShift = (id: string) => {
     if (!window.confirm(isRtl ? 'حذف هذه الوردية قد يؤثر على الجداول المرتبطة بها. هل تريد الاستمرار؟' : 'Deleting this shift might affect assignments. Continue?')) return;
     deleteDocumentNonBlocking(doc(firestore, 'shifts', id));
   };
 
   const handleDeleteAssignment = (id: string) => {
+    if (!window.confirm(isRtl ? 'هل أنت متأكد من حذف هذا التكليف؟' : 'Are you sure you want to delete this assignment?')) return;
     deleteDocumentNonBlocking(doc(firestore, 'shiftAssignments', id));
+    toast({ title: t('delete'), description: isRtl ? 'تم حذف التكليف بنجاح' : 'Assignment deleted successfully' });
   };
 
   const filteredStaffForSearch = useMemo(() => {
@@ -252,7 +285,6 @@ export default function ShiftsManagement() {
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</TableHead>
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
                   <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('shift_name')}</TableHead>
-                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('login_time')}</TableHead>
                   <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('status')}</TableHead>
                   <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('actions')}</TableHead>
                 </TableRow>
@@ -279,7 +311,6 @@ export default function ShiftsManagement() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</TableCell>
-                    <TableCell className="text-xs font-mono text-muted-foreground ltr">{item.loginTime ? format(new Date(item.loginTime), 'HH:mm a') : '---'}</TableCell>
                     <TableCell className="text-center">
                       <div className={cn(
                         "flex items-center justify-center gap-1.5 text-[10px] font-black uppercase tracking-tight",
@@ -290,19 +321,37 @@ export default function ShiftsManagement() {
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
-                       <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 hover:bg-muted transition-colors rounded-md text-destructive"
-                          onClick={() => handleDeleteAssignment(item.id)}
-                        >
-                          <X className="w-4 h-4" />
-                       </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md">
+                            <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                          <DropdownMenuItem 
+                            onClick={() => {
+                              setEditingAssignment(item);
+                              setSelectedShift(shifts?.find(s => s.id === item.shiftId));
+                              setIsEditAssignOpen(true);
+                            }}
+                            className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
+                          >
+                            <Edit className={cn("w-4 h-4 text-blue-500", isRtl ? "ml-2" : "mr-2")} /> {t('edit')}
+                          </DropdownMenuItem>
+                          <div className="h-px bg-muted my-1" />
+                          <DropdownMenuItem 
+                            onClick={() => handleDeleteAssignment(item.id)}
+                            className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
+                          >
+                            <Trash2 className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('delete')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 )) : (
                   <TableRow>
-                     <TableCell colSpan={6} className="h-32 text-center text-muted-foreground italic opacity-50">
+                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50">
                         {isRtl ? 'لا يوجد نشاط مسجل حالياً.' : 'No shift activity recorded.'}
                      </TableCell>
                   </TableRow>
@@ -434,6 +483,68 @@ export default function ShiftsManagement() {
               <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
               <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShift}>
                  {t('save_and_complete')}
+              </Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog: Edit Assignment */}
+      <Dialog open={isEditAssignOpen} onOpenChange={setIsEditAssignOpen}>
+        <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+           <div className="bg-premium-gradient p-6 text-white relative">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+              <DialogHeader className="relative z-10">
+                 <DialogTitle className="text-xl font-black uppercase tracking-tight">{isRtl ? 'تعديل الجدولة' : 'Edit Assignment'}</DialogTitle>
+                 <DialogDescription className="text-white/70 font-medium">
+                   {isRtl ? 'تحديث فترة المناوبة أو الحالة للموظف' : 'Update shift period or status for staff member'}
+                 </DialogDescription>
+              </DialogHeader>
+           </div>
+           <div className="p-6 space-y-6">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('shift_name')}</Label>
+                 <Popover>
+                    <PopoverTrigger asChild>
+                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
+                          {selectedShift ? (isRtl ? selectedShift.nameAr : selectedShift.nameEn) : t('select_shift')}
+                          <Clock className="w-4 h-4 opacity-40" />
+                       </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
+                       <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                          {shifts?.map(s => (
+                            <button key={s.id} onClick={() => setSelectedShift(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedShift?.id === s.id && "text-primary bg-primary/5")}>
+                               <span>{isRtl ? s.nameAr : s.nameEn}</span>
+                               <span className="text-[9px] text-muted-foreground opacity-60 font-mono tracking-tighter">({s.startTime} - {s.endTime})</span>
+                            </button>
+                          ))}
+                       </div>
+                    </PopoverContent>
+                 </Popover>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('status')}</Label>
+                 <Select 
+                    value={editingAssignment?.status} 
+                    onValueChange={(val) => setEditingAssignment({...editingAssignment, status: val})}
+                    dir={isRtl ? 'rtl' : 'ltr'}
+                 >
+                    <SelectTrigger className="h-12 font-bold text-xs bg-muted/20 border-primary/5 rounded-xl">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                       <SelectItem value="active">{t('active')}</SelectItem>
+                       <SelectItem value="scheduled">{t('scheduled')}</SelectItem>
+                       <SelectItem value="completed">{isRtl ? 'مكتملة' : 'Completed'}</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+           </div>
+           <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
+              <Button variant="ghost" onClick={() => setIsEditAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleUpdateAssignment}>
+                 {t('save')}
               </Button>
            </DialogFooter>
         </DialogContent>
