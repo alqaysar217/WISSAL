@@ -115,7 +115,7 @@ export default function ShiftsManagement() {
 
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
   const [selectedShift, setSelectedShift] = useState<any>(null);
-  const [selectedStatus, setSelectedStatus] = useState<'active' | 'scheduled'>('scheduled');
+  const [selectedStatus, setSelectedStatus] = useState<'active' | 'inactive'>('inactive');
   const [staffSearch, setStaffSearch] = useState('');
   
   const [editingAssignment, setEditingAssignment] = useState<any>(null);
@@ -162,7 +162,7 @@ export default function ShiftsManagement() {
     setIsAssignOpen(false);
     setSelectedStaff(null);
     setSelectedShift(null);
-    setSelectedStatus('scheduled');
+    setSelectedStatus('inactive');
     toast({
       variant: "success",
       title: t('save'),
@@ -190,7 +190,7 @@ export default function ShiftsManagement() {
     setEditingAssignment(null);
     setSelectedShift(null);
     setSelectedStaff(null);
-    setSelectedStatus('scheduled');
+    setSelectedStatus('inactive');
     toast({
       variant: "success",
       title: t('update_success'),
@@ -350,7 +350,9 @@ export default function ShiftsManagement() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className={cn("w-1.5 h-1.5 rounded-full", item.status === 'active' ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-slate-400")} />
-                        <span className="text-[10px] font-black">{item.status === 'active' ? (isRtl ? 'نشط حالياً' : 'Active Now') : (isRtl ? 'مجدول للعمل' : 'Scheduled')}</span>
+                        <span className="text-[10px] font-black">
+                          {item.status === 'active' ? (isRtl ? 'نشط حالياً' : 'Active Now') : (isRtl ? 'غير نشط' : 'Inactive')}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
@@ -366,7 +368,7 @@ export default function ShiftsManagement() {
                               setEditingAssignment(item);
                               setSelectedShift(shifts?.find(s => s.id === item.shiftId));
                               setSelectedStaff(staffList?.find(s => s.id === item.staffId));
-                              setSelectedStatus(item.status || 'scheduled');
+                              setSelectedStatus(item.status === 'active' ? 'active' : 'inactive');
                               setIsEditAssignOpen(true);
                             }}
                             className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
@@ -521,8 +523,8 @@ export default function ShiftsManagement() {
                        <SelectValue />
                     </SelectTrigger>
                     <SelectContent className="font-bold">
-                       <SelectItem value="active">{isRtl ? 'نشط حالياً (على رأس العمل)' : 'Active Now (On Duty)'}</SelectItem>
-                       <SelectItem value="scheduled">{isRtl ? 'مجدول للعمل (لم يبدأ بعد)' : 'Scheduled (Not Started)'}</SelectItem>
+                       <SelectItem value="active">{isRtl ? 'نشط حالياً' : 'Active Now'}</SelectItem>
+                       <SelectItem value="inactive">{isRtl ? 'غير نشط' : 'Inactive'}</SelectItem>
                     </SelectContent>
                  </Select>
               </div>
@@ -609,7 +611,7 @@ export default function ShiftsManagement() {
                     </SelectTrigger>
                     <SelectContent className="font-bold">
                        <SelectItem value="active">{isRtl ? 'نشط حالياً' : 'Active Now'}</SelectItem>
-                       <SelectItem value="scheduled">{isRtl ? 'مجدول للعمل' : 'Scheduled'}</SelectItem>
+                       <SelectItem value="inactive">{isRtl ? 'غير نشط' : 'Inactive'}</SelectItem>
                     </SelectContent>
                  </Select>
               </div>
