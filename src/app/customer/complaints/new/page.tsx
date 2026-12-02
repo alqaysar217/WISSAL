@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc, addDoc } from 'firebase/firestore';
@@ -34,12 +35,14 @@ import { Category, ComplaintType } from '@/lib/types/wissal';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
+import { useToast } from '@/hooks/use-toast';
 
 export default function NewComplaint() {
   const router = useRouter();
-  const { user } = useUser(); // تم إصلاح الخطأ هنا من user() إلى useUser()
+  const { user } = useUser();
   const firestore = useFirestore();
   const { t, lang } = useCustomer();
+  const { toast } = useToast();
   const isRtl = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -51,8 +54,13 @@ export default function NewComplaint() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
+  // البحث عن فئة الاستفسارات العامة لتكون افتراضية
+  const defaultCategory = useMemo(() => {
+    return COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
+  }, []);
+
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(defaultCategory);
+  const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultCategory.types[0] || null);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean, base64?: string }[]>([]);
@@ -72,8 +80,7 @@ export default function NewComplaint() {
 
   const handleCategoryChange = (category: Category) => {
     setSelectedCategory(category);
-    // العميل لا يهمه نوع المشكلة بشكل دقيق، لذا نختار أول نوع متاح تلقائياً
-    // هذا النوع يحتوي على الحقول الذكية التي طلبها المستخدم (رقم الحساب، المحفظة، إلخ)
+    // اختيار أول نوع متاح تلقائياً (يحتوي على الحقول الذكية)
     const firstType = category.types[0] || null;
     setSelectedType(firstType);
     setDynamicValues({});
@@ -97,6 +104,16 @@ export default function NewComplaint() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     
+    // التحقق من الحد الأقصى للصور
+    if (attachments.length + files.length > 6) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
+        description: isRtl ? "يمكنك رفع 6 صور كحد أقصى لكل بلاغ." : "You can upload a maximum of 6 images per complaint.",
+      });
+      return;
+    }
+
     const newAttachments = await Promise.all(files.map(async file => {
       const base64 = await fileToBase64(file);
       return {
@@ -297,6 +314,39 @@ export default function NewComplaint() {
         {selectedCategory && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-card/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6 transition-colors">
+              {/* اختيار نوع المشكلة */}
+              <div className="space-y-2">
+                <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
+                  <AlertCircle className="w-3.5 h-3.5 text-primary" />
+                  {t('problem_type')}
+                </Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-xl border-2 border-primary/5 bg-secondary/10 backdrop-blur-sm shadow-sm transition-all hover:border-primary/20", isRtl ? "text-right" : "text-left flex-row-reverse")}>
+                      <span className="text-xs font-bold">{selectedType ? (isRtl ? selectedType.nameAr : selectedType.nameEn) : t('select_type')}</span>
+                      <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0 rounded-xl shadow-2xl border-none bg-card" align={isRtl ? "start" : "end"}>
+                    <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
+                      {selectedCategory.types.map(type => (
+                        <button 
+                          key={type.id} 
+                          className={cn(
+                            "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors border-b border-border/30 last:border-0",
+                            isRtl ? "text-right" : "text-left",
+                            selectedType?.id === type.id ? "bg-primary/5 text-primary" : "text-foreground"
+                          )}
+                          onClick={() => setSelectedType(type)}
+                        >
+                          {isRtl ? type.nameAr : type.nameEn}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
               {selectedType && selectedType.fields.length > 0 && (
                 <div className="space-y-4 pb-4 border-b border-dashed border-primary/10">
                   <p className={cn("text-[10px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
