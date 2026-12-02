@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { Inbox, Clock, Timer, AlertCircle } from 'lucide-react';
 
 interface StatsProps {
-  stats: {
+  stats?: {
     new: number;
     processing: number;
     pending: number;
@@ -14,7 +14,9 @@ interface StatsProps {
   };
 }
 
-export function ComplaintsStats({ stats }: StatsProps) {
+export function ComplaintsStats({ 
+  stats = { new: 0, processing: 0, pending: 0, critical: 0 } 
+}: StatsProps) {
   const { t } = useERP();
 
   const items = [

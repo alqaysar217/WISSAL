@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -19,13 +20,14 @@ export default function ArchivedComplaints() {
   const [priority, setPriority] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // جلب البيانات (استعلام مبسط لتجنب أخطاء الفهارس المركبة)
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseConstraints = [
-      where('status', 'in', ['SOLVED', 'CLOSED']),
+      where('status', 'in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED']),
     ];
 
     if (userProfile.role !== 'ADMIN' && userProfile.department) {
@@ -39,6 +41,17 @@ export default function ArchivedComplaints() {
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
+
+  // حساب الإحصائيات الحقيقية
+  const realStats = useMemo(() => {
+    if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
+    return {
+      new: rawData.filter(c => c.status === 'NEW').length,
+      processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
+      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURNED'].includes(c.status)).length,
+      critical: rawData.filter(c => c.priority === 'CRITICAL').length
+    };
+  }, [rawData]);
 
   // الترتيب والفلترة في الذاكرة لضمان الاستقرار
   const filteredData = useMemo(() => {
@@ -57,9 +70,9 @@ export default function ArchivedComplaints() {
       .sort((a, b) => {
         const dateA = a.createdAt?.toMillis() || 0;
         const dateB = b.createdAt?.toMillis() || 0;
-        return dateB - dateA;
+        return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
       });
-  }, [rawData, search, status, priority]);
+  }, [rawData, search, status, priority, sortOrder]);
 
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-700">
@@ -72,10 +85,13 @@ export default function ArchivedComplaints() {
           priority={priority} setPriority={setPriority}
           dateFrom={dateFrom} setDateFrom={setDateFrom}
           dateTo={dateTo} setDateTo={setDateTo}
-          onReset={() => {}}
+          sortOrder={sortOrder} setSortOrder={setSortOrder}
+          onReset={() => {
+            setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');
+          }}
           onExport={() => {}}
         />
-        <ComplaintsStats />
+        <ComplaintsStats stats={realStats} />
       </div>
 
       <DataTable data={filteredData} isLoading={isLoading} />

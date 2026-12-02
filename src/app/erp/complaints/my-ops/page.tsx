@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -17,6 +18,7 @@ export default function MyOperations() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [priority, setPriority] = useState('all');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // جلب البلاغات المسندة للموظف (استعلام مبسط)
   const myOpsQuery = useMemoFirebase(() => {
@@ -34,6 +36,17 @@ export default function MyOperations() {
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
+  // حساب الإحصائيات الحقيقية للعمليات الخاصة
+  const realStats = useMemo(() => {
+    if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
+    return {
+      new: rawData.filter(c => c.status === 'NEW').length,
+      processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
+      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURNED'].includes(c.status)).length,
+      critical: rawData.filter(c => c.priority === 'CRITICAL').length
+    };
+  }, [rawData]);
+
   // الترتيب والفلترة الإضافية في الذاكرة
   const filteredData = useMemo(() => {
     if (!rawData) return [];
@@ -41,18 +54,19 @@ export default function MyOperations() {
       .filter(item => {
         const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
+        const matchesPriority = priority === 'all' || item.priority === priority;
         
         // أمنياً: التأكد أن الموظف يرى فقط بلاغات قسمه حتى لو كانت مسندة إليه بالخطأ
         const matchesDept = userProfile?.role === 'ADMIN' || !userProfile?.department || item.assignedDepartment === userProfile.department;
 
-        return matchesSearch && matchesStatus && matchesDept;
+        return matchesSearch && matchesStatus && matchesPriority && matchesDept;
       })
       .sort((a, b) => {
         const dateA = a.createdAt?.toMillis() || 0;
         const dateB = b.createdAt?.toMillis() || 0;
-        return dateB - dateA;
+        return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
       });
-  }, [rawData, search, status, userProfile]);
+  }, [rawData, search, status, priority, userProfile, sortOrder]);
 
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-700">
@@ -65,10 +79,13 @@ export default function MyOperations() {
           priority={priority} setPriority={setPriority}
           dateFrom="" setDateFrom={() => {}}
           dateTo="" setDateTo={() => {}}
-          onReset={() => {}}
+          sortOrder={sortOrder} setSortOrder={setSortOrder}
+          onReset={() => {
+            setSearch(''); setStatus('all'); setPriority('all'); setSortOrder('desc');
+          }}
           onExport={() => {}}
         />
-        <ComplaintsStats />
+        <ComplaintsStats stats={realStats} />
       </div>
 
       <DataTable data={filteredData} isLoading={isLoading} />
