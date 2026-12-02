@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, serverTimestamp, addDoc } from 'firebase/firestore';
+import { doc, collection, query, orderBy, serverTimestamp, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
@@ -20,7 +20,8 @@ import {
   X,
   Camera,
   Check,
-  ChevronDown
+  ChevronDown,
+  XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,8 +78,11 @@ export default function ComplaintDetail() {
   
   // States for Actions
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [editDesc, setEditDesc] = useState('');
   const [isUpdatingDesc, setIsUpdatingDesc] = useState(false);
+  const [isCanceling, setIsCanceling] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -168,6 +172,8 @@ export default function ComplaintDetail() {
     if (!complaintRef || !editDesc.trim() || !user || !complaint || !firestore) return;
     setIsUpdatingDesc(true);
     
+    await updateDoc(complaintRef, { description: editDesc, updatedAt: serverTimestamp() });
+
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'MESSAGE',
       actorId: user.uid,
@@ -180,6 +186,35 @@ export default function ComplaintDetail() {
 
     setIsUpdatingDesc(false);
     setIsEditDialogOpen(false);
+    toast({ title: isRtl ? "تم التحديث" : "Updated" });
+  };
+
+  const handleCancelComplaint = async () => {
+    if (!complaintRef || !user || !firestore) return;
+    setIsCanceling(true);
+
+    await updateDoc(complaintRef, { status: 'CANCELLED', updatedAt: serverTimestamp() });
+
+    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+      type: 'STATUS_CHANGE',
+      actorId: user.uid,
+      actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
+      actorType: 'CUSTOMER',
+      descriptionAr: 'تم إلغاء البلاغ بواسطة العميل',
+      descriptionEn: 'Complaint cancelled by customer',
+      createdAt: serverTimestamp(),
+    });
+
+    setIsCanceling(false);
+    setIsCancelDialogOpen(false);
+    toast({ title: isRtl ? "تم إلغاء البلاغ" : "Complaint Cancelled" });
+  };
+
+  const handleDeleteComplaint = async () => {
+    if (!complaintRef || !firestore) return;
+    await deleteDoc(complaintRef);
+    toast({ title: isRtl ? "تم حذف البلاغ" : "Complaint Deleted" });
+    router.push('/customer/complaints');
   };
 
   const getStatusLabel = (status: string) => {
@@ -230,12 +265,30 @@ export default function ComplaintDetail() {
               <MoreVertical className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold rounded-md border-primary/5 shadow-2xl p-1">
+          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold rounded-md border-primary/5 shadow-2xl p-1">
             <DropdownMenuItem 
               onClick={() => { setEditDesc(complaint.description); setIsEditDialogOpen(true); }}
               className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md"
             >
               <Pencil className="w-4 h-4 text-primary" /> {t('edit')}
+            </DropdownMenuItem>
+            
+            {complaint.status !== 'CANCELLED' && complaint.status !== 'CLOSED' && (
+              <DropdownMenuItem 
+                onClick={() => setIsCancelDialogOpen(true)}
+                className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-orange-600"
+              >
+                <XCircle className="w-4 h-4" /> {t('cancel_complaint')}
+              </DropdownMenuItem>
+            )}
+
+            <div className="h-px bg-muted my-1" />
+            
+            <DropdownMenuItem 
+              onClick={() => setIsDeleteDialogOpen(true)}
+              className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md text-destructive"
+            >
+              <Trash2 className="w-4 h-4" /> {t('delete_complaint')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -285,6 +338,17 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE';
+
+                if (isSystem) {
+                  return (
+                    <div key={event.id} className="flex justify-center py-1">
+                      <div className="bg-muted/30 px-4 py-1.5 rounded-full text-[10px] font-bold text-muted-foreground uppercase tracking-tighter border border-border/50">
+                        {isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                      </div>
+                    </div>
+                  );
+                }
                 
                 return (
                   <div key={event.id} className={cn(
@@ -423,6 +487,49 @@ export default function ComplaintDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Cancel Confirmation */}
+      <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
+        <AlertDialogContent className="max-w-[320px] rounded-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-black">{t('confirm_cancel_title')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+              {t('confirm_cancel_desc')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="rounded-xl font-bold text-xs">{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleCancelComplaint}
+              disabled={isCanceling}
+              className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-black text-xs"
+            >
+              {isCanceling ? <Loader2 className="w-4 h-4 animate-spin" /> : t('cancel_complaint')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent className="max-w-[320px] rounded-2xl" dir={isRtl ? 'rtl' : 'ltr'}>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-lg font-black">{t('confirm_delete_title')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-xs font-medium leading-relaxed">
+              {t('confirm_delete_desc')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel className="rounded-xl font-bold text-xs">{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDeleteComplaint}
+              className="bg-destructive hover:bg-destructive/90 text-white rounded-xl font-black text-xs"
+            >
+              {t('delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

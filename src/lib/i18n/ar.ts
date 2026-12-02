@@ -150,6 +150,7 @@ export const ar = {
   closed: "مغلق",
   status_rejected: "مرفوض",
   rejected: "مرفوض",
+  status_cancelled: "ملغي",
   filter_by_status: "تصفية حسب الحالة",
   active: "نشط حالياً",
   status_closed_label: "غير نشط",
@@ -330,6 +331,7 @@ export const ar = {
   dept_performance: "أداء الأقسام",
   dept_performance_desc: "مقارنة كفاءة المعالجة بين أقسام البنك",
   staff_performance_chart: "أداء الموظفين",
+  staff_performance: "أداء الموظفين",
   staff_perf_desc: "الموظفون الأكثر إنجازاً خلال الفترة الحالية",
   smart_monitoring_alert: "تنبيه المراقبة الذكي",
   smart_alert_desc: "تم رصد ارتفاع في بلاغات 'تطبيقات مصرفية' بنسبة 15% خلال آخر ساعتين. يُنصح بتوجيه دعم إضافي لهذا القسم.",
@@ -344,5 +346,11 @@ export const ar = {
   entry_channel_label: "قناة الورود",
   no_results_found: "لا توجد نتائج مطابقة",
   no_results_desc: "حاول تغيير معايير البحث أو التصفية للعثور على ما تبحث عنه.",
-  new: "جديد"
+  new: "جديد",
+  cancel_complaint: "إلغاء البلاغ",
+  delete_complaint: "حذف البلاغ نهائياً",
+  confirm_cancel_title: "تأكيد إلغاء البلاغ",
+  confirm_cancel_desc: "هل أنت متأكد من رغبتك في إلغاء هذا البلاغ؟ ستتوقف عملية المعالجة فوراً.",
+  confirm_delete_title: "تأكيد حذف البلاغ",
+  confirm_delete_desc: "هل أنت متأكد من حذف البلاغ نهائياً من سجلاتك؟ لا يمكن استرجاع البيانات بعد الحذف.",
 }
