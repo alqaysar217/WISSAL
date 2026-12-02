@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -37,7 +37,6 @@ const statusColorMap: Record<string, string> = {
   'REJECTED': 'bg-red-500/10 text-red-600 border-red-100'
 };
 
-// خريطة ألوان الشريط الجانبي الاحترافي
 const actionBarColorMap: Record<string, string> = {
   'NEW': 'bg-purple-500',
   'IN_REVIEW': 'bg-blue-500',
@@ -52,12 +51,15 @@ export default function ComplaintsList() {
   const { t, lang } = useCustomer();
   const isRtl = lang === 'ar';
   
-  // States
+  const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  // Firestore query
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -68,7 +70,6 @@ export default function ComplaintsList() {
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // Advanced Filtering and Sorting in memory
   const filteredComplaints = useMemo(() => {
     if (!complaints) return [];
     return complaints
@@ -95,12 +96,17 @@ export default function ComplaintsList() {
 
   const statusOptions = ['all', 'NEW', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'REJECTED'];
 
+  if (!mounted) return (
+    <div className="flex flex-col items-center justify-center min-h-screen gap-3 opacity-30">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4 p-4 pt-2 pb-24 relative min-h-full overflow-hidden animate-in fade-in duration-500 transition-colors">
       <div className="bg-hex-pattern" />
 
       <div className="relative z-10 flex flex-col gap-4">
-        {/* Top Header Row */}
         <div className="flex justify-between items-center px-1">
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
             <h1 className="text-xl font-bold tracking-tight text-foreground">{t('my_complaints_nav')}</h1>
@@ -116,9 +122,7 @@ export default function ComplaintsList() {
           </Link>
         </div>
 
-        {/* Search and Advanced Filters Bar */}
         <div className="flex gap-2 items-center">
-          {/* Search Box */}
           <div className="relative flex-1 group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors", 
@@ -135,7 +139,6 @@ export default function ComplaintsList() {
             />
           </div>
 
-          {/* Sort Button */}
           <button 
             onClick={toggleSort}
             className={cn(
@@ -147,7 +150,6 @@ export default function ComplaintsList() {
             {sortOrder === 'desc' ? <ArrowDownWideNarrow className="w-5 h-5" /> : <ArrowUpNarrowWide className="w-5 h-5" />}
           </button>
 
-          {/* Filter Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <button 
@@ -180,7 +182,6 @@ export default function ComplaintsList() {
           </Popover>
         </div>
 
-        {/* List content */}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3 opacity-50">
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -191,7 +192,6 @@ export default function ComplaintsList() {
             {filteredComplaints.map((comp) => (
               <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
                 <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] relative overflow-hidden group rounded-md bg-card/80 backdrop-blur-sm border border-primary/5">
-                  {/* الشريط الجانبي الملون حسب الحالة */}
                   <div className={cn(
                     "absolute top-0 w-1.5 h-full transition-colors",
                     isRtl ? "right-0" : "left-0",

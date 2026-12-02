@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -46,6 +45,8 @@ export default function NewComplaint() {
   const isRtl = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [mounted, setMounted] = useState(false);
+
   // جلب بيانات ملف المستخدم
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -59,8 +60,8 @@ export default function NewComplaint() {
     return COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
   }, []);
 
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(defaultCategory);
-  const [selectedType, setSelectedType] = useState<ComplaintType | null>(defaultCategory.types[0] || null);
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
   const [description, setDescription] = useState('');
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean, base64?: string }[]>([]);
@@ -68,9 +69,15 @@ export default function NewComplaint() {
   const [isSuccess, setIsSuccess] = useState(false);
   const [refNumber, setRefNumber] = useState('');
 
-  // States for search
   const [catSearch, setCatSearch] = useState('');
   const [isCatOpen, setIsCatOpen] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    // ضبط القيم الافتراضية بعد التحميل
+    setSelectedCategory(defaultCategory);
+    setSelectedType(defaultCategory.types[0] || null);
+  }, [defaultCategory]);
 
   const filteredCategories = useMemo(() => {
     return COMPLAINT_CATEGORIES.filter(c => 
@@ -80,7 +87,6 @@ export default function NewComplaint() {
 
   const handleCategoryChange = (category: Category) => {
     setSelectedCategory(category);
-    // اختيار أول نوع متاح تلقائياً (يحتوي على الحقول الذكية)
     const firstType = category.types[0] || null;
     setSelectedType(firstType);
     setDynamicValues({});
@@ -104,7 +110,6 @@ export default function NewComplaint() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     
-    // التحقق من الحد الأقصى للصور
     if (attachments.length + files.length > 6) {
       toast({
         variant: "destructive",
@@ -203,6 +208,12 @@ export default function NewComplaint() {
   const backgroundPattern = (
     <div className="absolute inset-0 z-0 pointer-events-none">
       <div className="bg-hex-pattern" />
+    </div>
+  );
+
+  if (!mounted) return (
+    <div className="flex flex-col items-center justify-center min-h-screen opacity-30">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
     </div>
   );
 
@@ -314,7 +325,6 @@ export default function NewComplaint() {
         {selectedCategory && (
           <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
             <div className="bg-card/80 backdrop-blur-sm p-5 rounded-xl shadow-sm border border-primary/5 space-y-6 transition-colors">
-              {/* اختيار نوع المشكلة */}
               <div className="space-y-2">
                 <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
                   <AlertCircle className="w-3.5 h-3.5 text-primary" />

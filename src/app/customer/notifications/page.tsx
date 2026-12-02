@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   Bell, 
@@ -10,7 +11,8 @@ import {
   ChevronLeft,
   Info,
   CheckCheck,
-  ChevronRight
+  ChevronRight,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -18,6 +20,11 @@ import { useCustomer } from '@/context/customer-context';
 export default function NotificationsPage() {
   const { t, lang } = useCustomer();
   const isRtl = lang === 'ar';
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const notifications = [
     {
@@ -61,6 +68,12 @@ export default function NotificationsPage() {
       color: 'bg-orange-500/10 text-orange-600'
     }
   ];
+
+  if (!mounted) return (
+    <div className="flex flex-col items-center justify-center min-h-screen opacity-30">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4 p-4 animate-in fade-in duration-500 pt-2 relative min-h-full overflow-hidden bg-background transition-colors">
