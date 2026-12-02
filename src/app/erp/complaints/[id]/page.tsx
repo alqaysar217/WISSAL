@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -177,7 +176,7 @@ export default function ComplaintDetails() {
               <CardContent className="p-5 space-y-4">
                  {Object.entries(complaint.dynamicFields || {}).map(([key, value]) => (
                    <div key={key} className="flex flex-col gap-1 border-b border-border/50 pb-3 last:border-0 last:pb-0">
-                      <span className="text-[9px] text-muted-foreground font-black uppercase tracking-wider">{key}</span>
+                      <span className="text-[9px] text-muted-foreground font-black uppercase tracking-wider">{t(key as any)}</span>
                       <span className="text-xs font-bold text-foreground">{String(value)}</span>
                    </div>
                  ))}
@@ -212,10 +211,10 @@ export default function ComplaintDetails() {
            <Tabs defaultValue="interaction" className="w-full">
               <TabsList className="w-full bg-card border h-14 p-1 justify-start gap-1 shadow-sm mb-4 rounded-md border-border/50">
                  <TabsTrigger value="interaction" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 h-full transition-all gap-2">
-                   <MessageSquare className="w-4 h-4" /> {isRtl ? 'المحادثة والحل' : 'Interaction & Solution'}
+                   <MessageSquare className="w-4 h-4" /> {t('timeline_chat')}
                  </TabsTrigger>
                  <TabsTrigger value="timeline" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 h-full transition-all gap-2">
-                   <History className="w-4 h-4" /> {isRtl ? 'سجل العمليات' : 'Timeline & Events'}
+                   <History className="w-4 h-4" /> {isRtl ? 'سجل العمليات' : 'Detailed Timeline'}
                  </TabsTrigger>
               </TabsList>
 

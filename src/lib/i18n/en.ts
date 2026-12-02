@@ -26,7 +26,7 @@ export const en = {
   settings: "General Settings",
   knowledge_base: "Knowledge Base",
   notification_management: "Notifications",
-  trash_bin: "Trash Bin",
+  trash_bin: "Recycle Bin",
   audit_log: "Audit Log",
   system_cleanup: "System Cleanup",
 
@@ -66,6 +66,25 @@ export const en = {
   agents: "Agents Management",
   call_center: "Call Center",
   compliance: "Compliance & Audit",
+
+  // Category Translation Keys
+  "bank-accounts": "Bank Accounts",
+  "banking-app": "Banking App",
+  "bindowal-pay": "Bin Dowal Pay",
+  "transfers": "Transfers",
+  "bank-cards": "Bank Cards",
+  "branches-agents": "Branches & Agents",
+  "employees": "Employees & Treatment",
+  "finance-fees": "Finance & Fees",
+  "security-privacy": "Security & Privacy",
+  "general-inquiry": "General Inquiry",
+
+  // Field Translation Keys
+  "acc-num": "Account Number",
+  "card-num": "Card Number",
+  "target-name": "Target Name",
+  "contract-ref": "Contract Ref",
+  "trans-ref": "Transfer Ref",
 
   // Form Fields & Buttons
   edit: "Edit",
@@ -277,5 +296,13 @@ export const en = {
   staff_perf_desc: "Top performing staff members in current period",
   smart_monitoring_alert: "Smart Monitoring Alert",
   smart_alert_desc: "A 15% spike in 'Banking Applications' complaints has been detected in the last 2 hours. Extra support is recommended.",
-  view_analysis: "View Detailed Analysis"
+  view_analysis: "View Detailed Analysis",
+
+  // Complaint Detail
+  complaint_details: "Complaint Details",
+  problem_description: "Problem Description",
+  timeline_chat: "Timeline & Solution",
+  technical_info: "Technical Info",
+  submitted_on: "Submitted On",
+  entry_channel_label: "Entry Channel"
 }
