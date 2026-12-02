@@ -82,14 +82,76 @@ export default function ComplaintDetails() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [events]);
 
-  // 3. Document Lifecycle Tracking Logic
-  const lifecycle = useMemo(() => {
-    if (!events) return { receiver: null, solver: null, transfers: [] };
-    const receiver = events.find(e => e.actorType === 'EMPLOYEE');
-    const solver = [...events].reverse().find(e => e.type === 'STATUS_CHANGE' && e.metadata?.status === 'SOLVED');
-    const transfers = events.filter(e => e.type === 'TRANSFER');
-    return { receiver, solver, transfers };
-  }, [events]);
+  // 3. Procedural Lifecycle Tracking (Chronological Staff Path)
+  const proceduralSteps = useMemo(() => {
+    if (!events) return [];
+    
+    const steps: any[] = [];
+    
+    // Track unique employees who interacted
+    const seenStaff = new Set<string>();
+
+    events.forEach((event) => {
+      // Logic for first receipt
+      if (event.actorType === 'EMPLOYEE' && !seenStaff.has(event.actorId) && steps.length === 0) {
+        steps.push({
+          id: 'step-receive-' + event.id,
+          icon: UserPlus,
+          title: isRtl ? 'تم الاستلام والمراجعة' : 'Received & Reviewed',
+          actor: event.actorName,
+          time: event.createdAt,
+          type: 'RECEIVE'
+        });
+        seenStaff.add(event.actorId);
+      }
+
+      // Logic for Transfers
+      if (event.type === 'TRANSFER') {
+        steps.push({
+          id: 'step-transfer-' + event.id,
+          icon: ArrowRightLeft,
+          title: isRtl ? 'تم التحويل بواسطة' : 'Transferred by',
+          actor: event.actorName,
+          time: event.createdAt,
+          desc: isRtl ? event.descriptionAr : event.descriptionEn,
+          type: 'TRANSFER'
+        });
+        
+        // After a transfer, we look for the next action by a DIFFERENT staff member (who received it)
+        const nextAction = events.find(e => 
+          e.actorType === 'EMPLOYEE' && 
+          e.createdAt > event.createdAt && 
+          e.actorId !== event.actorId
+        );
+        
+        if (nextAction && !steps.some(s => s.actor === nextAction.actorName && s.type === 'DEPT_RECEIVE')) {
+          steps.push({
+            id: 'step-dept-receive-' + nextAction.id,
+            icon: UserCheck,
+            title: isRtl ? 'استلم المتابعة' : 'Received by Dept',
+            actor: nextAction.actorName,
+            time: nextAction.createdAt,
+            type: 'DEPT_RECEIVE'
+          });
+        }
+      }
+
+      // Logic for Solution
+      if (event.type === 'STATUS_CHANGE' && event.metadata?.status === 'SOLVED') {
+        steps.push({
+          id: 'step-solve-' + event.id,
+          icon: CheckCircle2,
+          title: isRtl ? 'تم الحل النهائي' : 'Solved by',
+          actor: event.actorName,
+          time: event.createdAt,
+          type: 'SOLVE',
+          active: true
+        });
+      }
+    });
+
+    return steps;
+  }, [events, isRtl]);
 
   const handleSendMessage = async () => {
     if (!msgInput.trim() || !user || !complaintId || isDeleted || !complaint) return;
@@ -160,7 +222,8 @@ export default function ComplaintDetails() {
   const handleTransfer = async () => {
     if (!complaintRef || !selectedDept || isDeleted || !complaint) return;
 
-    const deptName = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept)?.[isRtl ? 'nameAr' : 'nameEn'];
+    const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
+    const deptName = isRtl ? deptObj?.nameAr : deptObj?.nameEn;
 
     await updateDoc(complaintRef, { 
       assignedDepartment: selectedDept, 
@@ -173,8 +236,8 @@ export default function ComplaintDetails() {
       actorId: user?.uid || '',
       actorName: user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
       actorType: 'EMPLOYEE',
-      descriptionAr: `تحويل البلاغ إلى قسم: ${deptName}. السبب: ${transferReason}`,
-      descriptionEn: `Complaint transferred to: ${deptName}. Reason: ${transferReason}`,
+      descriptionAr: `تحويل البلاغ إلى قسم: ${deptObj?.nameAr}. السبب: ${transferReason}`,
+      descriptionEn: `Complaint transferred to: ${deptObj?.nameEn}. Reason: ${transferReason}`,
       createdAt: serverTimestamp(),
       metadata: { targetDept: selectedDept }
     });
@@ -184,7 +247,7 @@ export default function ComplaintDetails() {
     setTransferReason('');
     toast({ 
       title: isRtl ? "تم التحويل" : "Transferred", 
-      description: isRtl ? `تم توجيه البلاغ إلى ${deptName}` : `Complaint routed to ${deptName}` 
+      description: isRtl ? `تم توجيه البلاغ إلى ${deptObj?.nameAr}` : `Complaint routed to ${deptObj?.nameEn}` 
     });
   };
 
@@ -194,20 +257,20 @@ export default function ComplaintDetails() {
   return (
     <div className="flex flex-col gap-4 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-4 h-[calc(100vh-120px)]" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* Small Breadcrumb Header */}
+      {/* Header Area */}
       <div className="flex items-center gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0">
         <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
           {isRtl ? <ArrowRight className="w-4 h-4" /> : <ArrowRight className="w-4 h-4 rotate-180" />}
         </Button>
         <div className="flex items-center gap-3">
           <h1 className="text-sm font-black text-primary uppercase tracking-tighter">{complaint.referenceNumber}</h1>
-          <Badge variant="outline" className={cn(
-            "text-[9px] font-black uppercase border-none rounded-md px-2 py-0.5",
-            isDeleted ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600"
+          <Badge className={cn(
+            "text-[9px] font-black uppercase border-none rounded-md px-3 py-1",
+            isDeleted ? "bg-red-500/10 text-red-600" : "bg-primary/10 text-primary"
           )}>
             {t(('status_' + complaint.status.toLowerCase()) as any)}
           </Badge>
-          <span className="text-[9px] text-muted-foreground font-bold uppercase opacity-60">
+          <span className="text-[9px] text-muted-foreground font-black uppercase opacity-60">
              {t(complaint.assignedDepartment as any || complaint.categoryId as any)}
           </span>
         </div>
@@ -222,9 +285,9 @@ export default function ComplaintDetails() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
         
-        {/* Left: Customer Info & Lifecycle Sidebar */}
+        {/* Left Sidebar */}
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1">
-           {/* 1. Customer Summary */}
+           {/* Customer Summary */}
            <Card className="border-none shadow-sm bg-card rounded-md border-t-2 border-primary/20 shrink-0">
               <CardContent className="p-4 space-y-4">
                  <div className="flex items-center gap-3">
@@ -239,7 +302,7 @@ export default function ComplaintDetails() {
                  <div className="grid grid-cols-1 gap-2 pt-2">
                     <div className="flex justify-between items-center p-2.5 bg-muted/20 rounded-md border border-border/30">
                        <span className="text-[9px] font-black text-muted-foreground uppercase">{t('entry_channel_label')}</span>
-                       <span className="text-[9px] font-black text-primary">{t(`channel_${complaint.entryChannel?.toLowerCase()}` as any) || (isRtl ? 'تطبيق الجوال' : 'Mobile App')}</span>
+                       <span className="text-[9px] font-black text-primary">{t(`channel_${complaint.entryChannel?.toLowerCase()}` as any)}</span>
                     </div>
                  </div>
                  
@@ -258,30 +321,40 @@ export default function ComplaintDetails() {
               </CardContent>
            </Card>
 
-           {/* 2. Tracking Lifecycle */}
+           {/* Real Procedural Lifecycle (Staff Path) */}
            <Card className="border-none shadow-sm bg-card rounded-md border-t-2 border-orange-500/20 shrink-0">
               <CardHeader className="bg-muted/10 p-3 border-b">
                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-orange-500" /> {isRtl ? 'المسار الإجرائي' : 'Staff Path'}
+                    <UserCheck className="w-4 h-4 text-orange-500" /> {isRtl ? 'المسار الإجرائي (الموظفون)' : 'Staff Procedural Path'}
                  </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                  <div className="flex flex-col gap-4 relative">
                     <div className={cn("absolute top-1 w-0.5 h-[calc(100%-10px)] bg-border/50", isRtl ? "right-3" : "left-3")} />
                     
-                    <LifecycleStep icon={UserPlus} title={isRtl ? 'الاستلام' : 'Received'} actor={lifecycle.receiver?.actorName} time={lifecycle.receiver?.createdAt} isRtl={isRtl} />
-                    
-                    {lifecycle.transfers.map((tEv, i) => (
-                      <LifecycleStep key={i} icon={ArrowRightLeft} title={isRtl ? 'تحويل' : 'Transfer'} actor={tEv.actorName} time={tEv.createdAt} desc={isRtl ? tEv.descriptionAr : tEv.descriptionEn} isRtl={isRtl} />
-                    ))}
-
-                    <LifecycleStep icon={CheckCircle2} title={isRtl ? 'الحل النهائي' : 'Solved'} actor={lifecycle.solver?.actorName} time={lifecycle.solver?.createdAt} isRtl={isRtl} active={!!lifecycle.solver} />
+                    {proceduralSteps.length > 0 ? proceduralSteps.map((step) => (
+                      <LifecycleStep 
+                        key={step.id} 
+                        icon={step.icon} 
+                        title={step.title} 
+                        actor={step.actor} 
+                        time={step.time} 
+                        desc={step.desc} 
+                        isRtl={isRtl} 
+                        active={step.active !== false}
+                      />
+                    )) : (
+                      <div className="flex flex-col items-center py-4 opacity-30 gap-2">
+                         <Clock className="w-6 h-6" />
+                         <span className="text-[9px] font-black uppercase">{isRtl ? 'بانتظار بدء المعالجة' : 'Awaiting Processing'}</span>
+                      </div>
+                    )}
                  </div>
               </CardContent>
            </Card>
         </div>
 
-        {/* Right: Unified Activity Chat Area */}
+        {/* Unified Activity Chat Area */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            
            {/* Chat Messages Stream */}
@@ -371,10 +444,9 @@ export default function ComplaintDetails() {
               <div ref={chatEndRef} />
            </div>
 
-           {/* Integrated Control Panel (Input + Status Actions) */}
+           {/* Integrated Control Panel */}
            <div className="p-4 border-t bg-card shrink-0 space-y-4">
               
-              {/* Row 1: Quick Status Actions & Transfer */}
               {!isDeleted && (
                 <div className="flex flex-wrap gap-2 items-center">
                    <Button 
@@ -425,7 +497,6 @@ export default function ComplaintDetails() {
                 </div>
               )}
 
-              {/* Row 2: Message Input */}
               <div className="flex flex-col gap-3">
                  <div className="flex items-center gap-2 bg-muted/40 p-1 rounded-md w-fit shadow-inner">
                     <button 
@@ -484,9 +555,9 @@ function LifecycleStep({ icon: Icon, title, actor, time, desc, isRtl, active = t
        )}>
           <Icon className="w-3.5 h-3.5" />
        </div>
-       <div className="flex flex-col gap-0.5">
-          <span className={cn("text-[9px] font-black uppercase", active ? "text-primary" : "text-muted-foreground")}>{title}</span>
-          <span className="text-[11px] font-black leading-none">{actor || (isRtl ? 'بانتظار الإجراء' : 'Pending')}</span>
+       <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+          <span className={cn("text-[9px] font-black uppercase truncate", active ? "text-primary" : "text-muted-foreground")}>{title}</span>
+          <span className="text-[11px] font-black leading-none truncate block">{actor || (isRtl ? 'بانتظار الإجراء' : 'Pending')}</span>
           {time && <span className="text-[8px] text-muted-foreground font-mono">{format(time.toDate(), 'MM/dd HH:mm')}</span>}
           {desc && <p className="text-[9px] text-muted-foreground leading-tight italic mt-1">{desc}</p>}
        </div>
