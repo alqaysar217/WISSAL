@@ -65,17 +65,23 @@ export default function ComplaintDetail() {
   const isRtl = lang === 'ar';
   const { toast } = useToast();
 
+  const [mounted, setMounted] = useState(false);
   const [msgInput, setMsgInput] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
   const replyInputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   
   // States for Actions
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editDesc, setEditDesc] = useState('');
   const [isUpdatingDesc, setIsUpdatingDesc] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // جلب بيانات البلاغ
   const complaintRef = useMemoFirebase(() => 
@@ -88,6 +94,12 @@ export default function ComplaintDetail() {
     (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [events]);
 
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -157,41 +169,26 @@ export default function ComplaintDetail() {
     if (!complaintRef || !editDesc.trim() || !user || !complaint) return;
     setIsUpdatingDesc(true);
     
-    // 1. تحديث الوصف الرئيسي
     updateDocumentNonBlocking(complaintRef, {
       description: editDesc,
       updatedAt: serverTimestamp()
     });
     
-    // 2. تحليل الذكاء الاصطناعي الجديد بناءً على التعديل
     try {
       const aiResult = await bankingInquiry({ 
         message: `لقد قام العميل بتعديل وصف مشكلته إلى: ${editDesc}\nمجال الخدمة الحالي: ${complaint.categoryId}`
       });
       
       if (aiResult && aiResult.response) {
-        // البحث عن آخر رد للذكاء الاصطناعي لتحديثه (نستخدم events الحالية من الحالة)
-        const lastAIEvent = events?.slice().reverse().find(e => e.actorType === 'AI');
-        
-        if (lastAIEvent) {
-          const eventRef = doc(firestore, 'complaints', complaintId, 'events', lastAIEvent.id);
-          updateDocumentNonBlocking(eventRef, {
-            descriptionAr: aiResult.response,
-            descriptionEn: aiResult.response,
-            updatedAt: serverTimestamp() // تحديث وقت التعديل
-          });
-        } else {
-          // إذا لم يوجد رد سابق، نضيف واحداً جديداً
-          await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-            type: 'MESSAGE',
-            actorId: 'wissal-ai',
-            actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-            actorType: 'AI',
-            descriptionAr: aiResult.response,
-            descriptionEn: aiResult.response,
-            createdAt: serverTimestamp(),
-          });
-        }
+        await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+          type: 'MESSAGE',
+          actorId: 'wissal-ai',
+          actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+          actorType: 'AI',
+          descriptionAr: aiResult.response,
+          descriptionEn: aiResult.response,
+          createdAt: serverTimestamp(),
+        });
       }
     } catch (aiErr) {
       console.error("AI Update Response Error:", aiErr);
@@ -201,11 +198,6 @@ export default function ComplaintDetail() {
     setIsEditDialogOpen(false);
   };
 
-  const scrollToReply = () => {
-    replyInputRef.current?.focus();
-    replyInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   const getStatusLabel = (status: string) => {
     return t(`status_${status.toLowerCase()}` as any) || status;
   };
@@ -213,17 +205,17 @@ export default function ComplaintDetail() {
   const isEdited = complaint?.updatedAt && complaint?.createdAt && 
                    complaint.updatedAt.toMillis() > complaint.createdAt.toMillis();
 
-  if (isCompLoading) return (
+  if (!mounted || isCompLoading) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 opacity-50 bg-background transition-colors">
        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-       <p className="text-xs font-bold uppercase tracking-widest">{t('loading_complaint')}</p>
+       <p className="text-xs font-bold uppercase tracking-widest">{t('loading')}</p>
     </div>
   );
 
   if (!complaint) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-8 text-center bg-background transition-colors">
       <AlertCircle className="w-12 h-12 text-muted-foreground/30" />
-      <p className="font-bold text-sm">{t('complaint_not_found')}</p>
+      <p className="font-bold text-sm">{t('no_results_found')}</p>
       <Button variant="outline" onClick={() => router.back()} className="rounded-md font-bold">
         {isRtl ? 'العودة للخلف' : 'Go Back'}
       </Button>
@@ -231,7 +223,7 @@ export default function ComplaintDetail() {
   );
 
   return (
-    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors pb-24">
+    <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors pb-32">
       {/* Header */}
       <div className="sticky top-0 z-40 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b p-4 flex items-center justify-between transition-colors">
         <div className="flex items-center gap-4">
@@ -251,7 +243,6 @@ export default function ComplaintDetail() {
           </div>
         </div>
 
-        {/* Action Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5 rounded-md">
@@ -263,14 +254,14 @@ export default function ComplaintDetail() {
               onClick={() => { setEditDesc(complaint.description); setIsEditDialogOpen(true); }}
               className="gap-2 py-3 cursor-pointer text-xs font-bold rounded-md"
             >
-              <Pencil className="w-4 h-4 text-primary" /> {t('edit_description')}
+              <Pencil className="w-4 h-4 text-primary" /> {t('edit')}
             </DropdownMenuItem>
             <div className="h-px bg-muted my-1" />
             <DropdownMenuItem 
               onClick={() => setIsDeleteDialogOpen(true)}
               className="gap-2 py-3 cursor-pointer text-xs font-bold text-destructive focus:text-destructive rounded-md"
             >
-              <Trash2 className="w-4 h-4" /> {t('delete_complaint')}
+              <Trash2 className="w-4 h-4" /> {t('delete')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -283,7 +274,7 @@ export default function ComplaintDetail() {
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
                  <AlertCircle className="w-4 h-4 text-primary" /> 
                  {t('complaint_details')}
-                 {isEdited && <span className="text-[8px] text-orange-500 font-black animate-pulse">{t('modified_label')}</span>}
+                 {isEdited && <span className="text-[8px] text-orange-500 font-black animate-pulse ltr:ml-2 rtl:mr-2">{isRtl ? '(تم التعديل)' : '(Edited)'}</span>}
               </CardTitle>
            </CardHeader>
            <CardContent className="p-4 space-y-4">
@@ -302,7 +293,7 @@ export default function ComplaintDetail() {
                    <div className="grid grid-cols-1 gap-2">
                       {Object.entries(complaint.dynamicFields).map(([key, val]) => (
                         <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-md border border-border/30", !isRtl && "flex-row-reverse")}>
-                           <span className="text-[10px] font-bold opacity-60 uppercase tracking-tighter">{key}</span>
+                           <span className="text-[10px] font-bold opacity-60 uppercase tracking-tighter">{t(key as any) || key}</span>
                            <span className="text-[11px] font-black text-foreground">{String(val)}</span>
                         </div>
                       ))}
@@ -327,28 +318,26 @@ export default function ComplaintDetail() {
            </CardContent>
         </Card>
 
-        {/* Chat / Events */}
+        {/* Chat / Timeline */}
         <div className="flex flex-col gap-4">
            <h3 className={cn("text-[10px] font-black uppercase flex items-center gap-2 px-1 tracking-widest text-foreground", isRtl ? "flex-row" : "flex-row-reverse")}>
               <MessageSquare className="w-4 h-4 text-primary" /> {t('timeline_chat')}
            </h3>
            
-           <div className="flex flex-col gap-5">
+           <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isCustomer = event.actorType === 'CUSTOMER';
-                const isAI = event.actorType === 'AI';
-                const isEmployee = event.actorType === 'EMPLOYEE';
                 
                 return (
                   <div key={event.id} className={cn(
-                    "flex flex-col gap-1.5 max-w-[92%] transition-all",
+                    "flex flex-col gap-1.5 max-w-[88%] transition-all",
                     isCustomer ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-3.5 rounded-md text-[13px] leading-relaxed shadow-sm transition-colors",
+                       "p-3.5 rounded-xl text-[13px] leading-relaxed shadow-sm transition-colors border",
                        isCustomer 
-                         ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
-                         : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
+                         ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
+                         : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none"
                      )}>
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -356,7 +345,6 @@ export default function ComplaintDetail() {
                           </ReactMarkdown>
                         </div>
                         
-                        {/* عرض المرفقات في المحادثة إن وجدت */}
                         {(event as any).attachments && (event as any).attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-white/10">
                             {(event as any).attachments.map((b64: string, idx: number) => (
@@ -372,23 +360,13 @@ export default function ComplaintDetail() {
                         <span className={cn(
                           "text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-70"
                         )}>
-                           {event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
+                           {event.actorType === 'AI' ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
                         </span>
-                        
-                        {isEmployee && (
-                          <Button 
-                            variant="link" 
-                            size="sm" 
-                            onClick={scrollToReply}
-                            className="h-auto p-0 text-[10px] font-black text-primary uppercase"
-                          >
-                            {t('reply')}
-                          </Button>
-                        )}
                      </div>
                   </div>
                 );
               })}
+              <div ref={scrollRef} />
            </div>
         </div>
       </div>
@@ -396,7 +374,6 @@ export default function ComplaintDetail() {
       {/* Reply Bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 dark:bg-card/90 backdrop-blur-xl border-t border-border z-50 transition-colors">
          <div className="max-w-md mx-auto space-y-3">
-            {/* معاينة المرفقات قبل الإرسال */}
             {replyAttachments.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {replyAttachments.map(a => (
@@ -438,7 +415,7 @@ export default function ComplaintDetail() {
                  <input 
                    ref={replyInputRef}
                    className={cn("w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
-                   placeholder={t('reply_placeholder')}
+                   placeholder={isRtl ? 'اكتب رسالتك هنا...' : 'Type your message here...'}
                    value={msgInput}
                    onChange={(e) => setMsgInput(e.target.value)}
                    onKeyDown={(e) => e.key === 'Enter' && handleSend()}
@@ -457,55 +434,45 @@ export default function ComplaintDetail() {
          </div>
       </div>
 
-      {/* AlertDialog for Deletion */}
+      {/* Delete Confirmation */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
-          className="max-w-[260px] rounded-md border-none border-t-4 border-red-600 shadow-2xl p-4 flex flex-col items-center text-center bg-white dark:bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
+          className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl" 
           dir={isRtl ? 'rtl' : 'ltr'}
         >
-          <div className="w-11 h-11 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-3 animate-in zoom-in duration-500">
-            <Trash2 className="w-5 h-5 text-white" />
+          <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-4">
+            <Trash2 className="w-6 h-6 text-red-600" />
           </div>
 
-          <AlertDialogHeader className="space-y-1 mb-4">
-            <AlertDialogTitle className="text-[14px] font-black leading-tight text-foreground">
-              {t('delete_confirm_title')}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-[10px] font-bold leading-relaxed text-muted-foreground/70 px-1">
-              {t('delete_confirm_desc')}
+          <AlertDialogHeader className="space-y-2 mb-6">
+            <AlertDialogTitle className="text-base font-black text-center">{t('delete_confirm_title')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold text-center leading-relaxed">
+              {isRtl ? 'هل أنت متأكد من حذف هذا البلاغ نهائياً؟' : 'Are you sure you want to delete this complaint permanently?'}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="w-full grid grid-cols-2 gap-2 mt-1">
-            <AlertDialogCancel className="h-9 rounded-md font-bold text-[10px] border-none bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-foreground transition-all">
-              {t('cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDelete} 
-              className="h-9 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-[10px] shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
-            >
-              {t('delete_btn')}
-            </AlertDialogAction>
+          <div className="w-full grid grid-cols-2 gap-2">
+            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs">{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="h-10 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-md border-none">{t('delete')}</AlertDialogAction>
           </div>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Dialog for Editing Description */}
+      {/* Edit Description Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-[340px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+        <DialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-5 text-white">
             <DialogHeader>
               <DialogTitle className="text-sm font-black flex items-center gap-2">
-                <Pencil className="w-4 h-4" /> {t('edit_desc_title')}
+                <Pencil className="w-4 h-4" /> {isRtl ? 'تعديل الوصف' : 'Edit Description'}
               </DialogTitle>
             </DialogHeader>
           </div>
-          <div className="p-4 space-y-4">
+          <div className="p-4">
              <Textarea 
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                placeholder={t('edit_desc_placeholder')}
-                className="min-h-[140px] rounded-md bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5 transition-all"
+                className="min-h-[140px] rounded-lg bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
              />
           </div>
           <DialogFooter className="p-4 bg-muted/10 border-t flex flex-row justify-end gap-2">
@@ -515,9 +482,9 @@ export default function ComplaintDetail() {
             <Button 
               onClick={handleUpdateDescription}
               disabled={isUpdatingDesc || !editDesc.trim()}
-              className="h-9 bg-premium-gradient text-white font-black text-[10px] rounded-md px-6 shadow-lg shadow-primary/20"
+              className="h-9 bg-premium-gradient text-white font-black text-[10px] rounded-md px-6 shadow-lg"
             >
-              {isUpdatingDesc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('save_update')}
+              {isUpdatingDesc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('save')}
             </Button>
           </DialogFooter>
         </DialogContent>
