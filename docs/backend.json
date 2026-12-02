@@ -55,6 +55,7 @@
         "dynamicFields": { "type": "object", "description": "الحقول المتغيرة حسب النوع" },
         "assignedTo": { "type": "string", "description": "الموظف المباشر" },
         "assignedDepartment": { "type": "string", "description": "القسم المالك حالياً" },
+        "createdBy": { "type": "string", "description": "الموظف الذي أنشأ البلاغ" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -81,16 +82,17 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
+        "targetDepartment": { "type": "string", "description": "توجيه التنبيه لقسم كامل" },
         "titleAr": { "type": "string" },
         "titleEn": { "type": "string" },
         "bodyAr": { "type": "string" },
         "bodyEn": { "type": "string" },
-        "type": { "type": "string", "enum": ["STATUS", "MESSAGE", "SYSTEM", "SECURITY", "SUCCESS"] },
+        "type": { "type": "string", "enum": ["STATUS", "MESSAGE", "SYSTEM", "SECURITY", "SUCCESS", "TRANSFER"] },
         "complaintId": { "type": "string" },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "titleAr", "isRead"]
+      "required": ["titleAr", "isRead"]
     }
   },
   "auth": {

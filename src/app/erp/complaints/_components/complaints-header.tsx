@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useMemo } from 'react';
@@ -9,7 +10,6 @@ import {
   User, 
   Phone, 
   LayoutGrid, 
-  Smartphone, 
   MessageCircle, 
   Building2, 
   Camera, 
@@ -74,7 +74,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [attachments, setAttachments] = useState<string[]>([]);
   const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
 
-  // Search States for Selects
+  // Search States
   const [catSearch, setCatSearch] = useState('');
   const [typeSearch, setTypeSearch] = useState('');
   const [isCatOpen, setIsCatOpen] = useState(false);
@@ -119,11 +119,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       toast({
         variant: "destructive",
         title: isRtl ? 'تجاوز الحد المسموح' : 'Limit Exceeded',
-        description: isRtl ? 'لا يمكن إضافة أكثر من 6 صور' : 'Cannot add more than 6 images',
       });
       return;
     }
-
     setProcessingImages(true);
     try {
       const b64Images = await Promise.all(files.map(file => fileToBase64(file)));
@@ -160,10 +158,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       dynamicFields: dynamicValues,
       attachments, 
       assignedDepartment: categoryId, 
+      createdBy: user.uid,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      createdBy: user.uid,
-      employeeName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
     };
 
     try {
@@ -180,6 +177,19 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
             descriptionEn: `Manual complaint registered via ${channel} with ${priority} priority`,
             createdAt: serverTimestamp(),
           });
+
+          // إرسال تنبيه للقسم المختص
+          await addDoc(collection(firestore, 'notifications'), {
+            targetDepartment: categoryId,
+            titleAr: `بلاغ جديد للقسم: ${refNumber}`,
+            titleEn: `New Complaint: ${refNumber}`,
+            bodyAr: `تم تسجيل بلاغ يدوي جديد يحتاج مراجعة من قبل قسمكم.`,
+            bodyEn: `A new manual complaint has been raised for your department.`,
+            type: 'SYSTEM',
+            complaintId: ref.id,
+            isRead: false,
+            createdAt: serverTimestamp()
+          });
         }
       });
 
@@ -188,7 +198,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       toast({
         variant: "success",
         title: isRtl ? 'تم الحفظ' : 'Saved',
-        description: isRtl ? 'تم تسجيل البلاغ بنجاح وتوثيقه باسمك' : 'Complaint registered successfully under your name',
       });
     } catch (err) {
       console.error("Save Error:", err);
@@ -198,17 +207,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   };
 
   const resetForm = () => {
-    setCustomerName('');
-    setCustomerPhone('');
-    setCategoryId('');
-    setTypeId('');
-    setChannel('');
-    setPriority('MEDIUM');
-    setDescription('');
-    setAttachments([]);
-    setDynamicValues({});
-    setCatSearch('');
-    setTypeSearch('');
+    setCustomerName(''); setCustomerPhone(''); setCategoryId(''); setTypeId('');
+    setChannel(''); setPriority('MEDIUM'); setDescription(''); setAttachments([]);
+    setDynamicValues({}); setCatSearch(''); setTypeSearch('');
   };
 
   return (
@@ -223,16 +224,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
             <span className="opacity-50">/</span>
             <span>{t('complaints_box')}</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-foreground">
-            {t(titleKey)}
-          </h1>
+          <h1 className="text-2xl font-black tracking-tight text-foreground">{t(titleKey)}</h1>
         </div>
       </div>
 
       {permissions.canCreate && (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button className="h-10 px-5 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all text-xs text-white">
+            <Button className="h-10 px-5 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-95 transition-all text-xs text-white">
               <Plus className="w-4 h-4" /> {t('new_complaint')}
             </Button>
           </DialogTrigger>
@@ -241,12 +240,11 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
               <div className={cn("relative z-10 flex flex-col", isRtl ? "text-right" : "text-left")}>
                 <h2 className="text-xl font-black text-white">{t('new_complaint')}</h2>
-                <p className="text-white/70 text-xs font-medium">{isRtl ? 'تسجيل بلاغ خارجي نيابة عن العميل وتوجيهه للقسم المختص' : 'Register external complaint for customer and route to dept'}</p>
+                <p className="text-white/70 text-xs font-medium">{isRtl ? 'تسجيل بلاغ يدوي وتوجيهه للقسم المختص' : 'Register manual complaint and route to dept'}</p>
               </div>
             </div>
             
             <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
-              {/* Customer Identity */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <User className="w-3.5 h-3.5 text-primary" /> {t('customer')}
@@ -260,7 +258,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="7XXXXXXXX" className="ltr font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all" />
               </div>
 
-              {/* Department & Type */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')}
@@ -319,7 +316,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </Popover>
               </div>
 
-              {/* Dynamic Technical Fields */}
               {selectedType && selectedType.fields.length > 0 && (
                 <div className="md:col-span-2 space-y-4 py-4 border-y border-dashed border-primary/10">
                    <div className="flex items-center gap-2 text-primary">
@@ -345,7 +341,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </div>
               )}
 
-              {/* Entry Channel */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <MessageCircle className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')}
@@ -357,7 +352,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </div>
               </div>
 
-              {/* Priority Selector */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                    <Zap className="w-3.5 h-3.5 text-primary" /> {t('priority')}
@@ -370,7 +364,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </div>
               </div>
 
-              {/* Description */}
               <div className="md:col-span-2 space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'وصف وتفاصيل البلاغ' : 'Complaint Details'}
@@ -378,7 +371,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Textarea value={description} onChange={e => setDescription(e.target.value)} className="min-h-[120px] font-medium text-xs resize-none rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all p-4" placeholder={t('description_placeholder')} />
               </div>
 
-              {/* Attachments */}
               <div className="md:col-span-2 space-y-3">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')} (Max 6)
@@ -403,11 +395,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
             <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end transition-colors">
               <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-8 rounded-lg hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button 
-                className="bg-premium-gradient border-none font-black px-12 shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-lg active:scale-95 transition-all" 
-                onClick={handleCreate} 
-                disabled={loading || processingImages || !customerName || !categoryId || !typeId || !description || !channel}
-              >
+              <Button className="bg-premium-gradient border-none font-black px-12 shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-lg active:scale-95 transition-all" onClick={handleCreate} disabled={loading || processingImages || !customerName || !categoryId || !typeId || !description || !channel}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <div className="flex items-center gap-2"><Check className="w-4 h-4" /> {t('save')}</div>}
               </Button>
             </DialogFooter>
@@ -429,27 +417,19 @@ function ChannelButton({ active, onClick, icon: Icon, label }: any) {
 
 function PriorityButton({ active, onClick, icon: Icon, label, color }: any) {
   const colorMap: Record<string, string> = {
-    red: "text-destructive border-destructive/20 bg-destructive/5 hover:bg-destructive/10",
-    orange: "text-orange-500 border-orange-500/20 bg-orange-500/5 hover:bg-orange-500/10",
-    blue: "text-blue-500 border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10",
-    slate: "text-slate-500 border-slate-500/20 bg-slate-500/5 hover:bg-slate-500/10",
+    red: "text-destructive border-destructive/20 bg-destructive/5",
+    orange: "text-orange-500 border-orange-500/20 bg-orange-500/5",
+    blue: "text-blue-500 border-blue-500/20 bg-blue-500/5",
+    slate: "text-slate-500 border-slate-500/20 bg-slate-500/5",
   };
-
   const activeColorMap: Record<string, string> = {
     red: "bg-destructive text-white border-destructive shadow-md",
     orange: "bg-orange-500 text-white border-orange-500 shadow-md",
     blue: "bg-blue-500 text-white border-blue-500 shadow-md",
     slate: "bg-slate-500 text-white border-slate-500 shadow-md",
   };
-
   return (
-    <button 
-      onClick={onClick} 
-      className={cn(
-        "flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border transition-all text-center group", 
-        active ? activeColorMap[color] : colorMap[color]
-      )}
-    >
+    <button onClick={onClick} className={cn("flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border transition-all text-center group", active ? activeColorMap[color] : colorMap[color])}>
       <Icon className={cn("w-4 h-4 transition-transform group-hover:scale-110", active ? "text-white" : "")} />
       <span className="text-[8px] font-black uppercase tracking-tighter">{label}</span>
     </button>
