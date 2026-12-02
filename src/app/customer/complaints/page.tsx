@@ -34,7 +34,8 @@ const statusColorMap: Record<string, string> = {
   'IN_REVIEW': 'bg-blue-500/10 text-blue-600 border-blue-100',
   'SOLVED': 'bg-green-500/10 text-green-600 border-green-100',
   'CLOSED': 'bg-slate-500/10 text-slate-600 border-slate-100',
-  'REJECTED': 'bg-red-500/10 text-red-600 border-red-100'
+  'REJECTED': 'bg-red-500/10 text-red-600 border-red-100',
+  'CANCELLED': 'bg-orange-500/10 text-orange-600 border-orange-100'
 };
 
 const actionBarColorMap: Record<string, string> = {
@@ -42,7 +43,8 @@ const actionBarColorMap: Record<string, string> = {
   'IN_REVIEW': 'bg-blue-500',
   'SOLVED': 'bg-green-500',
   'CLOSED': 'bg-slate-500',
-  'REJECTED': 'bg-red-500'
+  'REJECTED': 'bg-red-500',
+  'CANCELLED': 'bg-orange-500'
 };
 
 export default function ComplaintsList() {
@@ -94,7 +96,7 @@ export default function ComplaintsList() {
     setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc');
   };
 
-  const statusOptions = ['all', 'NEW', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'REJECTED'];
+  const statusOptions = ['all', 'NEW', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'];
 
   if (!mounted) return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-3 opacity-30">
@@ -174,7 +176,7 @@ export default function ComplaintsList() {
                     statusFilter === opt ? "bg-primary/10 text-primary" : "hover:bg-primary/5 text-foreground"
                   )}
                 >
-                  {t(opt.toLowerCase() as any)}
+                  {opt === 'all' ? t('all') : t(`status_${opt.toLowerCase()}` as any)}
                   {statusFilter === opt && <Check className="w-3.5 h-3.5" />}
                 </button>
               ))}
@@ -214,7 +216,7 @@ export default function ComplaintsList() {
                         </h3>
                       </div>
                       <Badge variant="outline" className={cn("px-2 py-1 rounded text-[8px] font-black border-none shrink-0", statusColorMap[comp.status] || 'bg-muted')}>
-                        {t(comp.status.toLowerCase() as any)}
+                        {t(`status_${comp.status.toLowerCase()}` as any)}
                       </Badge>
                     </div>
 

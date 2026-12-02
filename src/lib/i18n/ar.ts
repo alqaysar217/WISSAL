@@ -17,6 +17,7 @@ export const ar = {
   customer_accounts: "حسابات العملاء",
   login_and_devices: "الدخول والأجهزة",
   staff_team: "طاقم العمل",
+  staff_member_label: "الموظف",
   shifts: "إدارة الورديات",
   handover: "تسليم المناوبة",
   staff_sessions: "جلسات الموظفين",
@@ -138,22 +139,20 @@ export const ar = {
   online_staff: "المناوبون حالياً",
   handle_critical: "معالجة الحالات الحرجة",
   
-  // الحالات
-  all: "الكل",
+  // الحالات الموحدة
   status_new: "جديد",
-  new_status: "جديد",
+  status_pending_review: "بانتظار المراجعة",
   status_in_review: "قيد المراجعة",
-  in_review: "قيد المراجعة",
+  status_waiting_for_customer: "بانتظار العميل",
+  status_assigned: "مُسند للموظف",
+  status_transferred: "مُحوّل للقسم",
+  status_in_progress: "قيد المعالجة",
+  status_returned: "مُعاد للمراجعة",
   status_solved: "تم الحل",
-  solved: "تم الحل",
   status_closed: "مغلق",
-  closed: "مغلق",
   status_rejected: "مرفوض",
-  rejected: "مرفوض",
   status_cancelled: "ملغي",
-  filter_by_status: "تصفية حسب الحالة",
-  active: "نشط حالياً",
-  status_closed_label: "غير نشط",
+  status_reopened: "معاد فتحه",
   
   // أزرار وحقول إضافية للنماذج
   edit: "تعديل",
