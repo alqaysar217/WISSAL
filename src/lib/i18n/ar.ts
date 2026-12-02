@@ -140,7 +140,20 @@ export const ar = {
   delete_all_records: "حذف كافة السجلات المفلترة",
   loading: "جاري التحميل...",
   
-  // أزرار وحقول
+  // أزرار وحقول الشكاوى
+  new_complaint: "بلاغ جديد",
+  new_complaint_desc: "تسجيل بلاغ يدوي نيابة عن العميل من خلال القنوات الرسمية",
+  service_domain: "مجال الخدمة",
+  problem_type: "نوع المشكلة",
+  select_domain: "اختر المجال...",
+  search_domain: "ابحث في المجالات...",
+  select_type: "اختر النوع...",
+  search_type: "ابحث في الأنواع...",
+  type: "النوع",
+  entry_channel: "قناة الورود",
+  description_placeholder: "اكتب وصفاً دقيقاً للمشكلة المصرفية هنا...",
+  attachments: "المرفقات",
+  add: "إضافة",
   all_priorities: "كافة الأولويات",
   critical: "حرجة للغاية",
   high: "عالية",

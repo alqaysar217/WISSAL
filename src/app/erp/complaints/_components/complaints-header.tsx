@@ -136,8 +136,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     if (attachments.length + files.length > 6) {
       toast({
         variant: "destructive",
-        title: lang === 'ar' ? 'تجاوز الحد المسموح' : 'Limit Exceeded',
-        description: lang === 'ar' ? 'لا يمكن إضافة أكثر من 6 صور' : 'Cannot add more than 6 images',
+        title: isRtl ? 'تجاوز الحد المسموح' : 'Limit Exceeded',
+        description: isRtl ? 'لا يمكن إضافة أكثر من 6 صور' : 'Cannot add more than 6 images',
       });
       return;
     }
@@ -180,7 +180,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       createdBy: user.uid,
-      employeeName: user.displayName || 'موظف وصال',
+      employeeName: user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
     };
 
     addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
@@ -189,8 +189,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     resetForm();
     setLoading(false);
     toast({
-      title: lang === 'ar' ? 'تم الحفظ' : 'Saved',
-      description: lang === 'ar' ? 'تم تسجيل البلاغ بنجاح' : 'Complaint registered successfully',
+      variant: "success",
+      title: isRtl ? 'تم الحفظ' : 'Saved',
+      description: isRtl ? 'تم تسجيل البلاغ بنجاح' : 'Complaint registered successfully',
     });
   };
 
@@ -231,10 +232,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               <Plus className="w-4 h-4" /> {t('new_complaint')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl">
+          <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl transition-colors">
             <div className="bg-premium-gradient p-6 text-white relative shrink-0">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-              <div className={cn("relative z-10 flex flex-col", isRtl ? "items-start text-right" : "items-end text-left")}>
+              <div className={cn("relative z-10 flex flex-col", isRtl ? "text-right" : "text-left")}>
                 <h2 className="text-xl font-black text-white">{t('new_complaint')}</h2>
                 <p className="text-white/70 text-xs font-medium">{t('new_complaint_desc')}</p>
               </div>
@@ -245,37 +246,37 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <User className="w-3.5 h-3.5 text-primary" /> {t('customer')}
                 </Label>
-                <Input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder={lang === 'ar' ? 'اسم العميل الكامل' : 'Full Customer Name'} className="font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5" />
+                <Input value={customerName} onChange={e => setCustomerName(e.target.value)} placeholder={t('full_name')} className="font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all" />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
                 </Label>
-                <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="7XXXXXXXX" className="ltr font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5" />
+                <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="7XXXXXXXX" className="ltr font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all" />
               </div>
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {lang === 'ar' ? 'مجال الخدمة' : 'Service Domain'}
+                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')}
                 </Label>
                 <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                      {categoryId ? (lang === 'ar' ? selectedCategory?.nameAr : selectedCategory?.nameEn) : (lang === 'ar' ? 'ابحث في المجالات...' : 'Search domains...')}
+                    <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5 hover:bg-background transition-all">
+                      {categoryId ? (isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn) : t('select_domain')}
                       <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                  <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                     <div className="p-2 border-b bg-muted/10">
                       <div className="relative">
-                        <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                        <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={lang === 'ar' ? 'ابحث...' : 'Search...'} value={catSearch} onChange={e => setCatSearch(e.target.value)} />
+                        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                        <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={catSearch} onChange={e => setCatSearch(e.target.value)} />
                       </div>
                     </div>
-                    <div className="max-h-60 overflow-y-auto py-1">
+                    <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredCategories.map(cat => (
-                        <button key={cat.id} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setIsCatOpen(false); }}>
-                          {lang === 'ar' ? cat.nameAr : cat.nameEn}
+                        <button key={cat.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setIsCatOpen(false); }}>
+                          {isRtl ? cat.nameAr : cat.nameEn}
                         </button>
                       ))}
                     </div>
@@ -285,26 +286,26 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <Check className="w-3.5 h-3.5 text-primary" /> {t('type')}
+                  <Check className="w-3.5 h-3.5 text-primary" /> {t('problem_type')}
                 </Label>
                 <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" disabled={!categoryId} className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5">
-                      {typeId ? (lang === 'ar' ? selectedCategory?.types.find(t => t.id === typeId)?.nameAr : selectedCategory?.types.find(t => t.id === typeId)?.nameEn) : (lang === 'ar' ? 'ابحث في الأنواع...' : 'Search types...')}
+                    <Button variant="outline" disabled={!categoryId} className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5 hover:bg-background transition-all">
+                      {typeId ? (isRtl ? selectedCategory?.types.find(t => t.id === typeId)?.nameAr : selectedCategory?.types.find(t => t.id === typeId)?.nameEn) : t('select_type')}
                       <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl" align="start">
+                  <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                     <div className="p-2 border-b bg-muted/10">
                       <div className="relative">
-                        <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                        <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={lang === 'ar' ? 'ابحث...' : 'Search...'} value={typeSearch} onChange={e => setTypeSearch(e.target.value)} />
+                        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                        <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={typeSearch} onChange={e => setTypeSearch(e.target.value)} />
                       </div>
                     </div>
-                    <div className="max-h-60 overflow-y-auto py-1">
+                    <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredTypes.map(type => (
-                        <button key={type.id} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setIsTypeOpen(false); }}>
-                          {lang === 'ar' ? type.nameAr : type.nameEn}
+                        <button key={type.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setIsTypeOpen(false); }}>
+                          {isRtl ? type.nameAr : type.nameEn}
                         </button>
                       ))}
                     </div>
@@ -326,9 +327,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
               <div className="md:col-span-2 space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <FileText className="w-3.5 h-3.5 text-primary" /> {lang === 'ar' ? 'وصف وتفاصيل البلاغ' : 'Complaint Details'}
+                  <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'وصف وتفاصيل البلاغ' : 'Complaint Details'}
                 </Label>
-                <Textarea value={description} onChange={e => setDescription(e.target.value)} className="min-h-[120px] font-medium text-xs resize-none rounded-lg bg-muted/30 border-primary/5" placeholder={t('description_placeholder')} />
+                <Textarea value={description} onChange={e => setDescription(e.target.value)} className="min-h-[120px] font-medium text-xs resize-none rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all p-4" placeholder={t('description_placeholder')} />
               </div>
 
               <div className="md:col-span-2 space-y-3">
@@ -337,14 +338,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </Label>
                 <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
                   {attachments.map((img, idx) => (
-                    <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group">
+                    <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border group shadow-sm">
                       <img src={img} alt="attachment" className="w-full h-full object-cover" />
-                      <button onClick={() => removeAttachment(idx)} className="absolute top-1 right-1 p-1 bg-destructive/80 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity"><X className="w-3 h-3" /></button>
+                      <button onClick={() => removeAttachment(idx)} className="absolute top-1 right-1 p-1 bg-destructive/80 text-white rounded-md opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive"><X className="w-3 h-3" /></button>
                     </div>
                   ))}
                   {attachments.length < 6 && (
-                    <button onClick={() => fileInputRef.current?.click()} className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/10 rounded-lg hover:border-primary/30 hover:bg-primary/5 transition-all text-primary/40">
-                      <Camera className="w-6 h-6 mb-1" />
+                    <button onClick={() => fileInputRef.current?.click()} className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-primary/10 rounded-lg hover:border-primary/30 hover:bg-primary/5 transition-all text-primary/40 group active:scale-95">
+                      <Camera className="w-6 h-6 mb-1 group-hover:scale-110 transition-transform" />
                       <span className="text-[8px] font-black uppercase">{t('add')}</span>
                     </button>
                   )}
@@ -353,10 +354,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               </div>
             </div>
 
-            <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0">
-              <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-6">{t('cancel')}</Button>
+            <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end transition-colors">
+              <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-8 rounded-lg hover:bg-muted/50 transition-all">{t('cancel')}</Button>
               <Button 
-                className="bg-premium-gradient border-none font-bold px-10 shadow-lg shadow-primary/20 h-11 text-xs text-white" 
+                className="bg-premium-gradient border-none font-black px-12 shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-lg active:scale-95 transition-all" 
                 onClick={handleCreate} 
                 disabled={loading || processingImages || !customerName || !categoryId || !typeId || !description || !channel}
               >
@@ -372,8 +373,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
 function ChannelButton({ active, onClick, icon: Icon, label }: any) {
   return (
-    <button onClick={onClick} className={cn("flex flex-col items-center justify-center gap-2 p-3 rounded-lg border transition-all text-center", active ? "bg-primary/10 border-primary text-primary shadow-inner" : "bg-muted/30 border-transparent text-muted-foreground hover:bg-muted/50")}>
-      <Icon className={cn("w-5 h-5", active ? "text-primary" : "text-muted-foreground")} />
+    <button onClick={onClick} className={cn("flex flex-col items-center justify-center gap-2 p-3 rounded-lg border transition-all text-center group", active ? "bg-primary/10 border-primary text-primary shadow-inner" : "bg-muted/30 border-transparent text-muted-foreground hover:bg-muted/50")}>
+      <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", active ? "text-primary" : "text-muted-foreground")} />
       <span className="text-[9px] font-black uppercase tracking-tighter">{label}</span>
     </button>
   );

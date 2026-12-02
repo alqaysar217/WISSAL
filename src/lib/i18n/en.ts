@@ -79,7 +79,7 @@ export const en = {
   feature_interface: "Feature / Interface",
   view: "View",
   create: "Add",
-  update: "Update",
+  update: "Edit",
   save: "Save",
   cancel: "Cancel",
   save_and_complete: "Save & Complete",
@@ -100,6 +100,21 @@ export const en = {
   perm_all: "All",
   grant_full_access: "Grant Full Access",
   grant_full_access_desc: "Enable all interfaces and operations with one click",
+
+  // Complaints Buttons & Fields
+  new_complaint: "New Complaint",
+  new_complaint_desc: "Register manual complaint on behalf of customer through official channels",
+  service_domain: "Service Domain",
+  problem_type: "Problem Type",
+  select_domain: "Select Domain...",
+  search_domain: "Search domains...",
+  select_type: "Select Type...",
+  search_type: "Search types...",
+  type: "Type",
+  entry_channel: "Entry Channel",
+  description_placeholder: "Enter accurate description of the banking issue here...",
+  attachments: "Attachments",
+  add: "Add",
 
   // Dashboard Stats
   welcome_msg: "Welcome to Wissal ERP system.",
