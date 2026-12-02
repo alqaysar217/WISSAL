@@ -9,7 +9,7 @@ export const ar = {
   reports_group: "التقارير والتحليل",
   system_admin: "إدارة النظام",
   
-  // بنود القائمة الجانبية
+  // بنود القائمة الجانبية وتطبيق العميل
   all_complaints: "كافة الشكاوى",
   archived_complaints: "أرشيف الشكاوى",
   my_operations: "عملياتي الخاصة",
@@ -29,6 +29,24 @@ export const ar = {
   trash_bin: "سلة المحذوفات",
   audit_log: "سجل الرقابة (Audit)",
   system_cleanup: "تنظيف النظام",
+
+  // واجهة العميل الرئيسية
+  welcome_back: "مرحباً بك مجدداً",
+  we_are_here: "نحن هنا لمساعدتك دائماً",
+  submit_new_complaint: "تقديم بلاغ جديد",
+  tell_us_details: "أخبرنا بالتفاصيل لنتمكن من مساعدتك",
+  start_now: "ابدأ الآن",
+  follow_up_complaints: "متابعة البلاغات",
+  recent_activity: "النشاط الأخير",
+  view_history: "عرض السجل",
+  no_active_requests: "لا توجد طلبات نشطة",
+  security_important: "تنبيه أمني هام",
+  security_desc: "يرجى عدم مشاركة أرقام الحسابات أو الرموز السرية مع أي شخص خارج القنوات الرسمية للبنك.",
+  home: "الرئيسية",
+  my_complaints_nav: "بلاغاتي",
+  wissal_ai_nav: "وصال الذكي",
+  notifications_nav: "التنبيهات",
+  profile_nav: "الملف الشخصي",
 
   // التسميات العامة
   add_user: "إضافة موظف",
@@ -223,7 +241,6 @@ export const ar = {
   save_settings: "حفظ الإعدادات",
   notification_management: "إدارة التنبيهات",
   all_actions: "كافة الإجراءات",
-  audit_log: "سجل الرقابة (Audit)",
   audit_description: "سجل كامل لكافة تحركات الموظفين والعمليات الحساسة في النظام لضمان الامتثال والمساءلة",
   audit_protocol: "بروتوكول الرقابة والتدقيق",
   audit_protocol_desc: "هذا السجل محمي ومؤمن ولا يمكن حذفه أو التلاعب به من قبل أي مستخدم لضمان الشفافية المطلقة.",
@@ -237,7 +254,6 @@ export const ar = {
   medium_severity: "متوسط",
   high_severity: "مرتفع",
   critical_severity: "حرج جداً",
-  trash_bin: "Recycle Bin",
   restore: "Restore",
   permanent_delete: "Permanent Delete",
   login: "Login",

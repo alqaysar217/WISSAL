@@ -30,6 +30,24 @@ export const en = {
   audit_log: "Audit Log",
   system_cleanup: "System Cleanup",
 
+  // Customer App Home
+  welcome_back: "Welcome Back",
+  we_are_here: "We are always here to help",
+  submit_new_complaint: "Submit New Complaint",
+  tell_us_details: "Tell us the details so we can help",
+  start_now: "Start Now",
+  follow_up_complaints: "Follow-up Complaints",
+  recent_activity: "Recent Activity",
+  view_history: "View History",
+  no_active_requests: "No active requests",
+  security_important: "Important Security Alert",
+  security_desc: "Please do not share account numbers or secret codes with anyone outside the bank's official channels.",
+  home: "Home",
+  my_complaints_nav: "My Complaints",
+  wissal_ai_nav: "Wissal AI",
+  notifications_nav: "Notifications",
+  profile_nav: "Profile",
+
   // Labels & Common
   add_user: "Add Employee",
   add_user_desc: "Manage and add system staff and define their permissions",
