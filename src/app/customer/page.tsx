@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -51,6 +52,7 @@ export default function CustomerHome() {
   const latestComplaints = useMemo(() => {
     if (!rawComplaints) return [];
     return [...rawComplaints]
+      .filter(c => c.status !== 'DELETED_BY_CUSTOMER')
       .sort((a, b) => {
         const dateA = a.createdAt?.toMillis() || 0;
         const dateB = b.createdAt?.toMillis() || 0;
@@ -157,7 +159,7 @@ export default function CustomerHome() {
                              </div>
                           </div>
                           <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">
-                             {t(comp.status.toLowerCase() as any)}
+                             {t(`status_${comp.status.toLowerCase()}` as any)}
                           </Badge>
                        </CardContent>
                     </Card>

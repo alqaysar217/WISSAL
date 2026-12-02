@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, serverTimestamp, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, collection, query, orderBy, serverTimestamp, addDoc, updateDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
@@ -188,15 +189,30 @@ export default function ComplaintDetail() {
   };
 
   const handleDeleteComplaint = async () => {
-    if (!complaintRef || !firestore) return;
+    if (!complaintRef || !user || !firestore) return;
     setIsDeleting(true);
 
     try {
-      await deleteDoc(complaintRef);
+      // Soft Delete: Just change status and log it, don't actually delete from Firestore
+      await updateDoc(complaintRef, { 
+        status: 'DELETED_BY_CUSTOMER', 
+        updatedAt: serverTimestamp() 
+      });
+
+      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+        type: 'STATUS_CHANGE',
+        actorId: user.uid,
+        actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
+        actorType: 'CUSTOMER',
+        descriptionAr: 'قام العميل بحذف البلاغ من واجهته',
+        descriptionEn: 'Customer deleted the complaint from their view',
+        createdAt: serverTimestamp(),
+      });
+
       toast({ 
         variant: "success",
         title: isRtl ? "تم الحذف" : "Deleted",
-        description: isRtl ? "تم حذف البلاغ نهائياً" : "Complaint deleted permanently"
+        description: isRtl ? "تم حذف البلاغ من قائمتك بنجاح" : "Complaint removed from your list successfully"
       });
       router.push('/customer/complaints');
     } catch (e) {
@@ -205,6 +221,7 @@ export default function ComplaintDetail() {
         title: isRtl ? "خطأ" : "Error",
         description: isRtl ? "فشل حذف البلاغ" : "Failed to delete complaint"
       });
+    } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);
     }
@@ -221,12 +238,12 @@ export default function ComplaintDetail() {
     </div>
   );
 
-  if (!complaint) return (
+  if (!complaint || complaint.status === 'DELETED_BY_CUSTOMER') return (
     <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-8 text-center bg-background transition-colors">
       <AlertCircle className="w-12 h-12 text-muted-foreground/30" />
       <p className="font-bold text-sm">{t('no_results_found')}</p>
-      <Button variant="outline" onClick={() => router.back()} className="rounded-md font-bold">
-        {isRtl ? 'العودة للخلف' : 'Go Back'}
+      <Button variant="outline" onClick={() => router.push('/customer/complaints')} className="rounded-md font-bold">
+        {isRtl ? 'العودة لقائمة البلاغات' : 'Go to Complaints'}
       </Button>
     </div>
   );
@@ -389,7 +406,7 @@ export default function ComplaintDetail() {
                       onClick={() => removeReplyAttachment(a.id)}
                       className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 ))}
@@ -492,7 +509,7 @@ export default function ComplaintDetail() {
               disabled={isDeleting}
               className="h-10 bg-gradient-to-br from-destructive to-red-900 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
             >
-              {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('delete')}
+              {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('delete_btn')}
             </AlertDialogAction>
           </div>
         </AlertDialogContent>

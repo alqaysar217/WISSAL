@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -76,6 +77,9 @@ export default function ComplaintsList() {
     if (!complaints) return [];
     return complaints
       .filter(c => {
+        // Exclude complaints deleted by customer
+        if (c.status === 'DELETED_BY_CUSTOMER') return false;
+
         const searchLower = searchQuery.toLowerCase();
         const matchesSearch = 
           c.referenceNumber.toLowerCase().includes(searchLower) ||

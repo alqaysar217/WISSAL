@@ -15,7 +15,8 @@ export type ComplaintStatus =
   | 'CLOSED' 
   | 'REJECTED' 
   | 'REOPENED' 
-  | 'CANCELLED';
+  | 'CANCELLED'
+  | 'DELETED_BY_CUSTOMER';
 
 export type ComplaintPriority = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 

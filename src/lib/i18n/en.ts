@@ -1,3 +1,4 @@
+
 export const en = {
   // Main & Sidebar Groups
   main: "Main",
@@ -43,7 +44,6 @@ export const en = {
   security_important: "Important Security Alert",
   security_desc: "Please do not share account numbers or secret codes with anyone outside the bank's official channels.",
   home: "Home",
-  my_complaints_nav: "My Complaints",
   my_complaints_nav: "My Complaints",
   my_complaints_desc: "Track your complaints and search details accurately",
   wissal_ai_nav: "Wissal AI",
@@ -201,6 +201,7 @@ export const en = {
   status_rejected: "Rejected",
   rejected: "Rejected",
   status_cancelled: "Cancelled",
+  status_deleted_by_customer: "Deleted by Customer",
   filter_by_status: "Filter by Status",
   active: "Online Now",
   status_closed_label: "Inactive",
@@ -355,5 +356,5 @@ export const en = {
   confirm_cancel_title: "Confirm Cancellation",
   confirm_cancel_desc: "Are you sure you want to cancel this complaint? The processing will stop immediately.",
   confirm_delete_title: "Confirm Deletion",
-  confirm_delete_desc: "Are you sure you want to permanently delete this complaint from your records? Data cannot be recovered after deletion.",
+  confirm_delete_desc: "Are you sure you want to delete this complaint? It will be hidden from your list, but the bank will keep the record for reporting and audit purposes.",
 }

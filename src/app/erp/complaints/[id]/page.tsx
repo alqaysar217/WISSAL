@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -18,7 +19,8 @@ import {
   Loader2,
   Image as ImageIcon,
   Lock,
-  UserCog
+  UserCog,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,8 +57,10 @@ export default function ComplaintDetails() {
   , [firestore, complaintId, user]);
   const { data: events, isLoading: isEventsLoading } = useCollection<ComplaintEvent>(eventsQuery);
 
+  const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
+
   const handleSendMessage = async () => {
-    if (!msgInput.trim() || !user || !complaintId) return;
+    if (!msgInput.trim() || !user || !complaintId || isDeleted) return;
 
     try {
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
@@ -76,7 +80,7 @@ export default function ComplaintDetails() {
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
-    if (!complaintRef || !user) return;
+    if (!complaintRef || !user || isDeleted) return;
     
     await updateDoc(complaintRef, { status: newStatus, updatedAt: serverTimestamp() });
     
@@ -105,7 +109,10 @@ export default function ComplaintDetails() {
           <div className="flex flex-col">
              <div className="flex items-center gap-2">
                 <h1 className="text-lg font-black text-primary uppercase tracking-tighter">{complaint.referenceNumber}</h1>
-                <Badge variant="outline" className="text-[10px] font-black uppercase py-1 px-3 bg-blue-500/10 text-blue-600 border-none rounded-md">
+                <Badge variant="outline" className={cn(
+                  "text-[10px] font-black uppercase py-1 px-3 border-none rounded-md",
+                  isDeleted ? "bg-red-500/10 text-red-600" : "bg-blue-500/10 text-blue-600"
+                )}>
                   {t(complaint.status.toLowerCase() as any)}
                 </Badge>
              </div>
@@ -114,15 +121,28 @@ export default function ComplaintDetails() {
              </p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" className="h-10 text-[10px] font-black gap-2 border-primary/10 bg-muted/20 rounded-md" onClick={() => handleStatusChange('IN_REVIEW', t('in_review'))}>
-            <ShieldAlert className="w-4 h-4 text-blue-500" /> {t('in_review')}
-          </Button>
-          <Button className="h-10 text-[10px] font-black gap-2 bg-green-600 hover:bg-green-700 border-none shadow-lg shadow-green-500/20 text-white rounded-md" onClick={() => handleStatusChange('SOLVED', t('solved'))}>
-            <CheckCircle2 className="w-4 h-4" /> {t('solved')}
-          </Button>
-        </div>
+        {!isDeleted && (
+          <div className="flex gap-2">
+            <Button variant="outline" className="h-10 text-[10px] font-black gap-2 border-primary/10 bg-muted/20 rounded-md" onClick={() => handleStatusChange('IN_REVIEW', t('status_in_review'))}>
+              <ShieldAlert className="w-4 h-4 text-blue-500" /> {t('status_in_review')}
+            </Button>
+            <Button className="h-10 text-[10px] font-black gap-2 bg-green-600 hover:bg-green-700 border-none shadow-lg shadow-green-500/20 text-white rounded-md" onClick={() => handleStatusChange('SOLVED', t('status_solved'))}>
+              <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
+            </Button>
+          </div>
+        )}
       </div>
+
+      {isDeleted && (
+        <div className="p-4 bg-red-500/5 border border-red-500/10 rounded-md flex items-center gap-3 text-red-600">
+           <Trash2 className="w-5 h-5 shrink-0" />
+           <p className="text-xs font-black">
+              {isRtl 
+                ? 'تم حذف هذا البلاغ من قبل العميل. يمكنك الاطلاع على السجل ولكن لا يمكن إرسال رسائل أو تغيير الحالة.' 
+                : 'This complaint was deleted by the customer. You can view the history but cannot send messages or change status.'}
+           </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* العمود الأيسر: بيانات العميل والشكوى */}
@@ -269,7 +289,8 @@ export default function ComplaintDetails() {
                  <div className="flex items-center gap-2 bg-muted/40 p-1 rounded-md w-fit">
                     <button 
                       onClick={() => setIsInternalMode(false)}
-                      className={cn("text-[9px] font-black px-4 py-2 rounded-md transition-all uppercase tracking-widest flex items-center gap-2", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted/50")}
+                      disabled={isDeleted}
+                      className={cn("text-[9px] font-black px-4 py-2 rounded-md transition-all uppercase tracking-widest flex items-center gap-2", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted/50", isDeleted && "opacity-50 cursor-not-allowed")}
                     ><MessageSquare className="w-3 h-3" /> {isRtl ? 'رسالة للعميل' : 'Public Message'}</button>
                     <button 
                       onClick={() => setIsInternalMode(true)}
@@ -280,7 +301,8 @@ export default function ComplaintDetails() {
                  <div className="flex gap-3">
                     <div className={cn(
                       "flex-1 flex gap-2 p-2 border rounded-md transition-all items-center shadow-inner",
-                      isInternalMode ? "bg-orange-500/5 border-orange-500/20 ring-orange-500/5 focus-within:ring-4" : "bg-muted/10 border-border focus-within:ring-4 focus-within:ring-primary/5 focus-within:border-primary/40"
+                      isInternalMode ? "bg-orange-500/5 border-orange-500/20 ring-orange-500/5 focus-within:ring-4" : "bg-muted/10 border-border focus-within:ring-4 focus-within:ring-primary/5 focus-within:border-primary/40",
+                      isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
                     )}>
                        <Input 
                           className="border-none shadow-none focus-visible:ring-0 text-sm font-bold bg-transparent placeholder:text-muted-foreground/30" 
@@ -288,16 +310,18 @@ export default function ComplaintDetails() {
                           value={msgInput}
                           onChange={(e) => setMsgInput(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                          disabled={isDeleted && !isInternalMode}
                        />
                        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-muted shrink-0"><Paperclip className="w-4 h-4" /></Button>
                     </div>
                     <Button 
                       className={cn(
                         "w-14 h-14 rounded-md shadow-xl transition-all active:scale-95 shrink-0 border-none", 
-                        isInternalMode ? "bg-orange-600 hover:bg-orange-700 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20"
+                        isInternalMode ? "bg-orange-600 hover:bg-orange-700 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20",
+                        isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
                       )}
                       onClick={handleSendMessage}
-                      disabled={!msgInput.trim()}
+                      disabled={!msgInput.trim() || (isDeleted && !isInternalMode)}
                     >
                        <Send className={cn("w-6 h-6 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />
                     </Button>
