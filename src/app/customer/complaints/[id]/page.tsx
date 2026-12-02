@@ -168,7 +168,6 @@ export default function ComplaintDetail() {
     if (!complaintRef || !editDesc.trim() || !user || !complaint || !firestore) return;
     setIsUpdatingDesc(true);
     
-    // Use internal setDoc with merge or updateDoc
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'MESSAGE',
       actorId: user.uid,
@@ -244,7 +243,7 @@ export default function ComplaintDetail() {
 
       <div className="p-4 flex flex-col gap-6">
         {/* Info Card */}
-        <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-md overflow-hidden border border-primary/5 transition-colors">
+        <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-xl overflow-hidden border border-primary/5 transition-colors">
            <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
                  <AlertCircle className="w-4 h-4 text-primary" /> 
@@ -266,7 +265,7 @@ export default function ComplaintDetail() {
                    </p>
                    <div className="grid grid-cols-1 gap-2">
                       {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                        <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-md border border-border/30", !isRtl && "flex-row-reverse")}>
+                        <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-lg border border-border/30", !isRtl && "flex-row-reverse")}>
                            <span className="text-[10px] font-bold opacity-60 uppercase tracking-tighter">{t(key as any) || key}</span>
                            <span className="text-[11px] font-black text-foreground">{String(val)}</span>
                         </div>
@@ -293,7 +292,7 @@ export default function ComplaintDetail() {
                     isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-3.5 rounded-md text-[13px] leading-relaxed shadow-sm transition-colors border",
+                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-sm transition-colors border",
                        isMe 
                          ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
                          : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
@@ -307,7 +306,7 @@ export default function ComplaintDetail() {
                         {(event as any).attachments && (event as any).attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
                             {(event as any).attachments.map((b64: string, idx: number) => (
-                              <img key={idx} src={b64} alt="attachment" className="rounded-md w-full aspect-square object-cover bg-black/10" />
+                              <img key={idx} src={b64} alt="attachment" className="rounded-lg w-full aspect-square object-cover bg-black/10" />
                             ))}
                           </div>
                         )}
@@ -330,13 +329,13 @@ export default function ComplaintDetail() {
         </div>
       </div>
 
-      {/* Reply Bar - Chat Style - Fixed at the very bottom with high Z-index */}
+      {/* Reply Bar - Chat Style */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 dark:bg-card/95 backdrop-blur-xl border-t border-border z-[70] transition-all duration-300">
          <div className="max-w-md mx-auto space-y-3">
             {replyAttachments.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2">
                 {replyAttachments.map(a => (
-                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-md overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
+                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
                     <img src={a.preview} className="w-full h-full object-cover" />
                     <button 
                       onClick={() => removeReplyAttachment(a.id)}
@@ -353,7 +352,7 @@ export default function ComplaintDetail() {
               <Button 
                 variant="outline" 
                 size="icon" 
-                className="h-12 w-12 rounded-md border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all shadow-sm"
+                className="h-12 w-12 rounded-xl border-primary/10 bg-card shrink-0 hover:bg-primary/5 active:scale-90 transition-all shadow-sm"
                 onClick={() => replyFileInputRef.current?.click()}
               >
                 <Paperclip className="w-5 h-5 text-primary" />
@@ -368,7 +367,7 @@ export default function ComplaintDetail() {
               />
               
               <div className={cn(
-                "flex-1 h-12 bg-muted/40 rounded-md border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:bg-card transition-all shadow-inner",
+                "flex-1 h-12 bg-muted/40 rounded-xl border border-border/50 flex items-center px-4 focus-within:border-primary focus-within:bg-card transition-all shadow-inner",
                 isRtl ? "text-right" : "text-left"
               )}>
                  <input 
@@ -383,7 +382,7 @@ export default function ComplaintDetail() {
               </div>
               <Button 
                 size="icon" 
-                className="h-12 w-12 rounded-md bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
+                className="h-12 w-12 rounded-xl bg-premium-gradient shadow-lg shadow-primary/20 active:scale-95 transition-all border-none shrink-0"
                 onClick={handleSend}
                 disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}
               >
@@ -395,7 +394,7 @@ export default function ComplaintDetail() {
 
       {/* Edit Description Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-[340px] rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+        <DialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-5 text-white">
             <DialogHeader>
               <DialogTitle className="text-sm font-black flex items-center gap-2">
@@ -407,17 +406,17 @@ export default function ComplaintDetail() {
              <Textarea 
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                className="min-h-[140px] rounded-md bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
+                className="min-h-[140px] rounded-lg bg-muted/20 border-primary/5 text-xs font-bold leading-relaxed resize-none focus:ring-4 focus:ring-primary/5"
              />
           </div>
           <DialogFooter className="p-4 bg-muted/10 border-t flex flex-row justify-end gap-2">
-            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)} className="h-9 px-4 text-[10px] font-bold rounded-md">
+            <Button variant="ghost" onClick={() => setIsEditDialogOpen(false)} className="h-9 px-4 text-[10px] font-bold rounded-lg">
               {t('cancel')}
             </Button>
             <Button 
               onClick={handleUpdateDescription}
               disabled={isUpdatingDesc || !editDesc.trim()}
-              className="h-9 bg-premium-gradient text-white font-black text-[10px] rounded-md px-6 shadow-lg"
+              className="h-9 bg-premium-gradient text-white font-black text-[10px] rounded-lg px-6 shadow-lg"
             >
               {isUpdatingDesc ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('save')}
             </Button>
