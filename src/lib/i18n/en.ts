@@ -48,6 +48,24 @@ export const en = {
   notifications_nav: "Notifications",
   profile_nav: "Profile",
 
+  // New Complaint (Customer Side)
+  new_complaint_title: "Submit New Complaint",
+  fill_data_accurately: "Please fill the data accurately for faster processing",
+  problem_description_label: "Detailed Problem Description",
+  description_detail_placeholder: "Describe what happened, when, where, and how...",
+  attachments_label: "Attachments & Photos",
+  upload_files_title: "Click here to upload photos or documents",
+  upload_files_desc: "You can upload up to 6 photos (screenshots, receipts, documents)",
+  submit_btn: "Submit Complaint Now",
+  agreement_text: "By submitting this complaint, you acknowledge the accuracy of the information and accept any legal or banking consequences.",
+  technical_info_title: "Additional Technical Info",
+  no_results: "No matching results",
+  success_msg_title: "Complaint Received Successfully",
+  success_msg_desc: "Thank you, your complaint has been recorded. Our team will review and respond as soon as possible.",
+  ref_num_label: "Complaint Reference Number",
+  follow_up_btn: "Follow-up Complaint",
+  back_home_btn: "Back to Home",
+
   // Labels & Common
   add_user: "Add Employee",
   add_user_desc: "Manage and add system staff and define their permissions",
