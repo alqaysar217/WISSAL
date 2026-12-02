@@ -41,7 +41,7 @@ export function DataTable({ data, isLoading }: DataTableProps) {
   return (
     <div className="bg-card rounded-md border border-border shadow-sm overflow-hidden transition-colors">
       <Table>
-        <TableHeader className="bg-muted/30">
+        <TableHeader className="bg-muted/30 sticky top-0 z-10 shadow-sm">
           <TableRow className="h-14 hover:bg-transparent">
             <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", alignment)}>{t('reference')}</TableHead>
             <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", alignment)}>{t('customer')}</TableHead>

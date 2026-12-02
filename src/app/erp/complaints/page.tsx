@@ -123,21 +123,24 @@ export default function ERPComplaintsList() {
   );
   
   return (
-    <div className="flex flex-col gap-2 animate-in fade-in duration-700">
-      <ComplaintsHeader titleKey="all_complaints" />
+    <div className="flex flex-col gap-4 animate-in fade-in duration-700">
+      {/* الجزء العلوي الثابت */}
+      <div className="sticky top-[-16px] lg:top-[-32px] z-30 bg-background/95 backdrop-blur-md pt-4 lg:pt-8 pb-4 space-y-4 border-b border-border/10">
+        <ComplaintsHeader titleKey="all_complaints" />
 
-      <div className="flex flex-col gap-1">
-        <FiltersBar 
-          search={search} setSearch={setSearch}
-          status={status} setStatus={setStatus}
-          priority={priority} setPriority={setPriority}
-          dateFrom={dateFrom} setDateFrom={setDateFrom}
-          dateTo={dateTo} setDateTo={setDateTo}
-          sortOrder={sortOrder} setSortOrder={setSortOrder}
-          onReset={handleReset}
-          onExport={handleExport}
-        />
-        <ComplaintsStats stats={realStats} />
+        <div className="flex flex-col gap-2">
+          <FiltersBar 
+            search={search} setSearch={setSearch}
+            status={status} setStatus={setStatus}
+            priority={priority} setPriority={setPriority}
+            dateFrom={dateFrom} setDateFrom={setDateFrom}
+            dateTo={dateTo} setDateTo={setDateTo}
+            sortOrder={sortOrder} setSortOrder={setSortOrder}
+            onReset={handleReset}
+            onExport={handleExport}
+          />
+          <ComplaintsStats stats={realStats} />
+        </div>
       </div>
 
       <DataTable data={filteredData} isLoading={isDataLoading} />
