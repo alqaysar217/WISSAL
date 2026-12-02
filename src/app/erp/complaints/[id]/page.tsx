@@ -245,19 +245,30 @@ export default function ComplaintDetails() {
 
   const handleTransfer = async () => {
     if (!complaintRef || !selectedDept || isDeleted || !complaint) return;
+    
+    // Get department object to find the label
     const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
-    await updateDoc(complaintRef, { assignedDepartment: selectedDept, status: 'TRANSFERRED', updatedAt: serverTimestamp() });
+    
+    await updateDoc(complaintRef, { 
+      assignedDepartment: selectedDept, 
+      status: 'TRANSFERRED', 
+      updatedAt: serverTimestamp() 
+    });
+
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'TRANSFER', 
       actorId: user?.uid || '', 
       actorName: userProfile?.name || user?.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), 
       actorType: 'EMPLOYEE', 
-      descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr}`, 
-      descriptionEn: `Routed to: ${deptObj?.nameEn}`, 
+      descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr || selectedDept}`, 
+      descriptionEn: `Routed to: ${deptObj?.nameEn || selectedDept}`, 
       createdAt: serverTimestamp(), 
       metadata: { targetDept: selectedDept, reason: transferReason }
     });
+
+    // Notify the target technical department
     await sendNotification(null, selectedDept, `بلاغ محول: ${complaint.referenceNumber}`, `New Transferred Complaint: ${complaint.referenceNumber}`, `تم تحويل بلاغ جديد لقسمكم بواسطة ${userProfile?.name}. السبب: ${transferReason}`, `A new complaint has been routed to your department by ${userProfile?.name}. Reason: ${transferReason}`, 'TRANSFER');
+    
     setIsTransferOpen(false);
     setTransferReason('');
     toast({ title: isRtl ? "تم التحويل" : "Transferred" });
@@ -315,9 +326,15 @@ export default function ComplaintDetails() {
                  <div className="space-y-4 py-4" dir={isRtl ? 'rtl' : 'ltr'}>
                     <div className="space-y-2">
                        <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'القسم المستهدف' : 'Target Department'}</label>
-                       <select className="w-full h-12 bg-muted/20 border-border rounded-xl px-3 font-bold text-xs outline-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+                       <select 
+                         className="w-full h-12 bg-muted/20 border-border rounded-xl px-3 font-bold text-xs outline-none" 
+                         value={selectedDept} 
+                         onChange={e => setSelectedDept(e.target.value)}
+                       >
                           <option value="">{isRtl ? '-- اختر القسم --' : '-- Select Dept --'}</option>
-                          {COMPLAINT_CATEGORIES.filter(c => c.id !== 'general-inquiry').map(c => <option key={c.id} value={c.id}>{isRtl ? c.nameAr : c.nameEn}</option>)}
+                          {COMPLAINT_CATEGORIES.filter(c => c.id !== 'general-inquiry').map(c => (
+                            <option key={c.id} value={c.id}>{isRtl ? c.nameAr : c.nameEn}</option>
+                          ))}
                        </select>
                     </div>
                     <div className="space-y-2">
@@ -389,7 +406,7 @@ export default function ComplaintDetails() {
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden h-full">
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
               
-              {/* ALWAYS SHOW INITIAL PROBLEM DATA BUBBLE AT THE TOP FOR ALL MODES */}
+              {/* ALWAYS SHOW INITIAL PROBLEM DATA BUBBLE */}
               <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
                 <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
                     <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>

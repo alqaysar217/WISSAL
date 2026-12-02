@@ -47,12 +47,22 @@ interface AddUserModalProps {
   userToEdit?: any;
 }
 
+// Normalized Departments List matching Category IDs and System Depts
 const departmentsList = [
-  'it', 'customer_service', 'finance', 'accounts', 'app', 'wallets', 'transfers', 'cards', 
-  'financing', 'security', 'branches', 'hr', 'agents', 'call_center', 'compliance'
+  'customer_service',
+  'call_center',
+  'bank-accounts',
+  'banking-app',
+  'bindowal-pay',
+  'transfers',
+  'bank-cards',
+  'branches-agents',
+  'employees',
+  'finance-fees',
+  'security-privacy'
 ];
 
-// Simplified Roles List as requested
+// Simplified Roles List
 const rolesList = ['ADMIN', 'MANAGER', 'EMPLOYEE'];
 
 export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProps) {

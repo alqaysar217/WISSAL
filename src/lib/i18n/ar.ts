@@ -165,29 +165,12 @@ export const ar = {
   priority: "الأولوية",
   all: "الكل",
   
-  // الرتب والأقسام (تم الحصر بناءً على الطلب)
+  // الرتب والأقسام الموحدة (IDs)
   admin: "مدير",
   manager: "رئيس قسم",
   employee: "موظف",
-  support: "دعم فني",
-  top_management: "مدير",
-  it: "تقنية المعلومات",
-  customer_service_dept: "خدمة العملاء",
-  finance: "المالية والعمليات",
-  accounts: "الحسابات",
-  app: "تطبيقات مصرفية",
-  wallets: "إدارة المحافظ",
-  transfers: "التحويلات المالية",
-  cards: "إدارة البطاقات",
-  financing: "التمويل والائتمان",
-  security: "أمن المعلومات",
-  branches: "إدارة الفروع",
-  hr: "الموارد البشرية",
-  agents: "إدارة الوكلاء",
+  customer_service: "خدمة العملاء",
   call_center: "مركز الاتصال",
-  compliance: "الامتثال والرقابة",
-
-  // ترجمة معرفات الأقسام (Categories)
   "bank-accounts": "الحسابات المصرفية",
   "banking-app": "تطبيق البنك",
   "bindowal-pay": "محفظة بن دول باي",
@@ -276,11 +259,8 @@ export const ar = {
   grant_full_access_desc: "تفعيل كافة الواجهات والعمليات لهذا الموظف بضغطة واحدة",
 
   // تنظيف النظام
-  clean_auth_title: "تنظيف الـ Authentication",
-  clean_auth_desc: "نظراً لقيود أمنية، لا يمكن جلب قائمة المستخدمين مباشرة من المتصفح.",
   wipe_command: "أمر المسح الشامل",
   open_console: "فتح لوحة تحكم Firebase",
-  clean_firestore_title: "تنظيف سجلات Firestore",
   delete_all_records: "حذف كافة السجلات المفلترة",
   loading: "جاري التحميل...",
   
@@ -389,8 +369,6 @@ export const ar = {
   delete_confirm_title: "تأكيد الحذف النهائي",
   delete_confirm_desc: "هل أنت متأكد من رغبتك في حذف هذا السجل؟ سيتم حذف الموظف من قاعدة البيانات نهائياً ولا يمكن التراجع عن هذا الإجراء.",
   delete_btn: "حذف الآن",
-  update_success: "تم التحديث بنجاح",
-  update_success_desc: "تم حفظ التغييرات وتحديث سجل الموظف.",
 
   // إضافات الداشبورد
   reports_desc: "محرك الرؤى والتحليلات التشغيلية",
@@ -414,7 +392,6 @@ export const ar = {
   dept_performance: "أداء الأقسام",
   dept_performance_desc: "efficiency comparison between bank departments",
   staff_performance_chart: "أداء الموظفين",
-  staff_performance: "أداء الموظفين",
   staff_perf_desc: "Top performing staff members in current period",
   smart_monitoring_alert: "تنبيه المراقبة الذكي",
   smart_alert_desc: "تم رصد ارتفاع في بلاغات 'تطبيقات مصرفية' بنسبة 15% خلال آخر ساعتين. يُنصح بتوجيه دعم إضافي لهذا القسم.",
