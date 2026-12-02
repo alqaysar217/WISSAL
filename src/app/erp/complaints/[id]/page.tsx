@@ -51,7 +51,7 @@ export default function ComplaintDetails() {
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. جلب كافة أحداث الشكوى (محادثة + سجل عمليات) في تيار واحد
+  // 2. جلب كافة أحداث الشكوى
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
@@ -60,7 +60,7 @@ export default function ComplaintDetails() {
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
 
   const handleSendMessage = async () => {
-    if (!msgInput.trim() || !user || !complaintId || isDeleted) return;
+    if (!msgInput.trim() || !user || !complaintId || isDeleted || !complaint) return;
 
     try {
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
@@ -73,6 +73,22 @@ export default function ComplaintDetails() {
         createdAt: serverTimestamp(),
         metadata: { isInternal: isInternalMode }
       });
+
+      // إرسال تنبيه للعميل إذا كانت الرسالة عامة
+      if (!isInternalMode) {
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          complaintId: complaintId,
+          titleAr: 'رد جديد من البنك',
+          titleEn: 'New response from bank',
+          bodyAr: `قام موظف البنك بالرد على بلاغك رقم ${complaint.referenceNumber}`,
+          bodyEn: `A bank employee responded to your complaint ${complaint.referenceNumber}`,
+          type: 'MESSAGE',
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      }
+
       setMsgInput('');
     } catch (e) {
       console.error(e);
@@ -80,7 +96,7 @@ export default function ComplaintDetails() {
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
-    if (!complaintRef || !user || isDeleted) return;
+    if (!complaintRef || !user || isDeleted || !complaint) return;
     
     await updateDoc(complaintRef, { status: newStatus, updatedAt: serverTimestamp() });
     
@@ -93,6 +109,19 @@ export default function ComplaintDetails() {
       descriptionEn: `Status changed to: ${newStatus}`,
       createdAt: serverTimestamp(),
     });
+
+    // إرسال تنبيه للعميل بتحديث الحالة
+    await addDoc(collection(firestore, 'notifications'), {
+      userId: complaint.customerId,
+      complaintId: complaintId,
+      titleAr: 'تحديث في حالة البلاغ',
+      titleEn: 'Complaint Status Update',
+      bodyAr: `تم تغيير حالة بلاغك رقم ${complaint.referenceNumber} إلى "${label}"`,
+      bodyEn: `Your complaint ${complaint.referenceNumber} status changed to "${newStatus}"`,
+      type: 'STATUS',
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
   };
 
   if (isCompLoading) return <div className="flex items-center justify-center h-screen bg-background"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>;
@@ -100,7 +129,7 @@ export default function ComplaintDetails() {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-8">
-      {/* رأس الصفحة مع الإجراءات السريعة */}
+      {/* Header Area */}
       <div className="flex justify-between items-center bg-card p-4 rounded-md shadow-sm border-t-4 border-primary sticky top-0 z-30 transition-all">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-md hover:bg-primary/5">
@@ -145,7 +174,7 @@ export default function ComplaintDetails() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* العمود الأيسر: بيانات العميل والشكوى */}
+        {/* Left Column: Info */}
         <div className="lg:col-span-4 flex flex-col gap-6">
            <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md border-t-2 border-primary/20">
               <CardHeader className="bg-muted/30 pb-3 border-b border-border/50">
@@ -210,7 +239,7 @@ export default function ComplaintDetails() {
            </Card>
         </div>
 
-        {/* العمود الأيمن: الشات الموحد (محادثة + سجل + ملاحظات) */}
+        {/* Right Column: Chat Stream */}
         <div className="lg:col-span-8 flex flex-col h-[750px] bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            <div className="p-4 border-b bg-muted/10 flex justify-between items-center shrink-0">
               <div className="flex items-center gap-3">
@@ -224,7 +253,6 @@ export default function ComplaintDetails() {
               </div>
            </div>
 
-           {/* ساحة النشاط الموحدة */}
            <div className="flex-1 overflow-y-auto p-6 space-y-8 bg-muted/5 custom-scrollbar flex flex-col">
               {events?.map((event) => {
                 const isSystemEvent = event.type === 'STATUS_CHANGE' || event.type === 'CREATE';
@@ -283,7 +311,6 @@ export default function ComplaintDetails() {
               })}
            </div>
 
-           {/* منطقة الإدخال الموحدة */}
            <div className="p-4 border-t bg-card shrink-0">
               <div className="flex flex-col gap-3">
                  <div className="flex items-center gap-2 bg-muted/40 p-1 rounded-md w-fit">
