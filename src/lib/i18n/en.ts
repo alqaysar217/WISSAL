@@ -194,6 +194,18 @@ export const en = {
   "security-privacy": "Security & Privacy",
   "general-inquiry": "General Inquiry",
 
+  // Common aliases for translation safety
+  "cards": "Bank Cards",
+  "accounts": "Bank Accounts",
+  "app": "Banking App",
+  "wallets": "Bin Dowal Pay",
+  "it": "Information Technology",
+  "finance": "Finance & Fees",
+  "hr": "Human Resources",
+  "security": "Security & Privacy",
+  "compliance": "Compliance & Audit",
+  "agents": "Agents & Service Points",
+
   // Field Translation Keys
   "acc-num": "Account Number",
   "wallet-num": "Wallet Number",

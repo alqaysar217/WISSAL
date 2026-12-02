@@ -182,6 +182,18 @@ export const ar = {
   "security-privacy": "الأمان والخصوصية",
   "general-inquiry": "استفسارات عامة",
 
+  // Common aliases for translation safety
+  "cards": "البطاقات المصرفية",
+  "accounts": "الحسابات المصرفية",
+  "app": "تطبيق البنك",
+  "wallets": "محفظة بن دول باي",
+  "it": "تقنية المعلومات",
+  "finance": "المالية والرسوم",
+  "hr": "الموارد البشرية",
+  "security": "الأمن والخصوصية",
+  "compliance": "الامتثال والرقابة",
+  "agents": "الوكلاء ونقاط الخدمة",
+
   // ترجمة معرفات الحقول (Field IDs)
   "acc-num": "رقم الحساب",
   "wallet-num": "رقم المحفظة",
@@ -226,7 +238,7 @@ export const ar = {
   // أزرار وحقول إضافية للنماذج
   edit: "تعديل",
   delete: "حذف",
-  full_name: "الاسم الكامل",
+  full_name: "Full Name",
   email: "البريد الإلكتروني",
   phone: "رقم الهاتف",
   password: "كلمة المرور",
