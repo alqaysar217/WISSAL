@@ -218,6 +218,13 @@ export const ar = {
   login_sessions: "سجلات دخول الموظفين",
   login_sessions_desc: "مراقبة نشاط الموظفين داخل النظام الإداري لضمان الأمن الرقمي",
   login_time: "وقت تسجيل الدخول",
+  logout_time: "وقت تسجيل الخروج",
+  duration: "المدة",
+  device_type: "نوع الجهاز",
+  location_and_ip: "الموقع وعنوان IP",
+  operating_system: "نظام التشغيل",
+  all_os: "كافة الأنظمة",
+  browser: "المتصفح",
   select_staff: "اختر الموظف المراد تعيينه...",
   select_shift: "اختر فترة المناوبة...",
   

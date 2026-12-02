@@ -217,6 +217,13 @@ export const en = {
   login_sessions: "Staff Sessions Log",
   login_sessions_desc: "Monitor staff activity within the administrative system for digital security.",
   login_time: "Login Time",
+  logout_time: "Logout Time",
+  duration: "Duration",
+  device_type: "Device Type",
+  location_and_ip: "Location & IP",
+  operating_system: "Operating System",
+  all_os: "All Systems",
+  browser: "Browser",
   select_staff: "Select employee to assign...",
   select_shift: "Select shift period...",
   
