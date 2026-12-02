@@ -21,7 +21,8 @@ import {
   UserPlus,
   Clock,
   Zap,
-  PlayCircle
+  PlayCircle,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,12 +55,17 @@ export default function ComplaintDetails() {
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  
+  // Attachments State
+  const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   // 1. Fetch Complaint Data
   const complaintRef = useMemoFirebase(() => 
@@ -96,6 +102,44 @@ export default function ComplaintDetails() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
+
+  // File Handling Helpers
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (replyAttachments.length + files.length > 6) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
+        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى في الرد الواحد." : "Maximum 6 images per reply.",
+      });
+      return;
+    }
+
+    const newAttachments = await Promise.all(files.map(async file => {
+      const base64 = await fileToBase64(file);
+      return {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        preview: file.type.startsWith('image/') ? base64 : '',
+        base64
+      };
+    }));
+    setReplyAttachments(prev => [...prev, ...newAttachments]);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const removeAttachment = (id: string) => {
+    setReplyAttachments(prev => prev.filter(a => a.id !== id));
+  };
 
   // Procedural Lifecycle Tracking for Sidebar
   const proceduralSteps = useMemo(() => {
@@ -163,9 +207,12 @@ export default function ComplaintDetails() {
   }, [events, isRtl]);
 
   const handleSendMessage = async () => {
-    if (!msgInput.trim() || !user || !complaintId || isDeleted || !complaint) return;
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || isDeleted || !complaint) return;
 
+    setIsSending(true);
     try {
+      const base64List = replyAttachments.map(a => a.base64);
+
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: isInternalMode ? 'INTERNAL_NOTE' : 'MESSAGE',
         actorId: user.uid,
@@ -173,6 +220,7 @@ export default function ComplaintDetails() {
         actorType: 'EMPLOYEE',
         descriptionAr: msgInput,
         descriptionEn: msgInput,
+        attachments: base64List,
         createdAt: serverTimestamp(),
         metadata: { isInternal: isInternalMode }
       });
@@ -192,8 +240,12 @@ export default function ComplaintDetails() {
       }
 
       setMsgInput('');
+      setReplyAttachments([]);
     } catch (e) {
       console.error(e);
+      toast({ variant: "destructive", title: isRtl ? "فشل الإرسال" : "Send Failed" });
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -509,6 +561,14 @@ export default function ComplaintDetails() {
                              {isRtl ? (event.descriptionAr || event.descriptionEn) : (event.descriptionEn || event.descriptionAr)}
                            </ReactMarkdown>
                         </div>
+
+                        {(event as any).attachments && (event as any).attachments.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
+                            {(event as any).attachments.map((b64: string, idx: number) => (
+                              <img key={idx} src={b64} alt="attachment" className="rounded-lg w-full aspect-square object-cover bg-black/10" />
+                            ))}
+                          </div>
+                        )}
                      </div>
                      <div className={cn("flex items-center gap-2 px-1", isRtl ? (isCustomer ? "flex-row-reverse" : "flex-row") : (isCustomer ? "flex-row" : "flex-row-reverse"))}>
                         <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-60">
@@ -521,68 +581,98 @@ export default function ComplaintDetails() {
               <div ref={chatEndRef} />
            </div>
 
-           {/* 4. Compact Action Bar (Fixed at bottom of chat) */}
+           {/* 4. Compact Action Bar */}
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20">
-              <div className="max-w-6xl mx-auto flex items-center gap-2">
+              <div className="max-w-6xl mx-auto space-y-2">
                  
-                 {/* Mode Toggle Control */}
-                 <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
-                    <button 
-                      onClick={() => setIsInternalMode(false)}
-                      disabled={isDeleted}
-                      title={isRtl ? 'تواصل مع العميل' : 'Public Reply'}
+                 {/* Attachment Previews */}
+                 {replyAttachments.length > 0 && (
+                    <div className="flex gap-2 overflow-x-auto pb-2 px-2 animate-in slide-in-from-bottom-2">
+                      {replyAttachments.map(a => (
+                        <div key={a.id} className="relative shrink-0 w-12 h-12 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
+                          {a.preview ? <img src={a.preview} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><Paperclip className="w-4 h-4" /></div>}
+                          <button 
+                            onClick={() => removeAttachment(a.id)}
+                            className="absolute -top-1 -right-1 p-0.5 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                 )}
+
+                 <div className="flex items-center gap-2">
+                    {/* Mode Toggle Control */}
+                    <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
+                        <button 
+                          onClick={() => setIsInternalMode(false)}
+                          disabled={isDeleted}
+                          title={isRtl ? 'تواصل مع العميل' : 'Public Reply'}
+                          className={cn(
+                            "p-2 rounded-md transition-all",
+                            !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted"
+                          )}
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                        </button>
+                        <button 
+                          onClick={() => setIsInternalMode(true)}
+                          title={isRtl ? 'حوار بين الأقسام' : 'Internal Note'}
+                          className={cn(
+                            "p-2 rounded-md transition-all",
+                            isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted"
+                          )}
+                        >
+                          <Lock className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    {/* Integrated Input Row */}
+                    <div className={cn(
+                      "flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10",
+                      isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40",
+                      isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
+                    )}>
+                        <Input 
+                          className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8 placeholder:text-muted-foreground/40" 
+                          placeholder={isInternalMode ? (isRtl ? "رسالة للقسم (داخلية)..." : "Internal message...") : (isRtl ? "اكتب ردك للعميل..." : "Reply to customer...")}
+                          value={msgInput}
+                          onChange={(e) => setMsgInput(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                          disabled={isDeleted && !isInternalMode || isSending}
+                        />
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-7 w-7 rounded-lg shrink-0 text-muted-foreground hover:text-primary"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isSending}
+                        >
+                          <Paperclip className="w-4 h-4" />
+                        </Button>
+                        <input 
+                          type="file" 
+                          ref={fileInputRef} 
+                          className="hidden" 
+                          multiple 
+                          accept="image/*,application/pdf" 
+                          onChange={handleFileChange} 
+                        />
+                    </div>
+
+                    <Button 
+                      size="icon"
                       className={cn(
-                        "p-2 rounded-md transition-all",
-                        !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted"
+                        "w-10 h-10 rounded-xl shadow-lg transition-all active:scale-90 shrink-0 border-none", 
+                        isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10",
+                        (isDeleted && !isInternalMode) ? "opacity-50 pointer-events-none" : ""
                       )}
+                      onClick={handleSendMessage}
+                      disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isDeleted && !isInternalMode) || isSending}
                     >
-                      <MessageSquare className="w-4 h-4" />
-                    </button>
-                    <button 
-                      onClick={() => setIsInternalMode(true)}
-                      title={isRtl ? 'حوار بين الأقسام' : 'Internal Note'}
-                      className={cn(
-                        "p-2 rounded-md transition-all",
-                        isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted"
-                      )}
-                    >
-                      <Lock className="w-4 h-4" />
-                    </button>
-                 </div>
-
-                 {/* Integrated Input Row */}
-                 <div className={cn(
-                   "flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10",
-                   isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40",
-                   isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
-                 )}>
-                    <Input 
-                       className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8 placeholder:text-muted-foreground/40" 
-                       placeholder={isInternalMode ? (isRtl ? "رسالة للقسم (داخلية)..." : "Internal message...") : (isRtl ? "اكتب ردك للعميل..." : "Reply to customer...")}
-                       value={msgInput}
-                       onChange={(e) => setMsgInput(e.target.value)}
-                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                       disabled={isDeleted && !isInternalMode}
-                    />
-                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg shrink-0 text-muted-foreground hover:text-primary"><Paperclip className="w-4 h-4" /></Button>
-                 </div>
-
-                 <Button 
-                   size="icon"
-                   className={cn(
-                     "w-10 h-10 rounded-xl shadow-lg transition-all active:scale-90 shrink-0 border-none", 
-                     isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10",
-                     isDeleted && !isInternalMode && "opacity-50 pointer-events-none"
-                   )}
-                   onClick={handleSendMessage}
-                   disabled={!msgInput.trim() || (isDeleted && !isInternalMode)}
-                 >
-                    <Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />
-                 </Button>
-
-                 {/* Visual Shield Alert Icon (Compact) */}
-                 <div className="hidden sm:flex items-center px-1">
-                    <ShieldAlert className={cn("w-4 h-4", isInternalMode ? "text-orange-500" : "text-primary", "opacity-40")} title={isRtl ? "قنوات التواصل المصرفية المؤمنة" : "Secure channels"} />
+                        {isSending ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+                    </Button>
                  </div>
               </div>
            </div>
