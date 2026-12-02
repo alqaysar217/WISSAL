@@ -16,7 +16,9 @@ import {
   X, 
   Image as ImageIcon,
   Search,
-  ChevronDown
+  ChevronDown,
+  AlertCircle,
+  Hash
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -39,7 +41,7 @@ import {
 } from "@/components/ui/popover";
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -48,7 +50,7 @@ interface ComplaintsHeaderProps {
 }
 
 export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
-  const { t, permissions, lang } = useERP();
+  const { t, permissions, lang, userProfile } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -66,6 +68,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [channel, setChannel] = useState('');
   const [description, setDescription] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
+  const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
 
   // Search States for Selects
   const [catSearch, setCatSearch] = useState('');
@@ -76,6 +79,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const isRtl = lang === 'ar';
 
   const selectedCategory = COMPLAINT_CATEGORIES.find(c => c.id === categoryId);
+  const selectedType = selectedCategory?.types.find(t => t.id === typeId);
 
   const filteredCategories = useMemo(() => {
     return COMPLAINT_CATEGORIES.filter(c => 
@@ -92,41 +96,15 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     );
   }, [selectedCategory, typeSearch]);
 
-  // Image processing logic
-  const compressImage = (file: File): Promise<string> => {
+  const handleDynamicChange = (fieldId: string, value: string) => {
+    setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
+  };
+
+  const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const MAX_WIDTH = 600;
-          const MAX_HEIGHT = 600;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > height) {
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
-          } else {
-            if (height > MAX_HEIGHT) {
-              width *= MAX_HEIGHT / height;
-              height = MAX_HEIGHT;
-            }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.4);
-          resolve(dataUrl);
-        };
-        img.onerror = reject;
-      };
+      reader.onload = (event) => resolve(event.target?.result as string);
       reader.onerror = reject;
     });
   };
@@ -144,10 +122,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
     setProcessingImages(true);
     try {
-      const processedImages = await Promise.all(files.map(file => compressImage(file)));
-      setAttachments(prev => [...prev, ...processedImages]);
+      const b64Images = await Promise.all(files.map(file => fileToBase64(file)));
+      setAttachments(prev => [...prev, ...b64Images]);
     } catch (err) {
-      console.error("Compression Error:", err);
+      console.error("File Processing Error:", err);
     } finally {
       setProcessingImages(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -158,7 +136,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     setAttachments(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (!firestore || !user) return;
     setLoading(true);
 
@@ -166,33 +144,54 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
     const complaintData = {
       referenceNumber: refNumber,
-      customerId: `EMP-${user.uid.substring(0, 5)}`,
+      customerId: `EXT-${customerPhone.substring(0, 5)}`, // معرف افتراضي للعملاء من خارج التطبيق
       customerName,
       customerPhone,
       categoryId,
       typeId,
       entryChannel: channel,
       status: 'NEW',
-      priority: selectedCategory?.types.find(t => t.id === typeId)?.defaultPriority || 'MEDIUM',
+      priority: selectedType?.defaultPriority || 'MEDIUM',
       description,
-      dynamicFields: {},
+      dynamicFields: dynamicValues,
       attachments, 
+      assignedDepartment: categoryId, // توجيه أولي للقسم المختار
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       createdBy: user.uid,
-      employeeName: user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
+      employeeName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
     };
 
-    addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
+    try {
+      const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
+      
+      complaintRefPromise?.then(async (ref) => {
+        if (ref) {
+          // تسجيل حدث الإنشاء
+          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+            type: 'CREATE',
+            actorId: user.uid,
+            actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
+            actorType: 'EMPLOYEE',
+            descriptionAr: `تم تسجيل بلاغ يدوي عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)}`,
+            descriptionEn: `Manual complaint registered via ${channel}`,
+            createdAt: serverTimestamp(),
+          });
+        }
+      });
 
-    setIsOpen(false);
-    resetForm();
-    setLoading(false);
-    toast({
-      variant: "success",
-      title: isRtl ? 'تم الحفظ' : 'Saved',
-      description: isRtl ? 'تم تسجيل البلاغ بنجاح' : 'Complaint registered successfully',
-    });
+      setIsOpen(false);
+      resetForm();
+      toast({
+        variant: "success",
+        title: isRtl ? 'تم الحفظ' : 'Saved',
+        description: isRtl ? 'تم تسجيل البلاغ بنجاح وتوثيقه باسمك' : 'Complaint registered successfully under your name',
+      });
+    } catch (err) {
+      console.error("Save Error:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const resetForm = () => {
@@ -203,6 +202,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     setChannel('');
     setDescription('');
     setAttachments([]);
+    setDynamicValues({});
     setCatSearch('');
     setTypeSearch('');
   };
@@ -232,16 +232,17 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               <Plus className="w-4 h-4" /> {t('new_complaint')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl transition-colors">
+          <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-none shadow-2xl p-0 rounded-xl transition-colors custom-scrollbar">
             <div className="bg-premium-gradient p-6 text-white relative shrink-0">
               <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
               <div className={cn("relative z-10 flex flex-col", isRtl ? "text-right" : "text-left")}>
                 <h2 className="text-xl font-black text-white">{t('new_complaint')}</h2>
-                <p className="text-white/70 text-xs font-medium">{t('new_complaint_desc')}</p>
+                <p className="text-white/70 text-xs font-medium">{isRtl ? 'تسجيل بلاغ خارجي نيابة عن العميل وتوجيهه للقسم المختص' : 'Register external complaint for customer and route to dept'}</p>
               </div>
             </div>
             
             <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+              {/* Customer Identity */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <User className="w-3.5 h-3.5 text-primary" /> {t('customer')}
@@ -255,9 +256,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Input value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} placeholder="7XXXXXXXX" className="ltr font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all" />
               </div>
 
+              {/* Department & Type */}
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')}
+                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')} (القسم الموجه له)
                 </Label>
                 <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
                   <PopoverTrigger asChild>
@@ -275,7 +277,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredCategories.map(cat => (
-                        <button key={cat.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setIsCatOpen(false); }}>
+                        <button key={cat.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setDynamicValues({}); setIsCatOpen(false); }}>
                           {isRtl ? cat.nameAr : cat.nameEn}
                         </button>
                       ))}
@@ -291,7 +293,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
                   <PopoverTrigger asChild>
                     <Button variant="outline" disabled={!categoryId} className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5 hover:bg-background transition-all">
-                      {typeId ? (isRtl ? selectedCategory?.types.find(t => t.id === typeId)?.nameAr : selectedCategory?.types.find(t => t.id === typeId)?.nameEn) : t('select_type')}
+                      {typeId ? (isRtl ? selectedType?.nameAr : selectedType?.nameEn) : t('select_type')}
                       <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                     </Button>
                   </PopoverTrigger>
@@ -304,7 +306,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredTypes.map(type => (
-                        <button key={type.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setIsTypeOpen(false); }}>
+                        <button key={type.id} className={cn("w-full px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setDynamicValues({}); setIsTypeOpen(false); }}>
                           {isRtl ? type.nameAr : type.nameEn}
                         </button>
                       ))}
@@ -313,18 +315,45 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 </Popover>
               </div>
 
+              {/* Dynamic Technical Fields */}
+              {selectedType && selectedType.fields.length > 0 && (
+                <div className="md:col-span-2 space-y-4 py-4 border-y border-dashed border-primary/10">
+                   <div className="flex items-center gap-2 text-primary">
+                      <Hash className="w-4 h-4" />
+                      <span className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'البيانات الفنية المطلوبة' : 'Required Technical Data'}</span>
+                   </div>
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {selectedType.fields.map(field => (
+                        <div key={field.id} className="space-y-2">
+                           <Label className="text-[11px] font-bold text-foreground">
+                              {isRtl ? field.labelAr : field.labelEn}
+                              {field.required && <span className="text-destructive mr-1">*</span>}
+                           </Label>
+                           <Input 
+                              className="h-11 rounded-lg bg-background border-primary/5 font-bold text-xs focus:ring-4 ring-primary/5 transition-all"
+                              placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
+                              value={dynamicValues[field.id] || ''}
+                              onChange={(e) => handleDynamicChange(field.id, e.target.value)}
+                           />
+                        </div>
+                      ))}
+                   </div>
+                </div>
+              )}
+
+              {/* Entry Channel */}
               <div className="space-y-2 md:col-span-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <Smartphone className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')}
+                  <MessageCircle className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')} (القناة التي وردت منها المشكلة)
                 </Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  <ChannelButton active={channel === 'APP'} onClick={() => setChannel('APP')} icon={Smartphone} label={t('channel_app')} />
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                   <ChannelButton active={channel === 'WHATSAPP'} onClick={() => setChannel('WHATSAPP')} icon={MessageCircle} label={t('channel_whatsapp')} />
                   <ChannelButton active={channel === 'CALL'} onClick={() => setChannel('CALL')} icon={Phone} label={t('channel_call')} />
                   <ChannelButton active={channel === 'BRANCH'} onClick={() => setChannel('BRANCH')} icon={Building2} label={t('channel_branch')} />
                 </div>
               </div>
 
+              {/* Description */}
               <div className="md:col-span-2 space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'وصف وتفاصيل البلاغ' : 'Complaint Details'}
@@ -332,6 +361,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                 <Textarea value={description} onChange={e => setDescription(e.target.value)} className="min-h-[120px] font-medium text-xs resize-none rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all p-4" placeholder={t('description_placeholder')} />
               </div>
 
+              {/* Attachments */}
               <div className="md:col-span-2 space-y-3">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
                   <ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')} (Max 6)
