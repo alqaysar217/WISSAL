@@ -52,14 +52,14 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [msgInput, setMsgInput] = useState('');
-  const [isInternalMode, setIsInternalMode] = useState(true); // Default to true now
+  const [isInternalMode, setIsInternalMode] = useState(true); 
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
@@ -83,12 +83,30 @@ export default function ComplaintDetails() {
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
   const isStaffOriginated = complaint && complaint.entryChannel !== 'APP';
 
+  // صلاحية التواصل مع العميل: المطور، الإدارة العليا، ومدراء وموظفي خدمة العملاء
+  const canChatWithCustomer = useMemo(() => {
+    if (!userProfile) return false;
+    return !!(
+      userProfile.isDeveloper || 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'TOP_MANAGEMENT' || 
+      userProfile.department === 'customer_service'
+    );
+  }, [userProfile]);
+
   // Automatically adjust view mode based on origin
   useEffect(() => {
     if (isStaffOriginated) {
       setIsInternalMode(true);
+    } else {
+      // إذا كان من التطبيق، نبدأ بوضع العميل إذا كان المستخدم مخولاً
+      if (canChatWithCustomer) {
+        setIsInternalMode(false);
+      } else {
+        setIsInternalMode(true);
+      }
     }
-  }, [isStaffOriginated]);
+  }, [isStaffOriginated, canChatWithCustomer]);
 
   // 3. Filtered Events based on View Mode (Internal vs Public)
   const filteredEvents = useMemo(() => {
@@ -96,12 +114,10 @@ export default function ComplaintDetails() {
     
     return events.filter(e => {
       if (isInternalMode) {
-        // Mode: Internal Only
-        // Show notes, transfers, and status changes. Hide public messages.
+        // في الوضع الداخلي: يظهر كل شيء متعلق بالأقسام والتحويلات، ونخفي رسائل العميل
         return e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE';
       } else {
-        // Mode: Public/Customer Facing
-        // Show messages, status changes, and original creation. Hide internal notes/transfers.
+        // في وضع العميل: تظهر الرسائل العامة فقط والبيانات الأساسية
         return e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE';
       }
     });
@@ -274,7 +290,6 @@ export default function ComplaintDetails() {
       metadata: { status: newStatus }
     });
 
-    // Notify customer only if it's an app-originated complaint
     if (complaint.entryChannel === 'APP') {
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
@@ -497,8 +512,8 @@ export default function ComplaintDetails() {
            
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
               
-              {/* Context Info (For Internal Mode or Staff-Originated Complaints) */}
-              {(isInternalMode || isStaffOriginated) && (
+              {/* Context Info الفقاعة الأساسية */}
+              {((isInternalMode || isStaffOriginated) || !isInternalMode) && (
                 <div className={cn(
                   "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4",
                   isRtl ? "mr-auto items-end" : "ml-auto items-start"
@@ -657,16 +672,16 @@ export default function ComplaintDetails() {
                  )}
 
                  <div className="flex items-center gap-2">
-                    {/* Mode Toggle Control - Disabled if staff-originated */}
+                    {/* Mode Toggle Control */}
                     <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
                         <button 
-                          onClick={() => !isStaffOriginated && setIsInternalMode(false)}
-                          disabled={isDeleted || isStaffOriginated}
-                          title={isStaffOriginated ? (isRtl ? 'بلاغ داخلي - لا يوجد تواصل مع العميل' : 'Internal Ticket - No Customer Channel') : (isRtl ? 'تواصل مع العميل' : 'Public Reply')}
+                          onClick={() => canChatWithCustomer && setIsInternalMode(false)}
+                          disabled={isDeleted || !canChatWithCustomer}
+                          title={!canChatWithCustomer ? (isRtl ? 'غير مصرح لك بالتواصل مع العميل' : 'Not authorized to chat with customer') : (isRtl ? 'تواصل مع العميل' : 'Public Reply')}
                           className={cn(
                             "p-2 rounded-md transition-all",
                             !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted",
-                            isStaffOriginated && "opacity-30 cursor-not-allowed"
+                            (!canChatWithCustomer || isDeleted) && "opacity-30 cursor-not-allowed"
                           )}
                         >
                           <MessageSquare className="w-4 h-4" />
@@ -691,7 +706,7 @@ export default function ComplaintDetails() {
                     )}>
                         <Input 
                           className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8 placeholder:text-muted-foreground/40" 
-                          placeholder={isInternalMode ? (isRtl ? "رسالة للقسم (داخلية)..." : "Internal message...") : (isRtl ? "اكتب ردك للعميل..." : "Reply to customer...")}
+                          placeholder={isInternalMode ? (isRtl ? "رسالة للقسم (داخلية)..." : "Internal message...") : (isRtl ? "رد مباشر للعميل..." : "Direct reply to customer...")}
                           value={msgInput}
                           onChange={(e) => setMsgInput(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
