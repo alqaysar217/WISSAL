@@ -12,20 +12,16 @@ import {
   CheckCircle2, 
   Send,
   Paperclip,
-  FileText,
   ShieldAlert,
   Loader2,
   Image as ImageIcon,
   Lock,
   ArrowRightLeft,
-  Trash2,
   UserCheck,
   UserPlus,
   Clock,
   Zap,
-  ChevronDown,
-  PlayCircle,
-  Users
+  PlayCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -79,12 +75,29 @@ export default function ComplaintDetails() {
 
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
 
-  // Scroll to bottom on new messages
+  // 3. Filtered Events based on View Mode (Internal vs Public)
+  const filteredEvents = useMemo(() => {
+    if (!events) return [];
+    
+    return events.filter(e => {
+      if (isInternalMode) {
+        // Mode: Internal Only
+        // Show notes, transfers, and status changes. Hide public messages.
+        return e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE';
+      } else {
+        // Mode: Public/Customer Facing
+        // Show messages, status changes, and original creation. Hide internal notes/transfers.
+        return e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE';
+      }
+    });
+  }, [events, isInternalMode]);
+
+  // Scroll to bottom on new messages or mode switch
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [events]);
+  }, [filteredEvents]);
 
-  // 3. Procedural Lifecycle Tracking
+  // Procedural Lifecycle Tracking for Sidebar
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
     
@@ -226,7 +239,6 @@ export default function ComplaintDetails() {
       updatedAt: serverTimestamp() 
     });
 
-    // Create a special internal note explaining the transfer reason
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'INTERNAL_NOTE',
       actorId: user?.uid || '',
@@ -264,8 +276,8 @@ export default function ComplaintDetails() {
   return (
     <div className="flex flex-col gap-3 animate-in fade-in duration-500 max-w-[1600px] mx-auto pb-2 h-[calc(100vh-80px)]" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* 1. Compact Header Area */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-xl shadow-sm border border-border/50 shrink-0">
+      {/* 1. Header Area */}
+      <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
             {isRtl ? <ArrowRight className="w-4 h-4" /> : <ArrowRight className="w-4 h-4 rotate-180" />}
@@ -336,10 +348,9 @@ export default function ComplaintDetails() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
         
-        {/* 2. Left Sidebar (Identity & Path) - Compact */}
+        {/* 2. Left Sidebar (Identity & Path) */}
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1">
-           
-           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 shrink-0 overflow-hidden">
+           <Card className="border-none shadow-sm bg-card rounded-md border border-border/50 shrink-0 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                     <User className="w-3.5 h-3.5 text-primary" /> {t('customer')}
@@ -356,13 +367,15 @@ export default function ComplaintDetails() {
                     </div>
                  </div>
                  
-                 <div className="flex justify-between items-center p-2.5 bg-muted/20 rounded-lg border border-border/30">
-                    <span className="text-[9px] font-black text-muted-foreground uppercase">{t('entry_channel_label')}</span>
-                    <span className="text-[10px] font-black text-primary">
-                       {complaint.entryChannel 
-                         ? (isRtl ? (t(`channel_${complaint.entryChannel.toLowerCase()}` as any)) : complaint.entryChannel) 
-                         : (isRtl ? 'تطبيق الجوال' : 'Mobile App')}
-                    </span>
+                 <div className="grid grid-cols-1 gap-2 pt-2">
+                    <div className="flex justify-between items-center p-2 bg-muted/20 rounded-md border border-border/30">
+                       <span className="text-[9px] font-black text-muted-foreground uppercase">{t('entry_channel_label')}</span>
+                       <span className="text-[10px] font-black text-primary">
+                          {complaint.entryChannel 
+                            ? t(('channel_' + complaint.entryChannel.toLowerCase()) as any)
+                            : (isRtl ? 'تطبيق الجوال' : 'Mobile App')}
+                       </span>
+                    </div>
                  </div>
                  
                  <div className="space-y-2">
@@ -372,11 +385,11 @@ export default function ComplaintDetails() {
                     {(complaint as any).attachments && (complaint as any).attachments.length > 0 ? (
                        <div className="grid grid-cols-2 gap-2">
                           {(complaint as any).attachments.map((base64: string, i: number) => (
-                            <img key={i} src={base64} alt="att" className="rounded-lg border border-border/50 bg-muted aspect-square object-cover hover:scale-105 transition-transform cursor-pointer shadow-sm" />
+                            <img key={i} src={base64} alt="att" className="rounded-md border border-border/50 bg-muted aspect-square object-cover hover:scale-105 transition-transform cursor-pointer shadow-sm" />
                           ))}
                        </div>
                     ) : (
-                      <p className="text-[9px] text-muted-foreground italic text-center py-4 bg-muted/10 rounded-lg border border-dashed border-border/40 opacity-50">
+                      <p className="text-[9px] text-muted-foreground italic text-center py-4 bg-muted/10 rounded-md border border-dashed border-border/40 opacity-50">
                         {isRtl ? 'لا توجد مرفقات' : 'No attachments'}
                       </p>
                     )}
@@ -384,16 +397,15 @@ export default function ComplaintDetails() {
               </CardContent>
            </Card>
 
-           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 shrink-0 overflow-hidden">
+           <Card className="border-none shadow-sm bg-card rounded-md border border-border/50 shrink-0 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
                  <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
-                    <UserCheck className="w-3.5 h-3.5 text-orange-500" /> {isRtl ? 'المسار الإجرائي' : 'Path'}
+                    <UserCheck className="w-3.5 h-3.5 text-orange-500" /> {isRtl ? 'المسار الإجرائي الحقيقي' : 'Procedural Path'}
                  </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-3">
                  <div className="flex flex-col gap-4 relative">
                     <div className={cn("absolute top-1 w-0.5 h-[calc(100%-10px)] bg-border/50", isRtl ? "right-3" : "left-3")} />
-                    
                     {proceduralSteps.length > 0 ? proceduralSteps.map((step) => (
                       <LifecycleStep 
                         key={step.id} 
@@ -408,7 +420,7 @@ export default function ComplaintDetails() {
                     )) : (
                       <div className="flex flex-col items-center py-4 opacity-30 gap-2">
                          <Clock className="w-6 h-6" />
-                         <span className="text-[9px] font-black uppercase tracking-widest">{isRtl ? 'بانتظار البدء' : 'Pending'}</span>
+                         <span className="text-[9px] font-black uppercase tracking-widest">{isRtl ? 'بانتظار المراجعة' : 'Awaiting Review'}</span>
                       </div>
                     )}
                  </div>
@@ -416,42 +428,46 @@ export default function ComplaintDetails() {
            </Card>
         </div>
 
-        {/* 3. Main Action Chat Area - Expanded View */}
-        <div className="lg:col-span-9 flex flex-col bg-card rounded-xl shadow-sm border border-border/50 overflow-hidden">
+        {/* 3. Main Action Chat Area */}
+        <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden">
            
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
-              <div className={cn(
-                "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700",
-                isRtl ? "mr-auto items-end" : "ml-auto items-start"
-              )}>
-                 <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
-                    <div className="flex items-center gap-2 mb-3 border-b border-white/20 pb-2">
-                       <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">{isRtl ? 'البلاغ الأصلي' : 'Original'}</Badge>
-                       <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
-                    </div>
-                    
-                    <p className="font-medium whitespace-pre-wrap leading-snug mb-4 text-xs">{complaint.description}</p>
-                    
-                    {Object.keys(complaint.dynamicFields || {}).length > 0 && (
-                      <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
-                        {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                          <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/15 transition-all shadow-inner">
-                             <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
-                             <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
-                          </div>
-                        ))}
+              {/* Original Complaint Bubble */}
+              {!isInternalMode && (
+                <div className={cn(
+                  "flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700",
+                  isRtl ? "mr-auto items-end" : "ml-auto items-start"
+                )}>
+                   <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group">
+                      <div className="absolute top-0 right-0 p-1 opacity-5"><Zap className="w-16 h-16" /></div>
+                      <div className="flex items-center gap-2 mb-3 border-b border-white/20 pb-2">
+                         <Badge className="bg-white/20 text-white border-none text-[8px] font-black uppercase px-2 py-0.5">{isRtl ? 'البلاغ الأصلي' : 'Original'}</Badge>
+                         <span className="text-[10px] font-black opacity-60 tracking-wider">#{complaint.referenceNumber}</span>
                       </div>
-                    )}
-                 </div>
-                 <div className={cn("flex items-center gap-2 px-1", isRtl ? "flex-row-reverse" : "flex-row")}>
-                    <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
-                      {complaint.customerName} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'HH:mm a') : '...'}
-                    </span>
-                 </div>
-              </div>
+                      
+                      <p className="font-medium whitespace-pre-wrap leading-snug mb-4 text-xs">{complaint.description}</p>
+                      
+                      {Object.keys(complaint.dynamicFields || {}).length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-3 border-t border-white/10">
+                          {Object.entries(complaint.dynamicFields).map(([key, val]) => (
+                            <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 hover:bg-white/15 transition-all shadow-inner">
+                               <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
+                               <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                   </div>
+                   <div className={cn("flex items-center gap-2 px-1", isRtl ? "flex-row-reverse" : "flex-row")}>
+                      <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
+                        {complaint.customerName} • {complaint.createdAt ? format(complaint.createdAt.toDate(), 'HH:mm a') : '...'}
+                      </span>
+                   </div>
+                </div>
+              )}
 
-              {events?.filter(e => e.type !== 'CREATE').map((event) => {
+              {/* Chat Stream (Filtered by Mode) */}
+              {filteredEvents.filter(e => e.type !== 'CREATE').map((event) => {
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
                 const isInternal = event.type === 'INTERNAL_NOTE';
                 const isCustomer = event.actorType === 'CUSTOMER';
@@ -463,7 +479,7 @@ export default function ComplaintDetails() {
                        <div className="bg-muted/40 border border-border/50 px-4 py-1.5 rounded-full flex items-center gap-3 shadow-sm">
                           <div className={cn("w-1.5 h-1.5 rounded-full", event.type === 'TRANSFER' ? "bg-orange-500" : "bg-green-500")} />
                           <span className="text-[9px] font-black text-muted-foreground uppercase opacity-80">
-                             {isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                             {isRtl ? (event.descriptionAr || event.descriptionEn) : (event.descriptionEn || event.descriptionAr)} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
                           </span>
                        </div>
                     </div>
@@ -505,7 +521,7 @@ export default function ComplaintDetails() {
               <div ref={chatEndRef} />
            </div>
 
-           {/* 4. Compact Compact Action Row - The request change */}
+           {/* 4. Compact Action Bar (Fixed at bottom of chat) */}
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20">
               <div className="max-w-6xl mx-auto flex items-center gap-2">
                  
