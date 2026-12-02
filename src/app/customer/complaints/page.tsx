@@ -111,7 +111,7 @@ export default function ComplaintsList() {
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
             <h1 className="text-xl font-bold tracking-tight text-foreground">{t('my_complaints_nav')}</h1>
             <p className="text-muted-foreground text-[11px]">
-              {isRtl ? 'تتبع بلاغاتك وابحث في التفاصيل بدقة' : 'Track your complaints and search details accurately'}
+              {t('my_complaints_desc')}
             </p>
           </div>
           <Link href="/customer/complaints/new">
@@ -135,7 +135,7 @@ export default function ComplaintsList() {
                 "w-full h-12 bg-card/80 dark:bg-card/40 backdrop-blur-md border border-primary/10 rounded-md text-sm font-bold focus:border-primary focus:ring-4 focus:ring-primary/5 transition-all outline-none shadow-sm",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )}
-              placeholder={isRtl ? 'رقم البلاغ أو نص المشكلة...' : 'Ref ID or problem text...'}
+              placeholder={t('search_complaints_placeholder')}
             />
           </div>
 
@@ -145,7 +145,7 @@ export default function ComplaintsList() {
               "w-12 h-12 flex items-center justify-center rounded-md border border-primary/10 transition-all active:scale-90 shadow-sm backdrop-blur-md",
               sortOrder === 'asc' ? "bg-primary text-white" : "bg-card/80 text-primary"
             )}
-            title={isRtl ? 'ترتيب زمني' : 'Sort by date'}
+            title={t('sort_by_date')}
           >
             {sortOrder === 'desc' ? <ArrowDownWideNarrow className="w-5 h-5" /> : <ArrowUpNarrowWide className="w-5 h-5" />}
           </button>
@@ -238,9 +238,9 @@ export default function ComplaintsList() {
               <Inbox className="w-10 h-10 text-primary/20" />
             </div>
             <div className="space-y-1.5">
-              <p className="font-black text-sm">{isRtl ? 'لا توجد نتائج مطابقة' : 'No matching results'}</p>
+              <p className="font-black text-sm">{t('no_results_found')}</p>
               <p className="text-[11px] text-muted-foreground px-10 leading-relaxed font-medium">
-                {isRtl ? 'حاول تغيير معايير البحث أو التصفية للعثور على ما تبحث عنه.' : 'Try changing search or filter criteria to find what you need.'}
+                {t('no_results_desc')}
               </p>
             </div>
           </div>

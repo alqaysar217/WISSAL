@@ -44,6 +44,7 @@ export const en = {
   security_desc: "Please do not share account numbers or secret codes with anyone outside the bank's official channels.",
   home: "Home",
   my_complaints_nav: "My Complaints",
+  my_complaints_desc: "Track your complaints and search details accurately",
   wissal_ai_nav: "Wissal AI",
   notifications_nav: "Notifications",
   profile_nav: "Profile",
@@ -139,6 +140,7 @@ export const en = {
   cancel: "Cancel",
   save_and_complete: "Save & Complete",
   search_placeholder: "Search here...",
+  search_complaints_placeholder: "Ref ID or problem text...",
   reset_pass_link: "Send Password Reset Link",
   select_dept: "Select Department...",
   select_role: "Select Role...",
@@ -219,6 +221,7 @@ export const en = {
   ascending: "Ascending",
   descending: "Descending",
   sort_by: "Sort By",
+  sort_by_date: "Sort by Date",
   date_from: "Date From",
   date_to: "Date To",
   add_new_shift: "Add Shift",
@@ -340,5 +343,8 @@ export const en = {
   timeline_chat: "Timeline & Solution",
   technical_info: "Technical Info",
   submitted_on: "Submitted On",
-  entry_channel_label: "Entry Channel"
+  entry_channel_label: "Entry Channel",
+  no_results_found: "No matching results",
+  no_results_desc: "Try changing search or filter criteria to find what you need.",
+  new: "New"
 }
