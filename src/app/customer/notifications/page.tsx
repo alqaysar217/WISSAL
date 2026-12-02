@@ -20,7 +20,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy, updateDoc, doc, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, query, where, updateDoc, doc, writeBatch } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 
@@ -36,17 +36,26 @@ export default function NotificationsPage() {
     setMounted(true);
   }, []);
 
-  // جلب التنبيهات الحقيقية
+  // جلب التنبيهات الحقيقية (بدون orderBy لتجنب خطأ الفهارس)
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'notifications'),
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.uid)
     );
   }, [firestore, user?.uid]);
 
-  const { data: notifications, isLoading } = useCollection(notifQuery);
+  const { data: rawNotifications, isLoading } = useCollection(notifQuery);
+
+  // ترتيب التنبيهات في الذاكرة لتجنب الحاجة لفهرس مركب
+  const notifications = useMemo(() => {
+    if (!rawNotifications) return [];
+    return [...rawNotifications].sort((a, b) => {
+      const dateA = a.createdAt?.toMillis() || 0;
+      const dateB = b.createdAt?.toMillis() || 0;
+      return dateB - dateA;
+    });
+  }, [rawNotifications]);
 
   const handleMarkAsRead = async (id: string, complaintId?: string) => {
     if (!firestore) return;
