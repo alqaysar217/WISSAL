@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -110,15 +109,15 @@ export default function ComplaintDetails() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
 
-  const sendNotification = async (targetId: string | null, targetDept: string | null, title: string, body: string, type: string) => {
+  const sendNotification = async (targetId: string | null, targetDept: string | null, titleAr: string, titleEn: string, bodyAr: string, bodyEn: string, type: string) => {
     if (!firestore) return;
     await addDoc(collection(firestore, 'notifications'), {
       userId: targetId,
       targetDepartment: targetDept,
-      titleAr: title,
-      titleEn: title,
-      bodyAr: body,
-      bodyEn: body,
+      titleAr,
+      titleEn,
+      bodyAr,
+      bodyEn,
       type: type,
       complaintId: complaintId,
       isRead: false,
@@ -179,19 +178,46 @@ export default function ComplaintDetails() {
         metadata: { isInternal: isInternalMode, staffDept: userProfile?.department }
       });
 
-      // إرسال إشعارات ذكية
       if (isInternalMode) {
-        const isFromSpecialized = userProfile?.department !== 'customer_service' && userProfile?.department !== 'call_center';
-        if (isFromSpecialized) {
-          // إذا رد القسم الفني، نخطر موظف خدمة العملاء (الذي أنشأ البلاغ أو الـ Assignee)
+        const isFromTechnical = userProfile?.department !== 'customer_service' && userProfile?.department !== 'call_center';
+        if (isFromTechnical) {
+          // الرد قادم من قسم فني -> نخطر موظفي CS/CC
+          ['customer_service', 'call_center'].forEach(async (dept) => {
+            await sendNotification(
+              null, 
+              dept, 
+              `رد داخلي من قسم ${t(userProfile?.department as any)}`,
+              `New internal reply from ${t(userProfile?.department as any)}`,
+              `تم إضافة ملاحظة جديدة على البلاغ ${complaint.referenceNumber}`,
+              `New internal note added to ${complaint.referenceNumber}`,
+              'MESSAGE'
+            );
+          });
+        } else {
+          // الرد قادم من CS/CC -> نخطر القسم المستهدف بالبلاغ
           await sendNotification(
-            complaint.createdBy || null, 
-            null, 
-            `رد جديد من قسم ${t(userProfile?.department as any)}`, 
-            `تم إضافة ملاحظة داخلية جديدة على البلاغ ${complaint.referenceNumber}`, 
+            null,
+            complaint.assignedDepartment || complaint.categoryId,
+            `استفسار جديد من خدمة العملاء`,
+            `New inquiry from Customer Service`,
+            `تم إضافة استفسار داخلي جديد على البلاغ ${complaint.referenceNumber}`,
+            `New internal inquiry added to ${complaint.referenceNumber}`,
             'MESSAGE'
           );
         }
+      } else {
+        // رد مباشر للعميل -> نخطر العميل في تطبيقه (اختياري حسب الحاجة)
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          titleAr: `رد جديد من البنك`,
+          titleEn: `New Message from Bank`,
+          bodyAr: `لديك رد جديد على بلاغك رقم ${complaint.referenceNumber}. يرجى التحقق من المحادثة.`,
+          bodyEn: `You have a new message regarding your complaint ${complaint.referenceNumber}.`,
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
       }
 
       setMsgInput('');
@@ -216,6 +242,22 @@ export default function ComplaintDetails() {
       createdAt: serverTimestamp(),
       metadata: { status: newStatus }
     });
+
+    // إخطار CS/CC بتحديث الحالة إذا كان المُحدِّث قسماً فنياً
+    if (userProfile?.department !== 'customer_service' && userProfile?.department !== 'call_center') {
+      ['customer_service', 'call_center'].forEach(async (dept) => {
+        await sendNotification(
+          null, 
+          dept, 
+          `تحديث حالة: ${complaint.referenceNumber}`,
+          `Status Update: ${complaint.referenceNumber}`,
+          `قام قسم ${t(userProfile?.department as any)} بتغيير حالة البلاغ إلى ${label}.`,
+          `Department ${t(userProfile?.department as any)} changed status to ${newStatus}.`,
+          'STATUS'
+        );
+      });
+    }
+
     toast({ title: isRtl ? "تم التحديث" : "Updated" });
   };
 
@@ -235,12 +277,13 @@ export default function ComplaintDetails() {
       metadata: { targetDept: selectedDept, reason: transferReason }
     });
 
-    // إخطار القسم الجديد
     await sendNotification(
       null, 
       selectedDept, 
       `بلاغ محول: ${complaint.referenceNumber}`, 
+      `New Transferred Complaint: ${complaint.referenceNumber}`,
       `تم تحويل بلاغ جديد لقسمكم بواسطة ${userProfile?.name}. السبب: ${transferReason}`, 
+      `A new complaint has been routed to your department by ${userProfile?.name}. Reason: ${transferReason}`,
       'TRANSFER'
     );
 
@@ -268,8 +311,6 @@ export default function ComplaintDetails() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 max-w-[1600px] mx-auto overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      
-      {/* 1. Header Area - Fixed */}
       <div className="flex flex-col md:flex-row items-center justify-between gap-4 bg-card p-3 rounded-md shadow-sm border border-border/50 shrink-0 mb-3 z-40 sticky top-0">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="h-8 w-8 rounded-md hover:bg-primary/5">
@@ -327,7 +368,6 @@ export default function ComplaintDetails() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-        
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar pr-1 pb-4">
            <Card className="border-none shadow-sm bg-card rounded-md border border-border/50 shrink-0 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
@@ -376,9 +416,7 @@ export default function ComplaintDetails() {
         </div>
 
         <div className="lg:col-span-9 flex flex-col bg-card rounded-md shadow-sm border border-border/50 overflow-hidden h-full">
-           
            <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 bg-muted/5 custom-scrollbar flex flex-col">
-              
               {(isInternalMode || isStaffOriginated) && (
                 <div className={cn("flex flex-col gap-1.5 max-w-[95%] animate-in fade-in duration-700 mb-4", isRtl ? "mr-auto items-end" : "ml-auto items-start")}>
                   <div className="p-4 rounded-xl text-[13px] leading-relaxed shadow-lg border bg-primary text-white border-primary relative overflow-hidden group w-full">
@@ -416,18 +454,16 @@ export default function ComplaintDetails() {
                             <p className="font-medium whitespace-pre-wrap leading-snug text-xs">{complaint.description}</p>
                         </div>
                         
-                        {(Object.keys(complaint.dynamicFields || {}).length > 0 || (complaint as any).attachments?.length > 0) && (
+                        {(Object.keys(complaint.dynamicFields || {}).length > 0) && (
                           <div className="space-y-3 pt-3 border-t border-white/10">
-                            {Object.keys(complaint.dynamicFields || {}).length > 0 && (
-                              <div className="flex flex-wrap gap-2">
-                                {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                                  <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner">
-                                    <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
-                                    <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                            <div className="flex flex-wrap gap-2">
+                              {Object.entries(complaint.dynamicFields).map(([key, val]) => (
+                                <div key={key} className="bg-white/10 px-3 py-1.5 rounded-lg flex items-center gap-2 shadow-inner">
+                                  <span className="text-[9px] font-black uppercase opacity-60">{t(key as any) || key}:</span>
+                                  <span className="text-[11px] font-black tracking-tight">{String(val)}</span>
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -484,8 +520,8 @@ export default function ComplaintDetails() {
                       <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
                           <button 
                             onClick={() => canChatWithCustomer && setIsInternalMode(false)} 
-                            disabled={isDeleted || !canChatWithCustomer} 
                             className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isDeleted) && "opacity-30 cursor-not-allowed")}
+                            disabled={!canChatWithCustomer || isDeleted}
                           >
                             <MessageSquare className="w-4 h-4" />
                           </button>

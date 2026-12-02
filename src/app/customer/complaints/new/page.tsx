@@ -47,7 +47,6 @@ export default function NewComplaint() {
 
   const [mounted, setMounted] = useState(false);
 
-  // جلب بيانات ملف المستخدم
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
@@ -55,7 +54,6 @@ export default function NewComplaint() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  // البحث عن فئة الاستفسارات العامة لتكون افتراضية
   const defaultCategory = useMemo(() => {
     return COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
   }, []);
@@ -74,7 +72,6 @@ export default function NewComplaint() {
 
   useEffect(() => {
     setMounted(true);
-    // ضبط القيم الافتراضية بعد التحميل
     setSelectedCategory(defaultCategory);
     setSelectedType(defaultCategory.types[0] || null);
   }, [defaultCategory]);
@@ -158,6 +155,7 @@ export default function NewComplaint() {
       dynamicFields: dynamicValues,
       attachments: base64Attachments,
       assignedDepartment: selectedCategory.id, 
+      entryChannel: 'APP',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -174,6 +172,21 @@ export default function NewComplaint() {
           descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال',
           descriptionEn: 'Complaint created via Wissal App',
           createdAt: serverTimestamp(),
+        });
+
+        // إخطار خدمة العملاء والكول سنتر
+        ['customer_service', 'call_center'].forEach(async (dept) => {
+          await addDoc(collection(firestore, 'notifications'), {
+            targetDepartment: dept,
+            titleAr: `بلاغ جديد من العميل: ${newRef}`,
+            titleEn: `New Customer Complaint: ${newRef}`,
+            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للمراجعة والتصنيف.`,
+            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs review.`,
+            type: 'SYSTEM',
+            complaintId: ref.id,
+            isRead: false,
+            createdAt: serverTimestamp()
+          });
         });
 
         try {

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -64,7 +63,6 @@ export default function ComplaintDetail() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const replyInputRef = useRef<HTMLInputElement>(null);
   
-  // States for Actions
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
@@ -74,13 +72,11 @@ export default function ComplaintDetail() {
     setMounted(true);
   }, []);
 
-  // جلب بيانات البلاغ
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // جلب المحادثة والأحداث
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
@@ -128,8 +124,8 @@ export default function ComplaintDetail() {
     setReplyAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  const handleSend = () => {
-    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore) return;
+  const handleSend = async () => {
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore || !complaint) return;
     
     setIsSending(true);
     const base64List = replyAttachments.map(a => a.base64);
@@ -147,6 +143,21 @@ export default function ComplaintDetail() {
 
     addDocumentNonBlocking(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
+    // إخطار خدمة العملاء والكول سنتر برد العميل
+    ['customer_service', 'call_center'].forEach(async (dept) => {
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: dept,
+        titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
+        titleEn: `New Customer Reply: ${complaint.referenceNumber}`,
+        bodyAr: `قام العميل ${complaint.customerName} بإضافة رد جديد على البلاغ.`,
+        bodyEn: `Customer ${complaint.customerName} has added a new reply to the complaint.`,
+        type: 'MESSAGE',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+    });
+
     setMsgInput('');
     setReplyAttachments([]);
     setIsSending(false);
@@ -193,7 +204,6 @@ export default function ComplaintDetail() {
     setIsDeleting(true);
 
     try {
-      // Soft Delete: Just change status and log it, don't actually delete from Firestore
       await updateDoc(complaintRef, { 
         status: 'DELETED_BY_CUSTOMER', 
         updatedAt: serverTimestamp() 
@@ -250,7 +260,6 @@ export default function ComplaintDetail() {
 
   return (
     <div className="flex flex-col min-h-full bg-background animate-in fade-in duration-500 transition-colors pb-32">
-      {/* Header */}
       <div className="sticky top-0 z-40 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b p-4 flex items-center justify-between transition-colors">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-md hover:bg-primary/5">
@@ -296,7 +305,6 @@ export default function ComplaintDetail() {
       </div>
 
       <div className="p-4 flex flex-col gap-6">
-        {/* Info Card */}
         <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-xl overflow-hidden border border-primary/5 transition-colors">
            <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
               <CardTitle className={cn("text-[10px] font-black uppercase tracking-widest flex items-center gap-2", isRtl ? "flex-row" : "flex-row-reverse")}>
@@ -330,7 +338,6 @@ export default function ComplaintDetail() {
            </CardContent>
         </Card>
 
-        {/* Chat Stream */}
         <div className="flex flex-col gap-4">
            <h3 className={cn("text-[10px] font-black uppercase flex items-center gap-2 px-1 tracking-widest text-foreground", isRtl ? "flex-row" : "flex-row-reverse")}>
               <MessageSquare className="w-4 h-4 text-primary" /> {t('timeline_chat')}
@@ -394,7 +401,6 @@ export default function ComplaintDetail() {
         </div>
       </div>
 
-      {/* Reply Bar - Chat Style */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 dark:bg-card/95 backdrop-blur-xl border-t border-border z-[70] transition-all duration-300">
          <div className="max-w-md mx-auto space-y-3">
             {replyAttachments.length > 0 && (
@@ -457,7 +463,6 @@ export default function ComplaintDetail() {
          </div>
       </div>
 
-      {/* Cancel Confirmation - Professional Centered Style */}
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
         <AlertDialogContent className="max-w-[300px] rounded-xl border-none border-t-4 border-orange-500 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-orange-500 to-orange-700 flex items-center justify-center shadow-xl shadow-orange-900/10 mb-4 animate-in zoom-in duration-500">
@@ -486,7 +491,6 @@ export default function ComplaintDetail() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Confirmation - Professional Centered Style */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="max-w-[300px] rounded-xl border-none border-t-4 border-destructive shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-destructive to-red-900 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
