@@ -30,17 +30,9 @@ export function Header() {
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
-      {/* Group 1: Sidebar Trigger & Current Context */}
+      {/* Group 1: Sidebar Trigger */}
       <div className="flex items-center gap-4">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
-        
-        {/* Department Indicator - Prominent and Translated */}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-primary/5 rounded-full border border-primary/10 transition-all animate-in fade-in slide-in-from-right-2 duration-500">
-           <Building2 className="w-3.5 h-3.5 text-primary" />
-           <span className="text-[11px] font-black text-primary uppercase tracking-tight">
-             {displayDept}
-           </span>
-        </div>
       </div>
 
       {/* Group 2: Utilities and Profile */}
@@ -85,8 +77,8 @@ export function Header() {
                 <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">
                   {displayName}
                 </span>
-                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter">
-                  {displayRole}
+                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter flex items-center gap-1">
+                  {displayRole} <span className="opacity-30 mx-0.5">•</span> {displayDept}
                 </span>
               </div>
               <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform group-hover:scale-105">
