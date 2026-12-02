@@ -232,6 +232,7 @@ export const ar = {
   status_cancelled: "ملغي",
   status_reopened: "معاد فتحه",
   status_deleted_by_customer: "محذوف بواسطة العميل",
+  all_statuses: "كافة الحالات",
   filter_by_status: "تصفية حسب الحالة",
   
   // أزرار وحقول إضافية للنماذج
@@ -287,7 +288,7 @@ export const ar = {
   search_domain: "ابحث في المجالات...",
   select_type: "اختر النوع...",
   search_type: "ابحث في الأنواع...",
-  type: "النوع",
+  type: "Type",
   entry_channel: "قناة الورود",
   description_placeholder: "اكتب وصفاً دقيقاً للمشكلة المصرفية هنا...",
   attachments: "المرفقات",

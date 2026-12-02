@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Search, RotateCcw, Filter, Download, Calendar, ArrowDownWideNarrow } from 'lucide-react';
@@ -66,7 +67,7 @@ export function FiltersBar({
         {/* 2. Sorting */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-accent hover:text-accent-foreground transition-all rounded-md shadow-sm shrink-0">
               <ArrowDownWideNarrow className="w-3.5 h-3.5 text-primary" /> {t('sort_by')}
             </Button>
           </PopoverTrigger>
@@ -89,7 +90,7 @@ export function FiltersBar({
         {/* 3. Period Selection */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-accent hover:text-accent-foreground transition-all rounded-md shadow-sm shrink-0">
               <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               {(dateFrom || dateTo) && (
                 <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
@@ -125,7 +126,7 @@ export function FiltersBar({
         {/* 4. Filter Popover */}
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-accent hover:text-accent-foreground transition-all rounded-md shadow-sm shrink-0">
               <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
             </Button>
           </PopoverTrigger>
@@ -139,9 +140,9 @@ export function FiltersBar({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all" className="font-bold">{t('all_statuses')}</SelectItem>
-                    <SelectItem value="NEW" className="font-bold">{t('new')}</SelectItem>
-                    <SelectItem value="IN_REVIEW" className="font-bold">{t('in_review')}</SelectItem>
-                    <SelectItem value="SOLVED" className="font-bold">{t('solved')}</SelectItem>
+                    <SelectItem value="NEW" className="font-bold">{t('status_new')}</SelectItem>
+                    <SelectItem value="IN_REVIEW" className="font-bold">{t('status_in_review')}</SelectItem>
+                    <SelectItem value="SOLVED" className="font-bold">{t('status_solved')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -165,7 +166,7 @@ export function FiltersBar({
         </Popover>
 
         {/* 5. Export & Reset */}
-        <Button variant="outline" onClick={onExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm">
+        <Button variant="outline" onClick={onExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-accent hover:text-accent-foreground transition-all rounded-md shadow-sm">
           <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
         </Button>
 

@@ -282,6 +282,7 @@ export const en = {
   status_cancelled: "Cancelled",
   status_reopened: "Reopened",
   status_deleted_by_customer: "Deleted by Customer",
+  all_statuses: "All Statuses",
   filter_by_status: "Filter by Status",
   
   // priorities
