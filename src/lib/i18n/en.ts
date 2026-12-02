@@ -30,6 +30,8 @@ export const en = {
   trash_bin: "Recycle Bin",
   audit_log: "Audit Log",
   system_cleanup: "System Cleanup",
+  staff_notifications: "Staff Notifications",
+  staff_notifications_desc: "Monitor new complaints, customer replies, and administrative transfers",
 
   // Customer App Home
   welcome_back: "Welcome Back",
@@ -62,6 +64,9 @@ export const en = {
   notif_new_msg: "New Bank Reply",
   notif_success_solve: "Problem Solved",
   notif_security_alert: "Security Alert",
+  notif_new_complaint: "New Complaint in Dept",
+  notif_dept_transfer: "Complaint Transferred to you",
+  notif_customer_reply: "New Customer Reply",
   just_now: "Just now",
   hour_ago: "An hour ago",
   days_ago: "2 days ago",

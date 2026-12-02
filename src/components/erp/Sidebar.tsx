@@ -112,6 +112,7 @@ export function Sidebar() {
             { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints' },
             { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived' },
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops' },
+            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications' },
           ]
         },
       ]

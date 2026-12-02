@@ -31,6 +31,8 @@ export const ar = {
   trash_bin: "سلة المحذوفات",
   audit_log: "سجل الرقابة (Audit)",
   system_cleanup: "تنظيف النظام",
+  staff_notifications: "تنبيهات الموظفين",
+  staff_notifications_desc: "مراقبة البلاغات الجديدة، ردود العملاء، والتحويلات الإدارية",
 
   // واجهة العميل الرئيسية
   welcome_back: "مرحباً بك مجدداً",
@@ -62,6 +64,9 @@ export const ar = {
   notif_new_msg: "رد جديد من البنك",
   notif_success_solve: "تم حل المشكلة",
   notif_security_alert: "تنبيه أمني",
+  notif_new_complaint: "بلاغ جديد في القسم",
+  notif_dept_transfer: "تحويل بلاغ لقسمك",
+  notif_customer_reply: "رد جديد من العميل",
   just_now: "الآن",
   hour_ago: "منذ ساعة",
   days_ago: "منذ يومين",

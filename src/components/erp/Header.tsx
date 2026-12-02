@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 } from 'lucide-react';
@@ -6,6 +7,7 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { useERP } from '@/context/erp-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 import {
   Dialog,
   DialogContent,
@@ -27,7 +29,7 @@ export function Header() {
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
-      {/* Group 1: Sidebar Toggle */}
+      {/* Group 1: Sidebar Trigger */}
       <div className="flex items-center">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
       </div>
@@ -57,10 +59,12 @@ export function Header() {
         </Button>
 
         {/* Notifications */}
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md relative hover:bg-primary/5 transition-colors text-muted-foreground hover:text-primary">
-          <Bell className="w-4.5 h-4.5" />
-          <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card" />
-        </Button>
+        <Link href="/erp/notifications">
+          <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md relative hover:bg-primary/5 transition-colors text-muted-foreground hover:text-primary">
+            <Bell className="w-4.5 h-4.5" />
+            <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card shadow-sm animate-pulse" />
+          </Button>
+        </Link>
 
         <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
 
