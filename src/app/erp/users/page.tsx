@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -126,7 +127,7 @@ export default function UsersManagement() {
     
     toast({
       variant: "success",
-      title: isRtl ? "تم الحذف" : "Deleted",
+      title: t('delete'),
       description: isRtl ? `تمت إزالة سجل الموظف "${userToDelete.name}" بنجاح.` : `Staff record for "${userToDelete.name}" removed successfully.`,
     });
 
@@ -142,7 +143,7 @@ export default function UsersManagement() {
       await sendPasswordResetEmail(auth, email);
       toast({
         variant: "success",
-        title: isRtl ? "تم إرسال الرابط" : "Link Sent",
+        title: t('reset_pass_link'),
         description: isRtl 
           ? `تم إرسال بريد إعادة التعيين الرسمي إلى: ${email}` 
           : `Password reset email sent to: ${email}`,
@@ -151,7 +152,7 @@ export default function UsersManagement() {
       console.error("Auth Email Error:", err);
       toast({
         variant: "destructive",
-        title: isRtl ? "فشل الإرسال" : "Send Failed",
+        title: t('save'),
         description: isRtl 
           ? "حدث خطأ أثناء محاولة إرسال البريد." 
           : "An error occurred while sending the email.",
@@ -172,6 +173,7 @@ export default function UsersManagement() {
     link.href = url;
     link.setAttribute('download', `staff_export_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
+    toast({ title: t('export') });
   };
 
   const handleReset = () => {
@@ -236,7 +238,7 @@ export default function UsersManagement() {
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
@@ -256,7 +258,7 @@ export default function UsersManagement() {
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('status')}</label>
@@ -264,7 +266,7 @@ export default function UsersManagement() {
                     <SelectTrigger className="h-9 font-bold text-xs">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="font-bold">
+                    <SelectContent>
                       <SelectItem value="all">{t('all_statuses')}</SelectItem>
                       <SelectItem value="active">{t('active')}</SelectItem>
                       <SelectItem value="inactive">{t('status_closed')}</SelectItem>
