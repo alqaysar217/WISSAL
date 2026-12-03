@@ -50,7 +50,7 @@ export default function StaffNotificationsPage() {
     setMounted(true);
   }, []);
 
-  // جلب كافة التنبيهات وتصفيتها برمجياً لضمان الوصول لكافة الرسائل الموجهة للقسم
+  // Fetch all relevant notifications
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(collection(firestore, 'notifications'));
@@ -65,19 +65,19 @@ export default function StaffNotificationsPage() {
 
     return [...rawNotifications]
       .filter(n => {
-        // 1. التحقق من الجهة المستهدفة (المستخدم نفسه أو قسمه)
+        // 1. STRICT RELEVANCE CHECK
+        // Notification belongs to current user or their department
         const isForMe = n.userId === user?.uid;
-        const isForMyDept = n.targetDepartment === userDept || 
-                            n.targetDepartment?.replace('bank-', '') === userDept?.replace('bank-', '');
+        const isForMyDept = n.targetDepartment === userDept;
         
         if (!isForMe && !isForMyDept) return false;
 
-        // 2. البحث النصي
+        // 2. Search Filters
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
         
-        // 3. فلترة النوع
+        // 3. Type Filter
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
         return matchesSearch && matchesType;

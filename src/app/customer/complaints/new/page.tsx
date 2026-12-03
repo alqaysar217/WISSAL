@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -142,9 +143,8 @@ export default function NewComplaint() {
     
     const base64Attachments = attachments.map(a => a.base64);
 
-    // CRITICAL: Customer complaints always go to customer_service first.
-    // The categoryId is kept for classification and dynamic fields display,
-    // but the actual assigned queue is CS/CC for review and triage.
+    // CRITICAL: Customer complaints ALWAYS go to customer_service first.
+    // Departments like "bank-cards" will only see them after a manual transfer.
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
@@ -157,7 +157,7 @@ export default function NewComplaint() {
       description,
       dynamicFields: dynamicValues,
       attachments: base64Attachments,
-      assignedDepartment: 'customer_service', // Always CS triage first
+      assignedDepartment: 'customer_service', // GATEKEEPER
       entryChannel: 'APP',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -177,10 +177,10 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // Notify CS and CC only - they are the gatekeepers
-        ['customer_service', 'call_center'].forEach(async (dept) => {
+        // Notify CS and CC only - they are the gatekeepers for App complaints
+        ['customer_service', 'call_center'].forEach(async (deptId) => {
           await addDoc(collection(firestore, 'notifications'), {
-            targetDepartment: dept,
+            targetDepartment: deptId,
             titleAr: `بلاغ جديد من العميل: ${newRef}`,
             titleEn: `New Customer Complaint: ${newRef}`,
             bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للمراجعة والفرز.`,

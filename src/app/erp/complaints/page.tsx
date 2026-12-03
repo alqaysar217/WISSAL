@@ -46,19 +46,10 @@ export default function ERPComplaintsList() {
 
     let result = rawData.filter(item => {
       // 1. STRICT VISIBILITY CHECK
-      // If user is not CS/CC/Admin, they ONLY see tickets assigned to their department ID.
-      // They should NOT see tickets just because the category matches if it's still in CS triage.
+      // Non-control center users (technical depts) ONLY see complaints explicitly assigned to their department ID.
+      // Customer-raised complaints (assigned to customer_service) remain hidden from technical depts until manual transfer.
       if (!isControlCenter) {
-        const itemAssignedDept = item.assignedDepartment;
-        
-        // Normalize check to handle possible short/long form differences
-        const normalizedItemDept = itemAssignedDept?.replace('bank-', '');
-        const normalizedUserDept = userDept?.replace('bank-', '');
-
-        if (normalizedItemDept !== normalizedUserDept) return false;
-      } else {
-        // Control Center users (CS/CC) see everything assigned to CS, CC, or unassigned.
-        // They also see everything in the system by default unless filtered by status.
+        if (item.assignedDepartment !== userDept) return false;
       }
 
       // 2. Search Filters
@@ -72,7 +63,6 @@ export default function ERPComplaintsList() {
       if (!matchesSearch) return false;
 
       // 3. Status, Priority, Date Filters
-      // Default view hides solved/closed/deleted unless explicitly selected
       const matchesStatus = status === 'all' 
         ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') 
         : item.status === status;
