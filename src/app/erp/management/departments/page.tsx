@@ -55,8 +55,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, serverTimestamp, doc, where, getDocs, setDoc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, serverTimestamp, doc, where, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 export default function DepartmentsManagement() {
   const { t, lang } = useERP();
@@ -147,7 +147,7 @@ export default function DepartmentsManagement() {
       toast({ 
         variant: "destructive", 
         title: isRtl ? "بيانات ناقصة" : "Missing Data",
-        description: isRtl ? "يرجى إدخال اسم القسم بالعربية والإنجليزية" : "Please enter dept names"
+        description: isRtl ? "يرجى تعبئة كافة الحقول" : "Please fill all fields"
       });
       return;
     }
@@ -157,10 +157,10 @@ export default function DepartmentsManagement() {
     if (!englishPattern.test(nameEn)) {
       toast({
         variant: "destructive",
-        title: isRtl ? "خطأ في الاسم الإنجليزي" : "English Name Error",
+        title: isRtl ? "خطأ في اللغة" : "Language Error",
         description: isRtl 
-          ? "يجب كتابة الاسم الإنجليزي بأحرف إنجليزية فقط لضمان توليد معرف تقني صحيح." 
-          : "English name must contain only English characters for technical ID generation."
+          ? "يجب كتابة الاسم الإنجليزي بأحرف إنجليزية فقط. الأحرف العربية تسبب أخطاء في معرفات النظام." 
+          : "English name must contain only English characters. Arabic characters cause system errors."
       });
       return;
     }
@@ -168,25 +168,26 @@ export default function DepartmentsManagement() {
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : generateSlug(nameEn);
 
-    const data = {
-      nameAr,
-      nameEn,
-      id: deptId,
-      updatedAt: serverTimestamp()
-    };
-
     try {
       const docRef = doc(firestore, 'departments', deptId);
+      const data = {
+        nameAr,
+        nameEn,
+        id: deptId,
+        updatedAt: serverTimestamp()
+      };
+
       if (editingDept) {
-        updateDocumentNonBlocking(docRef, data);
+        await updateDoc(docRef, data);
       } else {
         await setDoc(docRef, { ...data, createdAt: serverTimestamp() }, { merge: true });
       }
+      
       setIsModalOpen(false);
       toast({ variant: "success", title: isRtl ? "تم الحفظ بنجاح" : "Saved successfully" });
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      toast({ variant: "destructive", title: isRtl ? "فشل الحفظ" : "Save Failed" });
+      toast({ variant: "destructive", title: isRtl ? "فشل الحفظ" : "Save Failed", description: e.message });
     } finally {
       setIsSaving(false);
     }
@@ -208,10 +209,11 @@ export default function DepartmentsManagement() {
     if (!window.confirm(isRtl ? 'هل أنت متأكد من رغبتك في حذف هذا القسم نهائياً؟' : 'Are you sure you want to delete this department permanently?')) return;
     
     try {
-      deleteDocumentNonBlocking(doc(firestore, 'departments', id));
+      await deleteDoc(doc(firestore, 'departments', id));
       toast({ variant: "success", title: isRtl ? "تم الحذف بنجاح" : "Deleted successfully" });
-    } catch (err) {
-      toast({ variant: "destructive", title: isRtl ? "فشل الحذف" : "Delete failed" });
+    } catch (err: any) {
+      console.error(err);
+      toast({ variant: "destructive", title: isRtl ? "فشل الحذف" : "Delete failed", description: err.message });
     }
   };
 
