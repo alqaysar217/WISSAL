@@ -35,6 +35,19 @@ export default function ERPComplaintsList() {
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
+    // Normalization helper for departments
+    const normalizeDept = (id: string) => {
+      if (!id) return '';
+      const map: Record<string, string> = {
+        'cards': 'bank-cards',
+        'accounts': 'bank-accounts',
+        'app': 'banking-app',
+        'pay': 'bindowal-pay',
+        'transfers': 'transfers'
+      };
+      return map[id] || id;
+    };
+
     // موظفو خدمة العملاء والكول سنتر والإدارة يملكون الرؤية الشاملة
     const isControlCenter = 
       userProfile.isDeveloper || 
@@ -44,12 +57,13 @@ export default function ERPComplaintsList() {
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDept = userProfile.department;
+    const userDept = normalizeDept(userProfile.department || '');
 
     let result = rawData.filter(item => {
       // 1. عزل رؤية الأقسام الفنية (رؤية فقط ما تم تحويله لهم يدوياً)
       if (!isControlCenter) {
-        if (item.assignedDepartment !== userDept) return false;
+        const itemAssignedDept = normalizeDept(item.assignedDepartment || '');
+        if (itemAssignedDept !== userDept) return false;
       }
 
       // 2. البحث النصي

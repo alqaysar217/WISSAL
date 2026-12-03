@@ -143,6 +143,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     setLoading(true);
 
     const refNumber = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const actorName = userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee');
 
     const complaintData = {
       referenceNumber: refNumber,
@@ -152,7 +153,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       categoryId,
       typeId,
       entryChannel: channel,
-      status: 'NEW',
+      status: 'TRANSFERRED', // توجيه فوري للقسم كحالة محولة
       priority: priority,
       description,
       dynamicFields: dynamicValues,
@@ -168,24 +169,37 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       
       complaintRefPromise?.then(async (ref) => {
         if (ref) {
+          // 1. حدث إنشاء البلاغ
           await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
             type: 'CREATE',
             actorId: user.uid,
-            actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'),
+            actorName: actorName,
             actorType: 'EMPLOYEE',
-            descriptionAr: `تم تسجيل بلاغ يدوي عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)} وبأولوية ${t(priority.toLowerCase() as any)}`,
-            descriptionEn: `Manual complaint registered via ${channel} with ${priority} priority`,
+            descriptionAr: `تم تسجيل البلاغ يدوياً عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)}`,
+            descriptionEn: `Manual complaint registered via ${channel}`,
             createdAt: serverTimestamp(),
           });
 
-          // إرسال تنبيه للقسم المختص
+          // 2. إضافة حدث التحويل التلقائي ليكون المسار واضحاً
+          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+            type: 'TRANSFER',
+            actorId: user.uid,
+            actorName: actorName,
+            actorType: 'EMPLOYEE',
+            descriptionAr: `تم توجيه البلاغ آلياً لقسم ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn} عند الإنشاء.`,
+            descriptionEn: `Automated routing to ${selectedCategory?.nameEn} dept upon creation.`,
+            createdAt: serverTimestamp(),
+            metadata: { targetDept: categoryId }
+          });
+
+          // 3. إرسال تنبيه فوري للقسم المختص
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: categoryId,
-            titleAr: `بلاغ جديد للقسم: ${refNumber}`,
-            titleEn: `New Complaint: ${refNumber}`,
-            bodyAr: `تم تسجيل بلاغ يدوي جديد يحتاج مراجعة من قبل قسمكم.`,
-            bodyEn: `A new manual complaint has been raised for your department.`,
-            type: 'SYSTEM',
+            titleAr: `بلاغ يدوي جديد لقسمكم: ${refNumber}`,
+            titleEn: `New Manual Ticket: ${refNumber}`,
+            bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ وتوجيهه لقسمكم فوراً.`,
+            bodyEn: `Staff ${actorName} has registered and routed a new ticket to your department.`,
+            type: 'TRANSFER',
             complaintId: ref.id,
             isRead: false,
             createdAt: serverTimestamp()
@@ -197,7 +211,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       resetForm();
       toast({
         variant: "success",
-        title: isRtl ? 'تم الحفظ' : 'Saved',
+        title: isRtl ? 'تم الحفظ والتوجيه' : 'Saved & Routed',
+        description: isRtl ? 'تم تسجيل البلاغ وإرساله للقسم المختص فوراً.' : 'Ticket recorded and routed to department instantly.',
       });
     } catch (err) {
       console.error("Save Error:", err);
@@ -342,7 +357,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               )}
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                   <MessageCircle className="w-3.5 h-3.5 text-primary" /> {t('entry_channel')}
                 </Label>
                 <div className="grid grid-cols-3 gap-2">
@@ -353,7 +368,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                    <Zap className="w-3.5 h-3.5 text-primary" /> {t('priority')}
                 </Label>
                 <div className="grid grid-cols-4 gap-2">
@@ -365,14 +380,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
               </div>
 
               <div className="md:col-span-2 space-y-2">
-                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                   <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'وصف وتفاصيل البلاغ' : 'Complaint Details'}
                 </Label>
                 <Textarea value={description} onChange={e => setDescription(e.target.value)} className="min-h-[120px] font-medium text-xs resize-none rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all p-4" placeholder={t('description_placeholder')} />
               </div>
 
               <div className="md:col-span-2 space-y-3">
-                <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                   <ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')} (Max 6)
                 </Label>
                 <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
@@ -430,7 +445,7 @@ function PriorityButton({ active, onClick, icon: Icon, label, color }: any) {
   };
   return (
     <button onClick={onClick} className={cn("flex flex-col items-center justify-center gap-1.5 p-2 rounded-lg border transition-all text-center group", active ? activeColorMap[color] : colorMap[color])}>
-      <Icon className={cn("w-4 h-4 transition-transform group-hover:scale-110", active ? "text-white" : "")} />
+      <Icon className="w-4 h-4 transition-transform group-hover:scale-110" />
       <span className="text-[8px] font-black uppercase tracking-tighter">{label}</span>
     </button>
   );

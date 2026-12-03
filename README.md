@@ -2,4 +2,4 @@ git init# Firebase Studio
 
 This is a NextJS starter in Firebase Studio.
 
-To get started, take a look at src/app/page.tsx.
+To get started, take a look at src/app/page.tsx.جميل جدا، باقي مشكلة واحد وهي المشكلة التي يرفعها خدمة العملاء او الكول سنتر نحن نحدد المجال التي تروح له المشكلة من ضمن البيانات ولكن بعد ان اضفت المشكلة ظهرت عندي فقط ما راحت للقسم المختص الا اذا قمت انا بتحويلها وهذا غبية بالنسبة لتجربه المستخدم اسوي نفي الشي مرتين 
