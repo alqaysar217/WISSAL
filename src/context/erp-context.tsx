@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -54,8 +55,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
    */
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    const cleanId = id.toLowerCase().trim();
-    // خريطة التحويل للقيم القديمة أو المختصرة لضمان الاستقرار
+    const cleanId = id.toLowerCase().trim().replace(/_/g, '-');
+    
+    // خريطة التحويل للقيم القديمة أو المضافة حديثاً لضمان الأمان
     const legacyMap: Record<string, string> = {
       'cards': 'bank-cards',
       'accounts': 'bank-accounts',
@@ -63,9 +65,14 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       'pay': 'bindowal-pay',
       'finance': 'finance-fees',
       'security': 'security-privacy',
-      'transfers': 'transfers'
+      'transfers': 'transfers',
+      // توحيد مسميات الإدارة (Gatekeepers)
+      'customer-service': 'customer_service',
+      'call-center': 'call_center',
+      'services': 'customer_service'
     };
-    return legacyMap[cleanId] || cleanId;
+    
+    return legacyMap[cleanId] || id; // Return original if no match
   };
 
   const isDev = !!userProfile?.isDeveloper;

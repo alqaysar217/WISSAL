@@ -74,7 +74,7 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, normalizeDept } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -117,8 +117,9 @@ export default function ComplaintDetails() {
 
   const isCSorCC = useMemo(() => {
     if (!userProfile) return false;
-    return userProfile.department === 'customer_service' || userProfile.department === 'call_center' || !!userProfile.isDeveloper || userProfile.role === 'ADMIN';
-  }, [userProfile]);
+    const dept = normalizeDept(userProfile.department || '');
+    return dept === 'customer_service' || dept === 'call_center' || !!userProfile.isDeveloper || userProfile.role === 'ADMIN';
+  }, [userProfile, normalizeDept]);
 
   const canChatWithCustomer = isCSorCC;
 
@@ -161,7 +162,7 @@ export default function ComplaintDetails() {
           const snap = await getDocs(q);
           const results = snap.docs
             .map(d => ({ id: d.id, ...d.data() }))
-            .filter((s: any) => s.id !== user?.uid); // استبعاد النفس
+            .filter((s: any) => s.id !== user?.uid); 
           setDeptStaff(results);
         } catch (e) {
           console.error(e);
@@ -458,7 +459,7 @@ export default function ComplaintDetails() {
                              <PopoverTrigger asChild>
                                 <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl">
                                    {selectedStaffToHandover ? selectedStaffToHandover.name : (isRtl ? 'ابحث عن موظف...' : 'Search staff...')}
-                                   <Users className="w-4 h-4 opacity-40" />
+                                   <Search className="w-4 h-4 opacity-40" />
                                 </Button>
                              </PopoverTrigger>
                              <PopoverContent className="w-[340px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
@@ -632,7 +633,7 @@ export default function ComplaintDetails() {
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
                 const isInternal = event.type === 'INTERNAL_NOTE';
                 const isCustomer = event.actorType === 'CUSTOMER';
-                const isMe = event.actorId === user.uid;
+                const isMe = event.actorId === user?.uid;
 
                 if (isSystem) return <div key={event.id} className="flex justify-center items-center py-1"><div className="bg-muted/40 border border-border/50 px-4 py-1.5 rounded-full flex items-center gap-3"><div className={cn("w-1.5 h-1.5 rounded-full", event.type === 'TRANSFER' ? "bg-orange-500" : "bg-green-500")} /><span className="text-[9px] font-black text-muted-foreground uppercase opacity-80">{isRtl ? (event.descriptionAr || event.descriptionEn) : (event.descriptionEn || event.descriptionAr)} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</span></div></div>;
 
@@ -708,4 +709,3 @@ export default function ComplaintDetails() {
     </div>
   );
 }
-

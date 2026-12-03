@@ -195,11 +195,10 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
 
   // Helper to find dept label correctly with language support
   const getDeptLabel = (id: string) => {
-    // 1. Search in dynamic departments
     const d = departments?.find(d => d.id === id);
     if (d) return isRtl ? d.nameAr : d.nameEn;
     
-    // 2. Fallback to translated built-in IDs
+    // Fallback to translated built-in IDs if any
     const translated = t(id as any);
     if (translated && translated !== id) return translated;
     
@@ -334,18 +333,17 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
-                               {/* Standard departments */}
-                               {['customer_service', 'call_center'].filter(d => t(d as any).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
-                                 <button key={dept} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept); setIsDeptOpen(false); }}>
-                                   {t(dept as any)}
-                                 </button>
-                               ))}
-                               {/* Dynamic departments from Firestore */}
+                               {/* All options now come from dynamic departments database */}
                                {departments?.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
                                  <button key={dept.id} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
                                    {isRtl ? dept.nameAr : dept.nameEn}
                                  </button>
                                ))}
+                               {!departments || departments.length === 0 && (
+                                 <p className="p-4 text-center text-[10px] text-muted-foreground italic">
+                                   {isRtl ? 'لا توجد أقسام معرفة حالياً' : 'No departments defined yet'}
+                                 </p>
+                               )}
                              </div>
                            </PopoverContent>
                         </Popover>
