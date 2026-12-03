@@ -23,7 +23,9 @@ import {
   ShieldAlert,
   UserCheck,
   XCircle,
-  ArrowRight
+  ArrowRight,
+  UserMinus,
+  AlertTriangle
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -65,10 +67,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+
+type ConfirmAction = 'BAN' | 'ACTIVATE' | 'VERIFY' | 'UNVERIFY' | 'DELETE' | null;
 
 export default function CustomerAccounts() {
   const { t, lang } = useERP();
@@ -82,6 +96,12 @@ export default function CustomerAccounts() {
 
   const [viewUser, setViewUser] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
+
+  // Confirmation States
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [activeAction, setActiveAction] = useState<ConfirmAction>(null);
+  const [targetUser, setTargetUser] = useState<any>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
@@ -121,50 +141,47 @@ export default function CustomerAccounts() {
     });
   }, [customers, search, statusFilter, dateFrom, dateTo]);
 
-  const handleUpdateStatus = (userId: string, currentStatus: string) => {
-    if (!firestore) return;
-    const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
-    const userDocRef = doc(firestore, 'users', userId);
-    
-    updateDocumentNonBlocking(userDocRef, {
-      status: newStatus,
-      updatedAt: serverTimestamp()
-    });
-
-    toast({
-      variant: newStatus === 'active' ? "success" : "destructive",
-      title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'),
-      description: t('status_updated_desc'),
-    });
+  const openConfirm = (user: any, action: ConfirmAction) => {
+    setTargetUser(user);
+    setActiveAction(action);
+    setIsConfirmOpen(true);
   };
 
-  const handleToggleVerification = (userId: string, isVerified: boolean) => {
-    if (!firestore) return;
-    const userDocRef = doc(firestore, 'users', userId);
-    
-    updateDocumentNonBlocking(userDocRef, {
-      verified: !isVerified,
-      updatedAt: serverTimestamp()
-    });
+  const executeAction = async () => {
+    if (!firestore || !targetUser || !activeAction) return;
+    setIsProcessing(true);
 
-    toast({
-      variant: "success",
-      title: !isVerified ? t('identity_verified_toast') : t('identity_unverified_toast'),
-      description: t('identity_updated_desc'),
-    });
-  };
+    const userDocRef = doc(firestore, 'users', targetUser.id);
 
-  const handleDelete = (userId: string, userName: string) => {
-    if (!window.confirm(t('delete_confirm_msg'))) return;
-    
-    const docRef = doc(firestore, 'users', userId);
-    deleteDocumentNonBlocking(docRef);
-    
-    toast({
-      variant: "success",
-      title: t('delete'),
-      description: t('account_deleted_toast'),
-    });
+    try {
+      if (activeAction === 'DELETE') {
+        deleteDocumentNonBlocking(userDocRef);
+        toast({ variant: "success", title: t('delete'), description: t('account_deleted_toast') });
+      } else if (activeAction === 'BAN' || activeAction === 'ACTIVATE') {
+        const newStatus = activeAction === 'BAN' ? 'inactive' : 'active';
+        updateDocumentNonBlocking(userDocRef, { status: newStatus, updatedAt: serverTimestamp() });
+        toast({ 
+          variant: newStatus === 'active' ? "success" : "destructive", 
+          title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'), 
+          description: t('status_updated_desc') 
+        });
+      } else if (activeAction === 'VERIFY' || activeAction === 'UNVERIFY') {
+        const newVerified = activeAction === 'VERIFY';
+        updateDocumentNonBlocking(userDocRef, { verified: newVerified, updatedAt: serverTimestamp() });
+        toast({ 
+          variant: "success", 
+          title: newVerified ? t('identity_verified_toast') : t('identity_unverified_toast'), 
+          description: t('identity_updated_desc') 
+        });
+      }
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to perform action" });
+    } finally {
+      setIsProcessing(false);
+      setIsConfirmOpen(false);
+      setActiveAction(null);
+      setTargetUser(null);
+    }
   };
 
   const handleExport = () => {
@@ -345,7 +362,7 @@ export default function CustomerAccounts() {
                          </DropdownMenuItem>
                          
                          <DropdownMenuItem 
-                           onClick={() => handleToggleVerification(u.id, u.verified)}
+                           onClick={() => openConfirm(u, u.verified ? 'UNVERIFY' : 'VERIFY')}
                            className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
                           >
                             <UserCheck className="w-4 h-4 text-green-600" /> 
@@ -353,7 +370,7 @@ export default function CustomerAccounts() {
                          </DropdownMenuItem>
 
                          <DropdownMenuItem 
-                           onClick={() => handleUpdateStatus(u.id, u.status)}
+                           onClick={() => openConfirm(u, u.status === 'active' ? 'BAN' : 'ACTIVATE')}
                            className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", u.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
                           >
                             {u.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
@@ -363,7 +380,7 @@ export default function CustomerAccounts() {
                          <div className="h-px bg-muted my-1" />
                          
                          <DropdownMenuItem 
-                           onClick={() => handleDelete(u.id, u.name)}
+                           onClick={() => openConfirm(u, 'DELETE')}
                            className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors"
                          >
                             <Trash2 className="w-4 h-4" /> 
@@ -490,6 +507,67 @@ export default function CustomerAccounts() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog for All Actions */}
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
+           <div className={cn(
+             "p-6 text-white flex flex-col items-center text-center gap-4",
+             activeAction === 'DELETE' ? "bg-gradient-to-br from-red-600 to-red-800" :
+             activeAction === 'BAN' ? "bg-gradient-to-br from-orange-500 to-orange-700" :
+             "bg-premium-gradient"
+           )}>
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl">
+                 {activeAction === 'DELETE' && <Trash2 className="w-8 h-8" />}
+                 {activeAction === 'BAN' && <XCircle className="w-8 h-8" />}
+                 {activeAction === 'ACTIVATE' && <CheckCircle2 className="w-8 h-8" />}
+                 {activeAction === 'VERIFY' && <ShieldCheck className="w-8 h-8" />}
+                 {activeAction === 'UNVERIFY' && <UserMinus className="w-8 h-8" />}
+              </div>
+              <div className="space-y-1">
+                 <h3 className="text-lg font-black">{isRtl ? 'تأكيد الإجراء المصرفي' : 'Confirm Action'}</h3>
+                 <p className="text-white/70 text-[11px] font-medium leading-relaxed">
+                    {isRtl ? `أنت على وشك تنفيذ إجراء على حساب "${targetUser?.name}"` : `You are about to perform an action on "${targetUser?.name}"`}
+                 </p>
+              </div>
+           </div>
+
+           <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="p-4 bg-muted/40 rounded-xl border border-border/50 text-center">
+                 <p className="text-xs font-bold text-foreground leading-relaxed">
+                    {activeAction === 'DELETE' && (isRtl ? 'حذف الحساب نهائياً من قاعدة البيانات؟ لا يمكن التراجع عن هذا الفعل.' : 'Delete account permanently? This cannot be undone.')}
+                    {activeAction === 'BAN' && (isRtl ? 'هل تريد حظر العميل؟ سيتم منعه من الدخول للتطبيق فوراً.' : 'Do you want to ban the customer? They will be logged out immediately.')}
+                    {activeAction === 'ACTIVATE' && (isRtl ? 'هل تريد إعادة تفعيل الحساب؟ سيتمكن العميل من الدخول مجدداً.' : 'Do you want to reactivate the account? The customer will be able to log in again.')}
+                    {activeAction === 'VERIFY' && (isRtl ? 'هل تأكدت من وثائق الهوية؟ سيظهر العميل كـ "موثق" في النظام.' : 'Have you verified the ID documents? Customer will appear as "Verified".')}
+                    {activeAction === 'UNVERIFY' && (isRtl ? 'إلغاء توثيق الحساب؟ سيفقد العميل شارة التحقق الزرقاء.' : 'Unverify account? The customer will lose the verified badge.')}
+                 </p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                 <Button 
+                   disabled={isProcessing}
+                   onClick={executeAction}
+                   className={cn(
+                     "w-full h-12 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 border-none",
+                     activeAction === 'DELETE' ? "bg-red-600 hover:bg-red-700 shadow-red-500/20" :
+                     activeAction === 'BAN' ? "bg-orange-600 hover:bg-orange-700 shadow-orange-500/20" :
+                     "bg-premium-gradient shadow-primary/20"
+                   )}
+                 >
+                   {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'تأكيد التنفيذ' : 'Confirm & Execute')}
+                 </Button>
+                 <Button 
+                   variant="ghost" 
+                   disabled={isProcessing}
+                   onClick={() => setIsConfirmOpen(false)}
+                   className="w-full h-10 text-[11px] font-bold text-muted-foreground hover:bg-muted/50"
+                 >
+                   {t('cancel')}
+                 </Button>
+              </div>
+           </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
