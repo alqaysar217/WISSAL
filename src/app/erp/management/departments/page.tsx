@@ -158,7 +158,6 @@ export default function DepartmentsManagement() {
       return;
     }
 
-    // التحقق من أن الاسم الإنجليزي لا يحتوي على أحرف عربية لضمان دقة المعرف التقني
     const englishPattern = /^[A-Za-z0-9\s\-_]+$/;
     if (!englishPattern.test(nameEn)) {
       toast({
@@ -209,7 +208,6 @@ export default function DepartmentsManagement() {
     
     const staffInDept = staffCounts[itemToDelete.id] || 0;
     
-    // المطور يملك صلاحية التجاوز
     if (staffInDept > 0 && !userProfile?.isDeveloper) {
       toast({
         variant: "destructive",
@@ -377,18 +375,6 @@ export default function DepartmentsManagement() {
           </table>
         </div>
       </Card>
-
-      <div className="shrink-0 p-4 bg-blue-500/5 border border-blue-500/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
-         <div className="p-2.5 bg-background rounded-lg shadow-sm text-blue-600 border border-border/50"><ShieldAlert className="w-5 h-5" /></div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'حماية البيانات المترابطة' : 'Relational Integrity'}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {isRtl 
-                ? 'لا يسمح النظام بحذف أي قسم يحتوي على موظفين نشطين لضمان استقرار العمليات. كما يتم توليد المعرفات التقنية آلياً لضمان توافق فلاتر البحث في الشكاوى.' 
-                : 'System prevents deleting departments with active staff to ensure data integrity. IDs are auto-generated for reporting consistency.'}
-            </p>
-         </div>
-      </div>
 
       {/* Add/Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
