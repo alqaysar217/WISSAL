@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -58,7 +57,7 @@ export default function GeneralSettings() {
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-700 pb-20">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
             <Settings className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-black text-foreground tracking-tight">{t('general_settings')}</h1>
@@ -89,8 +88,8 @@ export default function GeneralSettings() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="font-bold">
-                  <SelectItem value="ar">العربية (RTL)</SelectItem>
-                  <SelectItem value="en">English (LTR)</SelectItem>
+                  <SelectItem value="ar">{isRtl ? 'العربية (RTL)' : 'Arabic (RTL)'}</SelectItem>
+                  <SelectItem value="en">{isRtl ? 'الإنجليزية (LTR)' : 'English (LTR)'}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

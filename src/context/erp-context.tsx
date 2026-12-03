@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -35,20 +34,38 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
   
-  const [lang, setLang] = useState<Language>('ar');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [lang, setLangState] = useState<Language>('ar');
+  const [theme, setThemeState] = useState<'light' | 'dark'>('light');
   
   // AI Settings (Now synced with Firestore)
   const [isAIAutomationEnabledLocal, setIsAIAutomationEnabledLocal] = useState(true);
   const [isAIChatEnabledLocal, setIsAIChatEnabledLocal] = useState(true);
 
-  // Sync settings with Firestore
+  // 1. Persist User Preferences (Language & Theme) to LocalStorage
+  useEffect(() => {
+    const savedLang = localStorage.getItem('wissal_erp_lang') as Language;
+    const savedTheme = localStorage.getItem('wissal_erp_theme') as 'light' | 'dark';
+    if (savedLang) setLangState(savedLang);
+    if (savedTheme) setThemeState(savedTheme);
+  }, []);
+
+  const setLang = (newLang: Language) => {
+    setLangState(newLang);
+    localStorage.setItem('wissal_erp_lang', newLang);
+  };
+
+  const toggleTheme = () => {
+    const newTheme = theme === 'light' ? 'dark' : 'light';
+    setThemeState(newTheme);
+    localStorage.setItem('wissal_erp_theme', newTheme);
+  };
+
+  // 2. Sync AI settings with Firestore
   useEffect(() => {
     if (!firestore) return;
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
-        // Fallback to true if undefined
         setIsAIAutomationEnabledLocal(data.isAIAutomationEnabled ?? true);
         setIsAIChatEnabledLocal(data.isAIChatEnabled ?? true);
       }
@@ -119,8 +136,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     const translationSet = translations[lang] as any;
     return translationSet[key] || key;
   };
-
-  const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
 
   useEffect(() => {
     const direction = lang === 'ar' ? 'rtl' : 'ltr';
