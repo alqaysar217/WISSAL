@@ -28,7 +28,8 @@ import {
   Mail,
   Loader2,
   Inbox,
-  Check
+  Check,
+  Info
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
