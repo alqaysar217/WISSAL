@@ -132,8 +132,8 @@ export default function CustomerAccounts() {
 
     toast({
       variant: newStatus === 'active' ? "success" : "destructive",
-      title: newStatus === 'active' ? (isRtl ? "تم تفعيل الحساب" : "Account Activated") : (isRtl ? "تم حظر الحساب" : "Account Banned"),
-      description: isRtl ? "تم تحديث حالة العميل بنجاح في النظام." : "Customer status updated successfully.",
+      title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'),
+      description: t('status_updated_desc'),
     });
   };
 
@@ -148,21 +148,21 @@ export default function CustomerAccounts() {
 
     toast({
       variant: "success",
-      title: !isVerified ? (isRtl ? "تم التوثيق" : "Verified") : (isRtl ? "إلغاء التوثيق" : "Unverified"),
-      description: isRtl ? "تم تحديث حالة توثيق الهوية للعميل." : "Identity verification status updated.",
+      title: !isVerified ? t('identity_verified_toast') : t('identity_unverified_toast'),
+      description: t('identity_updated_desc'),
     });
   };
 
   const handleDelete = (userId: string, userName: string) => {
-    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف حساب ${userName} نهائياً من النظام؟` : `Are you sure you want to permanently delete ${userName}?`)) return;
+    if (!window.confirm(t('delete_confirm_msg'))) return;
     
     const docRef = doc(firestore, 'users', userId);
     deleteDocumentNonBlocking(docRef);
     
     toast({
       variant: "success",
-      title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تمت إزالة سجل العميل نهائياً من قاعدة البيانات." : "Customer record removed permanently.",
+      title: t('delete'),
+      description: t('account_deleted_toast'),
     });
   };
 
@@ -186,7 +186,7 @@ export default function CustomerAccounts() {
   };
 
   if (!mounted || isLoading) return (
-    <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-50">
+    <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-40">
       <Loader2 className="w-8 h-8 animate-spin text-primary" />
       <p className="text-[10px] font-black uppercase tracking-widest">{t('loading')}</p>
     </div>
@@ -206,7 +206,7 @@ export default function CustomerAccounts() {
         </div>
       </div>
 
-      <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+      <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3 transition-colors">
         <div className="relative flex-1 min-w-[250px] group">
           <Search className={cn(
             "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -284,13 +284,13 @@ export default function CustomerAccounts() {
       <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">
-            <thead className="sticky top-0 z-40 bg-muted">
+            <thead className="sticky top-0 z-40 bg-muted transition-colors">
               <tr className="h-14 border-b-border/30 hover:bg-transparent">
-                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('customer')}</th>
-                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('account_status')}</th>
-                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('identity')}</th>
-                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('joined_date')}</th>
-                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 w-24">{t('actions')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 py-4", isRtl ? "text-right" : "text-left")}>{t('customer')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 py-4", isRtl ? "text-right" : "text-left")}>{t('account_status')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 py-4", isRtl ? "text-right" : "text-left")}>{t('identity')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 py-4", isRtl ? "text-right" : "text-left")}>{t('joined_date')}</th>
+                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 py-4 w-24">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="bg-card">
@@ -348,7 +348,7 @@ export default function CustomerAccounts() {
                            className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
                           >
                             <UserCheck className="w-4 h-4 text-green-600" /> 
-                            {u.verified ? (isRtl ? "إلغاء التوثيق" : "Unverify") : t('verify_account')}
+                            {u.verified ? t('unverify') : t('verify_account')}
                          </DropdownMenuItem>
 
                          <DropdownMenuItem 
@@ -356,7 +356,7 @@ export default function CustomerAccounts() {
                            className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", u.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
                           >
                             {u.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                            {u.status === 'active' ? (isRtl ? "حظر / إيقاف الحساب" : "Ban Account") : (isRtl ? "تنشيط الحساب" : "Activate Account")}
+                            {u.status === 'active' ? t('ban_account') : t('activate_account')}
                          </DropdownMenuItem>
 
                          <div className="h-px bg-muted my-1" />
@@ -453,7 +453,7 @@ export default function CustomerAccounts() {
              </div>
 
              <div className="md:col-span-2 pt-6 border-t">
-                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start shadow-inner">
+                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start shadow-inner transition-colors">
                    <div className="p-2 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
                       <ShieldCheck className="w-4 h-4" />
                    </div>

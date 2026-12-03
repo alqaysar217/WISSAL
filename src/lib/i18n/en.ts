@@ -444,4 +444,19 @@ export const en = {
   confirm_cancel_desc: "Are you sure you want to cancel this complaint? The processing will stop immediately.",
   confirm_delete_title: "Confirm Deletion",
   confirm_delete_desc: "Are you sure you want to delete this complaint? It will be hidden from your list, but the bank will keep the record for reporting and audit purposes.",
+
+  // Customer Accounts Additions
+  view_details: "View Details",
+  verify_account: "Verify Account",
+  unverify: "Unverify",
+  ban_account: "Ban Account",
+  activate_account: "Activate Account",
+  account_activated_toast: "Account Activated",
+  account_banned_toast: "Account Banned",
+  status_updated_desc: "Customer status updated successfully.",
+  identity_verified_toast: "Verified",
+  identity_unverified_toast: "Unverified",
+  identity_updated_desc: "Identity verification status updated.",
+  delete_confirm_msg: "Are you sure you want to delete this account permanently?",
+  account_deleted_toast: "Deleted successfully",
 }
