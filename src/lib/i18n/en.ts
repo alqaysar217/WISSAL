@@ -342,6 +342,8 @@ export const en = {
   auto_classification: "Auto Classification",
   auto_classification_desc: "Automatically determine category and priority from description",
   general_settings: "Policies",
+  general_settings_desc: "Customize core system options, interface appearance, and AI policies.",
+  language_desc: "Select the default language for menus, reports, and outgoing messages.",
   save_settings: "Save Settings",
   notification_management: "Notifications",
   all_actions: "All Actions",

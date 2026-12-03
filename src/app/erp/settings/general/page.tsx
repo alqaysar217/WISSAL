@@ -1,3 +1,4 @@
+
 'use client';
 
 import { 
@@ -68,7 +69,7 @@ export default function GeneralSettings() {
               <div className="space-y-1">
                 <Label className="text-xs font-black">{t('language')}</Label>
                 <p className="text-[10px] text-muted-foreground font-medium">
-                   {isRtl ? 'اختر اللغة الافتراضية لعرض القوائم، التقارير، والرسائل الصادرة.' : 'Select the default language for menus, reports, and outgoing messages.'}
+                   {t('language_desc')}
                 </p>
               </div>
               <Select value={lang} onValueChange={(v: any) => setLang(v)}>

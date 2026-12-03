@@ -213,7 +213,6 @@ export const ar = {
   dept_load: "توزيع الشكاوى حسب الأقسام",
   active_now: "النشطة حالياً",
   urgent_security_alerts: "بلاغات أمنية عاجلة",
-  online_staff: "المناوبون حالياً",
   handle_critical: "معالجة الحالات الحرجة",
   
   // الحالات الموحدة
@@ -336,6 +335,8 @@ export const ar = {
   auto_classification: "التصنيف التلقائي",
   auto_classification_desc: "تحليل وصف المشكلة وتحديد القسم والأولوية تلقائياً",
   general_settings: "السياسات العامة",
+  general_settings_desc: "تخصيص الخيارات الأساسية للنظام، مظهر الواجهة، وسياسات الذكاء الاصطناعي.",
+  language_desc: "اختر اللغة الافتراضية لعرض القوائم، التقارير، والرسائل الصادرة.",
   save_settings: "حفظ الإعدادات",
   notification_management: "إدارة التنبيهات",
   all_actions: "كافة الإجراءات",
