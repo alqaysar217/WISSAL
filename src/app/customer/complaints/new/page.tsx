@@ -21,7 +21,9 @@ import {
   FileIcon,
   ShieldAlert,
   User,
-  Phone
+  Phone,
+  ShieldCheck,
+  BadgeInfo
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -96,11 +98,12 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // محرك الكشف التلقائي للأولوية والخطورة
+  // محرك الكشف التلقائي للأولوية والخطورة بناءً على الكلمات المفتاحية المصرفية الحساسة
   const detectPriority = (text: string): ComplaintPriority => {
     const criticalKeywords = [
       'سحب', 'اختراق', 'ضياع', 'بطاقة', 'بطاقه', 'حوالة', 'حواله', 'سرقة', 'سرقه', 'غير مصرح', 'مبالغ', 'فلوسي',
-      'hack', 'lost', 'card', 'transfer', 'stolen', 'unauthorized', 'withdraw', 'money', 'security'
+      'سمعه', 'سمعة', 'مخاطر', 'امتثال', 'طرف اخر', 'شخص اخر', 'hack', 'lost', 'card', 'transfer', 'stolen', 
+      'unauthorized', 'withdraw', 'money', 'security', 'reputation', 'risk', 'compliance'
     ];
     
     const isCritical = criticalKeywords.some(key => text.toLowerCase().includes(key));
@@ -116,13 +119,13 @@ export default function NewComplaint() {
     const base64Attachments = attachments.map(a => a.base64);
     const detectedPriority = detectPriority(description);
 
-    // البلاغ يذهب دائماً لخدمة العملاء للمراجعة والفرز (Gatekeeper)
+    // البلاغ يذهب دائماً وحصرياً لخدمة العملاء للمراجعة والفرز (Gatekeeper)
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
       customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
       customerPhone: profile?.phone || user.phoneNumber || '',
-      categoryId: 'general-inquiry', // تصنيف مبدئي حتى يتم الفرز من الموظف
+      categoryId: 'general-inquiry', 
       typeId: 'inq-other',
       status: 'NEW',
       priority: detectedPriority,
@@ -144,23 +147,26 @@ export default function NewComplaint() {
           actorId: user.uid,
           actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
           actorType: 'CUSTOMER',
-          descriptionAr: `تم إنشاء بلاغ جديد وتصنيفه تلقائياً كحالة ${detectedPriority === 'CRITICAL' ? 'حرجة للغاية' : 'متوسطة'} بناءً على الوصف.`,
-          descriptionEn: `Complaint created and auto-classified as ${detectedPriority} based on description.`,
+          descriptionAr: `تم إنشاء بلاغ جديد وتوجيهه لخدمة العملاء للمراجعة. الأولوية التلقائية: ${detectedPriority === 'CRITICAL' ? 'حرجة للغاية' : 'متوسطة'}.`,
+          descriptionEn: `Complaint created and routed to Customer Service. Auto-priority: ${detectedPriority}.`,
           createdAt: serverTimestamp(),
         });
 
-        // إشعار خدمة العملاء فقط للمراجعة
-        await addDoc(collection(firestore, 'notifications'), {
-          targetDepartment: 'customer_service',
-          titleAr: `بلاغ جديد يحتاج مراجعة: ${newRef}`,
-          titleEn: `New Complaint Review Needed: ${newRef}`,
-          bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للفرز والتحويل.`,
-          bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs triage.`,
-          type: detectedPriority === 'CRITICAL' ? 'SECURITY' : 'SYSTEM',
-          complaintId: ref.id,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
+        // إشعار خدمة العملاء والكول سنتر فقط (هم من يتخذ قرار التحويل)
+        const targetDepts = ['customer_service', 'call_center'];
+        for (const dept of targetDepts) {
+          await addDoc(collection(firestore, 'notifications'), {
+            targetDepartment: dept,
+            titleAr: `بلاغ عميل جديد: ${newRef}`,
+            titleEn: `New Customer Complaint: ${newRef}`,
+            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للفرز والتحويل للقسم المختص.`,
+            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs triage and routing.`,
+            type: detectedPriority === 'CRITICAL' ? 'SECURITY' : 'SYSTEM',
+            complaintId: ref.id,
+            isRead: false,
+            createdAt: serverTimestamp()
+          });
+        }
 
         try {
           const aiResult = await bankingInquiry({ 
@@ -179,7 +185,7 @@ export default function NewComplaint() {
             });
           }
         } catch (aiErr) {
-          console.error("AI First Response Error:", aiErr);
+          console.error("AI Response Error:", aiErr);
         }
       }
     });
@@ -244,26 +250,27 @@ export default function NewComplaint() {
             <h1 className="text-xl font-bold text-foreground tracking-tight">{t('new_complaint_title')}</h1>
             <p className="text-[11px] text-muted-foreground">{t('fill_data_accurately')}</p>
           </div>
-          <div className={cn("flex flex-col gap-0.5 text-right border-primary/20 pr-3", isRtl ? "items-end border-r-2" : "items-start border-l-2 pl-3")}>
-            <span className="text-[12px] font-bold text-foreground truncate max-w-[140px]">
-              {profile?.name || '...'}
-            </span>
-            <span className="text-[10px] text-muted-foreground ltr font-medium opacity-80 tracking-wider">
-              {profile?.phone || '...'}
-            </span>
-          </div>
         </div>
 
         <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
+          {/* تم إستبدال الملاحظة القديمة ببيانات العميل للتأكيد */}
           <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
             
-            <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-              <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-                {isRtl 
-                  ? 'سيقوم نظام "وصال" بتحليل بلاغك آلياً وتوجيهه للقسم المناسب فوراً. يرجى كتابة كافة التفاصيل المهمة في حقل الوصف.' 
-                  : 'Wissal system will automatically analyze your complaint and route it to the right department. Please provide all important details in the description field.'}
-              </p>
+            <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-premium-gradient flex items-center justify-center text-white shrink-0 shadow-lg">
+                <User className="w-6 h-6" />
+              </div>
+              <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
+                <span className="text-[13px] font-black text-foreground">
+                  {profile?.name || '...'}
+                </span>
+                <span className="text-[11px] text-muted-foreground font-mono font-bold ltr">
+                  {profile?.phone || '...'}
+                </span>
+              </div>
+              <div className={cn("flex-1 flex justify-end", isRtl ? "text-left" : "text-right")}>
+                 <ShieldCheck className="w-5 h-5 text-green-500 opacity-50" />
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -272,7 +279,7 @@ export default function NewComplaint() {
                 {t('problem_description_label')}
               </Label>
               <Textarea 
-                className={cn("rounded-md min-h-[180px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
+                className={cn("rounded-md min-h-[220px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
                 placeholder={t('description_detail_placeholder')}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}

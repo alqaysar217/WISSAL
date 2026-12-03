@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
@@ -35,36 +35,24 @@ export default function ERPComplaintsList() {
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
-    // Control Center (CS/CC/Admins) can see everything
+    // موظفو خدمة العملاء والكول سنتر والإدارة يملكون الرؤية الشاملة
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
+      userProfile.role === 'MANAGER' ||
+      userProfile.role === 'TOP_MANAGEMENT' ||
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
     const userDept = userProfile.department;
 
-    // Helper to map old/short IDs to unified IDs
-    const normalizeDept = (id: string) => {
-      if (!id) return '';
-      if (id === 'cards') return 'bank-cards';
-      if (id === 'accounts') return 'bank-accounts';
-      if (id === 'app') return 'banking-app';
-      if (id === 'pay') return 'bindowal-pay';
-      return id;
-    };
-
     let result = rawData.filter(item => {
-      // 1. STRICT VISIBILITY CHECK
+      // 1. عزل رؤية الأقسام الفنية (رؤية فقط ما تم تحويله لهم يدوياً)
       if (!isControlCenter) {
-        const itemDept = normalizeDept(item.assignedDepartment || '');
-        const currentStaffDept = normalizeDept(userDept || '');
-        
-        // Technical depts ONLY see what is assigned to them
-        if (itemDept !== currentStaffDept) return false;
+        if (item.assignedDepartment !== userDept) return false;
       }
 
-      // 2. Search Filters
+      // 2. البحث النصي
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -74,7 +62,7 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 3. Status, Priority, Date Filters
+      // 3. فلاتر الحالة والأولوية والتاريخ
       const matchesStatus = status === 'all' 
         ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER' && item.status !== 'CANCELLED') 
         : item.status === status;
@@ -88,7 +76,7 @@ export default function ERPComplaintsList() {
       return matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
-    // Final sorting
+    // الترتيب الزمني
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;
