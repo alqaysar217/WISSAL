@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -18,7 +17,8 @@ import {
   ShieldAlert,
   Download,
   Filter,
-  Calendar
+  Calendar,
+  XCircle
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,11 +55,21 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, serverTimestamp, doc, where, getDocs, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, serverTimestamp, doc, where, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 export default function DepartmentsManagement() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -69,6 +79,10 @@ export default function DepartmentsManagement() {
   const [search, setSearch] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   
+  // Deletion State
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<any>(null);
+
   // Filter States
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -193,9 +207,18 @@ export default function DepartmentsManagement() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    const staffInDept = staffCounts[id] || 0;
-    if (staffInDept > 0) {
+  const openDeleteConfirm = (dept: any) => {
+    setItemToDelete(dept);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDelete = () => {
+    if (!itemToDelete) return;
+    
+    const staffInDept = staffCounts[itemToDelete.id] || 0;
+    
+    // المطور يملك صلاحية التجاوز
+    if (staffInDept > 0 && !userProfile?.isDeveloper) {
       toast({
         variant: "destructive",
         title: isRtl ? "لا يمكن حذف القسم" : "Cannot Delete",
@@ -203,17 +226,20 @@ export default function DepartmentsManagement() {
           ? `يوجد ${staffInDept} موظف مسجل في هذا القسم. يرجى نقلهم أولاً قبل الحذف.` 
           : `There are ${staffInDept} employees in this department. Please transfer them first.`
       });
+      setIsDeleteDialogOpen(false);
       return;
     }
 
-    if (!window.confirm(isRtl ? 'هل أنت متأكد من رغبتك في حذف هذا القسم نهائياً؟' : 'Are you sure you want to delete this department permanently?')) return;
-    
     try {
-      await deleteDoc(doc(firestore, 'departments', id));
+      const docRef = doc(firestore, 'departments', itemToDelete.id);
+      deleteDocumentNonBlocking(docRef);
       toast({ variant: "success", title: isRtl ? "تم الحذف بنجاح" : "Deleted successfully" });
     } catch (err: any) {
       console.error(err);
-      toast({ variant: "destructive", title: isRtl ? "فشل الحذف" : "Delete failed", description: err.message });
+      toast({ variant: "destructive", title: isRtl ? "فشل الحذف" : "Delete failed" });
+    } finally {
+      setIsDeleteDialogOpen(false);
+      setItemToDelete(null);
     }
   };
 
@@ -346,7 +372,7 @@ export default function DepartmentsManagement() {
                     <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
                       <DropdownMenuItem onClick={() => handleOpenEdit(dept)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
                       <div className="h-px bg-muted my-1" />
-                      <DropdownMenuItem onClick={() => handleDelete(dept.id)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => openDeleteConfirm(dept)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>
@@ -368,6 +394,7 @@ export default function DepartmentsManagement() {
          </div>
       </div>
 
+      {/* Add/Edit Modal */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white relative">
@@ -398,6 +425,41 @@ export default function DepartmentsManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Confirmation Alert */}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent 
+          className="max-w-[300px] rounded-xl border-none border-t-4 border-destructive shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
+          dir={isRtl ? 'rtl' : 'ltr'}
+        >
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-destructive to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
+            <XCircle className="w-8 h-8 text-white" />
+          </div>
+
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
+              {t('delete_confirm_title')}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
+              {isRtl 
+                ? `هل أنت متأكد من حذف قسم "${itemToDelete?.nameAr}"؟ هذا الإجراء سيقوم بمسح القسم نهائياً من قاعدة البيانات.`
+                : `Are you sure you want to delete "${itemToDelete?.nameEn}"? This action will permanently remove the department.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="w-full grid grid-cols-2 gap-3 mt-1">
+            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted hover:bg-muted/80 text-foreground transition-all">
+              {t('cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              className="h-10 bg-gradient-to-br from-destructive to-red-950 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
+            >
+              {t('delete_btn')}
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
