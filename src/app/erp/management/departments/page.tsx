@@ -29,14 +29,6 @@ import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -264,125 +256,129 @@ export default function DepartmentsManagement() {
   if (isLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
-            <LayoutGrid className="w-6 h-6" />
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-6 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="shrink-0 space-y-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
+              <LayoutGrid className="w-6 h-6" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('manage_departments')}</h1>
+              <p className="text-muted-foreground text-xs font-medium">{t('departments_desc')}</p>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('manage_departments')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{t('departments_desc')}</p>
-          </div>
-        </div>
-        <Button onClick={handleOpenAdd} className="bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white rounded-md">
-          <Plus className="w-4 h-4" /> {t('add_department')}
-        </Button>
-      </div>
-
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px] group">
-          <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-          <Input 
-            value={search} 
-            onChange={e => setSearch(e.target.value)} 
-            className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold", isRtl ? "pr-10" : "pl-10")} 
-            placeholder={t('search_placeholder')} 
-          />
+          <Button onClick={handleOpenAdd} className="bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white rounded-md">
+            <Plus className="w-4 h-4" /> {t('add_department')}
+          </Button>
         </div>
 
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
-              <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-             <div className="space-y-4">
-                <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                   <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
-                </div>
-                <div className="space-y-2">
-                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                   <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
-                </div>
-             </div>
-          </PopoverContent>
-        </Popover>
+        <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[200px] group">
+            <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+            <Input 
+              value={search} 
+              onChange={e => setSearch(e.target.value)} 
+              className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold", isRtl ? "pr-10" : "pl-10")} 
+              placeholder={t('search_placeholder')} 
+            />
+          </div>
 
-        <Popover>
-           <PopoverTrigger asChild>
+          <Popover>
+            <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
-                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
-           </PopoverTrigger>
-           <PopoverContent className="w-48 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-              <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأكثر موظفين' : 'Most Staff'}</button>
-              <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأقل موظفين' : 'Least Staff'}</button>
-           </PopoverContent>
-        </Popover>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+               <div className="space-y-4">
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                     <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                     <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                  </div>
+               </div>
+            </PopoverContent>
+          </Popover>
 
-        <Button 
-          variant="outline" 
-          onClick={handleExport}
-          className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0"
-        >
-          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
-        </Button>
+          <Popover>
+             <PopoverTrigger asChild>
+                <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+                   <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                </Button>
+             </PopoverTrigger>
+             <PopoverContent className="w-48 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+                <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأكثر موظفين' : 'Most Staff'}</button>
+                <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأقل موظفين' : 'Least Staff'}</button>
+             </PopoverContent>
+          </Popover>
 
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={handleReset}>
-          <RotateCcw className="w-4 h-4" />
-        </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleExport}
+            className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0"
+          >
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
+
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={handleReset}>
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            <TableRow className="h-14 border-b-border/30">
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
-              <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{isRtl ? 'المعرف' : 'ID'}</TableHead>
-              <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('staff_count')}</TableHead>
-              <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('actions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredDepts.length > 0 ? filteredDepts.map((dept) => (
-              <TableRow key={dept.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shadow-sm"><Building2 className="w-5 h-5" /></div>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-black">{isRtl ? dept.nameAr : dept.nameEn}</span>
-                      <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">{isRtl ? dept.nameEn : dept.nameAr}</span>
+      <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 flex flex-col min-h-0">
+        <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
+          <table className="relative border-separate border-spacing-0 w-full text-sm">
+            <thead className="sticky top-0 z-40 bg-muted">
+              <tr className="h-14 border-b-border/30 hover:bg-transparent">
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>{t('departments')}</th>
+                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]">{isRtl ? 'المعرف' : 'ID'}</th>
+                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]">{t('staff_count')}</th>
+                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)] w-24">{t('actions')}</th>
+              </tr>
+            </thead>
+            <tbody className="bg-card">
+              {filteredDepts.length > 0 ? filteredDepts.map((dept) => (
+                <tr key={dept.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+                  <td className="px-4 border-b border-border/30">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shadow-sm"><Building2 className="w-5 h-5" /></div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-black">{isRtl ? dept.nameAr : dept.nameEn}</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">{isRtl ? dept.nameEn : dept.nameAr}</span>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell className="font-mono text-[10px] text-muted-foreground ltr text-center">
-                  <div className="flex justify-center">{dept.id}</div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[11px] font-black px-3 py-1 rounded-md">
-                    <Users className="w-3.5 h-3.5 ml-1.5 rtl:ml-0 rtl:mr-1.5 opacity-50" /> {staffCounts[dept.id] || 0}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                      <DropdownMenuItem onClick={() => handleOpenEdit(dept)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
-                      <div className="h-px bg-muted my-1" />
-                      <DropdownMenuItem onClick={() => openDeleteConfirm(dept)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            )) : <TableRow><TableCell colSpan={4} className="h-48 text-center opacity-30 italic"><AlertCircle className="w-10 h-10 mx-auto mb-2" /><p>{t('no_departments')}</p></TableCell></TableRow>}
-          </TableBody>
-        </Table>
+                  </td>
+                  <td className="px-4 border-b border-border/30 font-mono text-[10px] text-muted-foreground ltr text-center">
+                    <div className="flex justify-center">{dept.id}</div>
+                  </td>
+                  <td className="px-4 border-b border-border/30 text-center">
+                    <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[11px] font-black px-3 py-1 rounded-md">
+                      <Users className="w-3.5 h-3.5 ml-1.5 rtl:ml-0 rtl:mr-1.5 opacity-50" /> {staffCounts[dept.id] || 0}
+                    </Badge>
+                  </td>
+                  <td className="px-4 border-b border-border/30 text-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                        <DropdownMenuItem onClick={() => handleOpenEdit(dept)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
+                        <div className="h-px bg-muted my-1" />
+                        <DropdownMenuItem onClick={() => openDeleteConfirm(dept)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>
+              )) : <tr><td colSpan={4} className="h-48 text-center opacity-30 italic"><AlertCircle className="w-10 h-10 mx-auto mb-2" /><p>{t('no_departments')}</p></td></tr>}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
-      <div className="p-4 bg-blue-500/5 border border-blue-500/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
+      <div className="shrink-0 p-4 bg-blue-500/5 border border-blue-500/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
          <div className="p-2.5 bg-background rounded-lg shadow-sm text-blue-600 border border-border/50"><ShieldAlert className="w-5 h-5" /></div>
          <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'حماية البيانات المترابطة' : 'Relational Integrity'}</p>

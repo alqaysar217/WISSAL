@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -22,7 +21,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -309,30 +307,30 @@ export default function UsersManagement() {
       {/* 2. Scrollable Table Container */}
       <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-md transition-colors flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
-          <Table className="relative border-separate border-spacing-0 w-full">
-            <TableHeader className="sticky top-0 z-40 bg-muted">
-              <TableRow className="hover:bg-transparent">
-                <TableHead className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+          <table className="relative border-separate border-spacing-0 w-full text-sm">
+            <thead className="sticky top-0 z-40 bg-muted">
+              <tr className="hover:bg-transparent">
+                <th className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>
                   {t('staff_member')}
-                </TableHead>
-                <TableHead className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                </th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>
                   {t('departments')}
-                </TableHead>
-                <TableHead className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                </th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>
                   {t('roles')}
-                </TableHead>
-                <TableHead className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                </th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>
                   {t('status')}
-                </TableHead>
-                <TableHead className="sticky top-0 z-40 bg-muted border-b h-14 text-center font-black uppercase text-[10px] tracking-widest w-24 shadow-[0_1px_0_rgba(0,0,0,0.05)]">
+                </th>
+                <th className="sticky top-0 z-40 bg-muted border-b h-14 text-center font-black uppercase text-[10px] tracking-widest w-24 shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">
                   {t('actions')}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="bg-card">
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-card">
               {filteredStaff.length > 0 ? filteredStaff.map((user) => (
-                <TableRow key={user.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/30 h-16">
-                  <TableCell className="border-b border-border/30">
+                <tr key={user.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/30 h-16">
+                  <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10 rounded-md shadow-sm border border-border/50">
                         <AvatarImage src={user.photoURL || undefined} className="object-cover" />
@@ -345,24 +343,24 @@ export default function UsersManagement() {
                         </span>
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell className="border-b border-border/30">
+                  </td>
+                  <td className="px-4 border-b border-border/30">
                     <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase whitespace-nowrap">
                       {getDeptName(user.department) || '---'}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="border-b border-border/30">
+                  </td>
+                  <td className="px-4 border-b border-border/30">
                     <Badge className="text-[9px] font-black bg-primary/10 text-primary border-none uppercase px-2 py-1 whitespace-nowrap">
                       {t(user.role?.toLowerCase() as any) || user.role}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="border-b border-border/30">
+                  </td>
+                  <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                       <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
                       <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-center border-b border-border/30">
+                  </td>
+                  <td className="px-4 text-center border-b border-border/30">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
@@ -380,20 +378,20 @@ export default function UsersManagement() {
                          </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               )) : (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground italic opacity-50 font-bold">
+                <tr>
+                  <td colSpan={5} className="h-48 text-center text-muted-foreground italic opacity-50 font-bold">
                      <div className="flex flex-col items-center gap-3">
                         <UserCheck className="w-10 h-10 opacity-20" />
                         <span>{isRtl ? 'لا يوجد موظفون متاحون...' : 'No staff members available...'}</span>
                      </div>
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               )}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </div>
       </Card>
 

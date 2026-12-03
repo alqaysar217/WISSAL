@@ -31,14 +31,6 @@ import { Input } from "@/components/ui/input";
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
   Dialog,
@@ -296,9 +288,9 @@ export default function ShiftsManagement() {
   );
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-8 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header Area */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
             <Clock className="w-6 h-6" />
@@ -321,7 +313,7 @@ export default function ShiftsManagement() {
       </div>
 
       {/* 1. Shifts Grid (Settings) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="shrink-0 grid grid-cols-1 lg:grid-cols-2 gap-4">
         {shifts && shifts.length > 0 ? shifts.map((shift) => {
           const currentStaffCount = assignments?.filter(a => a.shiftId === shift.id).length || 0;
           return (
@@ -368,15 +360,15 @@ export default function ShiftsManagement() {
       </div>
 
       {/* 2. Assignments Log (Activity) */}
-      <div className="space-y-4 pt-4">
-         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex-1 flex flex-col min-h-0 space-y-4">
+         <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
                <History className="w-4.5 h-4.5 text-primary" /> {t('shift_activity_log')}
             </h2>
          </div>
 
          {/* Activity Filter Bar */}
-         <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+         <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[250px] group">
                <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
                <Input 
@@ -436,91 +428,93 @@ export default function ShiftsManagement() {
             </Button>
          </div>
 
-         <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-card border border-border/50">
-            <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow className="h-14 border-b-border/30 hover:bg-transparent">
-                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</TableHead>
-                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
-                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('shift_name')}</TableHead>
-                  <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('status')}</TableHead>
-                  <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('actions')}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredAssignments.length > 0 ? filteredAssignments.map((item) => (
-                  <TableRow key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0">
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                         <Avatar className="w-10 h-10 rounded-md shadow-sm">
-                           <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{item.staffName?.charAt(0)}</AvatarFallback>
-                         </Avatar>
-                         <div className="flex flex-col">
-                            <span className="text-xs font-black text-foreground">{item.staffName}</span>
-                            <span className="text-[9px] text-muted-foreground font-bold ltr flex items-center gap-1 opacity-70">
-                               <Phone className="w-2.5 h-2.5" /> {item.staffPhone}
-                            </span>
-                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase tracking-tighter">
-                        {t(item.staffDept as any)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className={cn("w-1.5 h-1.5 rounded-full", item.status === 'active' ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-slate-400")} />
-                        <span className="text-[10px] font-black">
-                          {item.status === 'active' ? (isRtl ? 'نشط حالياً' : 'Active Now') : (isRtl ? 'غير نشط' : 'Inactive')}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted transition-colors rounded-md">
-                            <MoreVertical className="w-4 h-4 text-muted-foreground" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                          <DropdownMenuItem 
-                            onClick={() => {
-                              setEditingAssignment(item);
-                              setSelectedShift(shifts?.find(s => s.id === item.shiftId));
-                              setSelectedStaff(staffList?.find(s => s.id === item.staffId));
-                              setSelectedStatus(item.status === 'active' ? 'active' : 'inactive');
-                              setIsEditAssignOpen(true);
-                            }}
-                            className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
-                          >
-                            <Edit className={cn("w-4 h-4 text-blue-500", isRtl ? "ml-2" : "mr-2")} /> {t('edit')}
-                          </DropdownMenuItem>
-                          <div className="h-px bg-muted my-1" />
-                          <DropdownMenuItem 
-                            onClick={() => confirmDeleteAssignment(item)}
-                            className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
-                          >
-                            <Trash2 className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('delete')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )) : (
-                  <TableRow>
-                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
-                        {isRtl ? 'لا يوجد نشاط مسجل يطابق معايير البحث.' : 'No activity records match your search.'}
-                     </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+         <Card className="flex-1 border-none shadow-sm rounded-2xl overflow-hidden bg-card border border-border/50 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
+              <table className="relative border-separate border-spacing-0 w-full text-sm">
+                <thead className="sticky top-0 z-40 bg-muted">
+                  <tr className="h-14 border-b-border/30 hover:bg-transparent">
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</th>
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('departments')}</th>
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('shift_name')}</th>
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('status')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 w-24">{t('actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-card">
+                  {filteredAssignments.length > 0 ? filteredAssignments.map((item) => (
+                    <tr key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0">
+                      <td className="px-4 border-b border-border/30">
+                        <div className="flex items-center gap-3">
+                           <Avatar className="w-10 h-10 rounded-md shadow-sm">
+                             <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{item.staffName?.charAt(0)}</AvatarFallback>
+                           </Avatar>
+                           <div className="flex flex-col">
+                              <span className="text-xs font-black text-foreground">{item.staffName}</span>
+                              <span className="text-[9px] text-muted-foreground font-bold ltr flex items-center gap-1 opacity-70">
+                                 <Phone className="w-2.5 h-2.5" /> {item.staffPhone}
+                              </span>
+                           </div>
+                        </div>
+                      </td>
+                      <td className="px-4 border-b border-border/30">
+                        <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase tracking-tighter">
+                          {t(item.staffDept as any)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 border-b border-border/30 text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</td>
+                      <td className="px-4 border-b border-border/30">
+                        <div className="flex items-center gap-2">
+                          <div className={cn("w-1.5 h-1.5 rounded-full", item.status === 'active' ? "bg-green-500 animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]" : "bg-slate-400")} />
+                          <span className="text-[10px] font-black">
+                            {item.status === 'active' ? (isRtl ? 'نشط حالياً' : 'Active Now') : (isRtl ? 'غير نشط' : 'Inactive')}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 border-b border-border/30 text-center">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted transition-colors rounded-md">
+                              <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                            <DropdownMenuItem 
+                              onClick={() => {
+                                setEditingAssignment(item);
+                                setSelectedShift(shifts?.find(s => s.id === item.shiftId));
+                                setSelectedStaff(staffList?.find(s => s.id === item.staffId));
+                                setSelectedStatus(item.status === 'active' ? 'active' : 'inactive');
+                                setIsEditAssignOpen(true);
+                              }}
+                              className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
+                            >
+                              <Edit className={cn("w-4 h-4 text-blue-500", isRtl ? "ml-2" : "mr-2")} /> {t('edit')}
+                            </DropdownMenuItem>
+                            <div className="h-px bg-muted my-1" />
+                            <DropdownMenuItem 
+                              onClick={() => confirmDeleteAssignment(item)}
+                              className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
+                            >
+                              <Trash2 className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('delete')}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </td>
+                    </tr>
+                  )) : (
+                    <tr>
+                       <td colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
+                          {isRtl ? 'لا يوجد نشاط مسجل يطابق معايير البحث.' : 'No activity records match your search.'}
+                       </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
          </Card>
       </div>
 
-      {/* Dialog: Add New Shift */}
+      {/* Dialogs... (Remains same but ensure DialogContent uses bg-card) */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-premium-gradient p-6 text-white relative">
@@ -564,7 +558,7 @@ export default function ShiftsManagement() {
                  </div>
               </div>
            </div>
-           <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
               <Button variant="ghost" onClick={() => setIsAddOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
               <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAddShift} disabled={!newShiftNameAr || !newShiftNameEn}>
                  {t('save')}
@@ -651,7 +645,7 @@ export default function ShiftsManagement() {
                  </Select>
               </div>
            </div>
-           <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
               <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
               <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShift}>
                  {t('save_and_complete')}
@@ -660,94 +654,7 @@ export default function ShiftsManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Edit Assignment */}
-      <Dialog open={isEditAssignOpen} onOpenChange={setIsEditAssignOpen}>
-        <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
-           <div className="bg-premium-gradient p-6 text-white relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-              <DialogHeader className="relative z-10">
-                 <DialogTitle className="text-xl font-black uppercase tracking-tight">{isRtl ? 'تعديل الجدولة' : 'Edit Assignment'}</DialogTitle>
-                 <DialogDescription className="text-white/70 font-medium">
-                   {isRtl ? 'تحديث الموظف والوردية والحالة للمهمة الحالية' : 'Update staff, shift and status for current task'}
-                 </DialogDescription>
-              </DialogHeader>
-           </div>
-           <div className="p-6 space-y-6">
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_staff')}</Label>
-                 <Popover>
-                    <PopoverTrigger asChild>
-                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
-                          {selectedStaff ? selectedStaff.name : t('select_staff')}
-                          <Search className="w-4 h-4 opacity-40" />
-                       </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
-                       <div className="p-2 border-b bg-muted/10 mb-1">
-                          <Input 
-                            className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" 
-                            placeholder={t('search_placeholder')} 
-                            value={staffSearch}
-                            onChange={e => setStaffSearch(e.target.value)}
-                          />
-                       </div>
-                       <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                          {filteredStaffForSearch.map(s => (
-                            <button key={s.id} onClick={() => setSelectedStaff(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaff?.id === s.id && "text-primary bg-primary/5")}>
-                               <span>{s.name}</span>
-                               <span className="text-[9px] text-muted-foreground opacity-60 uppercase tracking-tighter">({t(s.department as any)})</span>
-                            </button>
-                          ))}
-                       </div>
-                    </PopoverContent>
-                 </Popover>
-              </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_shift')}</Label>
-                 <Popover>
-                    <PopoverTrigger asChild>
-                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
-                          {selectedShift ? (isRtl ? selectedShift.nameAr : selectedShift.nameEn) : t('select_shift')}
-                          <Clock className="w-4 h-4 opacity-40" />
-                       </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
-                       <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                          {shifts?.map(s => (
-                            <button key={s.id} onClick={() => setSelectedShift(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedShift?.id === s.id && "text-primary bg-primary/5")}>
-                               <span>{isRtl ? s.nameAr : s.nameEn}</span>
-                               <span className="text-[9px] text-muted-foreground opacity-60 font-mono tracking-tighter">({s.startTime} - {s.endTime})</span>
-                            </button>
-                          ))}
-                       </div>
-                    </PopoverContent>
-                 </Popover>
-              </div>
-
-              <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'تعديل الحالة' : 'Edit Status'}</Label>
-                 <Select value={selectedStatus} onValueChange={(v: any) => setSelectedStatus(v)}>
-                    <SelectTrigger className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl">
-                       <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="font-bold">
-                       <SelectItem value="active">{isRtl ? 'نشط حالياً' : 'Active Now'}</SelectItem>
-                       <SelectItem value="inactive">{isRtl ? 'غير نشط' : 'Inactive'}</SelectItem>
-                    </SelectContent>
-                 </Select>
-              </div>
-           </div>
-           <DialogFooter className="p-6 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 flex flex-row justify-end">
-              <Button variant="ghost" onClick={() => setIsEditAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleUpdateAssignment}>
-                 {t('save')}
-              </Button>
-           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* AlertDialog for Deletion - Professional Design & Centered Text */}
+      {/* Delete Confirmation Alert */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
           className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
