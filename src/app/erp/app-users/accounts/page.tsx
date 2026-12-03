@@ -18,7 +18,11 @@ import {
   Trash2,
   User as UserIcon,
   Loader2,
-  Download
+  Download,
+  ShieldCheck,
+  ShieldAlert,
+  UserCheck,
+  XCircle
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -60,8 +64,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
@@ -85,7 +89,7 @@ export default function CustomerAccounts() {
     setMounted(true);
   }, []);
 
-  // Fetch all users with role CUSTOMER
+  // جلب كافة المستخدمين بدور "عميل"
   const customersQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'CUSTOMER'));
@@ -116,38 +120,41 @@ export default function CustomerAccounts() {
     });
   }, [customers, search, statusFilter, dateFrom, dateTo]);
 
-  const handleExport = () => {
-    if (filteredUsers.length === 0) return;
+  const handleUpdateStatus = (userId: string, currentStatus: string) => {
+    if (!firestore) return;
+    const newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+    const userDocRef = doc(firestore, 'users', userId);
     
-    const headers = isRtl 
-      ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
-      : "Name,Phone,Email,Status,Verified,Joined\n";
-    
-    const rows = filteredUsers.map(u => {
-      const dateStr = u.createdAt 
-        ? format(u.createdAt.toDate(), 'yyyy-MM-dd') 
-        : '---';
-      return `"${u.name}","${u.phone}","${u.email}",${u.status || 'active'},${u.verified ? (isRtl ? 'موثق' : 'Verified') : (isRtl ? 'غير موثق' : 'Unverified')},${dateStr}`;
-    }).join("\n");
+    updateDocumentNonBlocking(userDocRef, {
+      status: newStatus,
+      updatedAt: serverTimestamp()
+    });
 
-    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `customers_export_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    toast({
+      variant: newStatus === 'active' ? "success" : "destructive",
+      title: newStatus === 'active' ? (isRtl ? "تم تفعيل الحساب" : "Account Activated") : (isRtl ? "تم حظر الحساب" : "Account Banned"),
+      description: isRtl ? "تم تحديث حالة العميل بنجاح في النظام." : "Customer status updated successfully.",
+    });
+  };
+
+  const handleToggleVerification = (userId: string, isVerified: boolean) => {
+    if (!firestore) return;
+    const userDocRef = doc(firestore, 'users', userId);
     
+    updateDocumentNonBlocking(userDocRef, {
+      verified: !isVerified,
+      updatedAt: serverTimestamp()
+    });
+
     toast({
       variant: "success",
-      title: isRtl ? "تم التصدير" : "Exported",
-      description: isRtl ? "تم تحميل بيانات العملاء بنجاح." : "Customer data downloaded successfully.",
+      title: !isVerified ? (isRtl ? "تم التوثيق" : "Verified") : (isRtl ? "إلغاء التوثيق" : "Unverified"),
+      description: isRtl ? "تم تحديث حالة توثيق الهوية للعميل." : "Identity verification status updated.",
     });
   };
 
   const handleDelete = (userId: string, userName: string) => {
-    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف حساب ${userName}؟` : `Are you sure you want to delete ${userName}?`)) return;
+    if (!window.confirm(isRtl ? `هل أنت متأكد من حذف حساب ${userName} نهائياً من النظام؟` : `Are you sure you want to permanently delete ${userName}?`)) return;
     
     const docRef = doc(firestore, 'users', userId);
     deleteDocumentNonBlocking(docRef);
@@ -155,8 +162,27 @@ export default function CustomerAccounts() {
     toast({
       variant: "success",
       title: isRtl ? "تم الحذف" : "Deleted",
-      description: isRtl ? "تم حذف سجل المستخدم من قاعدة البيانات." : "User record deleted from database.",
+      description: isRtl ? "تمت إزالة سجل العميل نهائياً من قاعدة البيانات." : "Customer record removed permanently.",
     });
+  };
+
+  const handleExport = () => {
+    if (filteredUsers.length === 0) return;
+    const headers = isRtl 
+      ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
+      : "Name,Phone,Email,Status,Verified,Joined\n";
+    
+    const rows = filteredUsers.map(u => {
+      const dateStr = u.createdAt ? format(u.createdAt.toDate(), 'yyyy-MM-dd') : '---';
+      return `"${u.name}","${u.phone}","${u.email}",${u.status === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'موقف' : 'Inactive')},${u.verified ? (isRtl ? 'موثق' : 'Verified') : (isRtl ? 'غير موثق' : 'Unverified')},${dateStr}`;
+    }).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `customers_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
   };
 
   if (!mounted || isLoading) return (
@@ -199,7 +225,7 @@ export default function CustomerAccounts() {
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
               <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
             </Button>
           </PopoverTrigger>
@@ -219,7 +245,7 @@ export default function CustomerAccounts() {
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
               <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
             </Button>
           </PopoverTrigger>
@@ -234,7 +260,7 @@ export default function CustomerAccounts() {
                   <SelectContent className="font-bold">
                     <SelectItem value="all">{t('all_statuses')}</SelectItem>
                     <SelectItem value="active">{t('active')}</SelectItem>
-                    <SelectItem value="inactive">{t('status_closed')}</SelectItem>
+                    <SelectItem value="inactive">{t('inactive')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -287,7 +313,7 @@ export default function CustomerAccounts() {
                       "text-[9px] font-black border-none rounded-md uppercase px-2 py-1",
                       u.status !== 'inactive' ? "bg-green-600/10 text-green-600" : "bg-destructive/10 text-destructive"
                     )}>
-                      {u.status !== 'inactive' ? t('active') : t('status_closed')}
+                      {u.status !== 'inactive' ? t('active') : t('inactive')}
                     </Badge>
                   </td>
                   <td className="px-4 border-b border-border/30">
@@ -316,7 +342,25 @@ export default function CustomerAccounts() {
                             <Eye className="w-4 h-4 text-blue-500" /> 
                             {t('view_details')}
                          </DropdownMenuItem>
+                         
+                         <DropdownMenuItem 
+                           onClick={() => handleToggleVerification(u.id, u.verified)}
+                           className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
+                          >
+                            <UserCheck className="w-4 h-4 text-green-600" /> 
+                            {u.verified ? (isRtl ? "إلغاء التوثيق" : "Unverify") : t('verify_account')}
+                         </DropdownMenuItem>
+
+                         <DropdownMenuItem 
+                           onClick={() => handleUpdateStatus(u.id, u.status)}
+                           className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", u.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
+                          >
+                            {u.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                            {u.status === 'active' ? (isRtl ? "حظر / إيقاف الحساب" : "Ban Account") : (isRtl ? "تنشيط الحساب" : "Activate Account")}
+                         </DropdownMenuItem>
+
                          <div className="h-px bg-muted my-1" />
+                         
                          <DropdownMenuItem 
                            onClick={() => handleDelete(u.id, u.name)}
                            className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors"
@@ -343,11 +387,12 @@ export default function CustomerAccounts() {
         </div>
       </Card>
 
+      {/* بطاقة بيانات العميل التقنية */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
         <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-xl bg-card">
           <div className="bg-premium-gradient p-8 text-white relative">
             <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-            <DialogHeader className="relative z-10">
+            <div className="relative z-10">
               <div className="flex items-center gap-5">
                  <Avatar className="h-20 w-20 rounded-xl border-4 border-white/20 shadow-2xl overflow-hidden bg-white/10">
                     <AvatarImage src={viewUser?.photoURL} className="object-cover" />
@@ -356,12 +401,16 @@ export default function CustomerAccounts() {
                  <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
                     <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-green-500 text-white border-none font-black text-[10px] uppercase">{t('active')}</Badge>
-                      <Badge variant="outline" className="border-white/20 text-white/80 font-black text-[10px] uppercase">{viewUser?.verified ? t('verified') : t('unverified')}</Badge>
+                      <Badge className={cn("text-[10px] font-black border-none uppercase", viewUser?.status === 'active' ? "bg-green-500" : "bg-destructive")}>
+                        {viewUser?.status === 'active' ? t('active') : t('inactive')}
+                      </Badge>
+                      <Badge variant="outline" className="border-white/20 text-white/80 font-black text-[10px] uppercase">
+                        {viewUser?.verified ? t('verified') : t('unverified')}
+                      </Badge>
                     </div>
                  </div>
               </div>
-            </DialogHeader>
+            </div>
           </div>
           <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
              <div className="space-y-6">
@@ -385,9 +434,38 @@ export default function CustomerAccounts() {
                    </Label>
                    <p className="font-bold text-sm">{viewUser?.createdAt ? format(viewUser.createdAt.toDate(), 'yyyy-MM-dd') : '---'}</p>
                 </div>
+                <div className="space-y-1">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'حالة الهوية' : 'ID Status'}
+                   </Label>
+                   <div className="flex items-center gap-2">
+                      {viewUser?.verified ? (
+                        <div className="flex items-center gap-1.5 text-green-600 font-bold text-xs">
+                          <CheckCircle2 className="w-4 h-4" /> {t('verified')}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-muted-foreground font-bold text-xs italic">
+                          <ShieldAlert className="w-4 h-4" /> {t('unverified')}
+                        </div>
+                      )}
+                   </div>
+                </div>
              </div>
-             <div className="md:col-span-2 pt-6 border-t text-center">
-                <p className="text-[10px] text-muted-foreground italic font-medium">{isRtl ? 'بيانات العميل مسجلة وموثقة وفقاً لسياسة الخصوصية في بنك بن دول.' : 'Customer data is registered and verified according to Bin Dowal Bank privacy policy.'}</p>
+
+             <div className="md:col-span-2 pt-6 border-t">
+                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start shadow-inner">
+                   <div className="p-2 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
+                      <ShieldCheck className="w-4 h-4" />
+                   </div>
+                   <div className="space-y-1">
+                      <p className="text-[11px] font-black uppercase tracking-tight">{isRtl ? 'ملاحظة أمنية' : 'Security Note'}</p>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                        {isRtl 
+                          ? 'بيانات العميل مسجلة وموثقة وفقاً لسياسة الخصوصية الصارمة في بنك بن دول. يتم مراقبة أي وصول لهذه البيانات في سجل التدقيق.' 
+                          : 'Customer data is documented according to strict privacy policies. Any access to this data is monitored in the audit log.'}
+                      </p>
+                   </div>
+                </div>
              </div>
           </div>
         </DialogContent>
