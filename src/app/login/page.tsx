@@ -29,7 +29,7 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, query, where, getDocs, serverTimestamp, doc, addDoc } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -49,6 +49,7 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const auth = useAuth();
   const { toast } = useToast();
+  const isRtl = true; // Assuming default Arabic for customer login flow
 
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
   const [phone, setPhone] = useState('');
@@ -67,12 +68,51 @@ export default function LoginPage() {
 
   const getDeviceInfo = () => {
     if (typeof window === 'undefined') return {};
+    const ua = navigator.userAgent;
+    let platform = "Web";
+    if (/android/i.test(ua)) platform = "Android";
+    else if (/iphone|ipad|ipod/i.test(ua)) platform = "iOS";
+    else if (/win/i.test(ua)) platform = "Windows";
+    else if (/mac/i.test(ua)) platform = "MacOS";
+    
     return {
-      userAgent: navigator.userAgent,
-      os: navigator.platform,
-      browser: navigator.vendor,
-      lastLogin: new Date().toISOString()
+      userAgent: ua,
+      platform: platform,
+      language: navigator.language,
+      vendor: navigator.vendor
     };
+  };
+
+  const recordSession = async (uid: string, userData: any) => {
+    if (!firestore) return;
+    const device = getDeviceInfo();
+    
+    // Fetch IP and Location (Mocking via client-side detection or common service)
+    let location = "اليمن";
+    let ip = "127.0.0.1";
+    
+    try {
+      const res = await fetch('https://ipapi.co/json/');
+      const geo = await res.json();
+      if (geo && geo.city) {
+        location = `${geo.city}، ${geo.country_name}`;
+        ip = geo.ip;
+      }
+    } catch (e) {
+      console.warn("Geo detection failed");
+    }
+
+    await addDoc(collection(firestore, 'loginSessions'), {
+      staffId: uid,
+      staffName: userData.name,
+      role: 'CUSTOMER',
+      loginTime: serverTimestamp(),
+      status: 'active',
+      deviceInfo: device,
+      location: location,
+      ip: ip,
+      browser: device.userAgent.includes('Chrome') ? 'browser_chrome_mobile' : 'browser_safari_mobile'
+    });
   };
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
@@ -150,8 +190,12 @@ export default function LoginPage() {
       
       if (userCredential.user) {
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+        const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', userCredential.user.uid)));
+        if (!userSnap.empty) {
+          await recordSession(userCredential.user.uid, userSnap.docs[0].data());
+        }
+        
         setDocumentNonBlocking(userDocRef, {
-          deviceInfo: getDeviceInfo(),
           updatedAt: serverTimestamp()
         }, { merge: true });
       }
@@ -218,7 +262,7 @@ export default function LoginPage() {
                       <Smartphone className="w-3 text-primary" /> رقم الجوال
                     </Label>
                     <div className="relative flex items-center">
-                      <Popover open={openPopover} onOpenChange={setOpenPopover}>
+                      <Popover open={openPopover} onValueChange={setOpenPopover}>
                         <PopoverTrigger asChild>
                           <button type="button" className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50/50 z-20 rounded-r-md border-input">
                             <span className="text-base ml-2">{detectedCountry.flag}</span>

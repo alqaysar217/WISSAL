@@ -359,6 +359,7 @@ export const ar = {
   select_staff: "اختر الموظف للجدولة...",
   select_shift: "اختر فترة الوردية...",
   filters: "تصفية",
+  tasefih: "تصفية",
   
   // إدارة الأقسام
   manage_departments: "إدارة الأقسام",
@@ -419,33 +420,6 @@ export const ar = {
   confirm_cancel_desc: "هل أنت متأكد من رغبتك في إلغاء هذا البلاغ؟ ستتوقف عملية المعالجة فوراً.",
   confirm_delete_title: "تأكيد حذف البلاغ",
   confirm_delete_desc: "هل أنت متأكد من رغبتك في حذف هذا البلاغ؟ سيتم إخفاؤه من قائمة بلاغاتك مع بقاء السجل محفوظاً لدى البنك للتقارير والرقابة.",
-
-  // أداء الموظفين
-  staff_performance_desc: "تحليل إنتاجية الموظفين ومعدلات حل البلاغات وجودة الأداء",
-  view_analytics: "عرض التحليل البياني",
-  view_table: "عرض الجدول",
-  performance_score: "مؤشر الأداء",
-  efficiency_measurement_protocol: "بروتوكول قياس الكفاءة التشغيلية",
-  efficiency_measurement_protocol_desc: "يتم احتساب مؤشر الأداء بناءً على سرعة الحل، جودة الردود، والالتزام بـ SLA. هذه البيانات تستخدم لأغراض التطوير والتحفيز.",
-  avg_response_time: "متوسط وقت الاستجابة",
-  solved: "محلول",
-  in_progress: "قيد المعالجة",
-  rejected: "مرفوض",
-  referred: "محول",
-  shift: "الوردية",
-
-  // مقارنة الفترات
-  period_comparison_desc: "تحليل ومقارنة أداء البلاغات بين فترتين زمنيتين مختلفتين",
-  sla_breach_count: "تجاوز الـ SLA",
-  baseline_period: "الفترة المرجعية",
-  comparison_period: "فترة المقارنة",
-  cumulative_volume_comparison: "مقارنة حجم البلاغات التراكمي",
-  status_comparison: "مقارنة الحالات",
-  staff_comparison: "مقارنة أداء الموظفين",
-  total_load_comparison: "مقارنة الضغط الكلي",
-  growth_operational_analysis: "تحليل النمو التشغيلي",
-  growth_operational_analysis_desc: "تظهر البيانات تحسناً في زمن الحل بنسبة 23% في الفترة الحالية، مما يشير إلى كفاءة عالية.",
-  download_detailed_analysis: "تحميل التحليل التفصيلي",
 
   // حسابات العملاء
   account_status: "حالة الحساب",

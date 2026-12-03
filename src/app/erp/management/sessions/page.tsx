@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -42,7 +43,7 @@ import {
 } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { format, formatDistance } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 
@@ -72,32 +73,40 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
-  // جلب الجلسات الحقيقية من Firestore
+  // Fetch only Staff Sessions (exclude CUSTOMER)
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore) return null;
-    return query(collection(firestore, 'loginSessions'), orderBy('loginTime', 'desc'));
+    return query(collection(firestore, 'loginSessions'), where('role', '!=', 'CUSTOMER'));
   }, [firestore]);
 
-  const { data: realSessions, isLoading } = useCollection(sessionsQuery);
+  const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
+  // In-memory sorting and filtering to avoid complex composite index errors
   const filteredSessions = useMemo(() => {
-    if (!realSessions) return [];
-    return realSessions.filter(s => {
-      const matchesSearch = 
-        s.staffName?.toLowerCase().includes(search.toLowerCase()) || 
-        s.deviceInfo?.platform?.toLowerCase().includes(search.toLowerCase()) ||
-        s.ip?.includes(search);
-      
-      const matchesOS = osFilter === 'all' || s.deviceInfo?.platform?.toLowerCase().includes(osFilter.toLowerCase());
-      
-      const sessionDate = s.loginTime?.toDate();
-      const sessionDateStr = sessionDate ? format(sessionDate, 'yyyy-MM-dd') : '';
-      const matchesFrom = !dateFrom || sessionDateStr >= dateFrom;
-      const matchesTo = !dateTo || sessionDateStr <= dateTo;
+    if (!rawSessions) return [];
 
-      return matchesSearch && matchesOS && matchesFrom && matchesTo;
-    });
-  }, [search, osFilter, dateFrom, dateTo, realSessions]);
+    return [...rawSessions]
+      .filter(s => {
+        const matchesSearch = 
+          s.staffName?.toLowerCase().includes(search.toLowerCase()) || 
+          s.deviceInfo?.platform?.toLowerCase().includes(search.toLowerCase()) ||
+          s.ip?.includes(search);
+        
+        const matchesOS = osFilter === 'all' || s.deviceInfo?.platform?.toLowerCase().includes(osFilter.toLowerCase());
+        
+        const sessionDate = s.loginTime?.toDate();
+        const sessionDateStr = sessionDate ? format(sessionDate, 'yyyy-MM-dd') : '';
+        const matchesFrom = !dateFrom || sessionDateStr >= dateFrom;
+        const matchesTo = !dateTo || sessionDateStr <= dateTo;
+
+        return matchesSearch && matchesOS && matchesFrom && matchesTo;
+      })
+      .sort((a, b) => {
+        const dateA = a.loginTime?.toMillis() || 0;
+        const dateB = b.loginTime?.toMillis() || 0;
+        return dateB - dateA; // Newest first
+      });
+  }, [rawSessions, search, osFilter, dateFrom, dateTo]);
 
   const handleExport = () => {
     if (filteredSessions.length === 0) return;
@@ -212,14 +221,14 @@ export default function StaffSessions() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('tasefih')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
                <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('operating_system')}</span></div>
-               {['all', 'Windows', 'MacOS', 'Android', 'iOS', 'Linux'].map((os) => (
+               {['all', 'Windows', 'MacOS', 'Android', 'iOS'].map((os) => (
                  <button key={os} onClick={() => setOsFilter(os)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", osFilter === os ? "bg-primary/5 text-primary" : "text-foreground")}>
-                   {os === 'all' ? t('all_os') : os}
+                   {os === 'all' ? t('all') : os}
                    {osFilter === os && <Check className="w-3.5 h-3.5" />}
                  </button>
                ))}
@@ -300,7 +309,7 @@ export default function StaffSessions() {
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-col gap-0.5 min-w-[120px]">
                       <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {s.location}</span>
                       <span className="text-[9px] font-mono text-muted-foreground opacity-70 ltr text-right">{s.ip}</span>
                     </div>
