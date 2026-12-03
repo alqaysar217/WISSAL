@@ -49,7 +49,7 @@ export default function LoginPage() {
   const firestore = useFirestore();
   const auth = useAuth();
   const { toast } = useToast();
-  const isRtl = true; // Assuming default Arabic for customer login flow
+  const isRtl = true; 
 
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
   const [phone, setPhone] = useState('');
@@ -87,7 +87,7 @@ export default function LoginPage() {
     if (!firestore) return;
     const device = getDeviceInfo();
     
-    // Fetch IP and Location (Mocking via client-side detection or common service)
+    // Fetch IP and Location حقيقياً عبر API عام للمتصفح
     let location = "اليمن";
     let ip = "127.0.0.1";
     
@@ -143,7 +143,7 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "دخول مرفوض",
-          description: "عذراً، هذا الحساب موقف إدارياً. يرجى مراجعة البنك.",
+          description: "عذراً، هذا الحساب موقف إدارياً من قبل البنك.",
         });
         setLoading(false);
         return;

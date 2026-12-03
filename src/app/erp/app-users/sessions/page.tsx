@@ -130,6 +130,13 @@ export default function LoginSessions() {
       });
   }, [rawSessions, search, osFilter, dateFrom, dateTo]);
 
+  const handleReset = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setOsFilter('all');
+  };
+
   const handleExport = () => {
     if (filteredSessions.length === 0) return;
     const headers = isRtl 

@@ -108,6 +108,13 @@ export default function StaffSessions() {
       });
   }, [rawSessions, search, osFilter, dateFrom, dateTo]);
 
+  const handleReset = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+    setOsFilter('all');
+  };
+
   const handleExport = () => {
     if (filteredSessions.length === 0) return;
     const headers = isRtl 
@@ -126,13 +133,6 @@ export default function StaffSessions() {
     link.href = url;
     link.setAttribute('download', `staff_sessions_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
-  };
-
-  const handleReset = () => {
-    setSearch('');
-    setDateFrom('');
-    setDateTo('');
-    setOsFilter('all');
   };
 
   const getDuration = (login: any, logout: any) => {
