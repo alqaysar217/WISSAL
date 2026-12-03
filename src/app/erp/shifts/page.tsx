@@ -18,7 +18,10 @@ import {
   Phone,
   Calendar,
   X,
-  AlertCircle
+  AlertCircle,
+  Filter,
+  Download,
+  RotateCcw
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -121,6 +124,12 @@ export default function ShiftsManagement() {
   const [editingAssignment, setEditingAssignment] = useState<any>(null);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
 
+  // Activity Log Filter States
+  const [activitySearch, setActivitySearch] = useState('');
+  const [activityStatusFilter, setActivityStatusFilter] = useState('all');
+  const [activityDateFrom, setActivityDateFrom] = useState('');
+  const [activityDateTo, setActivityDateTo] = useState('');
+
   // 3. Logic Handlers
   const handleAddShift = () => {
     if (!newShiftNameAr || !newShiftNameEn) return;
@@ -222,6 +231,32 @@ export default function ShiftsManagement() {
     setItemToDelete(null);
   };
 
+  const handleExportActivity = () => {
+    if (!filteredAssignments || filteredAssignments.length === 0) return;
+    const headers = isRtl 
+      ? "الموظف,القسم,الوردية,الحالة,التاريخ\n"
+      : "Employee,Department,Shift,Status,Date\n";
+    
+    const rows = filteredAssignments.map(a => 
+      `"${a.staffName}","${a.staffDept}","${isRtl ? a.shiftNameAr : a.shiftNameEn}",${a.status},${a.date}`
+    ).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `shift_activity_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
+    toast({ title: isRtl ? "تم التصدير" : "Exported" });
+  };
+
+  const handleResetActivity = () => {
+    setActivitySearch('');
+    setActivityStatusFilter('all');
+    setActivityDateFrom('');
+    setActivityDateTo('');
+  };
+
   const filteredStaffForSearch = useMemo(() => {
     if (!staffList) return [];
     return staffList.filter(s => 
@@ -229,6 +264,29 @@ export default function ShiftsManagement() {
       s.phone?.includes(staffSearch)
     );
   }, [staffList, staffSearch]);
+
+  const filteredAssignments = useMemo(() => {
+    if (!assignments) return [];
+    return assignments.filter(a => {
+      const searchLower = activitySearch.toLowerCase();
+      const matchesSearch = 
+        a.staffName?.toLowerCase().includes(searchLower) ||
+        a.staffDept?.toLowerCase().includes(searchLower) ||
+        a.shiftNameAr?.includes(searchLower) ||
+        a.shiftNameEn?.toLowerCase().includes(searchLower);
+      
+      const matchesStatus = activityStatusFilter === 'all' || a.status === activityStatusFilter;
+      
+      const matchesFrom = !activityDateFrom || a.date >= activityDateFrom;
+      const matchesTo = !activityDateTo || a.date <= activityDateTo;
+
+      return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+    }).sort((a, b) => {
+      const dateA = a.createdAt?.toMillis() || 0;
+      const dateB = b.createdAt?.toMillis() || 0;
+      return dateB - dateA;
+    });
+  }, [assignments, activitySearch, activityStatusFilter, activityDateFrom, activityDateTo]);
 
   if (isShiftsLoading) return (
     <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
@@ -247,7 +305,7 @@ export default function ShiftsManagement() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('shifts')}</h1>
-            <p className="text-muted-foreground text-xs font-medium max-w-lg leading-relaxed">
+            <p className="text-muted-foreground text-xs font-medium max-lg leading-relaxed">
               {t('shifts_desc')}
             </p>
           </div>
@@ -311,9 +369,73 @@ export default function ShiftsManagement() {
 
       {/* 2. Assignments Log (Activity) */}
       <div className="space-y-4 pt-4">
-         <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
-            <History className="w-4.5 h-4.5 text-primary" /> {t('shift_activity_log')}
-         </h2>
+         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
+               <History className="w-4.5 h-4.5 text-primary" /> {t('shift_activity_log')}
+            </h2>
+         </div>
+
+         {/* Activity Filter Bar */}
+         <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[250px] group">
+               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+               <Input 
+                  value={activitySearch} 
+                  onChange={e => setActivitySearch(e.target.value)} 
+                  className={cn("h-10 bg-background border-border/50 rounded-md text-xs font-bold", isRtl ? "pr-10" : "pl-10")} 
+                  placeholder={t('search_placeholder')} 
+               />
+            </div>
+
+            <Popover>
+               <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+                     <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+                  </Button>
+               </PopoverTrigger>
+               <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+                  <div className="space-y-4">
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                        <input type="date" value={activityDateFrom} onChange={e => setActivityDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                     </div>
+                     <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                        <input type="date" value={activityDateTo} onChange={e => setActivityDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                     </div>
+                  </div>
+               </PopoverContent>
+            </Popover>
+
+            <Popover>
+               <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+                     <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+                  </Button>
+               </PopoverTrigger>
+               <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+                  <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('status')}</span></div>
+                  {['all', 'active', 'inactive'].map((s) => (
+                    <button key={s} onClick={() => setActivityStatusFilter(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", activityStatusFilter === s ? "bg-primary/5 text-primary" : "text-foreground")}>
+                      {s === 'all' ? t('all') : s === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'غير نشط' : 'Inactive')}
+                    </button>
+                  ))}
+               </PopoverContent>
+            </Popover>
+
+            <Button 
+               variant="outline" 
+               onClick={handleExportActivity}
+               className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0"
+            >
+               <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+            </Button>
+
+            <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={handleResetActivity}>
+               <RotateCcw className="w-4 h-4" />
+            </Button>
+         </div>
+
          <Card className="border-none shadow-sm rounded-2xl overflow-hidden bg-card border border-border/50">
             <Table>
               <TableHeader className="bg-muted/30">
@@ -326,7 +448,7 @@ export default function ShiftsManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {assignments && assignments.length > 0 ? assignments.map((item) => (
+                {filteredAssignments.length > 0 ? filteredAssignments.map((item) => (
                   <TableRow key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0">
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -358,7 +480,7 @@ export default function ShiftsManagement() {
                     <TableCell className="text-center">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted transition-colors rounded-md">
                             <MoreVertical className="w-4 h-4 text-muted-foreground" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -388,8 +510,8 @@ export default function ShiftsManagement() {
                   </TableRow>
                 )) : (
                   <TableRow>
-                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50">
-                        {isRtl ? 'لا يوجد نشاط مسجل حالياً.' : 'No shift activity recorded.'}
+                     <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
+                        {isRtl ? 'لا يوجد نشاط مسجل يطابق معايير البحث.' : 'No activity records match your search.'}
                      </TableCell>
                   </TableRow>
                 )}
