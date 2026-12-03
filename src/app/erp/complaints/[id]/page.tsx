@@ -360,7 +360,21 @@ export default function ComplaintDetails() {
               <CardContent className="p-4 space-y-3">
                  <div className="flex flex-col gap-4 relative">
                     <div className={cn("absolute top-1 w-0.5 h-[calc(100%-10px)] bg-border/50", isRtl ? "right-3" : "left-3")} />
-                    {proceduralSteps.map((step) => <div key={step.id} className="flex items-start gap-3 relative z-10"><div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-background shadow-sm"><step.icon className="w-3.5 h-3.5" /></div><div className="flex flex-col gap-0.5 min-w-0 flex-1"><span className="text-[8px] font-black uppercase truncate text-primary">{step.title}</span><span className="text-[11px] font-bold leading-none truncate block text-foreground/80">{step.actor}</span><span className="text-[8px] text-muted-foreground font-mono mt-0.5 opacity-60">{format(step.time.toDate(), 'MM/dd HH:mm')}</span><p className="text-[9px] text-muted-foreground leading-snug italic mt-1.5 opacity-80 line-clamp-2 bg-muted/30 p-1.5 rounded-md">{step.desc}</p></div></div>)}
+                    {proceduralSteps.map((step) => (
+                      <div key={step.id} className="flex items-start gap-3 relative z-10">
+                        <div className="w-6 h-6 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-background shadow-sm">
+                          <step.icon className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+                          <span className="text-[8px] font-black uppercase truncate text-primary">{step.title}</span>
+                          <span className="text-[11px] font-bold leading-none truncate block text-foreground/80">{step.actor}</span>
+                          <span className="text-[8px] text-muted-foreground font-mono mt-0.5 opacity-60">
+                            {step.time ? format(step.time.toDate(), 'MM/dd HH:mm') : '...'}
+                          </span>
+                          <p className="text-[9px] text-muted-foreground leading-snug italic mt-1.5 opacity-80 line-clamp-2 bg-muted/30 p-1.5 rounded-md">{step.desc}</p>
+                        </div>
+                      </div>
+                    ))}
                  </div>
               </CardContent>
            </Card>
@@ -471,4 +485,3 @@ export default function ComplaintDetails() {
     </div>
   );
 }
-
