@@ -58,27 +58,28 @@ export default function StaffNotificationsPage() {
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
+  const normalizeDept = (id: string) => {
+    const d = id?.toLowerCase() || '';
+    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
+    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
+    if (d === 'app' || d === 'banking-app') return 'banking-app';
+    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
+    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
+    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
+    return d;
+  };
+
   const notifications = useMemo(() => {
     if (!rawNotifications || !userProfile) return [];
     
-    // Normalization helper for departments
-    const normalizeDept = (id: string) => {
-      if (!id) return '';
-      if (id === 'cards') return 'bank-cards';
-      if (id === 'accounts') return 'bank-accounts';
-      if (id === 'app') return 'banking-app';
-      if (id === 'pay') return 'bindowal-pay';
-      return id;
-    };
-
-    const userDept = normalizeDept(userProfile.department || '');
+    const userDeptNormalized = normalizeDept(userProfile.department || '');
 
     return [...rawNotifications]
       .filter(n => {
         // 1. STRICT RELEVANCE CHECK
-        const targetDept = normalizeDept(n.targetDepartment || '');
+        const targetDeptNormalized = normalizeDept(n.targetDepartment || '');
         const isForMe = n.userId === user?.uid;
-        const isForMyDept = targetDept === userDept;
+        const isForMyDept = targetDeptNormalized === userDeptNormalized;
         
         if (!isForMe && !isForMyDept) return false;
 

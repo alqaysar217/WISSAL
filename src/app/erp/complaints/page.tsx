@@ -31,27 +31,40 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
+  // دالة توحيد معرفات الأقسام لضمان التطابق
+  const normalizeDept = (id: string) => {
+    const d = id?.toLowerCase() || '';
+    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
+    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
+    if (d === 'app' || d === 'banking-app') return 'banking-app';
+    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
+    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
+    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
+    if (d === 'transfers') return 'transfers';
+    return d;
+  };
+
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
-      userProfile.role === 'MANAGER' ||
       userProfile.role === 'TOP_MANAGEMENT' ||
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDept = userProfile.department || '';
+    const userDeptNormalized = normalizeDept(userProfile.department || '');
 
     let result = rawData.filter(item => {
+      const itemDeptNormalized = normalizeDept(item.assignedDepartment || '');
+
       // 1. عزل الرؤية للأقسام الفنية
       if (!isControlCenter) {
-        if (item.assignedDepartment !== userDept) return false;
+        if (itemDeptNormalized !== userDeptNormalized) return false;
       }
 
       // 2. تصفية "النشطة" فقط (إخفاء الأرشيف من هذه القائمة)
-      // الأرشيف يشمل: تم الحل، مغلق، مرفوض، ملغي، محذوف
       const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
       if (archivedStatuses.includes(item.status)) return false;
 
@@ -60,7 +73,7 @@ export default function ERPComplaintsList() {
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
         item.customerName.toLowerCase().includes(searchLower) || 
-        item.customerPhone.includes(searchLower) || 
+        (item.customerPhone && item.customerPhone.includes(searchLower)) || 
         (item.description && item.description.toLowerCase().includes(searchLower));
       
       if (!matchesSearch) return false;
@@ -109,4 +122,3 @@ export default function ERPComplaintsList() {
     </div>
   );
 }
-

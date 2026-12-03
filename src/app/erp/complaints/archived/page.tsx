@@ -3,11 +3,10 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
-import { ComplaintsStats } from '../_components/complaints-stats';
 import { Complaint } from '@/lib/types/wissal';
 import { useERP } from '@/context/erp-context';
 
@@ -30,6 +29,17 @@ export default function ArchivedComplaints() {
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 
+  const normalizeDept = (id: string) => {
+    const d = id?.toLowerCase() || '';
+    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
+    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
+    if (d === 'app' || d === 'banking-app') return 'banking-app';
+    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
+    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
+    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
+    return d;
+  };
+
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
@@ -40,21 +50,29 @@ export default function ArchivedComplaints() {
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDept = userProfile.department || '';
+    const userDeptNormalized = normalizeDept(userProfile.department || '');
     const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
 
     return rawData
       .filter(item => {
+        const itemDeptNormalized = normalizeDept(item.assignedDepartment || '');
+
         // 1. أرشفة القسم فقط (إلا لو كان إدارة عليا)
-        if (!isControlCenter && item.assignedDepartment !== userDept) return false;
+        if (!isControlCenter && itemDeptNormalized !== userDeptNormalized) return false;
 
         // 2. إظهار الحالات المنتهية فقط
         if (!archivedStatuses.includes(item.status)) return false;
 
         // 3. الفلاتر العادية
-        const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || item.customerName.toLowerCase().includes(search.toLowerCase());
+        const searchLower = search.toLowerCase();
+        const matchesSearch = 
+          item.referenceNumber.toLowerCase().includes(searchLower) || 
+          item.customerName.toLowerCase().includes(searchLower) ||
+          (item.description && item.description.toLowerCase().includes(searchLower));
+          
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
+        
         return matchesSearch && matchesStatus && matchesPriority;
       })
       .sort((a, b) => {
@@ -76,4 +94,3 @@ export default function ArchivedComplaints() {
     </div>
   );
 }
-

@@ -160,6 +160,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       attachments, 
       assignedDepartment: categoryId, 
       createdBy: user.uid,
+      involvedStaff: [user.uid], // الموظف المنشئ شريك في العملية
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
