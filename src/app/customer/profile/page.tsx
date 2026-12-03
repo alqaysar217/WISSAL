@@ -18,15 +18,20 @@ import {
   Monitor,
   Phone,
   ChevronRight,
-  Loader2
+  Loader2,
+  CheckCircle2
 } from 'lucide-react';
 import { useCustomer } from '@/context/customer-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 export default function Profile() {
   const router = useRouter();
+  const auth = useAuth();
   const { lang, setLang, theme, setTheme, t, userProfile, isProfileLoading } = useCustomer();
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
@@ -45,6 +50,13 @@ export default function Profile() {
     if (theme === 'light') return t('light_mode');
     if (theme === 'dark') return t('dark_mode');
     return t('auto');
+  };
+
+  const handleLogout = async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/login');
+    }
   };
 
   if (!mounted || isProfileLoading) {
@@ -78,9 +90,14 @@ export default function Profile() {
             <div className="space-y-1.5">
               <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
                   <User className="w-4 h-4 text-white/50" />
-                  <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
-                      {userProfile?.name || t('home')}
-                  </h2>
+                  <div className="flex items-center gap-2 overflow-hidden">
+                    <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
+                        {userProfile?.name || t('home')}
+                    </h2>
+                    {userProfile?.verified && (
+                      <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 shadow-xl" />
+                    )}
+                  </div>
               </div>
               <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
                   <Phone className="w-3.5 h-3.5 text-white/50" />
@@ -89,6 +106,11 @@ export default function Profile() {
                   </p>
               </div>
             </div>
+            {userProfile?.verified && (
+              <Badge className="w-fit bg-white/10 text-white border-white/10 text-[9px] font-black uppercase px-2 py-0.5 rounded flex gap-1 items-center">
+                 <CheckCircle2 className="w-2.5 h-2.5" /> {t('verified')}
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -216,7 +238,7 @@ export default function Profile() {
         {/* Logout Action */}
         <Button 
           variant="outline" 
-          onClick={() => router.push('/login')}
+          onClick={handleLogout}
           className="text-destructive font-black gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-card/80 backdrop-blur-sm shadow-sm transition-all"
         >
           <LogOut className={cn("w-5 h-5", !isRtl && "rotate-180")} /> {t('logout')}

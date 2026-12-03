@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { cn } from '@/lib/utils';
 
 function BannedGuard({ children }: { children: React.ReactNode }) {
   const { userProfile, isProfileLoading, t, lang } = useCustomer();
@@ -72,9 +73,7 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
 
 export default function CustomerLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: { children: React.ReactNode }) {
   return (
     <CustomerProvider>
       <div className="mobile-container min-h-screen flex flex-col bg-background transition-colors duration-500 overflow-hidden relative">
