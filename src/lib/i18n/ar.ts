@@ -448,4 +448,17 @@ export const ar = {
   rejected: "مرفوض",
   referred: "محوّل",
   shift: "الوردية",
+
+  // مقارنة الفترات
+  period_comparison_desc: "تحليل ومقارنة أداء البلاغات بين فترتين زمنيتين مختلفتين",
+  sla_breach_count: "تجاوز الـ SLA",
+  baseline_period: "الفترة المرجعية",
+  comparison_period: "فترة المقارنة",
+  cumulative_volume_comparison: "مقارنة حجم البلاغات التراكمي",
+  status_comparison: "مقارنة الحالات",
+  staff_comparison: "مقارنة أداء الموظفين",
+  total_load_comparison: "مقارنة ضغط الأقسام",
+  growth_operational_analysis: "تحليل النمو والتحسن التشغيلي",
+  growth_operational_analysis_desc: "تظهر البيانات تحسناً ملحوظاً في زمن حل البلاغات بنسبة 23% في الفترة الحالية مقارنة بالفترة السابقة، مما يشير إلى زيادة كفاءة الموظفين والأقسام بنسبة عالية.",
+  download_detailed_analysis: "تحميل التحليل التفصيلي",
 }
