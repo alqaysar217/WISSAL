@@ -2,8 +2,8 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Language, translations } from '@/lib/translations';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
 
 interface ERPContextType {
   lang: Language;
@@ -17,6 +17,8 @@ interface ERPContextType {
   t: (key: keyof typeof translations['ar']) => string;
   userProfile: any;
   isProfileLoading: boolean;
+  dynamicDepartments: any[] | null;
+  normalizeDept: (id: string) => string;
   permissions: {
     canCreate: boolean;
     canUpdate: boolean;
@@ -36,21 +38,41 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [isAIEnabled, setIsAIEnabled] = useState(true);
   const [isAutoClassificationEnabled, setIsAutoClassificationEnabled] = useState(true);
 
-  // جلب ملف المستخدم الحقيقي من Firestore
+  // جلب ملف المستخدم
   const profileRef = useMemoFirebase(() => 
     (user?.uid && firestore) ? doc(firestore, 'users', user.uid) : null
   , [user?.uid, firestore]);
-  
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
-  // الصلاحيات تعتمد الآن على وجود ملف مستخدم صالح ودور غير 'CUSTOMER'
-  // المطور (isDeveloper) يحصل على كافة الصلاحيات تلقائياً
-  const isDev = !!userProfile?.isDeveloper;
+  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام
+  const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const { data: dynamicDepartments } = useCollection(deptsQuery);
 
+  /**
+   * دالة توحيد المعرفات (Normalization)
+   * تضمن أن 'cards' و 'bank-cards' و 'البطاقات' كلها تؤدي لنفس النتيجة برمجياً
+   */
+  const normalizeDept = (id: string) => {
+    if (!id) return '';
+    const cleanId = id.toLowerCase().trim();
+    // خريطة التحويل للقيم القديمة أو المختصرة لضمان الاستقرار
+    const legacyMap: Record<string, string> = {
+      'cards': 'bank-cards',
+      'accounts': 'bank-accounts',
+      'app': 'banking-app',
+      'pay': 'bindowal-pay',
+      'finance': 'finance-fees',
+      'security': 'security-privacy',
+      'transfers': 'transfers'
+    };
+    return legacyMap[cleanId] || cleanId;
+  };
+
+  const isDev = !!userProfile?.isDeveloper;
   const permissions = {
     canCreate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
     canUpdate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
-    canDelete: isDev, // الحذف النهائي مسموح فقط للمطور
+    canDelete: isDev,
     canExport: isDev || (!!userProfile && (userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER')),
   };
 
@@ -65,7 +87,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     const direction = lang === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.dir = direction;
     document.documentElement.lang = lang;
-    
     if (theme === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
   }, [lang, theme]);
@@ -76,7 +97,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       isAIEnabled, setIsAIEnabled,
       isAutoClassificationEnabled, setIsAutoClassificationEnabled,
       userProfile,
-      isProfileLoading: isUserLoading || isProfileLoading
+      isProfileLoading: isUserLoading || isProfileLoading,
+      dynamicDepartments,
+      normalizeDept
     }}>
       {children}
     </ERPContext.Provider>

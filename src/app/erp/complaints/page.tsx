@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -14,7 +13,7 @@ import { useERP } from '@/context/erp-context';
 
 export default function ERPComplaintsList() {
   const firestore = useFirestore();
-  const { userProfile, isProfileLoading, lang } = useERP();
+  const { userProfile, isProfileLoading, lang, normalizeDept } = useERP();
   const isRtl = lang === 'ar';
   
   const [search, setSearch] = useState('');
@@ -31,22 +30,10 @@ export default function ERPComplaintsList() {
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // دالة توحيد معرفات الأقسام لضمان التطابق
-  const normalizeDept = (id: string) => {
-    const d = id?.toLowerCase() || '';
-    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
-    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
-    if (d === 'app' || d === 'banking-app') return 'banking-app';
-    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
-    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
-    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
-    if (d === 'transfers') return 'transfers';
-    return d;
-  };
-
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
+    // الأقسام الرقابية التي تملك حق الرؤية الشاملة
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
@@ -59,16 +46,17 @@ export default function ERPComplaintsList() {
     let result = rawData.filter(item => {
       const itemDeptNormalized = normalizeDept(item.assignedDepartment || '');
 
-      // 1. عزل الرؤية للأقسام الفنية
+      // 1. تطبيق عزل البيانات الصارم
       if (!isControlCenter) {
+        // الموظف لا يرى إلا ما هو موجه لقسمه حصراً
         if (itemDeptNormalized !== userDeptNormalized) return false;
       }
 
-      // 2. تصفية "النشطة" فقط (إخفاء الأرشيف من هذه القائمة)
+      // 2. تصفية "النشطة" فقط (إخفاء الأرشيف تلقائياً)
       const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
       if (archivedStatuses.includes(item.status)) return false;
 
-      // 3. البحث
+      // 3. محرك البحث
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -78,7 +66,7 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 4. الفلاتر الإضافية
+      // 4. الفلاتر المتقدمة
       const matchesStatus = status === 'all' || item.status === status;
       const matchesPriority = priority === 'all' || item.priority === priority;
       
@@ -96,7 +84,7 @@ export default function ERPComplaintsList() {
     });
 
     return result;
-  }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder]);
+  }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder, normalizeDept]);
 
   const realStats = useMemo(() => {
     return {
@@ -107,14 +95,23 @@ export default function ERPComplaintsList() {
     };
   }, [filteredData]);
 
-  if (isProfileLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase">{isRtl ? 'تجهيز...' : 'Preparing...'}</p></div>;
+  if (isProfileLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase">{isRtl ? 'جاري التحميل...' : 'Loading...'}</p></div>;
   
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
       <div className="flex flex-col gap-4 pb-6 shrink-0 z-40 bg-background">
         <ComplaintsHeader titleKey="all_complaints" />
         <div className="flex flex-col gap-3">
-          <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} onExport={() => {}} />
+          <FiltersBar 
+            search={search} setSearch={setSearch} 
+            status={status} setStatus={setStatus} 
+            priority={priority} setPriority={setPriority} 
+            dateFrom={dateFrom} setDateFrom={setDateFrom} 
+            dateTo={dateTo} setDateTo={setDateTo} 
+            sortOrder={sortOrder} setSortOrder={setSortOrder} 
+            onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} 
+            onExport={() => {}} 
+          />
           <ComplaintsStats stats={realStats} />
         </div>
       </div>
