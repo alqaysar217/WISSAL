@@ -103,7 +103,7 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "دخول مرفوض",
-          description: "هذا الحساب موقف إدارياً. يرجى مراجعة البنك.",
+          description: "عذراً، هذا الحساب موقف إدارياً. يرجى مراجعة البنك.",
         });
         setLoading(false);
         return;
@@ -149,9 +149,7 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
       if (userCredential.user) {
-        // تأكيد إضافي للحالة بعد تسجيل الدخول الفعلي
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
-        
         setDocumentNonBlocking(userDocRef, {
           deviceInfo: getDeviceInfo(),
           updatedAt: serverTimestamp()
@@ -227,7 +225,7 @@ export default function LoginPage() {
                             <span className="text-xs font-bold text-primary ltr">{detectedCountry.code}</span>
                           </button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-64 p-0 rounded-md shadow-2xl" align="end">
+                        <PopoverContent className="w-64 p-0 rounded-md shadow-2xl" align={isRtl ? "start" : "end"}>
                           <div className="max-h-64 overflow-y-auto py-1">
                             {COUNTRY_DATA.map((c) => (
                               <button key={c.code} type="button" className="w-full flex items-center gap-3 px-3 py-2 hover:bg-primary/5 transition-all text-right" onClick={() => { setDetectedCountry(c); setOpenPopover(false); }}>
