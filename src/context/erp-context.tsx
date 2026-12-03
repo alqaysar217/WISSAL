@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -20,6 +19,7 @@ interface ERPContextType {
   isProfileLoading: boolean;
   dynamicDepartments: any[] | null;
   normalizeDept: (id: string) => string;
+  getDeptName: (id: string) => string;
   permissions: {
     canCreate: boolean;
     canUpdate: boolean;
@@ -75,6 +75,22 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     return legacyMap[cleanId] || id; // Return original if no match
   };
 
+  /**
+   * دالة جلب اسم القسم المترجم
+   */
+  const getDeptName = (id: string) => {
+    if (!id) return '';
+    const normalized = normalizeDept(id);
+    const dept = dynamicDepartments?.find(d => d.id === normalized || d.id === id);
+    if (dept) {
+      return lang === 'ar' ? dept.nameAr : dept.nameEn;
+    }
+    // Fallback to translation set or original
+    const translated = t(id as any);
+    if (translated && translated !== id) return translated;
+    return id;
+  };
+
   const isDev = !!userProfile?.isDeveloper;
   const permissions = {
     canCreate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
@@ -106,7 +122,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       userProfile,
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
-      normalizeDept
+      normalizeDept,
+      getDeptName
     }}>
       {children}
     </ERPContext.Provider>

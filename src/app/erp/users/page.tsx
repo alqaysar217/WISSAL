@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -42,7 +41,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function UsersManagement() {
-  const { t, lang } = useERP();
+  const { t, lang, getDeptName } = useERP();
   const firestore = useFirestore();
   const auth = useAuth();
   const { toast } = useToast();
@@ -252,7 +251,7 @@ export default function UsersManagement() {
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase">
-                    {t(user.department as any) || '---'}
+                    {getDeptName(user.department) || '---'}
                   </Badge>
                 </TableCell>
                 <TableCell>

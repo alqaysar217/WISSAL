@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 } from 'lucide-react';
@@ -20,13 +19,13 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 
 export function Header() {
-  const { lang, setLang, theme, toggleTheme, userProfile, t } = useERP();
+  const { lang, setLang, theme, toggleTheme, userProfile, t, getDeptName } = useERP();
   const isRtl = lang === 'ar';
 
   // Fallback data if profile is not loaded yet
   const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
   const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';
-  const displayDept = userProfile?.department ? t(userProfile.department as any) : '...';
+  const displayDept = userProfile?.department ? getDeptName(userProfile.department) : '...';
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">

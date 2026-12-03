@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -74,7 +73,7 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, normalizeDept } = useERP();
+  const { t, lang, userProfile, normalizeDept, getDeptName } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -413,7 +412,7 @@ export default function ComplaintDetails() {
               {t(('status_' + complaint.status.toLowerCase()) as any)}
             </Badge>
             <Badge variant="outline" className="text-[9px] font-black uppercase border-border bg-muted/30">
-               {t(complaint.assignedDepartment as any || complaint.categoryId as any)}
+               {getDeptName(complaint.assignedDepartment || complaint.categoryId)}
             </Badge>
           </div>
         </div>
