@@ -37,10 +37,8 @@ export default function GeneralSettings() {
     setLang, 
     theme, 
     toggleTheme, 
-    isAIEnabled, 
-    setIsAIEnabled,
-    isAutoClassificationEnabled,
-    setIsAutoClassificationEnabled,
+    isAIAutomationEnabled, 
+    setIsAIAutomationEnabled,
     isAIChatEnabled,
     setIsAIChatEnabled
   } = useERP();
@@ -150,32 +148,18 @@ export default function GeneralSettings() {
               <Switch checked={isAIChatEnabled} onCheckedChange={setIsAIChatEnabled} />
             </div>
 
-            {/* 2. AI Auto Response */}
-            <div className="flex items-center justify-between border-t border-border/50 pt-6">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <Bot className="w-3.5 h-3.5 text-primary/60" />
-                  <Label className="text-xs font-black">{t('auto_response')}</Label>
-                </div>
-                <p className="text-[10px] text-muted-foreground font-medium leading-relaxed max-w-lg">
-                  {t('auto_response_desc')}
-                </p>
-              </div>
-              <Switch checked={isAIEnabled} onCheckedChange={setIsAIEnabled} />
-            </div>
-
-            {/* 3. AI Auto Classification */}
+            {/* 2. AI Automation & Response (Merged Option) */}
             <div className="flex items-center justify-between border-t border-border/50 pt-6">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <Zap className="w-3.5 h-3.5 text-primary/60" />
-                  <Label className="text-xs font-black">{t('auto_classification')}</Label>
+                  <Label className="text-xs font-black">{t('ai_automation')}</Label>
                 </div>
                 <p className="text-[10px] text-muted-foreground font-medium leading-relaxed max-w-lg">
-                  {t('auto_classification_desc')}
+                  {t('ai_automation_desc')}
                 </p>
               </div>
-              <Switch checked={isAutoClassificationEnabled} onCheckedChange={setIsAutoClassificationEnabled} />
+              <Switch checked={isAIAutomationEnabled} onCheckedChange={setIsAIAutomationEnabled} />
             </div>
           </CardContent>
         </Card>

@@ -42,8 +42,7 @@ export default function NewComplaint() {
 
   const [mounted, setMounted] = useState(false);
   const [aiSettings, setAiSettings] = useState({ 
-    isAIEnabled: true, 
-    isAutoClassificationEnabled: true 
+    isAIAutomationEnabled: true 
   });
 
   const userProfileRef = useMemoFirebase(() => {
@@ -65,8 +64,7 @@ export default function NewComplaint() {
       const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
         if (snap.exists()) {
           setAiSettings({
-            isAIEnabled: snap.data().isAIEnabled ?? true,
-            isAutoClassificationEnabled: snap.data().isAutoClassificationEnabled ?? true
+            isAIAutomationEnabled: snap.data().isAIAutomationEnabled ?? true
           });
         }
       });
@@ -111,8 +109,8 @@ export default function NewComplaint() {
   };
 
   const detectPriority = (text: string): ComplaintPriority => {
-    // Only detect if auto-classification is enabled
-    if (!aiSettings.isAutoClassificationEnabled) return 'MEDIUM';
+    // Only detect if automation is enabled
+    if (!aiSettings.isAIAutomationEnabled) return 'MEDIUM';
 
     const criticalKeywords = [
       'سحب', 'اختراق', 'ضياع', 'بطاقة', 'بطاقه', 'حوالة', 'حواله', 'سرقة', 'سرقه', 'غير مصرح', 'مبالغ', 'فلوسي',
@@ -178,8 +176,8 @@ export default function NewComplaint() {
           });
         }
 
-        // Only reply automatically if Smart Response is enabled
-        if (aiSettings.isAIEnabled) {
+        // Only reply automatically if Automation is enabled
+        if (aiSettings.isAIAutomationEnabled) {
           try {
             const aiResult = await bankingInquiry({ 
               message: `وصف المشكلة من العميل: ${description}`

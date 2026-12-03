@@ -11,10 +11,8 @@ interface ERPContextType {
   setLang: (lang: Language) => void;
   theme: 'light' | 'dark';
   toggleTheme: () => void;
-  isAIEnabled: boolean;
-  setIsAIEnabled: (v: boolean) => void;
-  isAutoClassificationEnabled: boolean;
-  setIsAutoClassificationEnabled: (v: boolean) => void;
+  isAIAutomationEnabled: boolean;
+  setIsAIAutomationEnabled: (v: boolean) => void;
   isAIChatEnabled: boolean;
   setIsAIChatEnabled: (v: boolean) => void;
   t: (key: keyof typeof translations['ar']) => string;
@@ -41,9 +39,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   
   // AI Settings (Now synced with Firestore)
-  const [isAIEnabled, setIsAIEnabledLocal] = useState(true);
-  const [isAutoClassificationEnabled, setIsAutoClassificationEnabledLocal] = useState(true);
-  const [isAIChatEnabled, setIsAIChatEnabledLocal] = useState(true);
+  const [isAIAutomationEnabledLocal, setIsAIAutomationEnabledLocal] = useState(true);
+  const [isAIChatEnabledLocal, setIsAIChatEnabledLocal] = useState(true);
 
   // Sync settings with Firestore
   useEffect(() => {
@@ -51,8 +48,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
-        setIsAIEnabledLocal(data.isAIEnabled ?? true);
-        setIsAutoClassificationEnabledLocal(data.isAutoClassificationEnabled ?? true);
+        // Fallback to true if undefined
+        setIsAIAutomationEnabledLocal(data.isAIAutomationEnabled ?? true);
         setIsAIChatEnabledLocal(data.isAIChatEnabled ?? true);
       }
     });
@@ -67,8 +64,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     }, { merge: true });
   };
 
-  const setIsAIEnabled = (v: boolean) => updateSetting('isAIEnabled', v);
-  const setIsAutoClassificationEnabled = (v: boolean) => updateSetting('isAutoClassificationEnabled', v);
+  const setIsAIAutomationEnabled = (v: boolean) => updateSetting('isAIAutomationEnabled', v);
   const setIsAIChatEnabled = (v: boolean) => updateSetting('isAIChatEnabled', v);
 
   // جلب ملف المستخدم
@@ -137,9 +133,10 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   return (
     <ERPContext.Provider value={{ 
       lang, setLang, theme, toggleTheme, t, permissions, 
-      isAIEnabled, setIsAIEnabled,
-      isAutoClassificationEnabled, setIsAutoClassificationEnabled,
-      isAIChatEnabled, setIsAIChatEnabled,
+      isAIAutomationEnabled: isAIAutomationEnabledLocal,
+      setIsAIAutomationEnabled,
+      isAIChatEnabled: isAIChatEnabledLocal,
+      setIsAIChatEnabled,
       userProfile,
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
