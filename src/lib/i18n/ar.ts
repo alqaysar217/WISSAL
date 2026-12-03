@@ -404,7 +404,7 @@ export const ar = {
   view_analysis: "عرض التحليل التفصيلي",
 
   // تفاصيل الشكوى
-  complaint_details: "تفاصيل البلاغ",
+  complaint_details: "تجارب البلاغ",
   problem_description: "وصف المشكلة",
   timeline_chat: "المحادثة والحل",
   technical_info: "المعلومات الفنية",
@@ -475,4 +475,24 @@ export const ar = {
   verified_badge: "حساب موثق",
   account_security_status: "حالة الأمان",
   active: "نشط",
+
+  // ترجمة تفاصيل الجلسات (الأجهزة والمواقع)
+  os_ios: "آي أو إس (iOS)",
+  os_android: "أندرويد",
+  os_windows: "ويندوز",
+  os_macos: "ماك أو إس",
+  os_linux: "لينكس",
+  loc_mukalla: "المكلا، اليمن",
+  loc_seiyun: "سيئون، اليمن",
+  loc_aden: "عدن، اليمن",
+  loc_sanaa: "صنعاء، اليمن",
+  loc_remote: "عن بُعد",
+  browser_safari_mobile: "سفاري جوال",
+  browser_chrome_mobile: "كروم جوال",
+  browser_edge_desktop: "إيدج حاسوب",
+  browser_safari_desktop: "سفاري حاسوب",
+  browser_firefox: "فايرفوكس",
+  search_sessions_placeholder: "البحث في الجلسات والأجهزة...",
+  customer_sessions: "سجل جلسات العملاء",
+  customer_sessions_desc: "مراقبة نشاط العملاء داخل التطبيق لضمان أمن الحسابات.",
 }

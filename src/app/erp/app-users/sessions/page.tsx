@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -61,11 +62,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Label } from '@/components/ui/label';
 
 const mockSessions = [
-  { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'Mukalla, Yemen', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'Safari Mobile', email: 'salem@example.com', phone: '777000111' },
-  { id: '2', customer: 'فاطمة باوزير', device: 'Samsung Galaxy S24', os: 'android', location: 'Seiyun, Yemen', ip: '172.16.0.42', time: '2024-05-20 09:12', browser: 'Chrome Mobile', email: 'fatima.b@example.com', phone: '777222333' },
-  { id: '3', customer: 'خالد اليافعي', device: 'Windows 11 Pro', os: 'windows', location: 'Aden, Yemen', ip: '10.0.0.8', time: '2024-05-19 22:45', browser: 'Edge Desktop', email: 'khaled.y@example.com', phone: '770111222' },
-  { id: '4', customer: 'سعيد بن ماضي', device: 'MacBook Air M2', os: 'macos', location: 'Sana\'a, Yemen', ip: '192.168.0.55', time: '2024-05-19 15:20', browser: 'Safari Desktop', email: 'saeed.m@example.com', phone: '771444555' },
-  { id: '5', customer: 'أحمد المطور', device: 'Ubuntu Linux', os: 'linux', location: 'Remote', ip: '127.0.0.1', time: '2024-05-19 12:00', browser: 'Firefox', email: 'admin@bindowal.com', phone: '777111222' },
+  { id: '1', customer: 'سالم بن علي', device: 'iPhone 15 Pro', os: 'ios', location: 'loc_mukalla', ip: '192.168.1.1', time: '2024-05-20 10:30', browser: 'browser_safari_mobile', email: 'salem@example.com', phone: '777000111' },
+  { id: '2', customer: 'فاطمة باوزير', device: 'Samsung Galaxy S24', os: 'android', location: 'loc_seiyun', ip: '172.16.0.42', time: '2024-05-20 09:12', browser: 'browser_chrome_mobile', email: 'fatima.b@example.com', phone: '777222333' },
+  { id: '3', customer: 'خالد اليافعي', device: 'Windows 11 Pro', os: 'windows', location: 'loc_aden', ip: '10.0.0.8', time: '2024-05-19 22:45', browser: 'browser_edge_desktop', email: 'khaled.y@example.com', phone: '770111222' },
+  { id: '4', customer: 'سعيد بن ماضي', device: 'MacBook Air M2', os: 'macos', location: 'loc_sanaa', ip: '192.168.0.55', time: '2024-05-19 15:20', browser: 'browser_safari_desktop', email: 'saeed.m@example.com', phone: '771444555' },
+  { id: '5', customer: 'أحمد المطور', device: 'Ubuntu Linux', os: 'linux', location: 'loc_remote', ip: '127.0.0.1', time: '2024-05-19 12:00', browser: 'browser_firefox', email: 'admin@bindowal.com', phone: '777111222' },
 ];
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
@@ -107,7 +108,7 @@ export default function LoginSessions() {
         </div>
         <div className="flex flex-col">
           <h1 className="text-2xl font-black text-foreground tracking-tight">{t('login_and_devices')}</h1>
-          <p className="text-muted-foreground text-xs font-medium">{t('login_sessions_desc')}</p>
+          <p className="text-muted-foreground text-xs font-medium">{t('customer_sessions_desc')}</p>
         </div>
       </div>
 
@@ -116,7 +117,7 @@ export default function LoginSessions() {
          <div className="p-2 bg-white rounded shadow-sm text-blue-600"><ShieldCheck className="w-5 h-5" /></div>
          <div className="space-y-1">
             <p className="text-xs font-black">{t('session_protection')}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed">
+            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
               {t('session_protection_desc')}
             </p>
          </div>
@@ -148,7 +149,7 @@ export default function LoginSessions() {
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
                 {(dateFrom || dateTo) && (
                   <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                    {(dateFrom && dateTo) ? 2 : 1}
+                    !
                   </span>
                 )}
               </Button>
@@ -175,7 +176,7 @@ export default function LoginSessions() {
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="space-y-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('filter_by_os')}</p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('operating_system')}</p>
                 <div className="grid grid-cols-1 gap-1">
                    {['iOS', 'Android', 'Windows', 'MacOS', 'Linux'].map(os => (
                      <button key={os} className="flex items-center gap-2 px-2 py-1.5 hover:bg-primary/5 rounded text-xs font-bold transition-colors">
@@ -229,13 +230,13 @@ export default function LoginSessions() {
                     </div>
                     <div className="flex flex-col">
                        <span className="text-[11px] font-bold">{s.device}</span>
-                       <span className="text-[9px] text-muted-foreground uppercase">{s.os}</span>
+                       <span className="text-[9px] text-muted-foreground uppercase">{t(('os_' + s.os) as any)}</span>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {s.location}</span>
+                    <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {t(s.location as any)}</span>
                     <span className="text-[9px] font-mono text-muted-foreground ltr text-right">{s.ip}</span>
                   </div>
                 </TableCell>
@@ -245,7 +246,7 @@ export default function LoginSessions() {
                    </div>
                 </TableCell>
                 <TableCell className="text-center">
-                   <Badge variant="outline" className="text-[9px] font-bold border-muted-foreground/20">{s.browser}</Badge>
+                   <Badge variant="outline" className="text-[9px] font-bold border-muted-foreground/20">{t(s.browser as any)}</Badge>
                 </TableCell>
                 <TableCell className="text-center">
                   <DropdownMenu>
@@ -272,7 +273,7 @@ export default function LoginSessions() {
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-orange-600 hover:bg-orange-50 transition-colors">
                           <UserX className="w-4 h-4" /> 
-                          {t('ban_user')}
+                          {t('ban_account')}
                        </DropdownMenuItem>
                        
                        <DropdownMenuItem className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
@@ -313,13 +314,13 @@ export default function LoginSessions() {
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                       <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
                    </Label>
-                   <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
+                   <p className="font-black text-sm ltr text-left">{viewUser?.phone}</p>
                 </div>
                 <div className="space-y-1">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
                       <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
                    </Label>
-                   <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
+                   <p className="font-bold text-sm ltr text-left text-primary">{viewUser?.email}</p>
                 </div>
              </div>
 
@@ -342,9 +343,9 @@ export default function LoginSessions() {
                 <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start">
                    <div className="p-2 bg-white rounded shadow-sm text-primary"><UserIcon className="w-4 h-4" /></div>
                    <div className="space-y-1">
-                      <p className="text-xs font-black">{t('security_history')}</p>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed">
-                         {t('security_history_desc')}
+                      <p className="text-xs font-black">{t('account_security_status')}</p>
+                      <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                         {t('session_protection_desc')}
                       </p>
                    </div>
                 </div>
