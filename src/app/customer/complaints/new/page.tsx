@@ -4,7 +4,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, addDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, addDoc, onSnapshot } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,10 @@ export default function NewComplaint() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [mounted, setMounted] = useState(false);
+  const [aiSettings, setAiSettings] = useState({ 
+    isAIEnabled: true, 
+    isAutoClassificationEnabled: true 
+  });
 
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -57,7 +61,18 @@ export default function NewComplaint() {
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (firestore) {
+      const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+        if (snap.exists()) {
+          setAiSettings({
+            isAIEnabled: snap.data().isAIEnabled ?? true,
+            isAutoClassificationEnabled: snap.data().isAutoClassificationEnabled ?? true
+          });
+        }
+      });
+      return () => unsub();
+    }
+  }, [firestore]);
 
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -70,7 +85,6 @@ export default function NewComplaint() {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    
     if (attachments.length + files.length > 6) {
       toast({
         variant: "destructive",
@@ -79,7 +93,6 @@ export default function NewComplaint() {
       });
       return;
     }
-
     const newAttachments = await Promise.all(files.map(async file => {
       const base64 = await fileToBase64(file);
       return {
@@ -90,7 +103,6 @@ export default function NewComplaint() {
         base64
       };
     }));
-
     setAttachments(prev => [...prev, ...newAttachments]);
   };
 
@@ -98,14 +110,15 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // محرك الكشف التلقائي للأولوية والخطورة بناءً على الكلمات المفتاحية المصرفية الحساسة
   const detectPriority = (text: string): ComplaintPriority => {
+    // Only detect if auto-classification is enabled
+    if (!aiSettings.isAutoClassificationEnabled) return 'MEDIUM';
+
     const criticalKeywords = [
       'سحب', 'اختراق', 'ضياع', 'بطاقة', 'بطاقه', 'حوالة', 'حواله', 'سرقة', 'سرقه', 'غير مصرح', 'مبالغ', 'فلوسي',
       'سمعه', 'سمعة', 'مخاطر', 'امتثال', 'طرف اخر', 'شخص اخر', 'hack', 'lost', 'card', 'transfer', 'stolen', 
       'unauthorized', 'withdraw', 'money', 'security', 'reputation', 'risk', 'compliance'
     ];
-    
     const isCritical = criticalKeywords.some(key => text.toLowerCase().includes(key));
     return isCritical ? 'CRITICAL' : 'MEDIUM';
   };
@@ -115,11 +128,9 @@ export default function NewComplaint() {
     
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    
     const base64Attachments = attachments.map(a => a.base64);
     const detectedPriority = detectPriority(description);
 
-    // البلاغ يذهب دائماً وحصرياً لخدمة العملاء للمراجعة والفرز (Gatekeeper)
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
@@ -132,7 +143,7 @@ export default function NewComplaint() {
       description,
       dynamicFields: {},
       attachments: base64Attachments,
-      assignedDepartment: 'customer_service', // التوجيه لخدمة العملاء أولاً دائماً
+      assignedDepartment: 'customer_service',
       entryChannel: 'APP',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -152,7 +163,6 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إشعار خدمة العملاء والكول سنتر فقط (هم من يتخذ قرار التحويل)
         const targetDepts = ['customer_service', 'call_center'];
         for (const dept of targetDepts) {
           await addDoc(collection(firestore, 'notifications'), {
@@ -168,24 +178,27 @@ export default function NewComplaint() {
           });
         }
 
-        try {
-          const aiResult = await bankingInquiry({ 
-            message: `وصف المشكلة من العميل: ${description}`
-          });
-          
-          if (aiResult && aiResult.response) {
-            await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-              type: 'MESSAGE',
-              actorId: 'wissal-ai',
-              actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-              actorType: 'AI',
-              descriptionAr: aiResult.response,
-              descriptionEn: aiResult.response,
-              createdAt: serverTimestamp(),
+        // Only reply automatically if Smart Response is enabled
+        if (aiSettings.isAIEnabled) {
+          try {
+            const aiResult = await bankingInquiry({ 
+              message: `وصف المشكلة من العميل: ${description}`
             });
+            
+            if (aiResult && aiResult.response) {
+              await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+                type: 'MESSAGE',
+                actorId: 'wissal-ai',
+                actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+                actorType: 'AI',
+                descriptionAr: aiResult.response,
+                descriptionEn: aiResult.response,
+                createdAt: serverTimestamp(),
+              });
+            }
+          } catch (aiErr) {
+            console.error("AI Response Error:", aiErr);
           }
-        } catch (aiErr) {
-          console.error("AI Response Error:", aiErr);
         }
       }
     });
@@ -243,7 +256,6 @@ export default function NewComplaint() {
   return (
     <div className="relative min-h-full overflow-hidden bg-background transition-colors">
       {backgroundPattern}
-      
       <div className="relative z-10 p-4 flex flex-col gap-5 pb-24 animate-in fade-in duration-500 max-w-md mx-auto">
         <div className={cn("flex justify-between items-start mt-2 px-1", isRtl ? "flex-row" : "flex-row-reverse")}>
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
@@ -251,33 +263,23 @@ export default function NewComplaint() {
             <p className="text-[11px] text-muted-foreground">{t('fill_data_accurately')}</p>
           </div>
         </div>
-
         <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
           <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
-            
             <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-premium-gradient flex items-center justify-center text-white shrink-0 shadow-lg">
                 <User className="w-6 h-6" />
               </div>
               <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
                 <div className="flex items-center gap-2">
-                  <span className="text-[13px] font-black text-foreground">
-                    {profile?.name || '...'}
-                  </span>
-                  {profile?.verified && (
-                    <ShieldCheck className="w-4 h-4 text-blue-400 fill-blue-400/20" />
-                  )}
+                  <span className="text-[13px] font-black text-foreground">{profile?.name || '...'}</span>
+                  {profile?.verified && <ShieldCheck className="w-4 h-4 text-blue-400 fill-blue-400/20" />}
                 </div>
-                <span className="text-[11px] text-muted-foreground font-mono font-bold ltr">
-                  {profile?.phone || '...'}
-                </span>
+                <span className="text-[11px] text-muted-foreground font-mono font-bold ltr">{profile?.phone || '...'}</span>
               </div>
             </div>
-
             <div className="space-y-2">
               <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
-                <FileText className="w-4 h-4 text-primary" />
-                {t('problem_description_label')}
+                <FileText className="w-4 h-4 text-primary" /> {t('problem_description_label')}
               </Label>
               <Textarea 
                 className={cn("rounded-md min-h-[220px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
@@ -287,75 +289,31 @@ export default function NewComplaint() {
               />
             </div>
           </div>
-
           <div className="space-y-3">
             <Label className={cn("text-[12px] font-black flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
-              <Upload className="w-4 h-4 text-primary" />
-              {t('attachments_label')}
+              <Upload className="w-4 h-4 text-primary" /> {t('attachments_label')}
             </Label>
-            
             <div className="flex flex-col gap-3">
-              <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-md gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
-              >
-                <div className="p-4 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors shadow-inner">
-                  <Camera className="w-8 h-8 text-primary" />
-                </div>
-                <div className="flex flex-col items-center gap-1">
-                  <span className="text-sm font-black text-foreground">{t('upload_files_title')}</span>
-                  <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed font-bold">
-                    {t('upload_files_desc')}
-                  </span>
-                </div>
-                <input 
-                  type="file" 
-                  ref={fileInputRef} 
-                  className="hidden" 
-                  accept="image/*,application/pdf" 
-                  multiple 
-                  onChange={handleFileChange}
-                />
+              <button onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-md gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm">
+                <div className="p-4 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors shadow-inner"><Camera className="w-8 h-8 text-primary" /></div>
+                <div className="flex flex-col items-center gap-1"><span className="text-sm font-black text-foreground">{t('upload_files_title')}</span><span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed font-bold">{t('upload_files_desc')}</span></div>
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
               </button>
-
               {attachments.length > 0 && (
                 <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {attachments.map((a) => (
                     <div key={a.id} className="relative group aspect-square rounded-md overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
-                      {a.isImage ? (
-                        <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
-                          <FileIcon className="w-10 h-10 text-primary/40" />
-                          <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
-                            {a.file.name}
-                          </span>
-                        </div>
-                      )}
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }}
-                        className={cn("absolute top-1 p-2 bg-destructive text-white rounded-md shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      {a.isImage ? <img src={a.preview} alt="preview" className="w-full h-full object-cover" /> : <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20"><FileIcon className="w-10 h-10 text-primary/40" /><span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">{a.file.name}</span></div>}
+                      <button onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }} className={cn("absolute top-1 p-2 bg-destructive text-white rounded-md shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}><X className="w-3.5 h-3.5" /></button>
                     </div>
                   ))}
                 </div>
               )}
             </div>
           </div>
-
           <div className="pt-2">
-            <Button 
-              className="w-full h-14 rounded-md text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
-              onClick={handleSubmit}
-              disabled={isSubmitting || !description.trim()}
-            >
-              {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : t('submit_btn')}
-            </Button>
-            <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-bold leading-relaxed opacity-70">
-              {t('agreement_text')}
-            </p>
+            <Button className="w-full h-14 rounded-md text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none" onClick={handleSubmit} disabled={isSubmitting || !description.trim()}>{isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : t('submit_btn')}</Button>
+            <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-bold leading-relaxed opacity-70">{t('agreement_text')}</p>
           </div>
         </div>
       </div>

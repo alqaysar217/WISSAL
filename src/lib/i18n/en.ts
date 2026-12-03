@@ -76,6 +76,8 @@ export const en = {
   ai_analyzing: "Analyzing...",
   quick_suggestions: "Quick Suggestions",
   show_more_suggestions: "Show more suggestions",
+  ai_disabled_title: "Wissal AI Unavailable",
+  ai_disabled_desc: "Sorry, the AI assistant service is currently disabled by administrative decision for maintenance. Please contact us via other channels.",
 
   // New Complaint (Customer Side)
   new_complaint_title: "Submit New Complaint",
@@ -341,6 +343,8 @@ export const en = {
   auto_response_desc: "Allow AI to provide initial answers to general inquiries",
   auto_classification: "Auto Classification",
   auto_classification_desc: "Automatically determine category and priority from description",
+  ai_chat_enabled: "Enable Wissal AI Chat",
+  ai_chat_enabled_desc: "Allow customers to access the chat interface and ask general questions.",
   general_settings: "Policies",
   general_settings_desc: "Customize core system options, interface appearance, and AI policies.",
   language_desc: "Select the default language for menus, reports, and outgoing messages.",

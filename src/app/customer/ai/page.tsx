@@ -11,7 +11,9 @@ import {
   Loader2,
   Copy,
   Check,
-  Bot
+  Bot,
+  AlertTriangle,
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -19,6 +21,9 @@ import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCustomer } from '@/context/customer-context';
+import { useFirestore } from '@/firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import Link from 'next/link';
 
 type Message = {
   id: string;
@@ -71,6 +76,7 @@ const ALL_SUGGESTIONS_EN = [
 
 export default function AIChat() {
   const { lang, t } = useCustomer();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
   
   const [messages, setMessages] = useState<Message[]>([
@@ -86,10 +92,25 @@ export default function AIChat() {
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(6);
+  const [isAiEnabled, setIsAiEnabled] = useState(true);
+  const [isCheckingSettings, setIsCheckingSettings] = useState(true);
+  
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
+
+  // Sync settings with Firestore
+  useEffect(() => {
+    if (!firestore) return;
+    const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+      if (snap.exists()) {
+        setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
+      }
+      setIsCheckingSettings(false);
+    });
+    return () => unsub();
+  }, [firestore]);
 
   useEffect(() => {
     setMessages(prev => prev.map(m => 
@@ -121,7 +142,7 @@ export default function AIChat() {
 
   const handleSend = async (customInput?: string) => {
     const textToSend = customInput || input;
-    if (!textToSend.trim() || isLoading) return;
+    if (!textToSend.trim() || isLoading || !isAiEnabled) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -166,6 +187,36 @@ export default function AIChat() {
     e.stopPropagation();
     window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
   };
+
+  if (isCheckingSettings) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] opacity-40">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // If AI Chat is disabled from ERP Settings
+  if (!isAiEnabled) {
+    return (
+      <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] p-8 text-center gap-6 animate-in fade-in duration-700 bg-background">
+        <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl">
+           <AlertTriangle className="w-10 h-10 text-orange-500" />
+        </div>
+        <div className="space-y-2">
+           <h1 className="text-xl font-black text-foreground">{t('ai_disabled_title')}</h1>
+           <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto font-medium">
+             {t('ai_disabled_desc')}
+           </p>
+        </div>
+        <Link href="/customer">
+           <Button className="bg-premium-gradient border-none px-10 h-12 rounded-xl font-bold shadow-lg shadow-primary/20">
+             {isRtl ? 'العودة للرئيسية' : 'Back to Home'} <ArrowRight className={cn("w-4 h-4 mr-2", !isRtl && "rotate-180")} />
+           </Button>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden select-text transition-colors">

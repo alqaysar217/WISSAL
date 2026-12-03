@@ -11,7 +11,9 @@ import {
   Monitor,
   Layout,
   Zap,
-  Cpu
+  Cpu,
+  MessageSquare,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -26,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 export default function GeneralSettings() {
   const { 
@@ -37,13 +40,24 @@ export default function GeneralSettings() {
     isAIEnabled, 
     setIsAIEnabled,
     isAutoClassificationEnabled,
-    setIsAutoClassificationEnabled 
+    setIsAutoClassificationEnabled,
+    isAIChatEnabled,
+    setIsAIChatEnabled
   } = useERP();
+  const { toast } = useToast();
 
   const isRtl = lang === 'ar';
 
+  const handleSaveNotify = () => {
+    toast({
+      title: isRtl ? "تم الحفظ" : "Settings Saved",
+      description: isRtl ? "تم تحديث سياسات النظام والذكاء الاصطناعي بنجاح." : "System and AI policies updated successfully.",
+      variant: "success"
+    });
+  };
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-700">
+    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-700 pb-20">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
@@ -122,10 +136,27 @@ export default function GeneralSettings() {
             <CardDescription className="text-[11px] font-medium">{t('ai_services_desc')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-8 pt-6">
-            {/* AI Auto Response */}
+            {/* 1. AI Chat Access */}
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <Label className="text-xs font-black">{t('auto_response')}</Label>
+                <div className="flex items-center gap-2">
+                  <MessageSquare className="w-3.5 h-3.5 text-primary/60" />
+                  <Label className="text-xs font-black">{t('ai_chat_enabled')}</Label>
+                </div>
+                <p className="text-[10px] text-muted-foreground font-medium leading-relaxed max-w-lg">
+                  {t('ai_chat_enabled_desc')}
+                </p>
+              </div>
+              <Switch checked={isAIChatEnabled} onCheckedChange={setIsAIChatEnabled} />
+            </div>
+
+            {/* 2. AI Auto Response */}
+            <div className="flex items-center justify-between border-t border-border/50 pt-6">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Bot className="w-3.5 h-3.5 text-primary/60" />
+                  <Label className="text-xs font-black">{t('auto_response')}</Label>
+                </div>
                 <p className="text-[10px] text-muted-foreground font-medium leading-relaxed max-w-lg">
                   {t('auto_response_desc')}
                 </p>
@@ -133,10 +164,13 @@ export default function GeneralSettings() {
               <Switch checked={isAIEnabled} onCheckedChange={setIsAIEnabled} />
             </div>
 
-            {/* AI Auto Classification & Deep Analysis */}
+            {/* 3. AI Auto Classification */}
             <div className="flex items-center justify-between border-t border-border/50 pt-6">
               <div className="space-y-1">
-                <Label className="text-xs font-black">{t('auto_classification')}</Label>
+                <div className="flex items-center gap-2">
+                  <Zap className="w-3.5 h-3.5 text-primary/60" />
+                  <Label className="text-xs font-black">{t('auto_classification')}</Label>
+                </div>
                 <p className="text-[10px] text-muted-foreground font-medium leading-relaxed max-w-lg">
                   {t('auto_classification_desc')}
                 </p>
@@ -147,10 +181,24 @@ export default function GeneralSettings() {
         </Card>
       </div>
 
+      {/* Regulatory Alert */}
+      <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm">
+         <div className="p-2.5 bg-white rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
+            <ShieldCheck className="w-5 h-5" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? "تأثير الإعدادات" : "Operational Impact"}</p>
+            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+              {isRtl 
+                ? "تغيير هذه الإعدادات يؤثر فوراً على كافة قنوات التواصل مع العملاء. يرجى التأكد من جاهزية طاقم العمل البشري في حال إيقاف ميزات الذكاء الاصطناعي لضمان استمرارية الخدمة." 
+                : "Changing these settings immediately affects all customer communication channels. Please ensure human staff readiness if AI features are disabled."}
+            </p>
+         </div>
+      </div>
+
       {/* Footer Actions */}
       <div className="flex justify-end gap-3 pt-6 border-t border-border/50">
-        <Button variant="ghost" className="text-xs font-black px-6 hover:bg-muted/50 transition-colors">{t('cancel')}</Button>
-        <Button className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all text-white rounded-md text-xs">
+        <Button onClick={handleSaveNotify} className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all text-white rounded-md text-xs">
           <Save className="w-4 h-4" /> {t('save_settings')}
         </Button>
       </div>

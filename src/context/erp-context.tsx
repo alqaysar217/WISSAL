@@ -1,9 +1,10 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Language, translations } from '@/lib/translations';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { doc, collection } from 'firebase/firestore';
+import { doc, collection, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 
 interface ERPContextType {
   lang: Language;
@@ -14,6 +15,8 @@ interface ERPContextType {
   setIsAIEnabled: (v: boolean) => void;
   isAutoClassificationEnabled: boolean;
   setIsAutoClassificationEnabled: (v: boolean) => void;
+  isAIChatEnabled: boolean;
+  setIsAIChatEnabled: (v: boolean) => void;
   t: (key: keyof typeof translations['ar']) => string;
   userProfile: any;
   isProfileLoading: boolean;
@@ -36,8 +39,37 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   
   const [lang, setLang] = useState<Language>('ar');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [isAIEnabled, setIsAIEnabled] = useState(true);
-  const [isAutoClassificationEnabled, setIsAutoClassificationEnabled] = useState(true);
+  
+  // AI Settings (Now synced with Firestore)
+  const [isAIEnabled, setIsAIEnabledLocal] = useState(true);
+  const [isAutoClassificationEnabled, setIsAutoClassificationEnabledLocal] = useState(true);
+  const [isAIChatEnabled, setIsAIChatEnabledLocal] = useState(true);
+
+  // Sync settings with Firestore
+  useEffect(() => {
+    if (!firestore) return;
+    const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        setIsAIEnabledLocal(data.isAIEnabled ?? true);
+        setIsAutoClassificationEnabledLocal(data.isAutoClassificationEnabled ?? true);
+        setIsAIChatEnabledLocal(data.isAIChatEnabled ?? true);
+      }
+    });
+    return () => unsub();
+  }, [firestore]);
+
+  const updateSetting = async (key: string, value: boolean) => {
+    if (!firestore) return;
+    await setDoc(doc(firestore, 'settings', 'system'), {
+      [key]: value,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  };
+
+  const setIsAIEnabled = (v: boolean) => updateSetting('isAIEnabled', v);
+  const setIsAutoClassificationEnabled = (v: boolean) => updateSetting('isAutoClassificationEnabled', v);
+  const setIsAIChatEnabled = (v: boolean) => updateSetting('isAIChatEnabled', v);
 
   // جلب ملف المستخدم
   const profileRef = useMemoFirebase(() => 
@@ -49,15 +81,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
   const { data: dynamicDepartments } = useCollection(deptsQuery);
 
-  /**
-   * دالة توحيد المعرفات (Normalization)
-   * تضمن أن 'cards' و 'bank-cards' و 'البطاقات' كلها تؤدي لنفس النتيجة برمجياً
-   */
   const normalizeDept = (id: string) => {
     if (!id) return '';
     const cleanId = id.toLowerCase().trim().replace(/_/g, '-');
-    
-    // خريطة التحويل للقيم القديمة أو المضافة حديثاً لضمان الأمان
     const legacyMap: Record<string, string> = {
       'cards': 'bank-cards',
       'accounts': 'bank-accounts',
@@ -66,18 +92,13 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       'finance': 'finance-fees',
       'security': 'security-privacy',
       'transfers': 'transfers',
-      // توحيد مسميات الإدارة (Gatekeepers)
       'customer-service': 'customer_service',
       'call-center': 'call_center',
       'services': 'customer_service'
     };
-    
-    return legacyMap[cleanId] || id; // Return original if no match
+    return legacyMap[cleanId] || id;
   };
 
-  /**
-   * دالة جلب اسم القسم المترجم
-   */
   const getDeptName = (id: string) => {
     if (!id) return '';
     const normalized = normalizeDept(id);
@@ -85,7 +106,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     if (dept) {
       return lang === 'ar' ? dept.nameAr : dept.nameEn;
     }
-    // Fallback to translation set or original
     const translated = t(id as any);
     if (translated && translated !== id) return translated;
     return id;
@@ -119,6 +139,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       lang, setLang, theme, toggleTheme, t, permissions, 
       isAIEnabled, setIsAIEnabled,
       isAutoClassificationEnabled, setIsAutoClassificationEnabled,
+      isAIChatEnabled, setIsAIChatEnabled,
       userProfile,
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
