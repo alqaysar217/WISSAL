@@ -19,12 +19,11 @@ import {
   Phone,
   ChevronRight,
   Loader2,
-  CheckCircle2
+  ShieldCheck
 } from 'lucide-react';
 import { useCustomer } from '@/context/customer-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Switch } from '@/components/ui/switch';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -95,7 +94,7 @@ export default function Profile() {
                         {userProfile?.name || t('home')}
                     </h2>
                     {userProfile?.verified && (
-                      <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 shadow-xl" />
+                      <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 shadow-xl fill-blue-400/20" />
                     )}
                   </div>
               </div>
@@ -106,11 +105,6 @@ export default function Profile() {
                   </p>
               </div>
             </div>
-            {userProfile?.verified && (
-              <Badge className="w-fit bg-white/10 text-white border-white/10 text-[9px] font-black uppercase px-2 py-0.5 rounded flex gap-1 items-center">
-                 <CheckCircle2 className="w-2.5 h-2.5" /> {t('verified')}
-              </Badge>
-            )}
           </div>
         </div>
 

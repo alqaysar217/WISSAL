@@ -253,7 +253,6 @@ export default function NewComplaint() {
         </div>
 
         <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-          {/* تم إستبدال الملاحظة القديمة ببيانات العميل للتأكيد */}
           <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
             
             <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-center gap-4">
@@ -261,15 +260,17 @@ export default function NewComplaint() {
                 <User className="w-6 h-6" />
               </div>
               <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-                <span className="text-[13px] font-black text-foreground">
-                  {profile?.name || '...'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-black text-foreground">
+                    {profile?.name || '...'}
+                  </span>
+                  {profile?.verified && (
+                    <ShieldCheck className="w-4 h-4 text-blue-400 fill-blue-400/20" />
+                  )}
+                </div>
                 <span className="text-[11px] text-muted-foreground font-mono font-bold ltr">
                   {profile?.phone || '...'}
                 </span>
-              </div>
-              <div className={cn("flex-1 flex justify-end", isRtl ? "text-left" : "text-right")}>
-                 <ShieldCheck className="w-5 h-5 text-green-500 opacity-50" />
               </div>
             </div>
 

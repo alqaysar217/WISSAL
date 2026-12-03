@@ -87,11 +87,6 @@ export default function CustomerHome() {
             <h1 className="text-xl font-bold tracking-tight">{t('welcome_back')}</h1>
             <div className="flex items-center gap-1.5 mt-0.5">
                <p className="text-muted-foreground text-[13px]">{userProfile?.name || '...'}</p>
-               {userProfile?.verified && (
-                 <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 border-none text-[8px] font-black px-1.5 py-0.5 flex items-center gap-1">
-                    <CheckCircle2 className="w-2.5 h-2.5" /> {t('verified')}
-                 </Badge>
-               )}
             </div>
           </div>
         </div>
