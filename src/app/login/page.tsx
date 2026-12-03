@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -15,7 +16,8 @@ import {
   ArrowRight,
   Globe,
   Search,
-  UserPlus
+  UserPlus,
+  ShieldAlert
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -94,6 +96,19 @@ export default function LoginPage() {
         return;
       }
 
+      const userData = snap.docs[0].data();
+      
+      // فحص الحظر قبل السماح بطلب الرمز
+      if (userData.status === 'inactive') {
+        toast({
+          variant: "destructive",
+          title: "دخول مرفوض",
+          description: "هذا الحساب موقف إدارياً. يرجى مراجعة البنك.",
+        });
+        setLoading(false);
+        return;
+      }
+
       const dynamicOtp = getDynamicOtp();
       setTimeout(() => {
         setStep('OTP');
@@ -120,7 +135,7 @@ export default function LoginPage() {
     if (enteredOtp !== expectedOtp) {
       toast({
         variant: "destructive",
-        title: "ليش ما يسمح لي بالدخول",
+        title: "رمز غير صحيح",
         description: "يرجى التأكد من رمز التحقق والمحاولة مرة أخرى.",
       });
       setLoading(false);
@@ -134,7 +149,9 @@ export default function LoginPage() {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       
       if (userCredential.user) {
+        // تأكيد إضافي للحالة بعد تسجيل الدخول الفعلي
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
+        
         setDocumentNonBlocking(userDocRef, {
           deviceInfo: getDeviceInfo(),
           updatedAt: serverTimestamp()

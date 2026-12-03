@@ -13,7 +13,8 @@ import {
   ArrowRight,
   Clock,
   Loader2,
-  Inbox
+  Inbox,
+  CheckCircle2
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -28,7 +29,7 @@ import { useCustomer } from '@/context/customer-context';
 export default function CustomerHome() {
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang } = useCustomer();
+  const { t, lang, userProfile } = useCustomer();
   const isRtl = lang === 'ar';
   
   const [mounted, setMounted] = useState(false);
@@ -37,7 +38,7 @@ export default function CustomerHome() {
     setMounted(true);
   }, []);
 
-  // جلب البلاغات المرتبطة بالمستخدم (استعلام بسيط لتجنب خطأ الفهارس)
+  // جلب البلاغات المرتبطة بالمستخدم
   const latestQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -81,9 +82,18 @@ export default function CustomerHome() {
       </div>
 
       <div className="relative z-10 flex flex-col gap-5">
-        <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-          <h1 className="text-xl font-bold tracking-tight">{t('welcome_back')}</h1>
-          <p className="text-muted-foreground text-[13px]">{t('we_are_here')}</p>
+        <div className={cn("flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+          <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
+            <h1 className="text-xl font-bold tracking-tight">{t('welcome_back')}</h1>
+            <div className="flex items-center gap-1.5 mt-0.5">
+               <p className="text-muted-foreground text-[13px]">{userProfile?.name || '...'}</p>
+               {userProfile?.verified && (
+                 <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 border-none text-[8px] font-black px-1.5 py-0.5 flex items-center gap-1">
+                    <CheckCircle2 className="w-2.5 h-2.5" /> {t('verified')}
+                 </Badge>
+               )}
+            </div>
+          </div>
         </div>
 
         <Link href="/customer/complaints/new">

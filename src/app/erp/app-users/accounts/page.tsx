@@ -22,7 +22,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   UserCheck,
-  XCircle
+  XCircle,
+  ArrowRight
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -259,8 +260,8 @@ export default function CustomerAccounts() {
                   </SelectTrigger>
                   <SelectContent className="font-bold">
                     <SelectItem value="all">{t('all_statuses')}</SelectItem>
-                    <SelectItem value="active">{t('active')}</SelectItem>
-                    <SelectItem value="inactive">{t('inactive')}</SelectItem>
+                    <SelectItem value="active">{t('status_active')}</SelectItem>
+                    <SelectItem value="inactive">{t('status_inactive')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -313,7 +314,7 @@ export default function CustomerAccounts() {
                       "text-[9px] font-black border-none rounded-md uppercase px-2 py-1",
                       u.status !== 'inactive' ? "bg-green-600/10 text-green-600" : "bg-destructive/10 text-destructive"
                     )}>
-                      {u.status !== 'inactive' ? t('active') : t('inactive')}
+                      {u.status !== 'inactive' ? t('status_active') : t('status_inactive')}
                     </Badge>
                   </td>
                   <td className="px-4 border-b border-border/30">
@@ -387,24 +388,31 @@ export default function CustomerAccounts() {
         </div>
       </Card>
 
-      {/* بطاقة بيانات العميل التقنية */}
+      {/* بطاقة بيانات العميل التقنية المنظمة */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-xl bg-card">
+        <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-2xl bg-card transition-colors">
           <div className="bg-premium-gradient p-8 text-white relative">
             <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
             <div className="relative z-10">
-              <div className="flex items-center gap-5">
-                 <Avatar className="h-20 w-20 rounded-xl border-4 border-white/20 shadow-2xl overflow-hidden bg-white/10">
-                    <AvatarImage src={viewUser?.photoURL} className="object-cover" />
-                    <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-black">{viewUser?.name?.charAt(0)}</AvatarFallback>
-                 </Avatar>
-                 <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
-                    <DialogTitle className="text-2xl font-black">{viewUser?.name}</DialogTitle>
+              <div className="flex items-center gap-6">
+                 <div className="relative">
+                    <Avatar className="h-24 w-24 rounded-2xl border-4 border-white/20 shadow-2xl overflow-hidden bg-white/10">
+                       <AvatarImage src={viewUser?.photoURL} className="object-cover" />
+                       <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">{viewUser?.name?.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    {viewUser?.verified && (
+                       <div className="absolute -bottom-2 -right-2 bg-blue-500 p-1.5 rounded-lg border-4 border-card shadow-lg">
+                          <CheckCircle2 className="w-4 h-4 text-white" />
+                       </div>
+                    )}
+                 </div>
+                 <div className={cn("flex flex-col gap-2", isRtl ? "text-right" : "text-left")}>
+                    <DialogTitle className="text-2xl font-black tracking-tight">{viewUser?.name}</DialogTitle>
                     <div className="flex items-center gap-2">
-                      <Badge className={cn("text-[10px] font-black border-none uppercase", viewUser?.status === 'active' ? "bg-green-500" : "bg-destructive")}>
-                        {viewUser?.status === 'active' ? t('active') : t('inactive')}
+                      <Badge className={cn("text-[10px] font-black border-none uppercase px-3 py-1 rounded-md shadow-sm", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
+                        {viewUser?.status === 'active' ? t('status_active') : t('status_inactive')}
                       </Badge>
-                      <Badge variant="outline" className="border-white/20 text-white/80 font-black text-[10px] uppercase">
+                      <Badge variant="outline" className="border-white/20 text-white/80 font-black text-[10px] uppercase px-3 py-1 rounded-md">
                         {viewUser?.verified ? t('verified') : t('unverified')}
                       </Badge>
                     </div>
@@ -412,60 +420,72 @@ export default function CustomerAccounts() {
               </div>
             </div>
           </div>
-          <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8" dir={isRtl ? 'rtl' : 'ltr'}>
-             <div className="space-y-6">
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
-                   </Label>
-                   <p className="font-black text-sm ltr text-right">{viewUser?.phone}</p>
-                </div>
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
-                   </Label>
-                   <p className="font-bold text-sm ltr text-right text-primary">{viewUser?.email}</p>
-                </div>
-             </div>
-             <div className="space-y-6">
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
-                   </Label>
-                   <p className="font-bold text-sm">{viewUser?.createdAt ? format(viewUser.createdAt.toDate(), 'yyyy-MM-dd') : '---'}</p>
-                </div>
-                <div className="space-y-1">
-                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                      <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'حالة الهوية' : 'ID Status'}
-                   </Label>
-                   <div className="flex items-center gap-2">
-                      {viewUser?.verified ? (
-                        <div className="flex items-center gap-1.5 text-green-600 font-bold text-xs">
-                          <CheckCircle2 className="w-4 h-4" /> {t('verified')}
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 text-muted-foreground font-bold text-xs italic">
-                          <ShieldAlert className="w-4 h-4" /> {t('unverified')}
-                        </div>
-                      )}
+          <div className="p-8 md:p-10" dir={isRtl ? 'rtl' : 'ltr'}>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Phone className="w-3.5 h-3.5 text-primary" /> {t('phone')}
+                      </Label>
+                      <p className="font-black text-sm ltr text-left bg-muted/30 p-3 rounded-lg border border-primary/5">{viewUser?.phone}</p>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
+                      </Label>
+                      <p className="font-bold text-sm ltr text-left text-primary bg-muted/30 p-3 rounded-lg border border-primary/5">{viewUser?.email}</p>
                    </div>
                 </div>
-             </div>
 
-             <div className="md:col-span-2 pt-6 border-t">
-                <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 flex gap-4 items-start shadow-inner transition-colors">
-                   <div className="p-2 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
-                      <ShieldCheck className="w-4 h-4" />
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
+                      </Label>
+                      <div className="bg-muted/30 p-3 rounded-lg border border-primary/5">
+                        <p className="font-bold text-sm text-foreground">{viewUser?.createdAt ? format(viewUser.createdAt.toDate(), 'yyyy-MM-dd') : '---'}</p>
+                      </div>
                    </div>
-                   <div className="space-y-1">
-                      <p className="text-[11px] font-black uppercase tracking-tight">{isRtl ? 'ملاحظة أمنية' : 'Security Note'}</p>
-                      <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-                        {isRtl 
-                          ? 'بيانات العميل مسجلة وموثقة وفقاً لسياسة الخصوصية الصارمة في بنك بن دول. يتم مراقبة أي وصول لهذه البيانات في سجل التدقيق.' 
-                          : 'Customer data is documented according to strict privacy policies. Any access to this data is monitored in the audit log.'}
-                      </p>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('account_security_status')}
+                      </Label>
+                      <div className="bg-muted/30 p-3 rounded-lg border border-primary/5 flex items-center justify-between">
+                         <span className="text-xs font-bold">{isRtl ? 'حالة التوثيق:' : 'Verification:'}</span>
+                         {viewUser?.verified ? (
+                           <div className="flex items-center gap-1.5 text-green-600 font-black text-[10px] uppercase">
+                             <CheckCircle2 className="w-3.5 h-3.5" /> {t('verified')}
+                           </div>
+                         ) : (
+                           <div className="flex items-center gap-1.5 text-muted-foreground font-bold text-[10px] uppercase italic opacity-60">
+                             <ShieldAlert className="w-3.5 h-3.5" /> {t('unverified')}
+                           </div>
+                         )}
+                      </div>
                    </div>
                 </div>
+
+                <div className="md:col-span-2 pt-6 border-t border-dashed">
+                   <div className="bg-primary/5 p-5 rounded-xl border border-primary/10 flex gap-4 items-start shadow-inner transition-all hover:bg-primary/10">
+                      <div className="p-2.5 bg-background rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
+                         <ShieldCheck className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                         <p className="text-[11px] font-black uppercase tracking-tight text-foreground">{isRtl ? 'ملاحظة أمنية ورقابية' : 'Security & Compliance Note'}</p>
+                         <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                           {isRtl 
+                             ? 'بيانات العميل مسجلة وموثقة وفقاً لسياسة الخصوصية الصارمة في بنك بن دول. أي تغيير في حالة الحساب أو التوثيق يتم تسجيله فوراً في سجل التدقيق (Audit Log) لضمان المساءلة.' 
+                             : 'Customer data is documented according to strict privacy policies. Any change in account status or verification is recorded immediately in the Audit Log for accountability.'}
+                         </p>
+                      </div>
+                   </div>
+                </div>
+             </div>
+             
+             <div className="mt-8 flex justify-end">
+                <Button variant="outline" className="h-10 px-8 rounded-lg font-black text-xs gap-2 border-primary/10 hover:bg-primary/5" onClick={() => setIsViewOpen(false)}>
+                   <XCircle className="w-4 h-4" /> {isRtl ? 'إغلاق البطاقة' : 'Close Card'}
+                </Button>
              </div>
           </div>
         </DialogContent>
