@@ -152,6 +152,19 @@ export default function DepartmentsManagement() {
       return;
     }
 
+    // التحقق من أن الاسم الإنجليزي لا يحتوي على أحرف عربية لضمان دقة المعرف التقني
+    const englishPattern = /^[A-Za-z0-9\s\-_]+$/;
+    if (!englishPattern.test(nameEn)) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "خطأ في الاسم الإنجليزي" : "English Name Error",
+        description: isRtl 
+          ? "يجب كتابة الاسم الإنجليزي بأحرف إنجليزية فقط لضمان توليد معرف تقني صحيح." 
+          : "English name must contain only English characters for technical ID generation."
+      });
+      return;
+    }
+
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : generateSlug(nameEn);
 
@@ -173,6 +186,7 @@ export default function DepartmentsManagement() {
       toast({ variant: "success", title: isRtl ? "تم الحفظ بنجاح" : "Saved successfully" });
     } catch (e) {
       console.error(e);
+      toast({ variant: "destructive", title: isRtl ? "فشل الحفظ" : "Save Failed" });
     } finally {
       setIsSaving(false);
     }
@@ -185,15 +199,20 @@ export default function DepartmentsManagement() {
         variant: "destructive",
         title: isRtl ? "لا يمكن حذف القسم" : "Cannot Delete",
         description: isRtl 
-          ? `يوجد ${staffInDept} موظف في هذا القسم. انقلهم أولاً للتمكن من الحذف.` 
-          : `There are ${staffInDept} employees here. Transfer them first.`
+          ? `يوجد ${staffInDept} موظف مسجل في هذا القسم. يرجى نقلهم أولاً قبل الحذف.` 
+          : `There are ${staffInDept} employees in this department. Please transfer them first.`
       });
       return;
     }
 
-    if (!window.confirm(isRtl ? 'هل أنت متأكد من رغبتك في حذف هذا القسم؟' : 'Are you sure about deleting this department?')) return;
-    deleteDocumentNonBlocking(doc(firestore, 'departments', id));
-    toast({ variant: "success", title: isRtl ? "تم الحذف" : "Deleted" });
+    if (!window.confirm(isRtl ? 'هل أنت متأكد من رغبتك في حذف هذا القسم نهائياً؟' : 'Are you sure you want to delete this department permanently?')) return;
+    
+    try {
+      deleteDocumentNonBlocking(doc(firestore, 'departments', id));
+      toast({ variant: "success", title: isRtl ? "تم الحذف بنجاح" : "Deleted successfully" });
+    } catch (err) {
+      toast({ variant: "destructive", title: isRtl ? "فشل الحذف" : "Delete failed" });
+    }
   };
 
   const handleExport = () => {
@@ -203,7 +222,7 @@ export default function DepartmentsManagement() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `departments_report.csv`);
+    link.setAttribute('download', `departments_report_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
     toast({ title: isRtl ? "تم التصدير" : "Exported" });
   };
@@ -364,6 +383,9 @@ export default function DepartmentsManagement() {
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_en')}</Label>
                 <Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Card Management" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all ltr text-left" />
+                <p className="text-[9px] text-muted-foreground font-bold px-1 opacity-60">
+                   {isRtl ? '* يستخدم هذا الحقل لتوليد المعرف التقني للقسم (أحرف إنجليزية فقط).' : '* This field is used for technical ID generation (English only).'}
+                </p>
              </div>
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
