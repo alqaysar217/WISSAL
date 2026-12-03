@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
@@ -13,6 +13,7 @@ import { useERP } from '@/context/erp-context';
 
 export default function MyOperations() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const { userProfile, lang } = useERP();
   const isRtl = lang === 'ar';
   
@@ -22,10 +23,10 @@ export default function MyOperations() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const myOpsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-    // تصفية صارمة للبلاغات المسندة للموظف المسجل حالياً فقط
-    return query(collection(firestore, 'complaints'), where('assignedTo', '==', userProfile.uid));
-  }, [firestore, userProfile]);
+    if (!firestore || !user?.uid) return null;
+    // Strict filtering: Only complaints where assignedTo is the current staff user
+    return query(collection(firestore, 'complaints'), where('assignedTo', '==', user.uid));
+  }, [firestore, user]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
@@ -33,10 +34,12 @@ export default function MyOperations() {
     if (!rawData) return [];
     return rawData
       .filter(item => {
-        // إخفاء المحذوف من واجهة العمل اليومي
+        // Exclude deleted or archived from daily operations view if needed
+        // (Usually users want to see their completed tasks here too for tracking)
         if (item.status === 'DELETED_BY_CUSTOMER') return false;
 
-        const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
+        const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
+                             item.customerName.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
         return matchesSearch && matchesStatus && matchesPriority;
@@ -60,4 +63,3 @@ export default function MyOperations() {
     </div>
   );
 }
-

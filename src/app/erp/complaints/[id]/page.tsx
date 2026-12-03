@@ -26,7 +26,8 @@ import {
   Edit3,
   Archive,
   AlertTriangle,
-  Check
+  Check,
+  UserCog
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -98,12 +99,23 @@ export default function ComplaintDetails() {
   const isDeleted = complaint?.status === 'DELETED_BY_CUSTOMER';
   const isStaffOriginated = complaint && complaint.entryChannel && complaint.entryChannel !== 'APP';
 
-  const canChatWithCustomer = useMemo(() => {
+  const isCSorCC = useMemo(() => {
     if (!userProfile) return false;
-    const isAuthorizedDept = userProfile.department === 'customer_service' || userProfile.department === 'call_center';
-    const isAuthorizedRole = userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER';
-    return !!userProfile.isDeveloper || isAuthorizedRole || isAuthorizedDept;
+    return userProfile.department === 'customer_service' || userProfile.department === 'call_center' || !!userProfile.isDeveloper || userProfile.role === 'ADMIN';
   }, [userProfile]);
+
+  const canChatWithCustomer = isCSorCC;
+
+  // Logic: Is this complaint currently handled by someone else?
+  const isHandledByOthers = useMemo(() => {
+    if (!complaint || !user) return false;
+    return complaint.assignedTo && complaint.assignedTo !== user.uid;
+  }, [complaint, user]);
+
+  const isMyTask = useMemo(() => {
+    if (!complaint || !user) return false;
+    return complaint.assignedTo === user.uid;
+  }, [complaint, user]);
 
   useEffect(() => {
     if (complaint) {
@@ -163,9 +175,38 @@ export default function ComplaintDetails() {
     }
   };
 
+  const handleTakeOwnership = async () => {
+    if (!complaintRef || !user || isHandledByOthers || isDeleted || !complaint) return;
+    
+    await updateDoc(complaintRef, { 
+      status: 'IN_PROGRESS', 
+      assignedTo: user.uid,
+      updatedAt: serverTimestamp() 
+    });
+
+    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+      type: 'STATUS_CHANGE', 
+      actorId: user.uid, 
+      actorName: userProfile?.name || 'Staff', 
+      actorType: 'EMPLOYEE', 
+      descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه`, 
+      descriptionEn: `Taking ownership and starting work`, 
+      createdAt: serverTimestamp(), 
+      metadata: { status: 'IN_PROGRESS', assignedTo: user.uid }
+    });
+
+    toast({ title: isRtl ? "تم الاستلام" : "Task Taken" });
+  };
+
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
     if (!complaintRef || !user || isDeleted || !complaint) return;
-    await updateDoc(complaintRef, { status: newStatus, updatedAt: serverTimestamp() });
+    
+    await updateDoc(complaintRef, { 
+      status: newStatus, 
+      assignedTo: user.uid, // Also ensures solver is recorded
+      updatedAt: serverTimestamp() 
+    });
+
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'STATUS_CHANGE', 
       actorId: user.uid, 
@@ -176,7 +217,26 @@ export default function ComplaintDetails() {
       createdAt: serverTimestamp(), 
       metadata: { status: newStatus }
     });
-    toast({ title: isRtl ? "تم التحديث" : "Updated" });
+
+    // Logical Routing: If a specialized dept (not CS/CC) solves it, notify CS/CC
+    if (newStatus === 'SOLVED' && !isCSorCC) {
+      ['customer_service', 'call_center'].forEach(async (dept) => {
+        await addDoc(collection(firestore, 'notifications'), {
+          targetDepartment: dept,
+          titleAr: `تم حل بلاغ بواسطة القسم الفني: ${complaint.referenceNumber}`,
+          titleEn: `Ticket Solved by Technical Dept: ${complaint.referenceNumber}`,
+          bodyAr: `قام القسم المختص بتقديم حل للبلاغ، يرجى مراجعته وإخطار العميل.`,
+          bodyEn: `Technical department has provided a solution. Please review and notify customer.`,
+          type: 'SUCCESS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      });
+      toast({ title: isRtl ? "تم الحل (بانتظار مراجعة CS)" : "Solved (Pending CS Review)" });
+    } else {
+      toast({ title: isRtl ? "تم التحديث" : "Updated" });
+    }
   };
 
   const handleUpdateComplaint = async () => {
@@ -214,9 +274,14 @@ export default function ComplaintDetails() {
   };
 
   const handleTransfer = async () => {
-    if (!complaintRef || !selectedDept || isDeleted || !complaint) return;
+    if (!complaintRef || !selectedDept || isDeleted || !complaint || !isCSorCC) return;
     const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
-    await updateDoc(complaintRef, { assignedDepartment: selectedDept, status: 'TRANSFERRED', updatedAt: serverTimestamp() });
+    await updateDoc(complaintRef, { 
+      assignedDepartment: selectedDept, 
+      status: 'TRANSFERRED', 
+      assignedTo: null, // Reset ownership on transfer
+      updatedAt: serverTimestamp() 
+    });
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'TRANSFER', 
       actorId: user?.uid || '', 
@@ -233,10 +298,10 @@ export default function ComplaintDetails() {
 
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
-    return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && e.metadata?.status === 'SOLVED')).map(e => ({
+    return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS'))).map(e => ({
       id: e.id,
-      icon: e.type === 'TRANSFER' ? ArrowRightLeft : CheckCircle2,
-      title: e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : (isRtl ? 'تم الحل النهائي' : 'Solved by'),
+      icon: e.type === 'TRANSFER' ? ArrowRightLeft : e.metadata?.status === 'IN_PROGRESS' ? PlayCircle : CheckCircle2,
+      title: e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : e.metadata?.status === 'IN_PROGRESS' ? (isRtl ? 'قيد العمل بواسطة' : 'Working on it') : (isRtl ? 'تم الحل النهائي' : 'Solved by'),
       actor: e.actorName,
       time: e.createdAt,
       desc: isRtl ? e.descriptionAr : e.descriptionEn,
@@ -267,42 +332,64 @@ export default function ComplaintDetails() {
 
         {!isDeleted && (
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={() => handleStatusChange('IN_REVIEW', t('status_in_review'))} className="h-8 text-[10px] font-black border-blue-500/20 text-blue-600 hover:bg-blue-50 rounded-lg gap-1.5 px-3 shadow-sm">
-                <PlayCircle className="w-3.5 h-3.5" /> {t('status_in_review')}
-            </Button>
+            {/* Take Ownership / In Progress Button */}
+            {!isMyTask ? (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleTakeOwnership} 
+                disabled={isHandledByOthers}
+                className={cn(
+                  "h-8 text-[10px] font-black rounded-lg gap-1.5 px-3 shadow-sm",
+                  isHandledByOthers 
+                    ? "border-muted-foreground/10 bg-muted text-muted-foreground opacity-60" 
+                    : "border-blue-500/20 text-blue-600 hover:bg-blue-50"
+                )}
+              >
+                {isHandledByOthers ? <><UserCog className="w-3.5 h-3.5" /> {isRtl ? 'يتم معالجتها' : 'Being Handled'}</> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'بدء العمل عليها' : 'Start Working'}</>}
+              </Button>
+            ) : (
+              <Badge className="h-8 bg-green-500 text-white font-black text-[9px] px-3 border-none flex items-center gap-1.5 rounded-lg shadow-sm">
+                 <UserCheck className="w-3.5 h-3.5" /> {isRtl ? 'أنت تعمل عليها' : 'My Task'}
+              </Badge>
+            )}
+
             <Button variant="outline" size="sm" onClick={() => handleStatusChange('SOLVED', t('status_solved'))} className="h-8 text-[10px] font-black border-green-500/20 text-green-600 hover:bg-green-50 rounded-lg gap-1.5 px-3 shadow-sm">
                 <CheckCircle2 className="w-3.5 h-3.5" /> {t('status_solved')}
             </Button>
             
-            <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm">
-                   <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تحويل القسم' : 'Transfer'}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl">
-                 <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تحويل البلاغ لقسم متخصص' : 'Route Complaint'}</DialogTitle></DialogHeader>
-                 <div className="space-y-4 py-4" dir={isRtl ? 'rtl' : 'ltr'}>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'القسم المستهدف' : 'Target Department'}</label>
-                       <select className="w-full h-12 bg-muted/20 border-border rounded-xl px-3 font-bold text-xs outline-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
-                          <option value="">{isRtl ? '-- اختر القسم --' : '-- Select Dept --'}</option>
-                          {COMPLAINT_CATEGORIES.filter(c => c.id !== 'general-inquiry').map(c => (
-                            <option key={c.id} value={c.id}>{isRtl ? c.nameAr : c.nameEn}</option>
-                          ))}
-                       </select>
-                    </div>
-                    <div className="space-y-2">
-                       <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'سبب التحويل' : 'Reason'}</label>
-                       <textarea className="w-full min-h-[100px] bg-muted/20 border-border rounded-xl p-4 font-medium text-xs resize-none outline-none" value={transferReason} onChange={e => setTransferReason(e.target.value)} />
-                    </div>
-                 </div>
-                 <DialogFooter className="gap-3">
-                    <Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold">{isRtl ? 'إلغاء' : 'Cancel'}</Button>
-                    <Button onClick={handleTransfer} disabled={!selectedDept || !transferReason} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg shadow-primary/20">{isRtl ? 'تأكيد وتحويل' : 'Confirm'}</Button>
-                 </DialogFooter>
-              </DialogContent>
-            </Dialog>
+            {/* Only CS/CC can transfer complaints between departments */}
+            {isCSorCC && (
+              <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm">
+                    <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تحويل القسم' : 'Transfer'}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl">
+                  <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تحويل البلاغ لقسم متخصص' : 'Route Complaint'}</DialogTitle></DialogHeader>
+                  <div className="space-y-4 py-4" dir={isRtl ? 'rtl' : 'ltr'}>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'القسم المستهدف' : 'Target Department'}</label>
+                        <select className="w-full h-12 bg-muted/20 border-border rounded-xl px-3 font-bold text-xs outline-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+                            <option value="">{isRtl ? '-- اختر القسم --' : '-- Select Dept --'}</option>
+                            {COMPLAINT_CATEGORIES.filter(c => c.id !== 'general-inquiry').map(c => (
+                              <option key={c.id} value={c.id}>{isRtl ? c.nameAr : c.nameEn}</option>
+                            ))}
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'سبب التحويل' : 'Reason'}</label>
+                        <textarea className="w-full min-h-[100px] bg-muted/20 border-border rounded-xl p-4 font-medium text-xs resize-none outline-none" value={transferReason} onChange={e => setTransferReason(e.target.value)} />
+                      </div>
+                  </div>
+                  <DialogFooter className="gap-3">
+                      <Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold">{isRtl ? 'إلغاء' : 'Cancel'}</Button>
+                      <Button onClick={handleTransfer} disabled={!selectedDept || !transferReason} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg shadow-primary/20">{isRtl ? 'تأكيد وتحويل' : 'Confirm'}</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
 
             {/* More Options Dropdown */}
             <DropdownMenu>
