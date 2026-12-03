@@ -13,7 +13,8 @@ import {
   Check,
   Bot,
   AlertTriangle,
-  ArrowRight
+  ArrowRight,
+  ShieldAlert
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -196,24 +197,43 @@ export default function AIChat() {
     );
   }
 
-  // If AI Chat is disabled from ERP Settings
+  // If AI Chat is disabled from ERP Settings - Polished UI
   if (!isAiEnabled) {
     return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] p-8 text-center gap-6 animate-in fade-in duration-700 bg-background">
-        <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl">
-           <AlertTriangle className="w-10 h-10 text-orange-500" />
+      <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden transition-colors">
+        <div className="bg-hex-pattern" />
+        
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-6 relative z-10 animate-in fade-in zoom-in-95 duration-700">
+          <div className="w-24 h-24 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl border border-orange-500/20">
+             <AlertTriangle className="w-12 h-12 text-orange-500" />
+          </div>
+          
+          <div className="space-y-3 max-w-sm">
+             <h1 className="text-2xl font-black text-foreground tracking-tight leading-tight">
+               {t('ai_disabled_title')}
+             </h1>
+             <p className="text-sm text-muted-foreground leading-relaxed font-medium opacity-80">
+               {t('ai_disabled_desc')}
+             </p>
+          </div>
+
+          <div className="w-full max-w-xs space-y-3">
+             <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 text-[11px] font-bold text-muted-foreground flex gap-3 items-start text-right rtl:text-right ltr:text-left">
+                <Bot className="w-5 h-5 text-primary shrink-0" />
+                <span>{isRtl ? 'يمكنك متابعة بلاغاتك الحالية أو التواصل مع خدمة العملاء عبر القنوات الرسمية الأخرى للبنك.' : 'You can track your existing complaints or contact customer support via other official bank channels.'}</span>
+             </div>
+             
+             <Link href="/customer" className="block w-full">
+                <Button className="w-full h-14 bg-premium-gradient border-none rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all text-white">
+                  {t('back_home_btn')} <ArrowRight className={cn("w-5 h-5 mr-2", !isRtl && "rotate-180")} />
+                </Button>
+             </Link>
+          </div>
         </div>
-        <div className="space-y-2">
-           <h1 className="text-xl font-black text-foreground">{t('ai_disabled_title')}</h1>
-           <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto font-medium">
-             {t('ai_disabled_desc')}
-           </p>
+
+        <div className="p-8 text-center relative z-10">
+           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest opacity-40">Wissal AI • Service Update Protocol</p>
         </div>
-        <Link href="/customer">
-           <Button className="bg-premium-gradient border-none px-10 h-12 rounded-xl font-bold shadow-lg shadow-primary/20">
-             {isRtl ? 'العودة للرئيسية' : 'Back to Home'} <ArrowRight className={cn("w-4 h-4 mr-2", !isRtl && "rotate-180")} />
-           </Button>
-        </Link>
       </div>
     );
   }

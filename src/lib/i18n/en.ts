@@ -76,8 +76,8 @@ export const en = {
   ai_analyzing: "Analyzing...",
   quick_suggestions: "Quick Suggestions",
   show_more_suggestions: "Show more suggestions",
-  ai_disabled_title: "Wissal AI Unavailable",
-  ai_disabled_desc: "Sorry, the AI assistant service is currently disabled by administrative decision for maintenance. Please contact us via other channels.",
+  ai_disabled_title: "Wissal AI is taking a break",
+  ai_disabled_desc: "The AI assistant has been temporarily disabled by management for updates and improvements. You can still track your complaints or submit new ones from the home menu.",
 
   // New Complaint (Customer Side)
   new_complaint_title: "Submit New Complaint",
@@ -405,6 +405,7 @@ export const en = {
   // Deletion & Confirmation
   delete_confirm_title: "Confirm Permanent Deletion",
   delete_confirm_desc: "Are you sure you want to delete this record? Data will be permanently removed from Firestore and this action cannot be undone.",
+  delete_confirm_msg: "Are you sure you want to delete this account permanently?",
   delete_btn: "Delete Now",
 
   // Dashboard additions
@@ -463,7 +464,6 @@ export const en = {
   identity_verified_toast: "Verified",
   identity_unverified_toast: "Unverified",
   identity_updated_desc: "Identity verification status updated.",
-  delete_confirm_msg: "Are you sure you want to delete this account permanently?",
   account_deleted_toast: "Deleted successfully",
 
   // Session Translations
