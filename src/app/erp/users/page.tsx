@@ -16,7 +16,8 @@ import {
   Loader2, 
   Key,
   Calendar,
-  Filter
+  Filter,
+  ChevronLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -191,28 +192,30 @@ export default function UsersManagement() {
   );
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
-            <UserCheck className="w-6 h-6" />
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* 1. Fixed Header Section */}
+      <div className="shrink-0 space-y-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
+              <UserCheck className="w-6 h-6" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_team')}</h1>
+              <p className="text-muted-foreground text-xs font-medium">{t('add_user_desc')}</p>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_team')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{t('add_user_desc')}</p>
-          </div>
+
+          <Button 
+            onClick={() => { setEditingUser(null); setIsNewUserOpen(true); }} 
+            className="h-11 px-6 rounded-md bg-premium-gradient border-none font-black shadow-lg shadow-primary/20 gap-2 text-white hover:scale-[1.02] transition-transform"
+          >
+             <Plus className="w-4 h-4" /> {t('add_user')}
+          </Button>
         </div>
 
-        <Button 
-          onClick={() => { setEditingUser(null); setIsNewUserOpen(true); }} 
-          className="h-11 px-6 rounded-md bg-premium-gradient border-none font-black shadow-lg shadow-primary/20 gap-2 text-white hover:scale-[1.02] transition-transform"
-        >
-           <Plus className="w-4 h-4" /> {t('add_user')}
-        </Button>
-      </div>
-
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Filters Bar */}
+        <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -303,89 +306,95 @@ export default function UsersManagement() {
         </div>
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-md transition-colors">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            <TableRow className="h-14">
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
-                {t('staff_member')}
-              </TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
-                {t('departments')}
-              </TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
-                {t('roles')}
-              </TableHead>
-              <TableHead className={cn("font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
-                {t('status')}
-              </TableHead>
-              <TableHead className="text-center font-black uppercase text-[10px] tracking-widest">
-                {t('actions')}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredStaff.length > 0 ? filteredStaff.map((user) => (
-              <TableRow key={user.id} className="hover:bg-muted/10 transition-colors border-b-border/30 h-16">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-10 w-10 rounded-md">
-                      <AvatarImage src={user.photoURL || undefined} />
-                      <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{user.name?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col">
-                      <span className="text-xs font-black">{user.name}</span>
-                      <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-70">
-                        <Mail className="w-2.5 h-2.5" /> {user.email}
-                      </span>
+      {/* 2. Scrollable Table Container */}
+      <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-md transition-colors flex flex-col min-h-0">
+        <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
+          <Table className="relative border-separate border-spacing-0 w-full">
+            <TableHeader className="sticky top-0 z-40 bg-muted">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={cn("sticky top-0 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                  {t('staff_member')}
+                </TableHead>
+                <TableHead className={cn("sticky top-0 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                  {t('departments')}
+                </TableHead>
+                <TableHead className={cn("sticky top-0 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                  {t('roles')}
+                </TableHead>
+                <TableHead className={cn("sticky top-0 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest", isRtl ? "text-right" : "text-left")}>
+                  {t('status')}
+                </TableHead>
+                <TableHead className="sticky top-0 bg-muted border-b h-14 text-center font-black uppercase text-[10px] tracking-widest w-24">
+                  {t('actions')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="bg-card">
+              {filteredStaff.length > 0 ? filteredStaff.map((user) => (
+                <TableRow key={user.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/30 h-16">
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10 rounded-md shadow-sm border border-border/50">
+                        <AvatarImage src={user.photoURL || undefined} className="object-cover" />
+                        <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{user.name?.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-black text-foreground truncate">{user.name}</span>
+                        <span className="text-[9px] text-muted-foreground ltr flex items-center gap-1 opacity-70 truncate">
+                          <Mail className="w-2.5 h-2.5" /> {user.email}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase">
-                    {getDeptName(user.department) || '---'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge className="text-[9px] font-black bg-primary/10 text-primary border-none uppercase px-2 py-1">
-                    {t(user.role?.toLowerCase() as any) || user.role}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
-                    <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                       <DropdownMenuItem onClick={() => handleEdit(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
-                          <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
-                       </DropdownMenuItem>
-                       <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
-                          <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
-                       </DropdownMenuItem>
-                       <div className="h-px bg-muted my-1" />
-                       <DropdownMenuItem onClick={() => confirmDelete(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold">
-                          <Trash2 className="w-4 h-4" /> {t('delete')}
-                       </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            )) : (
-              <TableRow>
-                <TableCell colSpan={5} className="h-32 text-center text-muted-foreground italic opacity-50 font-bold">
-                   {isRtl ? 'لا يوجد موظفون متاحون...' : 'No staff members available...'}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase whitespace-nowrap">
+                      {getDeptName(user.department) || '---'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Badge className="text-[9px] font-black bg-primary/10 text-primary border-none uppercase px-2 py-1 whitespace-nowrap">
+                      {t(user.role?.toLowerCase() as any) || user.role}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                      <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
+                      <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                         <DropdownMenuItem onClick={() => handleEdit(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
+                            <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
+                         </DropdownMenuItem>
+                         <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg hover:bg-primary/5">
+                            <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
+                         </DropdownMenuItem>
+                         <div className="h-px bg-muted my-1" />
+                         <DropdownMenuItem onClick={() => confirmDelete(user)} className="gap-2 text-xs py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold">
+                            <Trash2 className="w-4 h-4" /> {t('delete')}
+                         </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-48 text-center text-muted-foreground italic opacity-50 font-bold">
+                     <div className="flex flex-col items-center gap-3">
+                        <UserCheck className="w-10 h-10 opacity-20" />
+                        <span>{isRtl ? 'لا يوجد موظفون متاحون...' : 'No staff members available...'}</span>
+                     </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </Card>
 
       <AddUserModal 
@@ -429,3 +438,4 @@ export default function UsersManagement() {
     </div>
   );
 }
+
