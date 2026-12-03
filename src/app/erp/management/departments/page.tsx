@@ -293,7 +293,7 @@ export default function DepartmentsManagement() {
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14 border-b-border/30">
               <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{isRtl ? 'المعرف' : 'ID'}</TableHead>
+              <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{isRtl ? 'المعرف' : 'ID'}</TableHead>
               <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('staff_count')}</TableHead>
               <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('actions')}</TableHead>
             </TableRow>
@@ -310,7 +310,7 @@ export default function DepartmentsManagement() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="font-mono text-[10px] text-muted-foreground ltr">{dept.id}</TableCell>
+                <TableCell className="font-mono text-[10px] text-muted-foreground ltr text-center">{dept.id}</TableCell>
                 <TableCell className="text-center">
                   <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[11px] font-black px-3 py-1 rounded-md">
                     <Users className="w-3.5 h-3.5 ml-1.5 opacity-50" /> {staffCounts[dept.id] || 0}
