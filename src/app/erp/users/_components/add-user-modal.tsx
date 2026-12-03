@@ -220,7 +220,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                     {userToEdit ? (isRtl ? 'تعديل موظف' : 'Edit Employee') : t('add_user')}
                   </DialogTitle>
                   <DialogDescription className="text-white/70 font-medium">
-                    {userToEdit ? (isRtl ? 'تحديث معلومات وصلاحيات الموظف الحالي' : 'Update info and permissions of existing staff') : t('add_user_desc')}
+                    {userToEdit ? (isRtl ? 'تحديث معلومات وصالحيات الموظف الحالي' : 'Update info and permissions of existing staff') : t('add_user_desc')}
                   </DialogDescription>
                 </div>
              </div>
@@ -306,13 +306,6 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                                   placeholder="••••••••" 
                                   className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
                                 />
-                             </div>
-                           )}
-                           {userToEdit && (
-                             <div className="space-y-2 flex flex-col justify-end">
-                                <p className="text-[10px] text-muted-foreground mb-1">
-                                  {isRtl ? '* لا يمكن تغيير كلمة المرور من هنا لدواعي أمنية. استخدم زر "إرسال رابط التعيين" من الجدول.' : '* Password cannot be changed here for security. Use "Send Reset Link" from the table.'}
-                                </p>
                              </div>
                            )}
                         </div>

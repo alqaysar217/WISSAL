@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -23,8 +24,7 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Fetch all active complaints. We filter in-memory to ensure strict department isolation
-  // and handle multiple variations of department naming.
+  // Fetch all active complaints.
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
     return query(collection(firestore, 'complaints'));
@@ -45,26 +45,23 @@ export default function ERPComplaintsList() {
     const userDept = userProfile.department;
 
     let result = rawData.filter(item => {
-      // 1. Visibility Check: Only Control Center sees unassigned or CS-assigned tickets.
-      // Technical departments ONLY see tickets explicitly assigned to them.
+      // 1. STRICT VISIBILITY CHECK
+      // If user is not CS/CC/Admin, they ONLY see tickets assigned to their department ID.
+      // They should NOT see tickets just because the category matches if it's still in CS triage.
       if (!isControlCenter) {
         const itemAssignedDept = item.assignedDepartment;
         
-        // If it's not assigned to current user's department, hide it.
-        // We do a flexible check for prefixes like 'bank-' or direct matching.
-        const matchesMyDept = 
-           itemAssignedDept === userDept || 
-           itemAssignedDept?.replace('bank-', '') === userDept?.replace('bank-', '') ||
-           itemAssignedDept?.replace('cards', 'bank-cards') === userDept ||
-           itemAssignedDept === userDept?.replace('bank-', '');
+        // Normalize check to handle possible short/long form differences
+        const normalizedItemDept = itemAssignedDept?.replace('bank-', '');
+        const normalizedUserDept = userDept?.replace('bank-', '');
 
-        if (!matchesMyDept) return false;
+        if (normalizedItemDept !== normalizedUserDept) return false;
+      } else {
+        // Control Center users (CS/CC) see everything assigned to CS, CC, or unassigned.
+        // They also see everything in the system by default unless filtered by status.
       }
 
-      // 2. Hide deleted by customer unless searching
-      if (item.status === 'DELETED_BY_CUSTOMER' && !search) return false;
-
-      // 3. Search Filters
+      // 2. Search Filters
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -74,7 +71,7 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 4. Status, Priority, Date Filters
+      // 3. Status, Priority, Date Filters
       // Default view hides solved/closed/deleted unless explicitly selected
       const matchesStatus = status === 'all' 
         ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') 
@@ -100,7 +97,6 @@ export default function ERPComplaintsList() {
   }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder]);
 
   const realStats = useMemo(() => {
-    // Stats based on filtered data (what's visible to current dept)
     return {
       new: filteredData.filter(c => c.status === 'NEW').length,
       processing: filteredData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
