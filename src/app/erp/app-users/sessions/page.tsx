@@ -157,10 +157,18 @@ export default function LoginSessions() {
     link.click();
   };
 
+  // Helper to format OS and Browser names correctly
+  const formatTechName = (name: string) => {
+    if (!name) return t('unknown_device');
+    const clean = name.toLowerCase().trim().replace(/\s+/g, '_');
+    const translated = t(clean as any);
+    return translated === clean ? name : translated;
+  };
+
   if (!mounted) return null;
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="flex items-center gap-3">
         <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -252,7 +260,7 @@ export default function LoginSessions() {
       </div>
 
       {/* Sessions Table */}
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 transition-colors flex flex-col min-h-0">
+      <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 transition-colors flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">
             <thead className="sticky top-0 z-40 bg-muted">
@@ -286,22 +294,24 @@ export default function LoginSessions() {
                         <OSIcon os={s.deviceInfo?.platform || ''} />
                       </div>
                       <div className="flex flex-col min-w-0">
-                         <span className="text-[11px] font-bold truncate">{s.deviceInfo?.platform || 'Desktop'}</span>
-                         <span className="text-[9px] text-muted-foreground uppercase font-black opacity-60 tracking-tighter">{t(('os_' + (s.deviceInfo?.platform?.toLowerCase() || 'web')) as any)}</span>
+                         <span className="text-[11px] font-bold truncate">{formatTechName(s.deviceInfo?.platform)}</span>
+                         <span className="text-[9px] text-muted-foreground uppercase font-black opacity-60 tracking-tighter">
+                           {s.deviceInfo?.platform?.toLowerCase().includes('win') || s.deviceInfo?.platform?.toLowerCase().includes('mac') ? t('desktop') : t('mobile')}
+                         </span>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
                     <div className="flex flex-col gap-0.5 min-w-[120px]">
-                      <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {t(s.location as any) || s.location}</span>
-                      <span className="text-[9px] font-mono text-muted-foreground opacity-70 ltr text-right">{s.ip}</span>
+                      <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {s.location || t('unknown_location')}</span>
+                      <span className="text-[9px] font-mono text-muted-foreground opacity-70 ltr text-right">{s.ip || '---'}</span>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-[10px] font-mono font-bold text-muted-foreground ltr whitespace-nowrap">
                      <div className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-green-500" /> {s.loginTime ? format(s.loginTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-center">
-                     <Badge variant="outline" className="text-[9px] font-black border-muted-foreground/20 rounded-md uppercase py-1 px-2.5">{t(s.browser as any) || s.browser}</Badge>
+                     <Badge variant="outline" className="text-[9px] font-black border-muted-foreground/20 rounded-md uppercase py-1 px-2.5">{formatTechName(s.browser)}</Badge>
                   </td>
                   <td className="px-4 border-b border-border/30 text-center">
                     <DropdownMenu>

@@ -361,6 +361,22 @@ export const ar = {
   filters: "تصفية",
   tasefih: "تصفية",
   
+  // ترجمة الأجهزة والأنظمة
+  ios: "iOS (آيفون/آيباد)",
+  android: "أندرويد (Android)",
+  windows: "ويندوز (Windows)",
+  macos: "ماك (MacOS)",
+  linux: "لينكس (Linux)",
+  web: "متصفح ويب",
+  chrome: "جوجل كروم",
+  safari: "سفاري",
+  firefox: "فايرفوكس",
+  edge: "مايكروسوفت إيدج",
+  unknown_device: "جهاز غير معروف",
+  unknown_location: "موقع غير معروف",
+  mobile: "جوال",
+  desktop: "حاسوب",
+
   // إدارة الأقسام
   manage_departments: "إدارة الأقسام",
   departments_desc: "تحديد الهيكل التنظيمي للبنك وإدارة الأقسام الفنية والإدارية المسؤولة عن معالجة البلاغات",

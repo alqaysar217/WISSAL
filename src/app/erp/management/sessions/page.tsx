@@ -20,7 +20,10 @@ import {
   LogOut,
   Loader2,
   Inbox,
-  Check
+  Check,
+  MoreVertical,
+  Eye,
+  Key
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -41,6 +44,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
@@ -147,6 +156,14 @@ export default function StaffSessions() {
     } catch (e) {
       return '---';
     }
+  };
+
+  // Helper to format OS and Browser names correctly
+  const formatTechName = (name: string) => {
+    if (!name) return t('unknown_device');
+    const clean = name.toLowerCase().trim().replace(/\s+/g, '_');
+    const translated = t(clean as any);
+    return translated === clean ? name : translated;
   };
 
   if (!mounted) return null;
@@ -261,12 +278,13 @@ export default function StaffSessions() {
                 <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('duration')}</th>
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('device_type')}</th>
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('location_and_ip')}</th>
+                <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 w-20">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="bg-card">
               {isLoading ? (
                 <tr>
-                   <td colSpan={6} className="h-48 text-center">
+                   <td colSpan={7} className="h-48 text-center">
                       <div className="flex flex-col items-center justify-center gap-3 opacity-50">
                          <Loader2 className="w-8 h-8 animate-spin text-primary" />
                          <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
@@ -305,19 +323,36 @@ export default function StaffSessions() {
                       <div className="p-1.5 bg-muted rounded shadow-sm border border-border/20">
                         <OSIcon os={s.deviceInfo?.platform || ''} />
                       </div>
-                      <span className="text-[10px] font-bold text-foreground truncate max-w-[100px]">{s.deviceInfo?.platform || 'Desktop'}</span>
+                      <span className="text-[10px] font-bold text-foreground truncate max-w-[100px]">{formatTechName(s.deviceInfo?.platform)}</span>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
                     <div className="flex flex-col gap-0.5 min-w-[120px]">
-                      <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {s.location}</span>
-                      <span className="text-[9px] font-mono text-muted-foreground opacity-70 ltr text-right">{s.ip}</span>
+                      <span className="text-[10px] font-bold flex items-center gap-1"><MapPin className="w-2.5 h-2.5 text-primary" /> {s.location || t('unknown_location')}</span>
+                      <span className="text-[9px] font-mono text-muted-foreground opacity-70 ltr text-right">{s.ip || '---'}</span>
                     </div>
+                  </td>
+                  <td className="px-4 border-b border-border/30 text-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                         <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted transition-colors rounded-md">
+                            <MoreVertical className="w-4 h-4 text-muted-foreground" />
+                         </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
+                         <DropdownMenuItem className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                            <Eye className="w-4 h-4 text-blue-500" /> {t('view_details')}
+                         </DropdownMenuItem>
+                         <DropdownMenuItem className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
+                            <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
+                         </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </td>
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={6} className="h-48 text-center">
+                  <td colSpan={7} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
                       <Inbox className="w-12 h-12" />
                       <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات حالياً' : 'No records found'}</p>

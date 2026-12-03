@@ -70,16 +70,27 @@ export default function LoginPage() {
     if (typeof window === 'undefined') return {};
     const ua = navigator.userAgent;
     let platform = "Web";
-    if (/android/i.test(ua)) platform = "Android";
-    else if (/iphone|ipad|ipod/i.test(ua)) platform = "iOS";
+    
+    // Improved detection logic
+    if (/iphone|ipad|ipod/i.test(ua)) platform = "iOS";
+    else if (/android/i.test(ua)) platform = "Android";
     else if (/win/i.test(ua)) platform = "Windows";
     else if (/mac/i.test(ua)) platform = "MacOS";
+    else if (/linux/i.test(ua)) platform = "Linux";
+
+    let browser = "Web Browser";
+    if (ua.includes('Chrome')) browser = "Chrome";
+    else if (ua.includes('Safari')) browser = "Safari";
+    else if (ua.includes('Firefox')) browser = "Firefox";
+    else if (ua.includes('Edge')) browser = "Edge";
+
+    const isMobile = /mobile/i.test(ua);
     
     return {
       userAgent: ua,
-      platform: platform,
-      language: navigator.language,
-      vendor: navigator.vendor
+      platform: platform + (isMobile ? ' Mobile' : ' Desktop'),
+      browser: browser + (isMobile ? ' Mobile' : ' Desktop'),
+      language: navigator.language
     };
   };
 
@@ -87,16 +98,17 @@ export default function LoginPage() {
     if (!firestore) return;
     const device = getDeviceInfo();
     
-    // Fetch IP and Location حقيقياً عبر API عام للمتصفح
     let location = "اليمن";
     let ip = "127.0.0.1";
     
     try {
       const res = await fetch('https://ipapi.co/json/');
-      const geo = await res.json();
-      if (geo && geo.city) {
-        location = `${geo.city}، ${geo.country_name}`;
-        ip = geo.ip;
+      if (res.ok) {
+        const geo = await res.json();
+        if (geo && geo.city) {
+          location = `${geo.city}، ${geo.country_name}`;
+          ip = geo.ip;
+        }
       }
     } catch (e) {
       console.warn("Geo detection failed");
@@ -111,7 +123,7 @@ export default function LoginPage() {
       deviceInfo: device,
       location: location,
       ip: ip,
-      browser: device.userAgent.includes('Chrome') ? 'browser_chrome_mobile' : 'browser_safari_mobile'
+      browser: device.browser
     });
   };
 
@@ -138,7 +150,6 @@ export default function LoginPage() {
 
       const userData = snap.docs[0].data();
       
-      // فحص الحظر قبل السماح بطلب الرمز
       if (userData.status === 'inactive') {
         toast({
           variant: "destructive",
@@ -247,7 +258,7 @@ export default function LoginPage() {
 
             <div className="text-center space-y-1">
               <h1 className="text-lg font-bold text-foreground">
-                {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
+                {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكين الرمز'}
               </h1>
               <p className="text-[10px] text-muted-foreground font-medium leading-relaxed px-4">
                 أدخل بياناتك للوصول إلى حسابك في وصال
@@ -262,7 +273,7 @@ export default function LoginPage() {
                       <Smartphone className="w-3 text-primary" /> رقم الجوال
                     </Label>
                     <div className="relative flex items-center">
-                      <Popover open={openPopover} onValueChange={setOpenPopover}>
+                      <Popover open={openPopover} onOpenChange={setOpenPopover}>
                         <PopoverTrigger asChild>
                           <button type="button" className="absolute right-0 top-0 bottom-0 px-3 flex items-center border-l bg-slate-50/50 z-20 rounded-r-md border-input">
                             <span className="text-base ml-2">{detectedCountry.flag}</span>
