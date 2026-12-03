@@ -461,4 +461,12 @@ export const ar = {
   growth_operational_analysis: "تحليل النمو والتحسن التشغيلي",
   growth_operational_analysis_desc: "تظهر البيانات تحسناً ملحوظاً في زمن حل البلاغات بنسبة 23% في الفترة الحالية مقارنة بالفترة السابقة، مما يشير إلى زيادة كفاءة الموظفين والأقسام بنسبة عالية.",
   download_detailed_analysis: "تحميل التحليل التفصيلي",
+
+  // حسابات العملاء
+  account_status: "حالة الحساب",
+  identity: "التوثيق",
+  joined_date: "تاريخ الانضمام",
+  delete_account: "حذف الحساب",
+  verified: "موثق",
+  unverified: "غير موثق",
 }
