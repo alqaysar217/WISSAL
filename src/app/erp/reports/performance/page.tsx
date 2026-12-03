@@ -19,7 +19,8 @@ import {
   BarChart3,
   Table as TableIcon,
   Loader2,
-  ShieldCheck
+  ShieldCheck,
+  User as UserIcon
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,19 +50,16 @@ import {
   YAxis, 
   Tooltip, 
   ResponsiveContainer,
-  Legend,
-  Cell
+  Legend
 } from 'recharts';
-
-const mockStaffStats = [
-  { id: '1', name: 'أحمد المطور', solved: 142, inProgress: 8, rejected: 2, referred: 10, shift: 2, efficiency: 98 },
-  { id: '2', name: 'سارة محمد', solved: 125, inProgress: 12, rejected: 5, referred: 8, shift: 7, efficiency: 94 },
-  { id: '3', name: 'عمر المختار', solved: 98, inProgress: 24, rejected: 1, referred: 5, shift: 3, efficiency: 88 },
-  { id: '4', name: 'خالد بن علي', solved: 110, inProgress: 5, rejected: 0, referred: 15, shift: 5, efficiency: 96 },
-];
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { format } from 'date-fns';
+import { Complaint, UserProfile } from '@/lib/types/wissal';
 
 export default function StaffPerformanceReport() {
   const { t, lang } = useERP();
+  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
   const isRtl = lang === 'ar';
@@ -75,19 +73,75 @@ export default function StaffPerformanceReport() {
     setMounted(true);
   }, []);
 
+  // 1. Fetch Staff Members
+  const staffQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']));
+  }, [firestore]);
+  const { data: staffList, isLoading: isStaffLoading } = useCollection<UserProfile>(staffQuery);
+
+  // 2. Fetch All Complaints for Aggregation
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'complaints');
+  }, [firestore]);
+  const { data: complaints, isLoading: isComplaintsLoading } = useCollection<Complaint>(complaintsQuery);
+
+  // 3. Real-time Aggregation Logic
+  const realStaffStats = useMemo(() => {
+    if (!staffList || !complaints) return [];
+
+    return staffList.map(staff => {
+      // Filter complaints where this staff member was involved
+      const staffActions = complaints.filter(c => 
+        c.involvedStaff?.includes(staff.id) || c.assignedTo === staff.id
+      );
+
+      const solved = staffActions.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length;
+      const inProgress = staffActions.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'].includes(c.status)).length;
+      const rejected = staffActions.filter(c => c.status === 'REJECTED').length;
+      const referred = staffActions.filter(c => c.status === 'TRANSFERRED').length;
+      
+      // Calculate efficiency: (Solved / Total Handled) * 100
+      const total = staffActions.length;
+      const efficiency = total > 0 ? Math.round((solved / total) * 100) : 0;
+
+      return {
+        id: staff.id,
+        name: staff.name,
+        solved,
+        inProgress,
+        rejected,
+        referred,
+        efficiency,
+        total
+      };
+    }).sort((a, b) => b.solved - a.solved);
+  }, [staffList, complaints]);
+
   const filteredStaff = useMemo(() => {
-    return mockStaffStats.filter(s => 
+    return realStaffStats.filter(s => 
       s.name.toLowerCase().includes(search.toLowerCase())
     );
-  }, [search]);
+  }, [realStaffStats, search]);
+
+  // Totals for top cards
+  const globalTotals = useMemo(() => {
+    return {
+      solved: filteredStaff.reduce((acc, curr) => acc + curr.solved, 0),
+      inProgress: filteredStaff.reduce((acc, curr) => acc + curr.inProgress, 0),
+      rejected: filteredStaff.reduce((acc, curr) => acc + curr.rejected, 0),
+      referred: filteredStaff.reduce((acc, curr) => acc + curr.referred, 0),
+    };
+  }, [filteredStaff]);
 
   const handleExport = () => {
     const headers = isRtl 
-      ? "الموظف,تم الحل,قيد التنفيذ,مرفوض,محالة,وردية,مؤشر الكفاءة\n"
-      : "Staff Name,Solved,In Progress,Rejected,Referred,Shift,Efficiency Score\n";
+      ? "الموظف,تم الحل,قيد التنفيذ,مرفوض,محالة,مؤشر الكفاءة\n"
+      : "Staff Name,Solved,In Progress,Rejected,Referred,Efficiency Score\n";
     
     const rows = filteredStaff.map(s => 
-      `"${s.name}",${s.solved},${s.inProgress},${s.rejected},${s.referred},${s.shift},${s.efficiency}%`
+      `"${s.name}",${s.solved},${s.inProgress},${s.rejected},${s.referred},${s.efficiency}%`
     ).join("\n");
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -105,10 +159,10 @@ export default function StaffPerformanceReport() {
     setDateTo('');
   };
 
-  if (!mounted) return (
+  if (!mounted || isStaffLoading || isComplaintsLoading) return (
     <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-40">
        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري التحميل...' : 'Loading...'}</p>
+       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري تحليل البيانات الحقيقية...' : 'Analyzing Real Data...'}</p>
     </div>
   );
 
@@ -142,11 +196,10 @@ export default function StaffPerformanceReport() {
         {/* Compact KPI Stats Strip */}
         <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm border-border/50">
           <div className="flex flex-wrap gap-x-8 gap-y-4">
-            <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
-            <CompactStat label={t('in_progress')} value="49" color="text-blue-500" icon={Clock} />
-            <CompactStat label={t('rejected')} value="8" color="text-destructive" icon={XCircle} />
-            <CompactStat label={t('referred')} value="38" color="text-orange-500" icon={ArrowRightLeft} />
-            <CompactStat label={t('shift')} value="17" color="text-purple-500" icon={History} />
+            <CompactStat label={t('solved')} value={globalTotals.solved.toString()} color="text-green-600" icon={CheckCircle2} />
+            <CompactStat label={t('in_progress')} value={globalTotals.inProgress.toString()} color="text-blue-500" icon={Clock} />
+            <CompactStat label={t('rejected')} value={globalTotals.rejected.toString()} color="text-destructive" icon={XCircle} />
+            <CompactStat label={t('referred')} value={globalTotals.referred.toString()} color="text-orange-500" icon={ArrowRightLeft} />
           </div>
           <div className="h-8 w-px bg-border/50 hidden md:block" />
           <div className="flex items-center gap-3">
@@ -171,7 +224,7 @@ export default function StaffPerformanceReport() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={cn(
-                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold placeholder:text-muted-foreground/40 transition-all",
+                "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-sm font-bold placeholder:text-muted-foreground/40 transition-all",
                 isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
               )} 
               placeholder={t('search_placeholder')} 
@@ -184,7 +237,7 @@ export default function StaffPerformanceReport() {
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
@@ -198,7 +251,7 @@ export default function StaffPerformanceReport() {
             </PopoverContent>
           </Popover>
 
-          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
@@ -216,19 +269,18 @@ export default function StaffPerformanceReport() {
               <table className="relative border-separate border-spacing-0 w-full text-sm">
                 <thead className="sticky top-0 z-40 bg-muted">
                   <tr className="h-14 hover:bg-transparent">
-                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</th>
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('solved')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('in_progress')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('rejected')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('referred')}</th>
-                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('shift')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('performance_score')}</th>
                     <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 w-24">{t('actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="bg-card">
                   {filteredStaff.map((s) => (
-                    <tr key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+                    <tr key={s.id} className="hover:bg-primary/[0.02] transition-colors h-16 border-b-border/20 last:border-0">
                       <td className="px-4 border-b border-border/30">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
@@ -239,7 +291,6 @@ export default function StaffPerformanceReport() {
                       <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</td>
                       <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-destructive font-mono">{s.rejected}</td>
                       <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</td>
-                      <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</td>
                       <td className="px-4 border-b border-border/30">
                         <div className="flex flex-col gap-1 items-center px-4">
                           <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
@@ -309,26 +360,12 @@ export default function StaffPerformanceReport() {
                         <Bar dataKey="inProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} name="in_progress" />
                         <Bar dataKey="rejected" fill="#ef4444" radius={[4, 4, 0, 0]} name="rejected" />
                         <Bar dataKey="referred" fill="#f59e0b" radius={[4, 4, 0, 0]} name="referred" />
-                        <Bar dataKey="shift" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="shift" />
                       </BarChart>
                    </ResponsiveContainer>
                 </div>
              </CardContent>
           </Card>
         )}
-      </div>
-
-      {/* Regulatory Note */}
-      <div className="shrink-0 p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start shadow-sm transition-colors">
-         <div className="p-3 bg-background rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
-            <ShieldCheck className="w-5 h-5" />
-         </div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{t('efficiency_measurement_protocol')}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {t('efficiency_measurement_protocol_desc')}
-            </p>
-         </div>
       </div>
     </div>
   );
