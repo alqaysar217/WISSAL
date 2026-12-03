@@ -47,7 +47,7 @@ interface AddUserModalProps {
   userToEdit?: any;
 }
 
-// Normalized Departments List matching Category IDs and System Depts
+// Normalized Departments List matching Category IDs and System Depts EXACTLY
 const departmentsList = [
   'customer_service',
   'call_center',

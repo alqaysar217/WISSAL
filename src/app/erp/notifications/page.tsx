@@ -61,14 +61,24 @@ export default function StaffNotificationsPage() {
   const notifications = useMemo(() => {
     if (!rawNotifications || !userProfile) return [];
     
-    const userDept = userProfile.department;
+    // Normalization helper for departments
+    const normalizeDept = (id: string) => {
+      if (!id) return '';
+      if (id === 'cards') return 'bank-cards';
+      if (id === 'accounts') return 'bank-accounts';
+      if (id === 'app') return 'banking-app';
+      if (id === 'pay') return 'bindowal-pay';
+      return id;
+    };
+
+    const userDept = normalizeDept(userProfile.department || '');
 
     return [...rawNotifications]
       .filter(n => {
         // 1. STRICT RELEVANCE CHECK
-        // Notification belongs to current user or their department
+        const targetDept = normalizeDept(n.targetDepartment || '');
         const isForMe = n.userId === user?.uid;
-        const isForMyDept = n.targetDepartment === userDept;
+        const isForMyDept = targetDept === userDept;
         
         if (!isForMe && !isForMyDept) return false;
 

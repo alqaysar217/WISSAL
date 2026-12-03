@@ -44,12 +44,24 @@ export default function ERPComplaintsList() {
 
     const userDept = userProfile.department;
 
+    // Helper to map old/short IDs to unified IDs
+    const normalizeDept = (id: string) => {
+      if (!id) return '';
+      if (id === 'cards') return 'bank-cards';
+      if (id === 'accounts') return 'bank-accounts';
+      if (id === 'app') return 'banking-app';
+      if (id === 'pay') return 'bindowal-pay';
+      return id;
+    };
+
     let result = rawData.filter(item => {
       // 1. STRICT VISIBILITY CHECK
-      // Non-control center users (technical depts) ONLY see complaints explicitly assigned to their department ID.
-      // Customer-raised complaints (assigned to customer_service) remain hidden from technical depts until manual transfer.
       if (!isControlCenter) {
-        if (item.assignedDepartment !== userDept) return false;
+        const itemDept = normalizeDept(item.assignedDepartment || '');
+        const currentStaffDept = normalizeDept(userDept || '');
+        
+        // Technical depts ONLY see what is assigned to them
+        if (itemDept !== currentStaffDept) return false;
       }
 
       // 2. Search Filters
@@ -64,7 +76,7 @@ export default function ERPComplaintsList() {
 
       // 3. Status, Priority, Date Filters
       const matchesStatus = status === 'all' 
-        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER') 
+        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER' && item.status !== 'CANCELLED') 
         : item.status === status;
         
       const matchesPriority = priority === 'all' || item.priority === priority;
