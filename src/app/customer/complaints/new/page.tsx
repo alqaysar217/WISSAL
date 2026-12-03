@@ -11,31 +11,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { 
   Check, 
   Upload, 
-  LayoutGrid,
-  FileText,
-  Loader2,
-  AlertCircle,
-  Search,
-  ChevronDown,
-  X,
-  Camera,
+  FileText, 
+  Loader2, 
+  X, 
+  Camera, 
   FileIcon,
-  HelpCircle
+  ShieldAlert,
+  User,
+  Phone
 } from 'lucide-react';
-import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
-import { Category, ComplaintType } from '@/lib/types/wissal';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
+import { ComplaintPriority } from '@/lib/types/wissal';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -55,46 +47,15 @@ export default function NewComplaint() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  const defaultCategory = useMemo(() => {
-    return COMPLAINT_CATEGORIES.find(c => c.id === 'general-inquiry') || COMPLAINT_CATEGORIES[0];
-  }, []);
-
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [selectedType, setSelectedType] = useState<ComplaintType | null>(null);
   const [description, setDescription] = useState('');
-  const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
   const [attachments, setAttachments] = useState<{ id: string, file: File, preview: string, isImage: boolean, base64?: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [refNumber, setRefNumber] = useState('');
 
-  const [catSearch, setCatSearch] = useState('');
-  const [isCatOpen, setIsCatOpen] = useState(false);
-
   useEffect(() => {
     setMounted(true);
-    setSelectedCategory(defaultCategory);
-    setSelectedType(defaultCategory.types[0] || null);
-  }, [defaultCategory]);
-
-  const filteredCategories = useMemo(() => {
-    return COMPLAINT_CATEGORIES.filter(c => 
-      c.nameAr.includes(catSearch) || c.nameEn.toLowerCase().includes(catSearch.toLowerCase())
-    );
-  }, [catSearch]);
-
-  const handleCategoryChange = (category: Category) => {
-    setSelectedCategory(category);
-    const firstType = category.types[0] || null;
-    setSelectedType(firstType);
-    setDynamicValues({});
-    setCatSearch('');
-    setIsCatOpen(false);
-  };
-
-  const handleDynamicChange = (fieldId: string, value: string) => {
-    setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
-  };
+  }, []);
 
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -135,29 +96,40 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
+  // محرك الكشف التلقائي للأولوية والخطورة
+  const detectPriority = (text: string): ComplaintPriority => {
+    const criticalKeywords = [
+      'سحب', 'اختراق', 'ضياع', 'بطاقة', 'بطاقه', 'حوالة', 'حواله', 'سرقة', 'سرقه', 'غير مصرح', 'مبالغ', 'فلوسي',
+      'hack', 'lost', 'card', 'transfer', 'stolen', 'unauthorized', 'withdraw', 'money', 'security'
+    ];
+    
+    const isCritical = criticalKeywords.some(key => text.toLowerCase().includes(key));
+    return isCritical ? 'CRITICAL' : 'MEDIUM';
+  };
+
   const handleSubmit = async () => {
-    if (!selectedCategory || !selectedType || !user || !firestore) return;
+    if (!user || !firestore || !description.trim()) return;
     
     setIsSubmitting(true);
     const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     
     const base64Attachments = attachments.map(a => a.base64);
+    const detectedPriority = detectPriority(description);
 
-    // CRITICAL: Customer complaints ALWAYS go to customer_service first.
-    // Departments like "bank-cards" will only see them after a manual transfer.
+    // البلاغ يذهب دائماً لخدمة العملاء للمراجعة والفرز (Gatekeeper)
     const complaintData = {
       referenceNumber: newRef,
       customerId: user.uid,
       customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
       customerPhone: profile?.phone || user.phoneNumber || '',
-      categoryId: selectedCategory.id,
-      typeId: selectedType.id,
+      categoryId: 'general-inquiry', // تصنيف مبدئي حتى يتم الفرز من الموظف
+      typeId: 'inq-other',
       status: 'NEW',
-      priority: selectedType.defaultPriority,
+      priority: detectedPriority,
       description,
-      dynamicFields: dynamicValues,
+      dynamicFields: {},
       attachments: base64Attachments,
-      assignedDepartment: 'customer_service', // GATEKEEPER
+      assignedDepartment: 'customer_service', // التوجيه لخدمة العملاء أولاً دائماً
       entryChannel: 'APP',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -172,29 +144,27 @@ export default function NewComplaint() {
           actorId: user.uid,
           actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
           actorType: 'CUSTOMER',
-          descriptionAr: 'تم إنشاء البلاغ من خلال تطبيق وصال ووصل إلى خدمة العملاء للمراجعة',
-          descriptionEn: 'Complaint created via Wissal App and reached Customer Service for review',
+          descriptionAr: `تم إنشاء بلاغ جديد وتصنيفه تلقائياً كحالة ${detectedPriority === 'CRITICAL' ? 'حرجة للغاية' : 'متوسطة'} بناءً على الوصف.`,
+          descriptionEn: `Complaint created and auto-classified as ${detectedPriority} based on description.`,
           createdAt: serverTimestamp(),
         });
 
-        // Notify CS and CC only - they are the gatekeepers for App complaints
-        ['customer_service', 'call_center'].forEach(async (deptId) => {
-          await addDoc(collection(firestore, 'notifications'), {
-            targetDepartment: deptId,
-            titleAr: `بلاغ جديد من العميل: ${newRef}`,
-            titleEn: `New Customer Complaint: ${newRef}`,
-            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للمراجعة والفرز.`,
-            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs review and triage.`,
-            type: 'SYSTEM',
-            complaintId: ref.id,
-            isRead: false,
-            createdAt: serverTimestamp()
-          });
+        // إشعار خدمة العملاء فقط للمراجعة
+        await addDoc(collection(firestore, 'notifications'), {
+          targetDepartment: 'customer_service',
+          titleAr: `بلاغ جديد يحتاج مراجعة: ${newRef}`,
+          titleEn: `New Complaint Review Needed: ${newRef}`,
+          bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للفرز والتحويل.`,
+          bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs triage.`,
+          type: detectedPriority === 'CRITICAL' ? 'SECURITY' : 'SYSTEM',
+          complaintId: ref.id,
+          isRead: false,
+          createdAt: serverTimestamp()
         });
 
         try {
           const aiResult = await bankingInquiry({ 
-            message: `وصف المشكلة: ${description}\nمجال الخدمة: ${selectedCategory.nameAr}\nنوع المشكلة: ${selectedType.nameAr}`
+            message: `وصف المشكلة من العميل: ${description}`
           });
           
           if (aiResult && aiResult.response) {
@@ -284,200 +254,102 @@ export default function NewComplaint() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
-          <div className="space-y-2">
-            <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
-              <LayoutGrid className="w-3.5 h-3.5 text-primary" />
-              {t('service_domain')}
-            </Label>
-            <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
-              <PopoverTrigger asChild>
-                <button className={cn("flex items-center justify-between w-full h-14 px-4 rounded-md border-2 border-primary/10 bg-card/90 backdrop-blur-sm shadow-sm transition-all hover:border-primary/30", isRtl ? "text-right" : "text-left flex-row-reverse")}>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary/5 rounded-md">
-                      <HelpCircle className="w-5 h-5 text-primary/60" />
-                    </div>
-                    <span className="text-sm font-black">{selectedCategory ? (isRtl ? selectedCategory.nameAr : selectedCategory.nameEn) : t('select_domain')}</span>
-                  </div>
-                  <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[340px] p-0 rounded-md shadow-2xl overflow-hidden border-none bg-card" align={isRtl ? "start" : "end"}>
-                <div className="p-3 border-b bg-muted/20">
-                  <div className="relative group">
-                    <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-                    <Input 
-                      placeholder={t('search_domain')} 
-                      className={cn("h-10 text-xs font-bold rounded-md border-primary/10 bg-background", isRtl ? "pr-10" : "pl-10")} 
-                      value={catSearch}
-                      onChange={e => setCatSearch(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="max-h-80 overflow-y-auto py-1 custom-scrollbar">
-                  {filteredCategories.length > 0 ? (
-                    filteredCategories.map(cat => (
-                      <button 
-                        key={cat.id} 
-                        className={cn(
-                          "w-full px-4 py-4 text-sm font-bold hover:bg-primary/5 transition-colors border-b border-border/30 last:border-0",
-                          isRtl ? "text-right" : "text-left",
-                          selectedCategory?.id === cat.id ? "bg-primary/5 text-primary" : "text-foreground"
-                        )}
-                        onClick={() => handleCategoryChange(cat)}
-                      >
-                        {isRtl ? cat.nameAr : cat.nameEn}
-                      </button>
-                    ))
-                  ) : (
-                    <div className="p-8 text-center text-xs text-muted-foreground italic">{t('no_results')}</div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+        <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
+          <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
+            
+            <div className="p-4 bg-primary/5 border border-primary/10 rounded-lg flex items-start gap-3">
+              <ShieldAlert className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                {isRtl 
+                  ? 'سيقوم نظام "وصال" بتحليل بلاغك آلياً وتوجيهه للقسم المناسب فوراً. يرجى كتابة كافة التفاصيل المهمة في حقل الوصف.' 
+                  : 'Wissal system will automatically analyze your complaint and route it to the right department. Please provide all important details in the description field.'}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
+                <FileText className="w-4 h-4 text-primary" />
+                {t('problem_description_label')}
+              </Label>
+              <Textarea 
+                className={cn("rounded-md min-h-[180px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
+                placeholder={t('description_detail_placeholder')}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
           </div>
-        </div>
 
-        {selectedCategory && (
-          <div className="space-y-6 animate-in slide-in-from-top-4 duration-500">
-            <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md shadow-sm border border-primary/5 space-y-6 transition-colors">
-              <div className="space-y-2">
-                <Label className={cn("text-[11px] font-bold flex items-center gap-2 px-1 text-muted-foreground uppercase tracking-wider", !isRtl && "flex-row-reverse")}>
-                  <AlertCircle className="w-3.5 h-3.5 text-primary" />
-                  {t('problem_type')}
-                </Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button className={cn("flex items-center justify-between w-full h-12 px-4 rounded-md border-2 border-primary/5 bg-secondary/10 backdrop-blur-sm shadow-sm transition-all hover:border-primary/20", isRtl ? "text-right" : "text-left flex-row-reverse")}>
-                      <span className="text-xs font-bold">{selectedType ? (isRtl ? selectedType.nameAr : selectedType.nameEn) : t('select_type')}</span>
-                      <ChevronDown className="w-4 h-4 text-muted-foreground opacity-50" />
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 rounded-md shadow-2xl border-none bg-card" align={isRtl ? "start" : "end"}>
-                    <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
-                      {selectedCategory.types.map(type => (
-                        <button 
-                          key={type.id} 
-                          className={cn(
-                            "w-full px-4 py-3 text-xs font-bold hover:bg-primary/5 transition-colors border-b border-border/30 last:border-0",
-                            isRtl ? "text-right" : "text-left",
-                            selectedType?.id === type.id ? "bg-primary/5 text-primary" : "text-foreground"
-                          )}
-                          onClick={() => setSelectedType(type)}
-                        >
-                          {isRtl ? type.nameAr : type.nameEn}
-                        </button>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+          <div className="space-y-3">
+            <Label className={cn("text-[12px] font-black flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
+              <Upload className="w-4 h-4 text-primary" />
+              {t('attachments_label')}
+            </Label>
+            
+            <div className="flex flex-col gap-3">
+              <button 
+                onClick={() => fileInputRef.current?.click()}
+                className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-md gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
+              >
+                <div className="p-4 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors shadow-inner">
+                  <Camera className="w-8 h-8 text-primary" />
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <span className="text-sm font-black text-foreground">{t('upload_files_title')}</span>
+                  <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed font-bold">
+                    {t('upload_files_desc')}
+                  </span>
+                </div>
+                <input 
+                  type="file" 
+                  ref={fileInputRef} 
+                  className="hidden" 
+                  accept="image/*,application/pdf" 
+                  multiple 
+                  onChange={handleFileChange}
+                />
+              </button>
 
-              {selectedType && selectedType.fields.length > 0 && (
-                <div className="space-y-4 pb-4 border-b border-dashed border-primary/10">
-                  <p className={cn("text-[10px] font-black text-primary uppercase tracking-widest px-1", !isRtl && "text-left")}>{t('technical_info_title')}</p>
-                  {selectedType.fields.map(field => (
-                    <div key={field.id} className="space-y-2 animate-in zoom-in-95 duration-300">
-                      <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-1.5 px-1", !isRtl && "flex-row-reverse")}>
-                         <AlertCircle className="w-4 h-4 text-primary" /> {isRtl ? field.labelAr : field.labelEn}
-                        {field.required && <span className="text-destructive">*</span>}
-                      </Label>
-                      <Input 
-                        className={cn("rounded-md h-14 bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all text-sm font-bold shadow-inner", isRtl ? "text-right" : "text-left")} 
-                        placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
-                        value={dynamicValues[field.id] || ''}
-                        onChange={(e) => handleDynamicChange(field.id, e.target.value)}
-                      />
+              {attachments.length > 0 && (
+                <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                  {attachments.map((a) => (
+                    <div key={a.id} className="relative group aspect-square rounded-md overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
+                      {a.isImage ? (
+                        <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
+                          <FileIcon className="w-10 h-10 text-primary/40" />
+                          <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
+                            {a.file.name}
+                          </span>
+                        </div>
+                      )}
+                      <button 
+                        onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }}
+                        className={cn("absolute top-1 p-2 bg-destructive text-white rounded-md shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>
               )}
-
-              <div className="space-y-2">
-                <Label className={cn("text-[12px] font-black text-foreground flex items-center gap-2 px-1", !isRtl && "flex-row-reverse")}>
-                  <FileText className="w-4 h-4 text-primary" />
-                  {t('problem_description_label')}
-                </Label>
-                <Textarea 
-                  className={cn("rounded-md min-h-[140px] bg-secondary/20 border-2 border-primary/5 focus:border-primary/20 focus:bg-card transition-all resize-none text-[13px] leading-relaxed font-medium shadow-inner", isRtl ? "text-right" : "text-left")}
-                  placeholder={t('description_detail_placeholder')}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <Label className={cn("text-[12px] font-black flex items-center gap-2 px-1 text-foreground", !isRtl && "flex-row-reverse")}>
-                <Upload className="w-4 h-4 text-primary" />
-                {t('attachments_label')}
-              </Label>
-              
-              <div className="flex flex-col gap-3">
-                <button 
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex flex-col items-center justify-center p-8 bg-card/60 backdrop-blur-sm border-2 border-dashed border-primary/20 rounded-md gap-2 hover:border-primary hover:bg-primary/5 transition-all active:scale-[0.98] group shadow-sm"
-                >
-                  <div className="p-4 bg-primary/5 rounded-md group-hover:bg-primary/10 transition-colors shadow-inner">
-                    <Camera className="w-8 h-8 text-primary" />
-                  </div>
-                  <div className="flex flex-col items-center gap-1">
-                    <span className="text-sm font-black text-foreground">{t('upload_files_title')}</span>
-                    <span className="text-[10px] text-muted-foreground text-center px-6 leading-relaxed font-bold">
-                      {t('upload_files_desc')}
-                    </span>
-                  </div>
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    className="hidden" 
-                    accept="image/*,application/pdf" 
-                    multiple 
-                    onChange={handleFileChange}
-                  />
-                </button>
-
-                {attachments.length > 0 && (
-                  <div className="grid grid-cols-2 gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    {attachments.map((a) => (
-                      <div key={a.id} className="relative group aspect-square rounded-md overflow-hidden border border-primary/5 bg-card shadow-md transition-all hover:scale-[1.02]">
-                        {a.isImage ? (
-                          <img src={a.preview} alt="preview" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted/20">
-                            <FileIcon className="w-10 h-10 text-primary/40" />
-                            <span className="text-[9px] font-bold text-muted-foreground px-2 truncate w-full text-center">
-                              {a.file.name}
-                            </span>
-                          </div>
-                        )}
-                        <button 
-                          onClick={(e) => { e.stopPropagation(); removeAttachment(a.id); }}
-                          className={cn("absolute top-1 p-2 bg-destructive text-white rounded-md shadow-lg hover:scale-110 transition-transform z-20", isRtl ? "left-1" : "right-1")}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <Button 
-                className="w-full h-14 rounded-md text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
-                onClick={handleSubmit}
-                disabled={isSubmitting || !description || !selectedCategory || (selectedType?.fields.some(f => f.required && !dynamicValues[f.id]))}
-              >
-                {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : t('submit_btn')}
-              </Button>
-              <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-bold leading-relaxed opacity-70">
-                {t('agreement_text')}
-              </p>
             </div>
           </div>
-        )}
+
+          <div className="pt-2">
+            <Button 
+              className="w-full h-14 rounded-md text-base font-black shadow-xl shadow-primary/20 active:scale-[0.98] transition-all bg-premium-gradient border-none"
+              onClick={handleSubmit}
+              disabled={isSubmitting || !description.trim()}
+            >
+              {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : t('submit_btn')}
+            </Button>
+            <p className="text-[10px] text-center text-muted-foreground mt-4 px-6 font-bold leading-relaxed opacity-70">
+              {t('agreement_text')}
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );
