@@ -24,7 +24,6 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // Fetch all active complaints.
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
     return query(collection(firestore, 'complaints'));
@@ -35,20 +34,6 @@ export default function ERPComplaintsList() {
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
     
-    // Normalization helper for departments
-    const normalizeDept = (id: string) => {
-      if (!id) return '';
-      const map: Record<string, string> = {
-        'cards': 'bank-cards',
-        'accounts': 'bank-accounts',
-        'app': 'banking-app',
-        'pay': 'bindowal-pay',
-        'transfers': 'transfers'
-      };
-      return map[id] || id;
-    };
-
-    // موظفو خدمة العملاء والكول سنتر والإدارة يملكون الرؤية الشاملة
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
@@ -57,16 +42,20 @@ export default function ERPComplaintsList() {
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDept = normalizeDept(userProfile.department || '');
+    const userDept = userProfile.department || '';
 
     let result = rawData.filter(item => {
-      // 1. عزل رؤية الأقسام الفنية (رؤية فقط ما تم تحويله لهم يدوياً)
+      // 1. عزل الرؤية للأقسام الفنية
       if (!isControlCenter) {
-        const itemAssignedDept = normalizeDept(item.assignedDepartment || '');
-        if (itemAssignedDept !== userDept) return false;
+        if (item.assignedDepartment !== userDept) return false;
       }
 
-      // 2. البحث النصي
+      // 2. تصفية "النشطة" فقط (إخفاء الأرشيف من هذه القائمة)
+      // الأرشيف يشمل: تم الحل، مغلق، مرفوض، ملغي، محذوف
+      const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
+      if (archivedStatuses.includes(item.status)) return false;
+
+      // 3. البحث
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -76,11 +65,8 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 3. فلاتر الحالة والأولوية والتاريخ
-      const matchesStatus = status === 'all' 
-        ? (item.status !== 'SOLVED' && item.status !== 'CLOSED' && item.status !== 'DELETED_BY_CUSTOMER' && item.status !== 'CANCELLED') 
-        : item.status === status;
-        
+      // 4. الفلاتر الإضافية
+      const matchesStatus = status === 'all' || item.status === status;
       const matchesPriority = priority === 'all' || item.priority === priority;
       
       const itemDate = item.createdAt?.toDate();
@@ -90,7 +76,6 @@ export default function ERPComplaintsList() {
       return matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
-    // الترتيب الزمني
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;
@@ -104,33 +89,19 @@ export default function ERPComplaintsList() {
     return {
       new: filteredData.filter(c => c.status === 'NEW').length,
       processing: filteredData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
-      pending: filteredData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURNED'].includes(c.status)).length,
+      pending: filteredData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER'].includes(c.status)).length,
       critical: filteredData.filter(c => c.priority === 'CRITICAL').length
     };
   }, [filteredData]);
 
-  if (isProfileLoading) return (
-    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'تجهيز بيئة العمل...' : 'Preparing...'}</p>
-    </div>
-  );
+  if (isProfileLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase">{isRtl ? 'تجهيز...' : 'Preparing...'}</p></div>;
   
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
       <div className="flex flex-col gap-4 pb-6 shrink-0 z-40 bg-background">
         <ComplaintsHeader titleKey="all_complaints" />
         <div className="flex flex-col gap-3">
-          <FiltersBar 
-            search={search} setSearch={setSearch} 
-            status={status} setStatus={setStatus} 
-            priority={priority} setPriority={setPriority} 
-            dateFrom={dateFrom} setDateFrom={setDateFrom} 
-            dateTo={dateTo} setDateTo={setDateTo} 
-            sortOrder={sortOrder} setSortOrder={setSortOrder} 
-            onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} 
-            onExport={() => {}} 
-          />
+          <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} onExport={() => {}} />
           <ComplaintsStats stats={realStats} />
         </div>
       </div>
@@ -138,3 +109,4 @@ export default function ERPComplaintsList() {
     </div>
   );
 }
+

@@ -23,25 +23,19 @@ export default function MyOperations() {
 
   const myOpsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+    // تصفية صارمة للبلاغات المسندة للموظف المسجل حالياً فقط
     return query(collection(firestore, 'complaints'), where('assignedTo', '==', userProfile.uid));
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
 
-  const realStats = useMemo(() => {
-    if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
-    return {
-      new: rawData.filter(c => c.status === 'NEW').length,
-      processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
-      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURN'].includes(c.status)).length,
-      critical: rawData.filter(c => c.priority === 'CRITICAL').length
-    };
-  }, [rawData]);
-
   const filteredData = useMemo(() => {
     if (!rawData) return [];
     return rawData
       .filter(item => {
+        // إخفاء المحذوف من واجهة العمل اليومي
+        if (item.status === 'DELETED_BY_CUSTOMER') return false;
+
         const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
@@ -60,10 +54,10 @@ export default function MyOperations() {
         <ComplaintsHeader titleKey="my_operations" />
         <div className="flex flex-col gap-3">
           <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom="" setDateFrom={() => {}} dateTo="" setDateTo={() => {}} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setSortOrder('desc');}} onExport={() => {}} />
-          <ComplaintsStats stats={realStats} />
         </div>
       </div>
       <DataTable data={filteredData} isLoading={isLoading} />
     </div>
   );
 }
+

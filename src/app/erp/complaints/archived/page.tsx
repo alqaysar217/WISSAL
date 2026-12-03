@@ -25,28 +25,33 @@ export default function ArchivedComplaints() {
 
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-    const baseConstraints = [where('status', 'in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'])];
-    const seesEverything = userProfile.isDeveloper || userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.department === 'customer_service' || userProfile.department === 'call_center';
-    if (!seesEverything && userProfile.department) baseConstraints.push(where('assignedDepartment', '==', userProfile.department));
-    return query(collection(firestore, 'complaints'), ...baseConstraints);
+    return query(collection(firestore, 'complaints'));
   }, [firestore, userProfile]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 
-  const realStats = useMemo(() => {
-    if (!rawData) return { new: 0, processing: 0, pending: 0, critical: 0 };
-    return {
-      new: rawData.filter(c => c.status === 'NEW').length,
-      processing: rawData.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length,
-      pending: rawData.filter(c => ['PENDING_REVIEW', 'WAITING_FOR_CUSTOMER', 'RETURN'].includes(c.status)).length,
-      critical: rawData.filter(c => c.priority === 'CRITICAL').length
-    };
-  }, [rawData]);
-
   const filteredData = useMemo(() => {
-    if (!rawData) return [];
+    if (!rawData || !userProfile) return [];
+    
+    const isControlCenter = 
+      userProfile.isDeveloper || 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'MANAGER' ||
+      userProfile.department === 'customer_service' || 
+      userProfile.department === 'call_center';
+
+    const userDept = userProfile.department || '';
+    const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
+
     return rawData
       .filter(item => {
+        // 1. أرشفة القسم فقط (إلا لو كان إدارة عليا)
+        if (!isControlCenter && item.assignedDepartment !== userDept) return false;
+
+        // 2. إظهار الحالات المنتهية فقط
+        if (!archivedStatuses.includes(item.status)) return false;
+
+        // 3. الفلاتر العادية
         const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || item.customerName.toLowerCase().includes(search.toLowerCase());
         const matchesStatus = status === 'all' || item.status === status;
         const matchesPriority = priority === 'all' || item.priority === priority;
@@ -57,7 +62,7 @@ export default function ArchivedComplaints() {
         const dateB = b.createdAt?.toMillis() || 0;
         return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
       });
-  }, [rawData, search, status, priority, sortOrder]);
+  }, [rawData, userProfile, search, status, priority, sortOrder]);
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">
@@ -65,10 +70,10 @@ export default function ArchivedComplaints() {
         <ComplaintsHeader titleKey="archived_complaints" />
         <div className="flex flex-col gap-3">
           <FiltersBar search={search} setSearch={setSearch} status={status} setStatus={setStatus} priority={priority} setPriority={setPriority} dateFrom={dateFrom} setDateFrom={setDateFrom} dateTo={dateTo} setDateTo={setDateTo} sortOrder={sortOrder} setSortOrder={setSortOrder} onReset={() => {setSearch(''); setStatus('all'); setPriority('all'); setDateFrom(''); setDateTo(''); setSortOrder('desc');}} onExport={() => {}} />
-          <ComplaintsStats stats={realStats} />
         </div>
       </div>
       <DataTable data={filteredData} isLoading={isLoading} />
     </div>
   );
 }
+
