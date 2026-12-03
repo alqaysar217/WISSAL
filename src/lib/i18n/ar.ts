@@ -20,7 +20,7 @@ export const ar = {
   staff_team: "طاقم العمل",
   staff_member_label: "الموظف",
   shifts: "إدارة الورديات",
-  handover: "تسليم المناوبة",
+  departments_mgmt: "إدارة الأقسام",
   staff_sessions: "جلسات الموظفين",
   reports: "التقارير والإحصائيات",
   staff_performance: "أداء الموظفين",
@@ -313,8 +313,6 @@ export const ar = {
   end_time: "وقت الانتهاء",
   shift_activity_log: "سجل نشاط المناوبات",
   confirm_receipt: "تأكيد الاستلام",
-  handover_report: "تقرير تسليم المسؤولية",
-  handover_status: "قيد التسليم",
   outgoing_staff: "الموظف المُسلّم",
   incoming_staff: "الموظف المُستلم",
   pending_tasks: "المهام المعلقة",
@@ -377,6 +375,17 @@ export const ar = {
   select_shift: "إختيار فترة الوردية...",
   filters: "تصفية",
   
+  // إدارة الأقسام
+  manage_departments: "إدارة الأقسام",
+  departments_desc: "تحديد الهيكل التنظيمي للبنك وإدارة الأقسام الفنية والإدارية المسؤولة عن معالجة البلاغات",
+  add_department: "إضافة قسم جديد",
+  dept_name_ar: "اسم القسم بالعربية",
+  dept_name_en: "اسم القسم بالإنجليزية",
+  dept_id_hint: "معرف القسم (يجب أن يكون فريداً وبالإنجليزية)",
+  dept_icon: "أيقونة القسم",
+  staff_count: "عدد الموظفين",
+  no_departments: "لا توجد أقسام معرفة حالياً. أضف أول قسم للبدء.",
+
   // الحذف والتأكيد
   delete_confirm_title: "تأكيد الحذف النهائي",
   delete_confirm_desc: "هل أنت متأكد من رغبتك في حذف هذا السجل؟ سيتم حذف الموظف من قاعدة البيانات نهائياً ولا يمكن التراجع عن هذا الإجراء.",

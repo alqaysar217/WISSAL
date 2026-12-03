@@ -19,7 +19,7 @@ export const en = {
   login_and_devices: "Login & Devices",
   staff_team: "Staff Team",
   shifts: "Shifts Management",
-  handover: "Handover",
+  departments_mgmt: "Departments",
   staff_sessions: "Staff Sessions",
   reports: "Reports & Stats",
   staff_performance: "Staff Performance",
@@ -321,8 +321,6 @@ export const en = {
   end_time: "End Time",
   shift_activity_log: "Shift Activity Log",
   confirm_receipt: "Confirm Receipt",
-  handover_report: "Handover Report",
-  handover_status: "In Transfer",
   outgoing_staff: "Outgoing Staff",
   incoming_staff: "Incoming Staff",
   pending_tasks: "Pending Tasks",
@@ -387,9 +385,20 @@ export const en = {
   select_shift: "Select shift period...",
   filters: "Filters",
   
+  // Department Mgmt
+  manage_departments: "Manage Departments",
+  departments_desc: "Define bank structure and manage technical/admin departments responsible for handling complaints",
+  add_department: "Add Department",
+  dept_name_ar: "Dept Name (Arabic)",
+  dept_name_en: "Dept Name (English)",
+  dept_id_hint: "Dept ID (Unique slug)",
+  dept_icon: "Dept Icon",
+  staff_count: "Staff Count",
+  no_departments: "No departments defined yet. Add the first one to start.",
+
   // Deletion & Confirmation
   delete_confirm_title: "Confirm Permanent Deletion",
-  delete_confirm_desc: "Are you sure you want to delete this staff record? Data will be permanently removed from Firestore and this action cannot be undone.",
+  delete_confirm_desc: "Are you sure you want to delete this record? Data will be permanently removed from Firestore and this action cannot be undone.",
   delete_btn: "Delete Now",
 
   // Dashboard additions

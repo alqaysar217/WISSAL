@@ -37,30 +37,15 @@ import { PermissionTable } from './permission-table';
 // Firebase Imports
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, collection, query } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
-import { useFirestore, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 
 interface AddUserModalProps {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
   userToEdit?: any;
 }
-
-// Normalized Departments List matching Category IDs and System Depts EXACTLY
-const departmentsList = [
-  'customer_service',
-  'call_center',
-  'bank-accounts',
-  'banking-app',
-  'bindowal-pay',
-  'transfers',
-  'bank-cards',
-  'branches-agents',
-  'employees',
-  'finance-fees',
-  'security-privacy'
-];
 
 // Simplified Roles List
 const rolesList = ['ADMIN', 'MANAGER', 'EMPLOYEE'];
@@ -90,6 +75,10 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
   const [roleSearch, setRoleSearch] = useState('');
   const [isDeptOpen, setIsDeptOpen] = useState(false);
   const [isRoleOpen, setIsRoleOpen] = useState(false);
+
+  // Dynamic Departments from Firestore
+  const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const { data: departments } = useCollection(deptsQuery);
 
   // Load user data if editing
   useEffect(() => {
@@ -202,6 +191,13 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
     setSelectedRole('');
     setPermissions({});
     setActiveTab('basic');
+  };
+
+  // Helper to find dept label
+  const getDeptLabel = (id: string) => {
+    const d = departments?.find(d => d.id === id);
+    if (!d) return id;
+    return isRtl ? d.nameAr : d.nameEn;
   };
 
   return (
@@ -320,7 +316,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                         <Popover open={isDeptOpen} onOpenChange={setIsDeptOpen}>
                            <PopoverTrigger asChild>
                              <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs rounded-xl bg-background border-primary/10 shadow-sm hover:bg-muted/30">
-                               {selectedDept ? t(selectedDept as any) : t('select_dept')}
+                               {selectedDept ? getDeptLabel(selectedDept) : t('select_dept')}
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
                            </PopoverTrigger>
@@ -331,10 +327,16 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                                  <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={t('search_placeholder')} value={deptSearch} onChange={e => setDeptSearch(e.target.value)} />
                                </div>
                              </div>
-                             <div className="max-h-60 overflow-y-auto py-1">
-                               {departmentsList.filter(d => t(d as any).includes(deptSearch)).map(dept => (
+                             <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
+                               {/* Standard departments + Dynamic departments */}
+                               {['customer_service', 'call_center'].filter(d => t(d as any).includes(deptSearch)).map(dept => (
                                  <button key={dept} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept); setIsDeptOpen(false); }}>
                                    {t(dept as any)}
+                                 </button>
+                               ))}
+                               {departments?.filter(d => (isRtl ? d.nameAr : d.nameEn).includes(deptSearch)).map(dept => (
+                                 <button key={dept.id} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
+                                   {isRtl ? dept.nameAr : dept.nameEn}
                                  </button>
                                ))}
                              </div>

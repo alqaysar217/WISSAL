@@ -26,7 +26,8 @@ import {
   ArrowRightLeft,
   Trash2,
   Zap,
-  Eraser
+  Eraser,
+  LayoutGrid
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -141,7 +142,7 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
-            { icon: ArrowRightLeft, label: t('handover'), href: '/erp/handover' },
+            { icon: LayoutGrid, label: t('departments_mgmt'), href: '/erp/management/departments' },
             { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions' },
           ]
         },
