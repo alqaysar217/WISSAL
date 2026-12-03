@@ -125,15 +125,37 @@ export default function StaffPerformanceReport() {
     );
   }, [realStaffStats, search]);
 
-  // Totals for top cards
+  // Totals for top cards including real resolution time
   const globalTotals = useMemo(() => {
+    const solvedComplaints = complaints?.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED') || [];
+    
+    let totalResolutionTime = 0;
+    let validCount = 0;
+
+    solvedComplaints.forEach(c => {
+      if (c.createdAt && c.updatedAt) {
+        const start = c.createdAt.toMillis();
+        const end = c.updatedAt.toMillis();
+        const diff = end - start;
+        if (diff > 0) {
+          totalResolutionTime += diff;
+          validCount++;
+        }
+      }
+    });
+
+    const avgMillis = validCount > 0 ? totalResolutionTime / validCount : 0;
+    const avgHoursValue = avgMillis / (1000 * 60 * 60);
+    const avgHoursFormatted = avgHoursValue < 1 ? (avgHoursValue * 60).toFixed(0) + 'm' : avgHoursValue.toFixed(1) + 'h';
+
     return {
       solved: filteredStaff.reduce((acc, curr) => acc + curr.solved, 0),
       inProgress: filteredStaff.reduce((acc, curr) => acc + curr.inProgress, 0),
       rejected: filteredStaff.reduce((acc, curr) => acc + curr.rejected, 0),
       referred: filteredStaff.reduce((acc, curr) => acc + curr.referred, 0),
+      avgTime: avgHoursFormatted
     };
-  }, [filteredStaff]);
+  }, [filteredStaff, complaints]);
 
   const handleExport = () => {
     const headers = isRtl 
@@ -200,16 +222,7 @@ export default function StaffPerformanceReport() {
             <CompactStat label={t('in_progress')} value={globalTotals.inProgress.toString()} color="text-blue-500" icon={Clock} />
             <CompactStat label={t('rejected')} value={globalTotals.rejected.toString()} color="text-destructive" icon={XCircle} />
             <CompactStat label={t('referred')} value={globalTotals.referred.toString()} color="text-orange-500" icon={ArrowRightLeft} />
-          </div>
-          <div className="h-8 w-px bg-border/50 hidden md:block" />
-          <div className="flex items-center gap-3">
-             <div className="p-2 bg-primary/5 rounded-lg text-primary">
-                <Timer className="w-4 h-4" />
-             </div>
-             <div className="flex flex-col">
-                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('avg_response_time')}</span>
-                <span className="text-lg font-black text-primary font-mono tracking-tighter">14.2h</span>
-             </div>
+            <CompactStat label={t('avg_response_time')} value={globalTotals.avgTime} color="text-primary" icon={Timer} />
           </div>
         </div>
 
