@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -17,7 +18,8 @@ import {
   XCircle,
   Timer,
   BarChart3,
-  Table as TableIcon
+  Table as TableIcon,
+  Loader2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -103,60 +105,63 @@ export default function StaffPerformanceReport() {
     setDateTo('');
   };
 
-  if (!mounted) return null;
+  if (!mounted) return (
+    <div className="flex flex-col items-center justify-center h-64 gap-4 opacity-40">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري التحميل...' : 'Loading...'}</p>
+    </div>
+  );
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 pb-10">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
-            <Zap className="w-6 h-6" />
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* Fixed Header Section */}
+      <div className="shrink-0 space-y-4">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+              <Zap className="w-6 h-6" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_performance')}</h1>
+              <p className="text-muted-foreground text-xs font-medium">{t('staff_performance_desc')}</p>
+            </div>
           </div>
-          <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('staff_performance')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{t('staff_performance_desc')}</p>
-          </div>
-        </div>
-        
-        {/* Toggle View Mode Button */}
-        <Button 
-          onClick={() => setViewMode(viewMode === 'table' ? 'chart' : 'table')}
-          className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform rounded-md"
-        >
-          {viewMode === 'table' ? (
-            <><BarChart3 className="w-4 h-4" /> {t('view_analytics')}</>
-          ) : (
-            <><TableIcon className="w-4 h-4" /> {t('view_table')}</>
-          )}
-        </Button>
-      </div>
-
-      {/* Compact KPI Stats Strip */}
-      <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm border-border/50">
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
-          <CompactStat label={t('in_progress')} value="49" color="text-blue-500" icon={Clock} />
-          <CompactStat label={t('rejected')} value="8" color="text-destructive" icon={XCircle} />
-          <CompactStat label={t('referred')} value="38" color="text-orange-500" icon={ArrowRightLeft} />
-          <CompactStat label={t('shift')} value="17" color="text-purple-500" icon={History} />
-        </div>
-        <div className="h-8 w-px bg-border/50 hidden md:block" />
-        <div className="flex items-center gap-3">
-           <div className="p-2 bg-primary/5 rounded-lg text-primary">
-              <Timer className="w-4 h-4" />
-           </div>
-           <div className="flex flex-col">
-              <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('avg_response_time')}</span>
-              <span className="text-lg font-black text-primary font-mono tracking-tighter">14.2h</span>
-           </div>
-        </div>
-      </div>
-
-      {/* Unified Filters Bar - Compact py-1.5 */}
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm">
-        <div className="flex flex-wrap items-center gap-3">
           
+          <Button 
+            onClick={() => setViewMode(viewMode === 'table' ? 'chart' : 'table')}
+            className="bg-premium-gradient border-none font-black gap-2 h-10 px-8 shadow-xl shadow-primary/20 text-white text-xs hover:scale-[1.02] transition-transform rounded-md"
+          >
+            {viewMode === 'table' ? (
+              <><BarChart3 className="w-4 h-4" /> {t('view_analytics')}</>
+            ) : (
+              <><TableIcon className="w-4 h-4" /> {t('view_table')}</>
+            )}
+          </Button>
+        </div>
+
+        {/* Compact KPI Stats Strip */}
+        <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm border-border/50">
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            <CompactStat label={t('solved')} value="475" color="text-green-600" icon={CheckCircle2} />
+            <CompactStat label={t('in_progress')} value="49" color="text-blue-500" icon={Clock} />
+            <CompactStat label={t('rejected')} value="8" color="text-destructive" icon={XCircle} />
+            <CompactStat label={t('referred')} value="38" color="text-orange-500" icon={ArrowRightLeft} />
+            <CompactStat label={t('shift')} value="17" color="text-purple-500" icon={History} />
+          </div>
+          <div className="h-8 w-px bg-border/50 hidden md:block" />
+          <div className="flex items-center gap-3">
+             <div className="p-2 bg-primary/5 rounded-lg text-primary">
+                <Timer className="w-4 h-4" />
+             </div>
+             <div className="flex flex-col">
+                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('avg_response_time')}</span>
+                <span className="text-lg font-black text-primary font-mono tracking-tighter">14.2h</span>
+             </div>
+          </div>
+        </div>
+
+        {/* Filters Bar */}
+        <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -175,7 +180,7 @@ export default function StaffPerformanceReport() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
@@ -183,136 +188,140 @@ export default function StaffPerformanceReport() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background focus:ring-2 ring-primary/20 outline-none" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold" />
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background focus:ring-2 ring-primary/20 outline-none" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
-          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" onClick={handleReset}>
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-all shrink-0" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
-      {/* Main View Area */}
-      {viewMode === 'table' ? (
-        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl animate-in slide-in-from-bottom-2 duration-500 border border-border/50">
-          <Table>
-            <TableHeader className="bg-muted/30">
-              <TableRow className="h-14 border-b-border/30">
-                <TableHead className={cn("font-black text-[10px] uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('customer')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('solved')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('in_progress')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('rejected')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('referred')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('shift')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('performance_score')}</TableHead>
-                <TableHead className="text-center font-black text-[10px] uppercase tracking-widest">{t('actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredStaff.map((s) => (
-                <TableRow key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
-                      <span className="text-xs font-black">{s.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center font-black text-xs text-green-600 font-mono">{s.solved}</TableCell>
-                  <TableCell className="text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</TableCell>
-                  <TableCell className="text-center font-bold text-xs text-destructive font-mono">{s.rejected}</TableCell>
-                  <TableCell className="text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</TableCell>
-                  <TableCell className="text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex flex-col gap-1 items-center px-4">
-                      <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
-                      <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500 rounded-full")} />
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group transition-all">
-                        <ChevronLeft className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-all" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      ) : (
-        <Card className="border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500 border border-border/50">
-           <CardHeader className="border-b bg-muted/20 pb-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-3">
-                   <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
-                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
-                         <Calendar className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
-                         <Filter className="w-3.5 h-3.5" />
-                      </Button>
-                   </div>
-                   <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
-                   </CardTitle>
+      {/* Main View Area - Scrollable */}
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+        {viewMode === 'table' ? (
+          <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl animate-in slide-in-from-bottom-2 duration-500 border border-border/50 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
+              <table className="relative border-separate border-spacing-0 w-full text-sm">
+                <thead className="sticky top-0 z-40 bg-muted">
+                  <tr className="h-14 hover:bg-transparent">
+                    <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('solved')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('in_progress')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('rejected')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('referred')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('shift')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('performance_score')}</th>
+                    <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4 w-24">{t('actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-card">
+                  {filteredStaff.map((s) => (
+                    <tr key={s.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+                      <td className="px-4 border-b border-border/30">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
+                          <span className="text-xs font-black">{s.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 border-b border-border/30 text-center font-black text-xs text-green-600 font-mono">{s.solved}</td>
+                      <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-blue-500 font-mono">{s.inProgress}</td>
+                      <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-destructive font-mono">{s.rejected}</td>
+                      <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-orange-500 font-mono">{s.referred}</td>
+                      <td className="px-4 border-b border-border/30 text-center font-bold text-xs text-purple-500 font-mono">{s.shift}</td>
+                      <td className="px-4 border-b border-border/30">
+                        <div className="flex flex-col gap-1 items-center px-4">
+                          <span className="text-[10px] font-black font-mono">{s.efficiency}%</span>
+                          <Progress value={s.efficiency} className={cn("h-1 w-24 [&>div]:bg-green-500 rounded-full")} />
+                        </div>
+                      </td>
+                      <td className="px-4 border-b border-border/30 text-center">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted group transition-all">
+                            <ChevronLeft className={cn("w-4 h-4 text-muted-foreground group-hover:text-primary transition-all", !isRtl && "rotate-180")} />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ) : (
+          <Card className="flex-1 border-none shadow-xl bg-card rounded-2xl overflow-hidden animate-in zoom-in-95 duration-500 border border-border/50 flex flex-col min-h-0">
+             <CardHeader className="border-b bg-muted/20 pb-4 shrink-0">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                     <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                           <Calendar className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
+                           <Filter className="w-3.5 h-3.5" />
+                        </Button>
+                     </div>
+                     <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
+                        <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
+                     </CardTitle>
+                  </div>
                 </div>
-              </div>
-           </CardHeader>
-           <CardContent className="pt-10">
-              <div className="h-[450px] w-full">
-                 <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={filteredStaff} barGap={8} margin={{ top: 20, right: 30, left: 10, bottom: 40 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                      <XAxis 
-                        dataKey="name" 
-                        axisLine={{ stroke: 'hsl(var(--border))' }}
-                        tickLine={false} 
-                        tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                        dy={10}
-                      />
-                      <YAxis 
-                        axisLine={false} 
-                        tickLine={false} 
-                        tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
-                        dx={isRtl ? 10 : -10}
-                      />
-                      <Tooltip 
-                        cursor={{fill: 'hsl(var(--primary)/0.05)'}}
-                        contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
-                      />
-                      <Legend 
-                         verticalAlign="top" 
-                         align="right" 
-                         iconType="circle"
-                         wrapperStyle={{ paddingTop: 10, paddingBottom: 20 }}
-                         formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2 ltr:ml-2">{t(value as any)}</span>}
-                      />
-                      <Bar dataKey="solved" fill="#22c55e" radius={[4, 4, 0, 0]} name="solved" />
-                      <Bar dataKey="inProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} name="in_progress" />
-                      <Bar dataKey="rejected" fill="#ef4444" radius={[4, 4, 0, 0]} name="rejected" />
-                      <Bar dataKey="referred" fill="#f59e0b" radius={[4, 4, 0, 0]} name="referred" />
-                      <Bar dataKey="shift" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="shift" />
-                    </BarChart>
-                 </ResponsiveContainer>
-              </div>
-           </CardContent>
-        </Card>
-      )}
+             </CardHeader>
+             <CardContent className="pt-10 flex-1 min-h-0">
+                <div className="h-full w-full">
+                   <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={filteredStaff} barGap={8} margin={{ top: 20, right: 30, left: 10, bottom: 40 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                        <XAxis 
+                          dataKey="name" 
+                          axisLine={{ stroke: 'hsl(var(--border))' }}
+                          tickLine={false} 
+                          tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                          dy={10}
+                        />
+                        <YAxis 
+                          axisLine={false} 
+                          tickLine={false} 
+                          tick={{ fontSize: 11, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }}
+                          dx={isRtl ? 10 : -10}
+                        />
+                        <Tooltip 
+                          cursor={{fill: 'hsl(var(--primary)/0.05)'}}
+                          contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                        />
+                        <Legend 
+                           verticalAlign="top" 
+                           align="right" 
+                           iconType="circle"
+                           wrapperStyle={{ paddingTop: 10, paddingBottom: 20 }}
+                           formatter={(value) => <span className="text-[10px] font-black uppercase text-muted-foreground ml-2 ltr:ml-2">{t(value as any)}</span>}
+                        />
+                        <Bar dataKey="solved" fill="#22c55e" radius={[4, 4, 0, 0]} name="solved" />
+                        <Bar dataKey="inProgress" fill="#3b82f6" radius={[4, 4, 0, 0]} name="in_progress" />
+                        <Bar dataKey="rejected" fill="#ef4444" radius={[4, 4, 0, 0]} name="rejected" />
+                        <Bar dataKey="referred" fill="#f59e0b" radius={[4, 4, 0, 0]} name="referred" />
+                        <Bar dataKey="shift" fill="#8b5cf6" radius={[4, 4, 0, 0]} name="shift" />
+                      </BarChart>
+                   </ResponsiveContainer>
+                </div>
+             </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Regulatory Note */}
-      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start shadow-sm">
-         <div className="p-3 bg-white rounded-xl shadow-sm text-primary">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <div className="shrink-0 p-5 bg-primary/5 border border-primary/10 rounded-2xl flex gap-4 items-start shadow-sm transition-colors">
+         <div className="p-3 bg-background rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
+            <ShieldCheck className="w-5 h-5" />
          </div>
          <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-tight">{t('efficiency_measurement_protocol')}</p>
