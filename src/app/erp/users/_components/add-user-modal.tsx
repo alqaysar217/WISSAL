@@ -193,11 +193,17 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
     setActiveTab('basic');
   };
 
-  // Helper to find dept label
+  // Helper to find dept label correctly with language support
   const getDeptLabel = (id: string) => {
+    // 1. Search in dynamic departments
     const d = departments?.find(d => d.id === id);
-    if (!d) return id;
-    return isRtl ? d.nameAr : d.nameEn;
+    if (d) return isRtl ? d.nameAr : d.nameEn;
+    
+    // 2. Fallback to translated built-in IDs
+    const translated = t(id as any);
+    if (translated && translated !== id) return translated;
+    
+    return id;
   };
 
   return (
@@ -213,10 +219,10 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                 </div>
                 <div className={cn(isRtl ? "text-right" : "text-left")}>
                   <DialogTitle className="text-2xl font-black">
-                    {userToEdit ? (isRtl ? 'تعديل موظف' : 'Edit Employee') : t('add_user')}
+                    {userToEdit ? (isRtl ? 'تعديل بيانات الموظف' : 'Edit Employee') : t('add_user')}
                   </DialogTitle>
                   <DialogDescription className="text-white/70 font-medium">
-                    {userToEdit ? (isRtl ? 'تحديث معلومات وصالحيات الموظف الحالي' : 'Update info and permissions of existing staff') : t('add_user_desc')}
+                    {userToEdit ? (isRtl ? 'تحديث معلومات وصلاحيات الموظف الحالي في النظام' : 'Update info and permissions of existing staff') : t('add_user_desc')}
                   </DialogDescription>
                 </div>
              </div>
@@ -320,22 +326,23 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                                <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
                              </Button>
                            </PopoverTrigger>
-                           <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
+                           <PopoverContent className="w-[340px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
-                                 <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                 <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={t('search_placeholder')} value={deptSearch} onChange={e => setDeptSearch(e.target.value)} />
+                                 <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                                 <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={deptSearch} onChange={e => setDeptSearch(e.target.value)} />
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
-                               {/* Standard departments + Dynamic departments */}
-                               {['customer_service', 'call_center'].filter(d => t(d as any).includes(deptSearch)).map(dept => (
-                                 <button key={dept} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept); setIsDeptOpen(false); }}>
+                               {/* Standard departments */}
+                               {['customer_service', 'call_center'].filter(d => t(d as any).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
+                                 <button key={dept} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept); setIsDeptOpen(false); }}>
                                    {t(dept as any)}
                                  </button>
                                ))}
-                               {departments?.filter(d => (isRtl ? d.nameAr : d.nameEn).includes(deptSearch)).map(dept => (
-                                 <button key={dept.id} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
+                               {/* Dynamic departments from Firestore */}
+                               {departments?.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
+                                 <button key={dept.id} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
                                    {isRtl ? dept.nameAr : dept.nameEn}
                                  </button>
                                ))}
@@ -355,13 +362,13 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                            <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
                              <div className="p-2 border-b bg-muted/10">
                                <div className="relative">
-                                 <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-                                 <Input className="h-8 pr-7 text-[11px] font-bold" placeholder={t('search_placeholder')} value={roleSearch} onChange={e => setRoleSearch(e.target.value)} />
+                                 <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                                 <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={roleSearch} onChange={e => setRoleSearch(e.target.value)} />
                                </div>
                              </div>
-                             <div className="max-h-60 overflow-y-auto py-1">
-                               {rolesList.filter(r => t(r.toLowerCase() as any).includes(roleSearch)).map(role => (
-                                 <button key={role} className={cn("w-full text-right px-3 py-2 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedRole(role); setIsRoleOpen(false); }}>
+                             <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
+                               {rolesList.filter(r => t(r.toLowerCase() as any).toLowerCase().includes(roleSearch.toLowerCase())).map(role => (
+                                 <button key={role} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedRole === role ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedRole(role); setIsRoleOpen(false); }}>
                                    {t(role.toLowerCase() as any)}
                                  </button>
                                ))}

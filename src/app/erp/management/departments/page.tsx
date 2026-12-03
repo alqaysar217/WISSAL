@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -184,13 +185,13 @@ export default function DepartmentsManagement() {
         variant: "destructive",
         title: isRtl ? "لا يمكن حذف القسم" : "Cannot Delete",
         description: isRtl 
-          ? `يوجد ${staffInDept} موظف في هذا القسم. انقلهم أولاً.` 
+          ? `يوجد ${staffInDept} موظف في هذا القسم. انقلهم أولاً للتمكن من الحذف.` 
           : `There are ${staffInDept} employees here. Transfer them first.`
       });
       return;
     }
 
-    if (!window.confirm(isRtl ? 'تأكيد الحذف؟' : 'Confirm Delete?')) return;
+    if (!window.confirm(isRtl ? 'هل أنت متأكد من رغبتك في حذف هذا القسم؟' : 'Are you sure about deleting this department?')) return;
     deleteDocumentNonBlocking(doc(firestore, 'departments', id));
     toast({ variant: "success", title: isRtl ? "تم الحذف" : "Deleted" });
   };
@@ -310,10 +311,12 @@ export default function DepartmentsManagement() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="font-mono text-[10px] text-muted-foreground ltr text-center">{dept.id}</TableCell>
+                <TableCell className="font-mono text-[10px] text-muted-foreground ltr text-center">
+                  <div className="flex justify-center">{dept.id}</div>
+                </TableCell>
                 <TableCell className="text-center">
                   <Badge variant="outline" className="bg-primary/5 text-primary border-none text-[11px] font-black px-3 py-1 rounded-md">
-                    <Users className="w-3.5 h-3.5 ml-1.5 opacity-50" /> {staffCounts[dept.id] || 0}
+                    <Users className="w-3.5 h-3.5 ml-1.5 rtl:ml-0 rtl:mr-1.5 opacity-50" /> {staffCounts[dept.id] || 0}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-center">
@@ -349,8 +352,8 @@ export default function DepartmentsManagement() {
           <div className="bg-premium-gradient p-6 text-white relative">
             <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
             <DialogHeader className="relative z-10">
-              <DialogTitle className="text-xl font-black uppercase">{editingDept ? (isRtl ? 'تعديل القسم' : 'Edit') : (isRtl ? 'إضافة قسم جديد' : 'Add New Dept')}</DialogTitle>
-              <DialogDescription className="text-white/70 font-medium text-xs">{isRtl ? 'أدخل مسمى القسم باللغتين' : 'Enter names in both languages'}</DialogDescription>
+              <DialogTitle className="text-xl font-black uppercase">{editingDept ? (isRtl ? 'تعديل القسم' : 'Edit Department') : (isRtl ? 'إضافة قسم جديد' : 'Add New Dept')}</DialogTitle>
+              <DialogDescription className="text-white/70 font-medium text-xs">{isRtl ? 'أدخل مسمى القسم باللغتين العربية والإنجليزية' : 'Enter names in both languages'}</DialogDescription>
             </DialogHeader>
           </div>
           <div className="p-6 space-y-4">
@@ -360,7 +363,7 @@ export default function DepartmentsManagement() {
              </div>
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_en')}</Label>
-                <Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Card Management" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all ltr" />
+                <Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Card Management" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all ltr text-left" />
              </div>
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
