@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -13,7 +14,9 @@ import {
   Mail, 
   Phone, 
   Loader2, 
-  Key
+  Key,
+  Calendar,
+  Filter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -39,6 +42,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { format } from 'date-fns';
 
 export default function UsersManagement() {
   const { t, lang, getDeptName } = useERP();
@@ -52,6 +68,8 @@ export default function UsersManagement() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   // Delete State
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -83,9 +101,13 @@ export default function UsersManagement() {
       const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
       const matchesRole = roleFilter === 'all' || u.role?.toLowerCase() === roleFilter.toLowerCase();
       
-      return matchesSearch && matchesStatus && matchesRole;
+      const itemDate = u.createdAt?.toDate();
+      const matchesDateFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
+      const matchesDateTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
+      
+      return matchesSearch && matchesStatus && matchesRole && matchesDateFrom && matchesDateTo;
     });
-  }, [staff, search, statusFilter, roleFilter]);
+  }, [staff, search, statusFilter, roleFilter, dateFrom, dateTo]);
 
   const handleEdit = (user: any) => {
     setEditingUser(user);
@@ -140,14 +162,25 @@ export default function UsersManagement() {
 
   const handleExport = () => {
     if (filteredStaff.length === 0) return;
-    const headers = isRtl ? "الاسم,البريد,الهاتف,الرتبة,الحالة\n" : "Name,Email,Phone,Role,Status\n";
-    const rows = filteredStaff.map(u => `"${u.name}","${u.email}","${u.phone}","${u.role}","${u.status}"`).join("\n");
+    const headers = isRtl ? "الاسم,البريد,الهاتف,الرتبة,الحالة,تاريخ الانضمام\n" : "Name,Email,Phone,Role,Status,Joined At\n";
+    const rows = filteredStaff.map(u => {
+      const joinedAt = u.createdAt ? format(u.createdAt.toDate(), 'yyyy-MM-dd') : '---';
+      return `"${u.name}","${u.email}","${u.phone}","${u.role}","${u.status}","${joinedAt}"`;
+    }).join("\n");
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `staff_export.csv`);
+    link.setAttribute('download', `staff_export_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
+  };
+
+  const handleReset = () => {
+    setSearch('');
+    setStatusFilter('all');
+    setRoleFilter('all');
+    setDateFrom('');
+    setDateTo('');
   };
 
   if (isLoading) return (
@@ -165,7 +198,7 @@ export default function UsersManagement() {
             <UserCheck className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('staff_team')}</h1>
+            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_team')}</h1>
             <p className="text-muted-foreground text-xs font-medium">{t('add_user_desc')}</p>
           </div>
         </div>
@@ -196,6 +229,65 @@ export default function UsersManagement() {
             />
           </div>
 
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('status')}</label>
+                  <Select value={statusFilter} onValueChange={setStatusFilter} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                      <SelectItem value="all">{t('all_statuses')}</SelectItem>
+                      <SelectItem value="active">{t('active')}</SelectItem>
+                      <SelectItem value="inactive">{t('status_closed')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('roles')}</label>
+                  <Select value={roleFilter} onValueChange={setRoleFilter} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <SelectTrigger className="h-9 font-bold text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                      <SelectItem value="all">{t('all')}</SelectItem>
+                      <SelectItem value="admin">{t('admin')}</SelectItem>
+                      <SelectItem value="manager">{t('manager')}</SelectItem>
+                      <SelectItem value="employee">{t('employee')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
           <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
@@ -204,7 +296,7 @@ export default function UsersManagement() {
             variant="ghost" 
             size="icon" 
             className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" 
-            onClick={() => { setSearch(''); setStatusFilter('all'); setRoleFilter('all'); }}
+            onClick={handleReset}
           >
             <RotateCcw className="w-4 h-4" />
           </Button>
