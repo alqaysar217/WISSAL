@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -14,7 +13,8 @@ import {
   Loader2,
   Check,
   RotateCcw,
-  AlertCircle
+  AlertCircle,
+  ShieldAlert
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -63,14 +63,12 @@ export default function DepartmentsManagement() {
   // Form State
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
-  const [deptId, setDeptId] = useState(''); // slug
-  const [icon, setIcon] = useState('Building2');
 
-  // 1. Fetch Departments
+  // Fetch Departments
   const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
   const { data: departments, isLoading } = useCollection(deptsQuery);
 
-  // 2. Fetch Staff Count per Department (Optimization: better to do this with a cloud function, but here we do it simply)
+  // Staff Count per Department
   const [staffCounts, setStaffCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -101,8 +99,6 @@ export default function DepartmentsManagement() {
     setEditingDept(null);
     setNameAr('');
     setNameEn('');
-    setDeptId('');
-    setIcon('Building2');
     setIsModalOpen(true);
   };
 
@@ -110,23 +106,38 @@ export default function DepartmentsManagement() {
     setEditingDept(dept);
     setNameAr(dept.nameAr);
     setNameEn(dept.nameEn);
-    setDeptId(dept.id);
-    setIcon(dept.icon || 'Building2');
     setIsModalOpen(true);
   };
 
+  // توليد المعرف التقني آلياً من الاسم الإنجليزي
+  const generateSlug = (text: string) => {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/[\s_-]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  };
+
   const handleSave = async () => {
-    if (!nameAr || !nameEn || !deptId) {
-      toast({ variant: "destructive", title: isRtl ? "بيانات ناقصة" : "Missing Data" });
+    if (!nameAr || !nameEn) {
+      toast({ 
+        variant: "destructive", 
+        title: isRtl ? "بيانات ناقصة" : "Missing Data",
+        description: isRtl ? "يرجى إدخال اسم القسم بالعربية والإنجليزية" : "Please enter dept name in Arabic and English"
+      });
       return;
     }
 
     setIsSaving(true);
+    
+    // إذا كان تعديل، نحافظ على المعرف القديم. إذا كان جديد، نولده آلياً.
+    const deptId = editingDept ? editingDept.id : generateSlug(nameEn);
+
     const data = {
       nameAr,
       nameEn,
       id: deptId,
-      icon,
       updatedAt: serverTimestamp()
     };
 
@@ -137,7 +148,7 @@ export default function DepartmentsManagement() {
         addDocumentNonBlocking(collection(firestore, 'departments'), { ...data, createdAt: serverTimestamp() });
       }
       setIsModalOpen(false);
-      toast({ variant: "success", title: t('save') });
+      toast({ variant: "success", title: isRtl ? "تم الحفظ بنجاح" : "Saved successfully" });
     } catch (e) {
       console.error(e);
     } finally {
@@ -145,13 +156,33 @@ export default function DepartmentsManagement() {
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (!window.confirm(isRtl ? 'هل أنت متأكد من حذف هذا القسم؟ قد يؤثر ذلك على إسناد الموظفين.' : 'Are you sure you want to delete this department?')) return;
+  const handleDelete = async (id: string) => {
+    const staffInDept = staffCounts[id] || 0;
+    
+    // منع الحذف في حال وجود موظفين
+    if (staffInDept > 0) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "لا يمكن حذف القسم" : "Cannot Delete Department",
+        description: isRtl 
+          ? `عذراً، يوجد ${staffInDept} موظف مسجل في هذا القسم. يجب نقلهم أولاً قبل التمكن من حذفه.` 
+          : `Sorry, there are ${staffInDept} employees in this dept. Transfer them before deletion.`
+      });
+      return;
+    }
+
+    if (!window.confirm(isRtl ? 'هل أنت متأكد من حذف هذا القسم؟' : 'Are you sure you want to delete this department?')) return;
+    
     deleteDocumentNonBlocking(doc(firestore, 'departments', id));
-    toast({ variant: "success", title: t('delete') });
+    toast({ variant: "success", title: isRtl ? "تم حذف القسم" : "Department deleted" });
   };
 
-  if (isLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">{t('loading')}</p></div>;
+  if (isLoading) return (
+    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <p className="text-[10px] font-black uppercase tracking-widest">{t('loading')}</p>
+    </div>
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -190,7 +221,7 @@ export default function DepartmentsManagement() {
           <TableHeader className="bg-muted/30">
             <TableRow className="h-14 border-b-border/30">
               <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('departments')}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>ID (Slug)</TableHead>
+              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{isRtl ? 'المعرف التقني' : 'Technical ID'}</TableHead>
               <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('staff_count')}</TableHead>
               <TableHead className="text-center font-black uppercase tracking-widest text-[10px]">{t('actions')}</TableHead>
             </TableRow>
@@ -248,6 +279,20 @@ export default function DepartmentsManagement() {
         </Table>
       </Card>
 
+      <div className="p-4 bg-blue-500/5 border border-blue-500/10 rounded-xl flex items-start gap-4">
+         <div className="p-2.5 bg-background rounded-lg shadow-sm text-blue-600 border border-border/50">
+            <ShieldAlert className="w-5 h-5" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'قواعد حماية الهيكل التنظيمي' : 'Structure Protection Rules'}</p>
+            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+              {isRtl 
+                ? 'لا يسمح النظام بحذف أي قسم يحتوي على موظفين نشطين لضمان عدم ضياع المهام والإحصائيات. كما يتم توليد المعرفات آلياً للحفاظ على دقة التقارير.' 
+                : 'System prevents deleting departments with active staff to ensure data integrity. IDs are auto-generated for reporting accuracy.'}
+            </p>
+         </div>
+      </div>
+
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white relative">
@@ -257,7 +302,7 @@ export default function DepartmentsManagement() {
                 {editingDept ? (isRtl ? 'تعديل القسم' : 'Edit Department') : t('add_department')}
               </DialogTitle>
               <DialogDescription className="text-white/70 font-medium text-xs">
-                {isRtl ? 'إدخال مسميات ومعرفات القسم الجديد في النظام' : 'Enter names and identifiers for the new department'}
+                {isRtl ? 'إدخال مسمى القسم بالعربية والإنجليزية' : 'Enter department name in Arabic and English'}
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -265,21 +310,17 @@ export default function DepartmentsManagement() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_ar')}</Label>
-                <Input value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مثلاً: إدارة البطاقات المصرفية" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl" />
+                <Input value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مثلاً: إدارة البطاقات المصرفية" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all" />
               </div>
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_en')}</Label>
-                <Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Bank Cards Department" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_id_hint')}</Label>
-                <Input value={deptId} onChange={e => setDeptId(e.target.value)} placeholder="cards, accounts, finance..." disabled={!!editingDept} className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr disabled:opacity-50" />
+                <Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Bank Cards Department" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr focus:bg-background transition-all" />
               </div>
             </div>
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
             <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl">{t('cancel')}</Button>
-            <Button onClick={handleSave} disabled={isSaving} className="bg-premium-gradient px-10 font-black border-none shadow-lg h-11 text-xs text-white rounded-xl active:scale-95">
+            <Button onClick={handleSave} disabled={isSaving} className="bg-premium-gradient px-10 font-black border-none shadow-lg h-11 text-xs text-white rounded-xl active:scale-95 transition-all">
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 ml-1.5" /> {t('save')}</>}
             </Button>
           </DialogFooter>
