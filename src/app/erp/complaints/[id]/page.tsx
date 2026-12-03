@@ -4,7 +4,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useFirestore, useDoc, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, where, getDocs } from 'firebase/firestore';
 import { 
   ArrowRight, 
   User, 
@@ -27,7 +27,10 @@ import {
   Archive,
   AlertTriangle,
   Check,
-  UserCog
+  UserCog,
+  ChevronDown,
+  Search,
+  Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -54,6 +57,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
@@ -75,11 +83,19 @@ export default function ComplaintDetails() {
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(true); 
   const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const [isHandoverOpen, setIsHandoverOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
+  const [selectedStaffToHandover, setSelectedStaffToHandover] = useState<any>(null);
+  const [staffSearchTerm, setStaffSearchTerm] = useState('');
+  const [deptStaff, setDeptStaff] = useState<any[]>([]);
+  const [isFetchingStaff, setIsFetchingStaff] = useState(false);
+
   const [isSending, setIsSending] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isHandingOver, setIsHandingOver] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   // Edit Form State
@@ -106,7 +122,6 @@ export default function ComplaintDetails() {
 
   const canChatWithCustomer = isCSorCC;
 
-  // Logic: Is this complaint currently handled by someone else?
   const isHandledByOthers = useMemo(() => {
     if (!complaint || !user) return false;
     return complaint.assignedTo && complaint.assignedTo !== user.uid;
@@ -132,6 +147,31 @@ export default function ComplaintDetails() {
       else setIsInternalMode(true);
     }
   }, [isStaffOriginated, canChatWithCustomer]);
+
+  useEffect(() => {
+    if (isHandoverOpen && userProfile?.department && firestore) {
+      const fetchStaff = async () => {
+        setIsFetchingStaff(true);
+        try {
+          const q = query(
+            collection(firestore, 'users'), 
+            where('department', '==', userProfile.department),
+            where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
+          );
+          const snap = await getDocs(q);
+          const results = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .filter((s: any) => s.id !== user?.uid); // استبعاد النفس
+          setDeptStaff(results);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          setIsFetchingStaff(false);
+        }
+      };
+      fetchStaff();
+    }
+  }, [isHandoverOpen, userProfile?.department, firestore, user?.uid]);
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
@@ -181,6 +221,7 @@ export default function ComplaintDetails() {
     await updateDoc(complaintRef, { 
       status: 'IN_PROGRESS', 
       assignedTo: user.uid,
+      involvedStaff: arrayUnion(user.uid),
       updatedAt: serverTimestamp() 
     });
 
@@ -203,7 +244,8 @@ export default function ComplaintDetails() {
     
     await updateDoc(complaintRef, { 
       status: newStatus, 
-      assignedTo: user.uid, // Also ensures solver is recorded
+      assignedTo: user.uid,
+      involvedStaff: arrayUnion(user.uid),
       updatedAt: serverTimestamp() 
     });
 
@@ -218,7 +260,6 @@ export default function ComplaintDetails() {
       metadata: { status: newStatus }
     });
 
-    // Logical Routing: If a specialized dept (not CS/CC) solves it, notify CS/CC
     if (newStatus === 'SOLVED' && !isCSorCC) {
       ['customer_service', 'call_center'].forEach(async (dept) => {
         await addDoc(collection(firestore, 'notifications'), {
@@ -266,6 +307,48 @@ export default function ComplaintDetails() {
     }
   };
 
+  const handleHandover = async () => {
+    if (!complaintRef || !selectedStaffToHandover || !user || isDeleted || !complaint) return;
+    setIsHandingOver(true);
+    try {
+      await updateDoc(complaintRef, {
+        assignedTo: selectedStaffToHandover.id,
+        involvedStaff: arrayUnion(selectedStaffToHandover.id),
+        updatedAt: serverTimestamp()
+      });
+
+      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+        type: 'TRANSFER',
+        actorId: user.uid,
+        actorName: userProfile?.name || 'Staff',
+        actorType: 'EMPLOYEE',
+        descriptionAr: `تم تسليم الوردية للموظف: ${selectedStaffToHandover.name}`,
+        descriptionEn: `Shift handed over to: ${selectedStaffToHandover.name}`,
+        createdAt: serverTimestamp(),
+        metadata: { from: user.uid, to: selectedStaffToHandover.id }
+      });
+
+      await addDoc(collection(firestore, 'notifications'), {
+        userId: selectedStaffToHandover.id,
+        titleAr: `تم تسليم بلاغ لك: ${complaint.referenceNumber}`,
+        titleEn: `Handover Received: ${complaint.referenceNumber}`,
+        bodyAr: `قام الزميل ${userProfile?.name} بتسليم البلاغ لك لمتابعته في ورديتك.`,
+        bodyEn: `Colleague ${userProfile?.name} has handed over this ticket to you for your shift.`,
+        type: 'TRANSFER',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+
+      setIsHandoverOpen(false);
+      toast({ title: isRtl ? "تم التسليم بنجاح" : "Handover Successful" });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Handover Error" });
+    } finally {
+      setIsHandingOver(false);
+    }
+  };
+
   const handleArchive = async () => {
     if (!complaintRef) return;
     await updateDoc(complaintRef, { status: 'CLOSED', updatedAt: serverTimestamp() });
@@ -279,7 +362,7 @@ export default function ComplaintDetails() {
     await updateDoc(complaintRef, { 
       assignedDepartment: selectedDept, 
       status: 'TRANSFERRED', 
-      assignedTo: null, // Reset ownership on transfer
+      assignedTo: null, 
       updatedAt: serverTimestamp() 
     });
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
@@ -309,6 +392,10 @@ export default function ComplaintDetails() {
     }));
   }, [events, isRtl]);
 
+  const filteredDeptStaff = useMemo(() => {
+    return deptStaff.filter(s => s.name?.toLowerCase().includes(staffSearchTerm.toLowerCase()));
+  }, [deptStaff, staffSearchTerm]);
+
   if (isCompLoading) return <div className="flex items-center justify-center h-screen bg-background"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>;
   if (!complaint) return <div className="p-8 text-center bg-background min-h-screen font-bold">{t('not_found' as any)}</div>;
 
@@ -332,7 +419,6 @@ export default function ComplaintDetails() {
 
         {!isDeleted && (
           <div className="flex items-center gap-1.5">
-            {/* Take Ownership / In Progress Button */}
             {!isMyTask ? (
               <Button 
                 variant="outline" 
@@ -346,19 +432,71 @@ export default function ComplaintDetails() {
                     : "border-blue-500/20 text-blue-600 hover:bg-blue-50"
                 )}
               >
-                {isHandledByOthers ? <><UserCog className="w-3.5 h-3.5" /> {isRtl ? 'يتم معالجتها' : 'Being Handled'}</> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'بدء العمل عليها' : 'Start Working'}</>}
+                {isHandledByOthers ? <><UserCog className="w-3.5 h-3.5" /> {isRtl ? `يتم معالجتها بواسطة ${events?.find(e => e.metadata?.assignedTo === complaint.assignedTo)?.actorName || 'زميل'}` : 'Being Handled'}</> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'استلام وبدء العمل' : 'Take & Start'}</>}
               </Button>
             ) : (
-              <Badge className="h-8 bg-green-500 text-white font-black text-[9px] px-3 border-none flex items-center gap-1.5 rounded-lg shadow-sm">
-                 <UserCheck className="w-3.5 h-3.5" /> {isRtl ? 'أنت تعمل عليها' : 'My Task'}
-              </Badge>
+              <div className="flex items-center gap-1.5">
+                <Badge className="h-8 bg-green-500 text-white font-black text-[9px] px-3 border-none flex items-center gap-1.5 rounded-lg shadow-sm">
+                   <UserCheck className="w-3.5 h-3.5" /> {isRtl ? 'أنت تعمل عليها' : 'My Task'}
+                </Badge>
+                
+                <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm">
+                       <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
+                    <div className="bg-premium-gradient p-6 text-white shrink-0">
+                      <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تسليم الوردية للزملاء' : 'Shift Handover'}</DialogTitle></DialogHeader>
+                      <DialogDescription className="text-white/70 text-xs">{isRtl ? 'حول العمل لزميل مناوب في الفترة التالية من نفس القسم.' : 'Transfer task to a colleague in the next shift of same department.'}</DialogDescription>
+                    </div>
+                    <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
+                       <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'اختيار الزميل المُستلم' : 'Select Colleague'}</Label>
+                          <Popover>
+                             <PopoverTrigger asChild>
+                                <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl">
+                                   {selectedStaffToHandover ? selectedStaffToHandover.name : (isRtl ? 'ابحث عن موظف...' : 'Search staff...')}
+                                   <Users className="w-4 h-4 opacity-40" />
+                                </Button>
+                             </PopoverTrigger>
+                             <PopoverContent className="w-[340px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
+                                <div className="p-2 border-b bg-muted/10 mb-1">
+                                   <div className="relative">
+                                      <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                                      <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={staffSearchTerm} onChange={e => setStaffSearchTerm(e.target.value)} />
+                                   </div>
+                                </div>
+                                <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                                   {isFetchingStaff ? (
+                                     <div className="p-4 text-center"><Loader2 className="w-4 h-4 animate-spin mx-auto text-primary" /></div>
+                                   ) : filteredDeptStaff.length > 0 ? filteredDeptStaff.map(s => (
+                                     <button key={s.id} onClick={() => setSelectedStaffToHandover(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaffToHandover?.id === s.id && "bg-primary/5 text-primary")}>
+                                        <span>{s.name}</span>
+                                        <Badge variant="outline" className="text-[8px] font-bold uppercase opacity-60">{t(s.role?.toLowerCase() as any)}</Badge>
+                                     </button>
+                                   )) : <p className="p-4 text-center text-[10px] text-muted-foreground">{isRtl ? 'لا يوجد زملاء متاحين حالياً في قسمك' : 'No colleagues available in your dept'}</p>}
+                                </div>
+                             </PopoverContent>
+                          </Popover>
+                       </div>
+                    </div>
+                    <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
+                       <Button variant="ghost" onClick={() => setIsHandoverOpen(false)} className="font-bold text-xs">{t('cancel')}</Button>
+                       <Button onClick={handleHandover} disabled={isHandingOver || !selectedStaffToHandover} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg text-white">
+                          {isHandingOver ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تأكيد التسليم' : 'Confirm Handover'}</>}
+                       </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
             )}
 
             <Button variant="outline" size="sm" onClick={() => handleStatusChange('SOLVED', t('status_solved'))} className="h-8 text-[10px] font-black border-green-500/20 text-green-600 hover:bg-green-50 rounded-lg gap-1.5 px-3 shadow-sm">
                 <CheckCircle2 className="w-3.5 h-3.5" /> {t('status_solved')}
             </Button>
             
-            {/* Only CS/CC can transfer complaints between departments */}
             {isCSorCC && (
               <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
                 <DialogTrigger asChild>
@@ -391,7 +529,6 @@ export default function ComplaintDetails() {
               </Dialog>
             )}
 
-            {/* More Options Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md text-muted-foreground hover:bg-muted">
@@ -534,7 +671,6 @@ export default function ComplaintDetails() {
         </div>
       </div>
 
-      {/* Edit Dialog for Manual Complaints */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl">
           <div className="bg-premium-gradient p-6 text-white shrink-0">
@@ -572,3 +708,4 @@ export default function ComplaintDetails() {
     </div>
   );
 }
+

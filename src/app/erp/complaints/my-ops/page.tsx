@@ -24,8 +24,8 @@ export default function MyOperations() {
 
   const myOpsQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    // Strict filtering: Only complaints where assignedTo is the current staff user
-    return query(collection(firestore, 'complaints'), where('assignedTo', '==', user.uid));
+    // Filtering by involvedStaff array to include both current owner and previous owners who worked on it
+    return query(collection(firestore, 'complaints'), where('involvedStaff', 'array-contains', user.uid));
   }, [firestore, user]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(myOpsQuery);
@@ -34,8 +34,7 @@ export default function MyOperations() {
     if (!rawData) return [];
     return rawData
       .filter(item => {
-        // Exclude deleted or archived from daily operations view if needed
-        // (Usually users want to see their completed tasks here too for tracking)
+        // Exclude deleted by customer
         if (item.status === 'DELETED_BY_CUSTOMER') return false;
 
         const matchesSearch = item.referenceNumber.toLowerCase().includes(search.toLowerCase()) || 
