@@ -20,7 +20,8 @@ import {
   Table as TableIcon,
   Loader2,
   ShieldCheck,
-  User as UserIcon
+  User as UserIcon,
+  Check
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -56,9 +57,10 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { Complaint, UserProfile } from '@/lib/types/wissal';
+import { Label } from '@/components/ui/label';
 
 export default function StaffPerformanceReport() {
-  const { t, lang } = useERP();
+  const { t, lang, dynamicDepartments, getDeptName, normalizeDept } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
@@ -68,6 +70,7 @@ export default function StaffPerformanceReport() {
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [deptFilter, setDeptFilter] = useState('all');
 
   useEffect(() => {
     setMounted(true);
@@ -93,9 +96,18 @@ export default function StaffPerformanceReport() {
 
     return staffList.map(staff => {
       // Filter complaints where this staff member was involved
-      const staffActions = complaints.filter(c => 
-        c.involvedStaff?.includes(staff.id) || c.assignedTo === staff.id
-      );
+      const staffActions = complaints.filter(c => {
+        const isInvolved = c.involvedStaff?.includes(staff.id) || c.assignedTo === staff.id;
+        if (!isInvolved) return false;
+
+        // Apply Date Filters
+        const itemDate = c.createdAt?.toDate();
+        const itemDateStr = itemDate ? itemDate.toISOString().split('T')[0] : '';
+        const matchesFrom = !dateFrom || itemDateStr >= dateFrom;
+        const matchesTo = !dateTo || itemDateStr <= dateTo;
+
+        return matchesFrom && matchesTo;
+      });
 
       const solved = staffActions.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length;
       const inProgress = staffActions.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'].includes(c.status)).length;
@@ -109,6 +121,7 @@ export default function StaffPerformanceReport() {
       return {
         id: staff.id,
         name: staff.name,
+        department: staff.department,
         solved,
         inProgress,
         rejected,
@@ -117,17 +130,29 @@ export default function StaffPerformanceReport() {
         total
       };
     }).sort((a, b) => b.solved - a.solved);
-  }, [staffList, complaints]);
+  }, [staffList, complaints, dateFrom, dateTo]);
 
   const filteredStaff = useMemo(() => {
-    return realStaffStats.filter(s => 
-      s.name.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [realStaffStats, search]);
+    return realStaffStats.filter(s => {
+      const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
+      const matchesDept = deptFilter === 'all' || normalizeDept(s.department || '') === normalizeDept(deptFilter);
+      return matchesSearch && matchesDept;
+    });
+  }, [realStaffStats, search, deptFilter, normalizeDept]);
 
   // Totals for top cards including real resolution time
   const globalTotals = useMemo(() => {
-    const solvedComplaints = complaints?.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED') || [];
+    const solvedComplaints = complaints?.filter(c => {
+      const isSolved = c.status === 'SOLVED' || c.status === 'CLOSED';
+      if (!isSolved) return false;
+
+      const itemDate = c.createdAt?.toDate();
+      const itemDateStr = itemDate ? itemDate.toISOString().split('T')[0] : '';
+      const matchesFrom = !dateFrom || itemDateStr >= dateFrom;
+      const matchesTo = !dateTo || itemDateStr <= dateTo;
+
+      return matchesFrom && matchesTo;
+    }) || [];
     
     let totalResolutionTime = 0;
     let validCount = 0;
@@ -146,7 +171,7 @@ export default function StaffPerformanceReport() {
 
     const avgMillis = validCount > 0 ? totalResolutionTime / validCount : 0;
     const avgHoursValue = avgMillis / (1000 * 60 * 60);
-    const avgHoursFormatted = avgHoursValue < 1 ? (avgHoursValue * 60).toFixed(0) + 'm' : avgHoursValue.toFixed(1) + 'h';
+    const avgHoursFormatted = avgHoursValue === 0 ? '---' : avgHoursValue < 1 ? (avgHoursValue * 60).toFixed(0) + 'm' : avgHoursValue.toFixed(1) + 'h';
 
     return {
       solved: filteredStaff.reduce((acc, curr) => acc + curr.solved, 0),
@@ -155,7 +180,7 @@ export default function StaffPerformanceReport() {
       referred: filteredStaff.reduce((acc, curr) => acc + curr.referred, 0),
       avgTime: avgHoursFormatted
     };
-  }, [filteredStaff, complaints]);
+  }, [filteredStaff, complaints, dateFrom, dateTo]);
 
   const handleExport = () => {
     const headers = isRtl 
@@ -179,6 +204,7 @@ export default function StaffPerformanceReport() {
     setSearch('');
     setDateFrom('');
     setDateTo('');
+    setDeptFilter('all');
   };
 
   if (!mounted || isStaffLoading || isComplaintsLoading) return (
@@ -246,8 +272,8 @@ export default function StaffPerformanceReport() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
-                <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) ? "bg-primary text-white" : "hover:bg-muted")}>
+                <Calendar className="w-3.5 h-3.5" /> {t('period')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
@@ -262,6 +288,23 @@ export default function StaffPerformanceReport() {
                 </div>
               </div>
             </PopoverContent>
+          </Popover>
+
+          <Popover>
+             <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", deptFilter !== 'all' ? "bg-primary text-white" : "hover:bg-muted")}>
+                   <Filter className="w-3.5 h-3.5" /> {t('filters')}
+                </Button>
+             </PopoverTrigger>
+             <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+                <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</span></div>
+                {['all', ...(dynamicDepartments?.map(d => d.id) || [])].map((deptId) => (
+                  <button key={deptId} onClick={() => setDeptFilter(deptId)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", deptFilter === deptId ? "bg-primary/10 text-primary" : "text-foreground")}>
+                    {deptId === 'all' ? t('all') : getDeptName(deptId)}
+                    {deptFilter === deptId && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                ))}
+             </PopoverContent>
           </Popover>
 
           <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
@@ -292,12 +335,15 @@ export default function StaffPerformanceReport() {
                   </tr>
                 </thead>
                 <tbody className="bg-card">
-                  {filteredStaff.map((s) => (
+                  {filteredStaff.length > 0 ? filteredStaff.map((s) => (
                     <tr key={s.id} className="hover:bg-primary/[0.02] transition-colors h-16 border-b-border/20 last:border-0">
                       <td className="px-4 border-b border-border/30">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{s.name.charAt(0)}</div>
-                          <span className="text-xs font-black">{s.name}</span>
+                          <div className="flex flex-col">
+                            <span className="text-xs font-black">{s.name}</span>
+                            <span className="text-[8px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{getDeptName(s.department || '')}</span>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 border-b border-border/30 text-center font-black text-xs text-green-600 font-mono">{s.solved}</td>
@@ -316,7 +362,13 @@ export default function StaffPerformanceReport() {
                         </Button>
                       </td>
                     </tr>
-                  ))}
+                  )) : (
+                    <tr>
+                       <td colSpan={7} className="h-48 text-center opacity-30 italic font-bold">
+                          {isRtl ? 'لا توجد بيانات مطابقة للبحث' : 'No staff data matching the search'}
+                       </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -327,12 +379,41 @@ export default function StaffPerformanceReport() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-3">
                      <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
-                           <Calendar className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-md hover:bg-primary/10 text-primary">
-                           <Filter className="w-3.5 h-3.5" />
-                        </Button>
+                        <Popover>
+                           <PopoverTrigger asChild>
+                             <Button variant="ghost" size="icon" className={cn("h-7 w-7 rounded-md transition-all", (dateFrom || dateTo) ? "bg-primary text-white" : "hover:bg-primary/10 text-primary")}>
+                                <Calendar className="w-3.5 h-3.5" />
+                             </Button>
+                           </PopoverTrigger>
+                           <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align="start" dir={isRtl ? 'rtl' : 'ltr'}>
+                             <div className="space-y-4">
+                                <div className="space-y-2">
+                                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                                   <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
+                                </div>
+                                <div className="space-y-2">
+                                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                                   <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
+                                </div>
+                             </div>
+                           </PopoverContent>
+                        </Popover>
+                        
+                        <Popover>
+                           <PopoverTrigger asChild>
+                              <Button variant="ghost" size="icon" className={cn("h-7 w-7 rounded-md transition-all", deptFilter !== 'all' ? "bg-primary text-white" : "hover:bg-primary/10 text-primary")}>
+                                 <Filter className="w-3.5 h-3.5" />
+                              </Button>
+                           </PopoverTrigger>
+                           <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align="start">
+                              {['all', ...(dynamicDepartments?.map(d => d.id) || [])].map((deptId) => (
+                                <button key={deptId} onClick={() => setDeptFilter(deptId)} className={cn("w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", deptFilter === deptId ? "bg-primary/10 text-primary" : "text-foreground")}>
+                                  {deptId === 'all' ? t('all') : getDeptName(deptId)}
+                                  {deptFilter === deptId && <Check className="w-3.5 h-3.5" />}
+                                </button>
+                              ))}
+                           </PopoverContent>
+                        </Popover>
                      </div>
                      <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-foreground">
                         <BarChart3 className="w-4 h-4 text-primary" /> {t('staff_performance_chart')}
