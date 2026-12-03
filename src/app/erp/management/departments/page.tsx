@@ -14,7 +14,10 @@ import {
   Check,
   RotateCcw,
   AlertCircle,
-  ShieldAlert
+  ShieldAlert,
+  Download,
+  Filter,
+  Calendar
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,8 +49,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
-import { collection, query, serverTimestamp, doc, where, getDocs } from 'firebase/firestore';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, serverTimestamp, doc, where, getDocs, setDoc } from 'firebase/firestore';
 
 export default function DepartmentsManagement() {
   const { t, lang } = useERP();
@@ -59,10 +67,10 @@ export default function DepartmentsManagement() {
   const [editingDept, setEditingDept] = useState<any>(null);
   const [search, setSearch] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-
-  // Form State
-  const [nameAr, setNameAr] = useState('');
-  const [nameEn, setNameEn] = useState('');
+  
+  // Filter States
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   // جلب الأقسام
   const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
@@ -70,6 +78,10 @@ export default function DepartmentsManagement() {
 
   // حساب الموظفين في كل قسم
   const [staffCounts, setStaffCounts] = useState<Record<string, number>>({});
+
+  // Form State
+  const [nameAr, setNameAr] = useState('');
+  const [nameEn, setNameEn] = useState('');
 
   useEffect(() => {
     if (departments && firestore) {
@@ -92,12 +104,19 @@ export default function DepartmentsManagement() {
 
   const filteredDepts = useMemo(() => {
     if (!departments) return [];
-    return departments.filter(d => 
-      d.nameAr.includes(search) || 
-      d.nameEn.toLowerCase().includes(search.toLowerCase()) ||
-      d.id.includes(search)
-    );
-  }, [departments, search]);
+    return departments.filter(d => {
+      const matchesSearch = 
+        d.nameAr.includes(search) || 
+        d.nameEn.toLowerCase().includes(search.toLowerCase()) ||
+        d.id.includes(search);
+      
+      const itemDate = d.createdAt?.toDate();
+      const matchesFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
+      const matchesTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
+
+      return matchesSearch && matchesFrom && matchesTo;
+    });
+  }, [departments, search, dateFrom, dateTo]);
 
   const handleOpenAdd = () => {
     setEditingDept(null);
@@ -113,7 +132,6 @@ export default function DepartmentsManagement() {
     setIsModalOpen(true);
   };
 
-  // توليد المعرف التقني آلياً لضمان الدقة
   const generateSlug = (text: string) => {
     return text
       .toLowerCase()
@@ -144,14 +162,11 @@ export default function DepartmentsManagement() {
     };
 
     try {
+      const docRef = doc(firestore, 'departments', deptId);
       if (editingDept) {
-        updateDocumentNonBlocking(doc(firestore, 'departments', editingDept.id), data);
+        updateDocumentNonBlocking(docRef, data);
       } else {
-        // نستخدم المعرف كـ Document ID لسهولة الإسناد
-        setDocumentNonBlocking(doc(firestore, 'departments', deptId), { 
-          ...data, 
-          createdAt: serverTimestamp() 
-        }, { merge: true });
+        await setDoc(docRef, { ...data, createdAt: serverTimestamp() }, { merge: true });
       }
       setIsModalOpen(false);
       toast({ variant: "success", title: isRtl ? "تم الحفظ بنجاح" : "Saved successfully" });
@@ -180,6 +195,24 @@ export default function DepartmentsManagement() {
     toast({ variant: "success", title: isRtl ? "تم الحذف" : "Deleted" });
   };
 
+  const handleExport = () => {
+    const headers = isRtl ? "الاسم العربي,الاسم الإنجليزي,المعرف,عدد الموظفين\n" : "Arabic Name,English Name,ID,Staff Count\n";
+    const rows = filteredDepts.map(d => `"${d.nameAr}","${d.nameEn}","${d.id}",${staffCounts[d.id] || 0}`).join("\n");
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `departments_report.csv`);
+    link.click();
+    toast({ title: isRtl ? "تم التصدير" : "Exported" });
+  };
+
+  const handleReset = () => {
+    setSearch('');
+    setDateFrom('');
+    setDateTo('');
+  };
+
   if (isLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
@@ -199,12 +232,60 @@ export default function DepartmentsManagement() {
         </Button>
       </div>
 
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex items-center gap-3">
-        <div className="relative flex-1 group">
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px] group">
           <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-          <Input value={search} onChange={e => setSearch(e.target.value)} className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold", isRtl ? "pr-10" : "pl-10")} placeholder={t('search_placeholder')} />
+          <Input 
+            value={search} 
+            onChange={e => setSearch(e.target.value)} 
+            className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold", isRtl ? "pr-10" : "pl-10")} 
+            placeholder={t('search_placeholder')} 
+          />
         </div>
-        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground" onClick={() => setSearch('')}><RotateCcw className="w-4 h-4" /></Button>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+             <div className="space-y-4">
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                   <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                </div>
+                <div className="space-y-2">
+                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                   <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                </div>
+             </div>
+          </PopoverContent>
+        </Popover>
+
+        <Popover>
+           <PopoverTrigger asChild>
+              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
+                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+           </PopoverTrigger>
+           <PopoverContent className="w-48 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأكثر موظفين' : 'Most Staff'}</button>
+              <button className="w-full text-right ltr:text-left px-3 py-2 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors">{isRtl ? 'الأقل موظفين' : 'Least Staff'}</button>
+           </PopoverContent>
+        </Popover>
+
+        <Button 
+          variant="outline" 
+          onClick={handleExport}
+          className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0"
+        >
+          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+        </Button>
+
+        <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={handleReset}>
+          <RotateCcw className="w-4 h-4" />
+        </Button>
       </div>
 
       <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
@@ -292,10 +373,4 @@ export default function DepartmentsManagement() {
       </Dialog>
     </div>
   );
-}
-
-// دالة مساعدة للحفظ في قاعدة البيانات
-import { setDoc } from 'firebase/firestore';
-function setDocumentNonBlocking(docRef: any, data: any, options: any) {
-  setDoc(docRef, data, options).catch(e => console.error(e));
 }
