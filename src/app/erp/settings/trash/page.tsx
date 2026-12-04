@@ -306,7 +306,7 @@ export default function TrashBin() {
                 <tr><td colSpan={5} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
               ) : filteredItems.length > 0 ? filteredItems.map((item) => {
                 const deletedDate = item.deletedAt?.toDate();
-                const daysDiff = deletedDate ? differenceInDays(new Date(), deletedAt) : 0;
+                const daysDiff = deletedDate ? differenceInDays(new Date(), deletedDate) : 0;
                 const isExpired = daysDiff > 30;
 
                 return (
