@@ -16,6 +16,7 @@ import {
   Users,
   UserCheck,
   ShieldAlert,
+  ShieldCheck,
   Loader2,
   XCircle,
   Clock,
@@ -83,9 +84,10 @@ export default function TrashBin() {
   }, []);
 
   // Fetch real deleted items from Firestore
-  const trashQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'trash'), orderBy('deletedAt', 'desc'))
-  , [firestore]);
+  const trashQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'trash'), orderBy('deletedAt', 'desc'));
+  }, [firestore]);
 
   const { data: trashItems, isLoading } = useCollection(trashQuery);
 
@@ -96,7 +98,9 @@ export default function TrashBin() {
       const matchesSearch = 
         item.originalPath?.toLowerCase().includes(searchLower) || 
         item.deletedByName?.toLowerCase().includes(searchLower) ||
-        item.reason?.toLowerCase().includes(searchLower);
+        item.reason?.toLowerCase().includes(searchLower) ||
+        (item.originalData?.name && item.originalData.name.toLowerCase().includes(searchLower)) ||
+        (item.originalData?.question && item.originalData.question.toLowerCase().includes(searchLower));
       
       const matchesType = typeFilter === 'all' || item.entityType === typeFilter;
       
@@ -211,7 +215,7 @@ export default function TrashBin() {
       {/* Header */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive border border-destructive/10 shadow-sm">
+          <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive border border-primary/10 shadow-sm">
             <Trash2 className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
@@ -404,20 +408,6 @@ export default function TrashBin() {
             </p>
          </div>
       </div>
-    </div>
-  );
-}
-
-function CompactStat({ label, value, color, icon: Icon }: any) {
-  return (
-    <div className="flex items-center gap-2.5">
-       <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}>
-         <Icon className={cn("w-4 h-4", color)} />
-       </div>
-       <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span>
-          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
-       </div>
     </div>
   );
 }
