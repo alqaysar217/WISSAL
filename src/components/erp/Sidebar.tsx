@@ -175,7 +175,6 @@ export function Sidebar() {
             { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
             { icon: Trash2, label: t('trash_bin'), href: '/erp/settings/trash' },
             { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
-            { icon: Eraser, label: t('system_cleanup'), href: '/erp/settings/cleanup' },
           ]
         },
       ]
