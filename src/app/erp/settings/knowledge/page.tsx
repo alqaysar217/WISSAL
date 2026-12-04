@@ -203,8 +203,8 @@ export default function KnowledgeBase() {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* SECTION 1: FIXED TOP HEADER */}
-      <div className="shrink-0 bg-background pb-3 z-40 border-b border-border/50">
+      {/* SECTION 1: FIXED TOP HEADER - Minimized padding to remove gap */}
+      <div className="shrink-0 bg-background pb-1 z-40 border-b border-border/50">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-primary/10 rounded-md flex items-center justify-center text-primary border border-primary/20 shadow-sm shrink-0">
@@ -225,15 +225,17 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* SECTION 2: STICKY SUB-HEADER (TABS & SEARCH) - Fixed Order for RTL */}
-      <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-30 py-1.5 transition-all">
+      {/* SECTION 2: STICKY SUB-HEADER - Correct Direction for Arabic (Search Right, Tabs Left) */}
+      <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-30 py-1 transition-all">
         <Tabs defaultValue="faq" value={activeTab} onValueChange={setActiveTab} className="w-full">
-           <div className="flex flex-col md:flex-row justify-between items-center gap-4 px-1">
+           <div className={cn(
+             "flex flex-col md:flex-row justify-between items-center gap-4 px-1",
+             isRtl ? "md:flex-row-reverse" : "md:flex-row"
+           )}>
               
-              {/* Tabs Section - Should be on Right in RTL */}
+              {/* Tabs Section - Will be on the Left in Arabic thanks to row-reverse */}
               <TabsList className={cn(
-                "bg-muted/40 p-1 h-10 gap-1 rounded-md border border-border/50 shrink-0 w-full md:w-auto",
-                isRtl ? "order-1" : "order-1"
+                "bg-muted/40 p-1 h-10 gap-1 rounded-md border border-border/50 shrink-0 w-full md:w-auto"
               )}>
                   <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-sm px-6 h-full transition-all gap-2">
                      <Zap className="w-3.5 h-3.5" /> {t('faq_shortcuts')}
@@ -243,10 +245,9 @@ export default function KnowledgeBase() {
                   </TabsTrigger>
               </TabsList>
 
-              {/* FAQ Actions & Search - Should be on Left in RTL */}
+              {/* FAQ Actions & Search - Will be on the Right in Arabic */}
               <div className={cn(
-                "flex items-center gap-2 w-full md:max-w-2xl animate-in slide-in-from-top-2",
-                isRtl ? "order-2" : "order-2"
+                "flex items-center gap-2 w-full md:max-w-2xl animate-in slide-in-from-top-2"
               )}>
                 {activeTab === 'faq' ? (
                   <>
@@ -271,7 +272,7 @@ export default function KnowledgeBase() {
         </Tabs>
       </div>
 
-      {/* SECTION 3: SCROLLABLE CONTENT AREA */}
+      {/* SECTION 3: SCROLLABLE CONTENT AREA - Removed pt-4 to minimize gap */}
       <div className="flex-1 overflow-y-auto custom-scrollbar pb-10 min-h-0">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
            
