@@ -19,7 +19,9 @@ import {
   Download,
   Filter,
   Calendar,
-  XCircle
+  XCircle,
+  Lock,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -76,22 +78,55 @@ export default function DepartmentsManagement() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
 
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-
   const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
-  const { data: departments, isLoading } = useCollection(deptsQuery);
+  const { data: dynamicDepartments, isLoading } = useCollection(deptsQuery);
 
   const [staffCounts, setStaffCounts] = useState<Record<string, number>>({});
 
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
 
+  // Define System/Fixed Departments
+  const SYSTEM_DEPT_IDS = ['customer_service', 'call_center'];
+
+  const allDepts = useMemo(() => {
+    const dynamic = dynamicDepartments || [];
+    
+    // Create base system departments structure
+    const system = [
+      { 
+        id: 'customer_service', 
+        nameAr: 'خدمة العملاء', 
+        nameEn: 'Customer Service', 
+        isSystem: true,
+        createdAt: null 
+      },
+      { 
+        id: 'call_center', 
+        nameAr: 'مركز الاتصال', 
+        nameEn: 'Call Center', 
+        isSystem: true,
+        createdAt: null
+      }
+    ];
+    
+    // Merge logic: System depts take priority, but can be "enriched" by Firestore if data exists
+    const mergedMap = new Map();
+    
+    system.forEach(s => mergedMap.set(s.id, s));
+    dynamic.forEach(d => {
+      const existing = mergedMap.get(d.id);
+      mergedMap.set(d.id, { ...d, isSystem: !!existing });
+    });
+
+    return Array.from(mergedMap.values());
+  }, [dynamicDepartments]);
+
   useEffect(() => {
-    if (departments && firestore) {
+    if (allDepts.length > 0 && firestore) {
       const fetchCounts = async () => {
         const counts: Record<string, number> = {};
-        for (const dept of departments) {
+        for (const dept of allDepts) {
           try {
             const q = query(collection(firestore, 'users'), where('department', '==', dept.id));
             const snap = await getDocs(q);
@@ -104,23 +139,23 @@ export default function DepartmentsManagement() {
       };
       fetchCounts();
     }
-  }, [departments, firestore]);
+  }, [allDepts, firestore]);
 
   const filteredDepts = useMemo(() => {
-    if (!departments) return [];
-    return departments.filter(d => {
+    return allDepts.filter(d => {
       const matchesSearch = 
         d.nameAr.includes(search) || 
         d.nameEn.toLowerCase().includes(search.toLowerCase()) ||
         d.id.includes(search);
       
-      const itemDate = d.createdAt?.toDate();
-      const matchesFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
-      const matchesTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
-
-      return matchesSearch && matchesFrom && matchesTo;
+      return matchesSearch;
+    }).sort((a, b) => {
+      // System depts always on top
+      if (a.isSystem && !b.isSystem) return -1;
+      if (!a.isSystem && b.isSystem) return 1;
+      return 0;
     });
-  }, [departments, search, dateFrom, dateTo]);
+  }, [allDepts, search]);
 
   const handleOpenAdd = () => {
     setEditingDept(null);
@@ -130,6 +165,7 @@ export default function DepartmentsManagement() {
   };
 
   const handleOpenEdit = (dept: any) => {
+    if (dept.isSystem) return;
     setEditingDept(dept);
     setNameAr(dept.nameAr);
     setNameEn(dept.nameEn);
@@ -140,6 +176,14 @@ export default function DepartmentsManagement() {
     if (!nameAr || !nameEn || !firestore || !userProfile) return;
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : nameEn.toLowerCase().replace(/\s+/g, '-');
+    
+    // Prevent accidental override of system IDs if someone tries to add them manually
+    if (!editingDept && SYSTEM_DEPT_IDS.includes(deptId)) {
+        toast({ variant: "destructive", title: isRtl ? "المعرف محجوز" : "ID Reserved" });
+        setIsSaving(false);
+        return;
+    }
+
     try {
       const docRef = doc(firestore, 'departments', deptId);
       const data = { nameAr, nameEn, id: deptId, updatedAt: serverTimestamp() };
@@ -162,6 +206,7 @@ export default function DepartmentsManagement() {
   };
 
   const openDeleteConfirm = (dept: any) => {
+    if (dept.isSystem) return;
     setItemToDelete(dept);
     setIsDeleteDialogOpen(true);
   };
@@ -227,19 +272,39 @@ export default function DepartmentsManagement() {
             </thead>
             <tbody className="bg-card">
               {filteredDepts.length > 0 ? filteredDepts.map((dept) => (
-                <tr key={dept.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+                <tr key={dept.id} className={cn("hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0", dept.isSystem && "bg-primary/[0.01]")}>
                   <td className="px-4 border-b border-border/30">
-                    <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center text-primary shadow-sm"><Building2 className="w-5 h-5" /></div><div className="flex flex-col"><span className="text-sm font-black">{isRtl ? dept.nameAr : dept.nameEn}</span><span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">{isRtl ? dept.nameEn : dept.nameAr}</span></div></div>
+                    <div className="flex items-center gap-3">
+                        <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center shadow-sm", dept.isSystem ? "bg-premium-gradient text-white" : "bg-primary/5 text-primary")}>
+                            {dept.isSystem ? <ShieldAlert className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
+                        </div>
+                        <div className="flex flex-col">
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm font-black">{isRtl ? dept.nameAr : dept.nameEn}</span>
+                                {dept.isSystem && <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary bg-primary/5 px-1.5 py-0 rounded flex gap-1 items-center"><Lock className="w-2.5 h-2.5" /> {isRtl ? 'نظام' : 'System'}</Badge>}
+                            </div>
+                            <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">{isRtl ? dept.nameEn : dept.nameAr}</span>
+                        </div>
+                    </div>
                   </td>
                   <td className="px-4 border-b border-border/30 font-mono text-[10px] text-muted-foreground ltr text-center">{dept.id}</td>
                   <td className="px-4 border-b border-border/30 text-center"><Badge variant="outline" className="bg-primary/5 text-primary border-none text-[11px] font-black px-3 py-1 rounded-md"><Users className="w-3.5 h-3.5 ml-1.5 rtl:ml-0 rtl:mr-1.5 opacity-50" /> {staffCounts[dept.id] || 0}</Badge></td>
                   <td className="px-4 border-b border-border/30 text-center">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button></DropdownMenuTrigger>
-                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
-                        <DropdownMenuItem onClick={() => handleOpenEdit(dept)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
-                        <div className="h-px bg-muted my-1" />
-                        <DropdownMenuItem onClick={() => openDeleteConfirm(dept)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
+                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
+                        {!dept.isSystem ? (
+                            <>
+                                <DropdownMenuItem onClick={() => handleOpenEdit(dept)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
+                                <div className="h-px bg-muted my-1" />
+                                <DropdownMenuItem onClick={() => openDeleteConfirm(dept)} className="gap-2 text-[11px] py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
+                            </>
+                        ) : (
+                            <div className="p-3 text-[10px] font-black text-muted-foreground text-center flex flex-col items-center gap-2 opacity-60">
+                                <Lock className="w-4 h-4 text-primary" />
+                                <span>{isRtl ? 'قسم أساسي محمي من التعديل' : 'Core system department'}</span>
+                            </div>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>
@@ -250,16 +315,22 @@ export default function DepartmentsManagement() {
         </div>
       </Card>
 
+      {/* Modal for adding/editing (Dynamic depts only) */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">{editingDept ? t('edit') : t('add_department')}</DialogTitle></DialogHeader></div>
-          <div className="p-6 space-y-4">
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_ar')}</Label><Input value={nameAr} onChange={e => setNameAr(e.target.value)} className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl" /></div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_en')}</Label><Input value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr text-left" /></div>
+          <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase tracking-tight">{editingDept ? t('edit') : t('add_department')}</DialogTitle></DialogHeader></div>
+          <div className="p-6 space-y-6">
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_ar')}</Label><Input value={nameAr} onChange={e => setNameAr(e.target.value)} placeholder="مثلاً: إدارة البطاقات" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all" /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('dept_name_en')}</Label><Input value={nameEn} onChange={e => setNameEn(e.target.value)} placeholder="e.g. Card Management" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr text-left focus:bg-background transition-all" /></div>
+             
+             <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex gap-3 shadow-inner">
+                <Zap className="w-4 h-4 text-primary shrink-0" />
+                <p className="text-[10px] text-muted-foreground font-medium leading-relaxed">{isRtl ? 'سيتم استخدام الاسم الإنجليزي كمعرف تقني وحيد للقسم في النظام.' : 'The English name will be used as a unique system ID for the department.'}</p>
+             </div>
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
-            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl">{t('cancel')}</Button>
-            <Button onClick={handleSave} disabled={isSaving} className="bg-premium-gradient px-10 font-black border-none shadow-lg h-11 text-xs text-white rounded-xl">{isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('save')}</Button>
+            <Button variant="ghost" onClick={() => setIsModalOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
+            <Button onClick={handleSave} disabled={isSaving || !nameAr || !nameEn} className="bg-premium-gradient px-12 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all">{isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4" /> {t('save')}</>}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -271,9 +342,9 @@ export default function DepartmentsManagement() {
             <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">{isRtl ? 'نقل القسم للسلة؟' : 'Move Dept to Trash?'}</AlertDialogTitle>
             <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">{isRtl ? `هل تريد نقل قسم "${itemToDelete?.nameAr}" لسلة المحذوفات؟` : `Move "${itemToDelete?.nameEn}" to recycle bin?`}</AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="w-full grid grid-cols-2 gap-3 mt-1">
-            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted text-foreground">{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white font-black text-xs shadow-lg transition-all active:scale-95">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل الآن' : 'Move Now')}</AlertDialogAction>
+          <div className="w-full flex flex-col gap-2 mt-1">
+            <Button onClick={handleDelete} disabled={isDeleting} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white font-black text-xs shadow-lg transition-all active:scale-95 rounded-xl">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل للسلة الآن' : 'Move to Trash')}</Button>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground transition-all">{t('cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
