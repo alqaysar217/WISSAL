@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -46,7 +47,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
 
-// أنواع العمليات الرقابية
+// أنواع العمليات الرقابية (مفاتيح للترجمة)
 const actionTypes = ['LOGIN', 'UPDATE_COMPLAINT', 'DELETE_ITEM', 'VIEW_SENSITIVE', 'CHANGE_PERMISSION', 'EXPORT_DATA', 'SETTINGS_CHANGE'];
 
 const mockLogs = [
@@ -132,11 +133,11 @@ export default function AuditLog() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
+          <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-colors">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('audit_log')}</h1>
+            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase leading-none mb-1">{t('audit_log')}</h1>
             <p className="text-muted-foreground text-xs font-medium max-w-2xl leading-relaxed">
                {t('audit_description')}
             </p>
@@ -145,7 +146,7 @@ export default function AuditLog() {
       </div>
 
       {/* Unified Filters Bar */}
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm">
+      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           
           {/* 1. Search */}
@@ -168,18 +169,13 @@ export default function AuditLog() {
           {/* 2. Period Selection Popover */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
-                {(dateFrom || dateTo) && (
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[8px] text-white animate-in zoom-in font-black">
-                    !
-                  </span>
-                )}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="space-y-4">
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
                   <input 
                     type="date" 
@@ -188,7 +184,7 @@ export default function AuditLog() {
                     className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
                   <input 
                     type="date" 
@@ -204,26 +200,32 @@ export default function AuditLog() {
           {/* 3. Action Type Filter */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "")}>
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-muted-foreground">{t('action_type')}</label>
-                  <Select value={typeFilter} onValueChange={setTypeFilter} dir={isRtl ? 'rtl' : 'ltr'}>
-                    <SelectTrigger className="h-9 font-bold text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="font-bold">
-                      <SelectItem value="all">{t('all_actions')}</SelectItem>
-                      {actionTypes.map(type => (
-                        <SelectItem key={type} value={type}>{t(type as any)}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+            <PopoverContent className="w-64 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+              <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1">
+                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('action_type')}</span>
+              </div>
+              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
+                <button 
+                  onClick={() => setTypeFilter('all')}
+                  className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", typeFilter === 'all' ? "bg-primary/5 text-primary" : "text-foreground")}
+                >
+                  {t('all_actions')}
+                  {typeFilter === 'all' && <Check className="w-3.5 h-3.5" />}
+                </button>
+                {actionTypes.map(type => (
+                  <button 
+                    key={type}
+                    onClick={() => setTypeFilter(type)}
+                    className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", typeFilter === type ? "bg-primary/5 text-primary" : "text-foreground")}
+                  >
+                    {t(type.toLowerCase() as any)}
+                    {typeFilter === type && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                ))}
               </div>
             </PopoverContent>
           </Popover>
@@ -251,71 +253,73 @@ export default function AuditLog() {
       </div>
 
       {/* Audit Table */}
-      <Card className="border-none shadow-xl overflow-hidden bg-card rounded-2xl border border-border/50">
-        <Table>
-          <TableHeader className="bg-muted/30">
-            <TableRow className="h-14 border-b-border/30">
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('actor')}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('action_type')}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('details')}</TableHead>
-              <TableHead className={cn("text-[10px] font-black uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>{t('timestamp')}</TableHead>
-              <TableHead className={cn("text-center font-black uppercase tracking-widest text-[10px]")}>{t('security_level')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredLogs.length > 0 ? filteredLogs.map((log) => (
-              <TableRow key={log.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs">{log.actor.charAt(0)}</div>
-                    <div className="flex flex-col">
-                       <span className="text-xs font-black">{log.actor}</span>
-                       <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t('staff_user')}</span>
+      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl border border-border/50 transition-colors flex flex-col min-h-0">
+        <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
+          <table className="relative border-separate border-spacing-0 w-full text-sm">
+            <thead className="sticky top-0 z-40 bg-muted">
+              <tr className="h-14 border-b-border/30 hover:bg-transparent">
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>{t('actor')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>{t('action_type')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>{t('details')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest px-4 py-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>{t('timestamp')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] px-4 py-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]")}>{t('security_level')}</th>
+              </tr>
+            </thead>
+            <tbody className="bg-card">
+              {filteredLogs.length > 0 ? filteredLogs.map((log) => (
+                <tr key={log.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+                  <td className="px-4 border-b border-border/30">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs shadow-sm">{log.actor.charAt(0)}</div>
+                      <div className="flex flex-col">
+                         <span className="text-xs font-black text-foreground">{log.actor}</span>
+                         <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t('staff_user')}</span>
+                      </div>
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                   <Badge variant="outline" className="text-[9px] font-black border-primary/10 bg-primary/5 text-primary rounded-md uppercase py-1">
-                      {t(log.type as any)}
-                   </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-bold text-foreground">{log.action}</span>
-                    <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 opacity-70">
-                       <Activity className="w-3 h-3" /> {log.target}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-[10px] font-mono text-muted-foreground ltr whitespace-nowrap">
-                   <div className="flex items-center gap-2">
-                      <Clock className="w-3 h-3" /> {log.time}
-                   </div>
-                </TableCell>
-                <TableCell>
-                   <div className="flex justify-center items-center gap-2">
-                      <div className={cn("w-2 h-2 rounded-full", getSeverityColor(log.severity))} />
-                      <span className="text-[9px] font-black uppercase text-muted-foreground/60">{t(log.severity as any)}</span>
-                   </div>
-                </TableCell>
-              </TableRow>
-            )) : (
-              <TableRow>
-                 <TableCell colSpan={5} className="h-48 text-center">
-                    <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/30 opacity-60 italic">
-                       <ShieldAlert className="w-12 h-12" />
-                       <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات مطابقة للبحث' : 'No logs matching your search'}</p>
+                  </td>
+                  <td className="px-4 border-b border-border/30">
+                     <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary rounded-md uppercase py-1 px-2.5">
+                        {t(log.type.toLowerCase() as any)}
+                     </Badge>
+                  </td>
+                  <td className="px-4 border-b border-border/30">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-xs font-bold text-foreground leading-tight">{log.action}</span>
+                      <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 opacity-70">
+                         <Activity className="w-3 h-3" /> {log.target}
+                      </span>
                     </div>
-                 </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+                  </td>
+                  <td className="px-4 border-b border-border/30 text-[10px] font-mono text-muted-foreground ltr whitespace-nowrap">
+                     <div className="flex items-center gap-2">
+                        <Clock className="w-3 h-3 text-muted-foreground/50" /> {log.time}
+                     </div>
+                  </td>
+                  <td className="px-4 border-b border-border/30">
+                     <div className="flex justify-center items-center gap-2">
+                        <div className={cn("w-2 h-2 rounded-full", getSeverityColor(log.severity))} />
+                        <span className="text-[9px] font-black uppercase text-muted-foreground/60">{t(log.severity as any)}</span>
+                     </div>
+                  </td>
+                </tr>
+              )) : (
+                <tr>
+                   <td colSpan={5} className="h-48 text-center">
+                    <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
+                      <ShieldAlert className="w-12 h-12" />
+                      <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات مطابقة للبحث' : 'No logs matching your search'}</p>
+                    </div>
+                   </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       {/* Compliance Note */}
-      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex items-start gap-4 shadow-sm">
-         <div className="p-2.5 bg-white rounded-xl shadow-sm text-primary shrink-0">
+      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex items-start gap-4 shadow-sm transition-colors">
+         <div className="p-2.5 bg-white rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
             <Lock className="w-5 h-5" />
          </div>
          <div className="space-y-1">

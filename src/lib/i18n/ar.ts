@@ -488,4 +488,21 @@ export const ar = {
   search_sessions_placeholder: "البحث في الجلسات والأجهزة...",
   customer_sessions: "سجل جلسات العملاء",
   customer_sessions_desc: "مراقبة نشاط العملاء داخل التطبيق لضمان أمن الحسابات.",
+
+  // Audit Log Specific Keys
+  actor: "المنفذ",
+  action_type: "نوع الإجراء",
+  details: "التفاصيل",
+  timestamp: "التوقيت",
+  security_level: "مستوى الأمان",
+  staff_user: "موظف النظام",
+  search_audit_placeholder: "البحث في سجل الرقابة...",
+  all_actions: "كافة الإجراءات",
+  login: "تسجيل دخول",
+  update_complaint: "تحديث بلاغ",
+  delete_item: "حذف عنصر",
+  view_sensitive: "عرض بيانات حساسة",
+  change_permission: "تعديل صلاحيات",
+  export_data: "تصدير بيانات",
+  settings_change: "تغيير إعدادات",
 }
