@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -73,7 +72,7 @@ import {
   setDocumentNonBlocking,
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
-  deleteDocumentNonBlocking
+  moveToTrash
 } from '@/firebase';
 import { doc, collection, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -90,7 +89,7 @@ type FAQItem = {
 type ConfirmActionType = 'DELETE' | 'ACTIVATE' | 'DEACTIVATE' | null;
 
 export default function KnowledgeBase() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -195,12 +194,21 @@ export default function KnowledgeBase() {
   };
 
   const executeConfirmAction = async () => {
-    if (!targetItem || !confirmType || !firestore) return;
+    if (!targetItem || !confirmType || !firestore || !userProfile) return;
     setIsProcessing(true);
     try {
       const docRef = doc(firestore, 'faqs', targetItem.id);
       if (confirmType === 'DELETE') {
-        deleteDocumentNonBlocking(docRef);
+        await moveToTrash(firestore, docRef, 'FAQ', { 
+          uid: userProfile.uid, 
+          name: userProfile.name 
+        }, 'حذف سؤال شائع من قاعدة المعرفة');
+        
+        toast({
+          variant: "success",
+          title: isRtl ? "تم النقل لسلة المحذوفات" : "Moved to Trash",
+          description: isRtl ? "يمكنك استعادة السؤال خلال 30 يوماً من إعدادات النظام." : "You can restore it within 30 days from system settings."
+        });
       } else {
         const newStatus = confirmType === 'ACTIVATE' ? 'active' : 'inactive';
         updateDocumentNonBlocking(docRef, { status: newStatus, updatedAt: serverTimestamp() });
@@ -222,7 +230,7 @@ export default function KnowledgeBase() {
       className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" 
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      {/* 1. Header (Sticky) */}
+      {/* Header (Sticky) */}
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -248,10 +256,9 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* 2. Control Toolbar (Sticky) */}
+      {/* Control Toolbar (Sticky) */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-col md:flex-row items-center gap-3">
-          {/* Right Group in RTL: Search & Add */}
           <div className={cn("flex items-center gap-2 flex-1 w-full", isRtl ? "order-1" : "order-2")}>
             <div className="relative flex-1 group">
               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
@@ -276,7 +283,6 @@ export default function KnowledgeBase() {
             )}
           </div>
 
-          {/* Left Group in RTL: Filters & Export */}
           <div className={cn("flex items-center gap-2 w-full md:w-auto", isRtl ? "order-2" : "order-1")}>
             {activeTab === 'faq' && (
               <>
@@ -313,7 +319,7 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* 3. Content Area (Scrollable) */}
+      {/* Content Area */}
       <div className="flex-1 overflow-hidden min-h-0 bg-muted/5 relative h-full">
         <TabsContent value="faq" forceMount className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col data-[state=inactive]:hidden">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
@@ -440,7 +446,7 @@ export default function KnowledgeBase() {
            </div>
            <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
               <p className="text-xs font-bold text-center text-foreground leading-relaxed">
-                 {confirmType === 'DELETE' ? (isRtl ? 'حذف السؤال نهائياً؟ لا يمكن التراجع عن هذا الفعل.' : 'Delete FAQ permanently? This cannot be undone.') : (isRtl ? 'هل تريد تغيير حالة ظهور هذا السؤال للعملاء؟' : 'Do you want to change this FAQ visibility for customers?')}
+                 {confirmType === 'DELETE' ? (isRtl ? 'هل تريد نقل هذا السؤال لسلة المحذوفات؟ يمكنك استعادته خلال 30 يوماً.' : 'Move to Trash? You can restore it within 30 days.') : (isRtl ? 'هل تريد تغيير حالة ظهور هذا السؤال للعملاء؟' : 'Do you want to change this FAQ visibility for customers?')}
               </p>
               <div className="flex flex-col gap-2">
                  <Button disabled={isProcessing} onClick={executeConfirmAction} className={cn("w-full h-12 rounded-xl font-black text-xs border-none shadow-lg", confirmType === 'DELETE' ? "bg-red-600 hover:bg-red-700" : "bg-premium-gradient")}>
