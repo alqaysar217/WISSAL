@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -8,29 +9,20 @@ import {
   Filter, 
   Calendar, 
   AlertCircle,
-  MoreVertical,
-  Download,
-  Info,
   Inbox,
   MessageSquare,
   Users,
   UserCheck,
-  ShieldAlert,
   ShieldCheck,
   Loader2,
-  XCircle,
   Clock,
-  ChevronDown,
   LayoutGrid,
-  CheckCircle2,
-  Lock,
-  ArrowUpRight,
+  Check,
   User
 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import {
@@ -42,29 +34,27 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { format, differenceInDays } from 'date-fns';
-import { ar, enUS } from 'date-fns/locale';
+
+type ConfirmActionType = 'RESTORE' | 'PURGE' | null;
 
 export default function TrashBin() {
   const { t, lang, userProfile } = useERP();
@@ -79,12 +69,14 @@ export default function TrashBin() {
   const [dateTo, setDateTo] = useState('');
   
   const [isProcessing, setIsProcessing] = useState<string | null>(null);
+  const [confirmType, setConfirmType] = useState<ConfirmActionType>(null);
+  const [targetItem, setTargetItem] = useState<any>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Fetch real deleted items from Firestore
   const trashQuery = useMemoFirebase(() => {
     if (!firestore) return null;
     return query(collection(firestore, 'trash'), orderBy('deletedAt', 'desc'));
@@ -115,63 +107,44 @@ export default function TrashBin() {
     });
   }, [trashItems, search, typeFilter, dateFrom, dateTo]);
 
-  const handleRestore = async (item: any) => {
-    if (!firestore) return;
+  const executeAction = async () => {
+    if (!firestore || !targetItem || !confirmType) return;
     
-    // Check 30 days rule
-    const deletedAtDate = item.deletedAt?.toDate();
-    if (deletedAtDate && differenceInDays(new Date(), deletedAtDate) > 30) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "انتهت مهلة الاستعادة" : "Restore Period Expired",
-        description: isRtl ? "مر أكثر من 30 يوماً على حذف هذا العنصر. لا يمكن استعادته برمجياً." : "More than 30 days have passed. Manual restore is required."
-      });
-      return;
-    }
-
-    setIsProcessing(item.id);
+    setIsProcessing(targetItem.id);
     try {
-      // 1. Put back to original path
-      await setDoc(doc(firestore, item.originalPath), {
-        ...item.originalData,
-        updatedAt: serverTimestamp(),
-        restoredAt: serverTimestamp(),
-        restoredBy: userProfile?.uid
-      });
+      if (confirmType === 'RESTORE') {
+        // Putting back to original path
+        await setDoc(doc(firestore, targetItem.originalPath), {
+          ...targetItem.originalData,
+          updatedAt: serverTimestamp(),
+          restoredAt: serverTimestamp(),
+          restoredBy: userProfile?.uid
+        });
 
-      // 2. Delete from trash
-      await deleteDoc(doc(firestore, 'trash', item.id));
+        // Delete from trash
+        await deleteDoc(doc(firestore, 'trash', targetItem.id));
 
-      toast({
-        variant: "success",
-        title: isRtl ? 'تمت الاستعادة' : 'Restored',
-        description: isRtl ? 'تمت إعادة العنصر لمكانه الأصلي بنجاح' : 'Item restored successfully'
-      });
+        toast({
+          variant: "success",
+          title: isRtl ? 'تمت الاستعادة' : 'Restored',
+          description: isRtl ? 'تمت إعادة العنصر لمكانه الأصلي بنجاح' : 'Item restored successfully'
+        });
+      } else if (confirmType === 'PURGE') {
+        await deleteDoc(doc(firestore, 'trash', targetItem.id));
+        toast({
+          variant: "success",
+          title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted',
+          description: isRtl ? 'تم تطهير البيانات من النظام تماماً' : 'Item purged from system successfully'
+        });
+      }
     } catch (e) {
       console.error(e);
-      toast({ variant: "destructive", title: "Error", description: "Failed to restore item" });
+      toast({ variant: "destructive", title: "Error", description: "Operation failed" });
     } finally {
       setIsProcessing(null);
-    }
-  };
-
-  const handlePermanentDelete = async (item: any) => {
-    if (!firestore) return;
-    const confirmed = window.confirm(isRtl ? 'هل أنت متأكد من الحذف النهائي؟ سيتم مسح البيانات بشكل قطعي من خوادم البنك.' : 'Are you sure? Data will be permanently removed from bank servers.');
-    if (!confirmed) return;
-
-    setIsProcessing(item.id);
-    try {
-      await deleteDoc(doc(firestore, 'trash', item.id));
-      toast({
-        variant: "success",
-        title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted',
-        description: isRtl ? 'تم تطهير البيانات من النظام تماماً' : 'Item purged from system successfully'
-      });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Error" });
-    } finally {
-      setIsProcessing(null);
+      setIsConfirmOpen(false);
+      setConfirmType(null);
+      setTargetItem(null);
     }
   };
 
@@ -194,29 +167,10 @@ export default function TrashBin() {
     }
   };
 
-  const handleExport = () => {
-    if (filteredItems.length === 0) return;
-    const headers = isRtl 
-      ? "النوع,حذف بواسطة,التاريخ,المسار الأصلي,السبب\n"
-      : "Type,Deleted By,Date,Original Path,Reason\n";
-    
-    const rows = filteredItems.map(item => 
-      `${item.entityType},"${item.deletedByName}",${item.deletedAt ? format(item.deletedAt.toDate(), 'yyyy-MM-dd') : ''},"${item.originalPath}","${item.reason || ''}"`
-    ).join("\n");
-    
-    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `recycle_bin_report_${new Date().toISOString().split('T')[0]}.csv`);
-    link.click();
-  };
-
   if (!mounted) return null;
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-destructive/10 rounded-xl flex items-center justify-center text-destructive border border-primary/10 shadow-sm">
@@ -229,7 +183,6 @@ export default function TrashBin() {
         </div>
       </div>
 
-      {/* Filters Bar */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[250px] group">
           <Search className={cn(
@@ -241,7 +194,7 @@ export default function TrashBin() {
             onChange={(e) => setSearch(e.target.value)}
             className={cn(
               "h-10 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-xs font-bold transition-all",
-              isRtl ? "pr-10" : "pl-10"
+              isRtl ? "pr-10 pl-4" : "pl-10 pr-4"
             )} 
             placeholder={isRtl ? 'البحث في المحذوفات...' : 'Search deleted items...'} 
           />
@@ -283,16 +236,11 @@ export default function TrashBin() {
           </PopoverContent>
         </Popover>
 
-        <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0">
-          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
-        </Button>
-
         <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={() => {setSearch(''); setTypeFilter('all'); setDateFrom(''); setDateTo('');}}>
           <RotateCcw className="w-4 h-4" />
         </Button>
       </div>
 
-      {/* Trash Table */}
       <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">
@@ -300,17 +248,16 @@ export default function TrashBin() {
               <tr className="h-14 border-b-border/30">
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{isRtl ? 'المحتوى والمسار' : 'Content & Path'}</th>
                 <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)]">{isRtl ? 'النوع' : 'Type'}</th>
-                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{isRtl ? 'حُذف بواسطة' : 'Deleted By'}</th>
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{isRtl ? 'تاريخ الحذف' : 'Date'}</th>
                 <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] w-24 px-4">{t('actions')}</th>
               </tr>
             </thead>
             <tbody className="bg-card">
               {isLoading ? (
-                <tr><td colSpan={5} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
+                <tr><td colSpan={4} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
               ) : filteredItems.length > 0 ? filteredItems.map((item) => {
-                const deletedDateObj = item.deletedAt?.toDate();
-                const daysDiff = deletedDateObj ? differenceInDays(new Date(), deletedDateObj) : 0;
+                const deletedDate = item.deletedAt?.toDate();
+                const daysDiff = deletedDate ? differenceInDays(new Date(), deletedDate) : 0;
                 const isExpired = daysDiff > 30;
 
                 return (
@@ -330,12 +277,6 @@ export default function TrashBin() {
                     <td className="px-4 border-b border-border/30 text-center">
                        <div className="flex justify-center">{getEntityBadge(item.entityType)}</div>
                     </td>
-                    <td className="px-4 border-b border-border/30">
-                       <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-[10px]">{item.deletedByName?.charAt(0)}</div>
-                          <span className="text-[11px] font-bold">{item.deletedByName}</span>
-                       </div>
-                    </td>
                     <td className="px-4 border-b border-border/30 text-[10px] font-mono text-muted-foreground ltr whitespace-nowrap">
                        <div className="flex items-center gap-1.5">
                           <Clock className="w-3 h-3 text-muted-foreground/50" />
@@ -348,52 +289,35 @@ export default function TrashBin() {
                             variant="ghost" 
                             size="sm" 
                             disabled={isProcessing === item.id || isExpired}
-                            onClick={() => handleRestore(item)}
+                            onClick={() => { setTargetItem(item); setConfirmType('RESTORE'); setIsConfirmOpen(true); }}
                             className={cn(
                               "h-9 px-4 text-[10px] font-black gap-2 transition-all rounded-lg",
                               isExpired ? "text-muted-foreground opacity-30 cursor-not-allowed" : "text-green-600 hover:bg-green-50"
                             )}
                           >
-                             {isProcessing === item.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                             {isProcessing === item.id && confirmType === 'RESTORE' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
                              {t('restore')}
                           </Button>
                           
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                               <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl p-1.5 rounded-xl">
-                               <DropdownMenuItem className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                                  <Info className="w-4 h-4 text-blue-500" /> 
-                                  <div className="flex flex-col gap-0.5">
-                                     <span>{isRtl ? 'سبب الحذف' : 'Deletion Reason'}</span>
-                                     <span className="text-[9px] text-muted-foreground">{item.reason || (isRtl ? 'لم يذكر سبب' : 'No reason')}</span>
-                                  </div>
-                               </DropdownMenuItem>
-                               {isExpired && (
-                                 <DropdownMenuItem className="gap-2 text-[9px] py-3 text-destructive bg-destructive/5 cursor-default opacity-80">
-                                    <AlertCircle className="w-3.5 h-3.5" />
-                                    <span>{isRtl ? 'انتهت مدة الاستعادة (30 يوم)' : 'Expired (30 days passed)'}</span>
-                                 </DropdownMenuItem>
-                               )}
-                               <div className="h-px bg-muted my-1" />
-                               <DropdownMenuItem 
-                                  onClick={() => handlePermanentDelete(item)}
-                                  className="gap-2 text-[11px] py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer font-black"
-                               >
-                                  <Trash2 className="w-4 h-4" /> {isRtl ? 'تطهير نهائي' : 'Purge Permanent'}
-                               </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            disabled={isProcessing === item.id}
+                            onClick={() => { setTargetItem(item); setConfirmType('PURGE'); setIsConfirmOpen(true); }}
+                            className="h-9 px-4 text-[10px] font-black gap-2 text-destructive hover:bg-destructive/10 transition-all rounded-lg"
+                          >
+                             {isProcessing === item.id && confirmType === 'PURGE' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                             {isRtl ? 'حذف نهائي' : 'Delete'}
+                          </Button>
                        </div>
                     </td>
                   </tr>
                 );
               }) : (
                 <tr>
-                   <td colSpan={5} className="h-48 text-center text-muted-foreground/40 italic font-bold">
+                   <td colSpan={4} className="h-48 text-center text-muted-foreground/40 italic font-bold">
                       <div className="flex flex-col items-center gap-3">
-                         <Inbox className="w-12 h-12 opacity-20" />
+                         <Trash2 className="w-12 h-12 opacity-20" />
                          <p className="text-sm">{isRtl ? 'سلة المحذوفات فارغة حالياً' : 'Recycle Bin is empty'}</p>
                       </div>
                    </td>
@@ -403,6 +327,48 @@ export default function TrashBin() {
           </table>
         </div>
       </Card>
+
+      {/* Confirmation Dialog */}
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <AlertDialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
+           <div className={cn(
+             "p-6 text-white flex flex-col items-center text-center gap-4",
+             confirmType === 'PURGE' ? "bg-gradient-to-br from-red-600 to-red-800" : "bg-premium-gradient"
+           )}>
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl">
+                 {confirmType === 'PURGE' ? <Trash2 className="w-8 h-8" /> : <RotateCcw className="w-8 h-8" />}
+              </div>
+              <h3 className="text-lg font-black">{isRtl ? 'تأكيد الإجراء' : 'Confirm Action'}</h3>
+           </div>
+           <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
+              <p className="text-xs font-bold text-center text-foreground leading-relaxed">
+                 {confirmType === 'PURGE' 
+                   ? (isRtl ? 'سيتم حذف البيانات بشكل قطعي من خوادم البنك. لا يمكن التراجع عن هذا الفعل.' : 'Data will be permanently deleted from bank servers. This cannot be undone.') 
+                   : (isRtl ? 'هل تريد استعادة هذا العنصر إلى مكانه الأصلي في النظام؟' : 'Do you want to restore this item to its original location?')}
+              </p>
+              <div className="flex flex-col gap-2">
+                 <Button 
+                   disabled={!!isProcessing} 
+                   onClick={executeAction} 
+                   className={cn(
+                     "w-full h-12 rounded-xl font-black text-xs border-none shadow-lg", 
+                     confirmType === 'PURGE' ? "bg-red-600 hover:bg-red-700" : "bg-premium-gradient"
+                   )}
+                 >
+                   {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'تأكيد التنفيذ' : 'Confirm')}
+                 </Button>
+                 <Button 
+                    variant="ghost" 
+                    disabled={!!isProcessing} 
+                    onClick={() => setIsConfirmOpen(false)} 
+                    className="w-full h-10 text-[11px] font-bold text-muted-foreground"
+                  >
+                   {t('cancel')}
+                 </Button>
+              </div>
+           </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
