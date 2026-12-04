@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -92,7 +91,6 @@ export default function DepartmentsManagement() {
   const allDepts = useMemo(() => {
     const dynamic = dynamicDepartments || [];
     
-    // Create base system departments structure
     const system = [
       { 
         id: 'customer_service', 
@@ -110,7 +108,6 @@ export default function DepartmentsManagement() {
       }
     ];
     
-    // Merge logic: System depts take priority, but can be "enriched" by Firestore if data exists
     const mergedMap = new Map();
     
     system.forEach(s => mergedMap.set(s.id, s));
@@ -150,7 +147,6 @@ export default function DepartmentsManagement() {
       
       return matchesSearch;
     }).sort((a, b) => {
-      // System depts always on top
       if (a.isSystem && !b.isSystem) return -1;
       if (!a.isSystem && b.isSystem) return 1;
       return 0;
@@ -177,7 +173,6 @@ export default function DepartmentsManagement() {
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : nameEn.toLowerCase().replace(/\s+/g, '-');
     
-    // Prevent accidental override of system IDs if someone tries to add them manually
     if (!editingDept && SYSTEM_DEPT_IDS.includes(deptId)) {
         toast({ variant: "destructive", title: isRtl ? "المعرف محجوز" : "ID Reserved" });
         setIsSaving(false);
@@ -275,13 +270,12 @@ export default function DepartmentsManagement() {
                 <tr key={dept.id} className={cn("hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0", dept.isSystem && "bg-primary/[0.01]")}>
                   <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-3">
-                        <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center shadow-sm", dept.isSystem ? "bg-premium-gradient text-white" : "bg-primary/5 text-primary")}>
-                            {dept.isSystem ? <ShieldAlert className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
+                        <div className="w-10 h-10 rounded-lg flex items-center justify-center shadow-sm bg-primary/5 text-primary">
+                            <Building2 className="w-5 h-5" />
                         </div>
                         <div className="flex flex-col">
                             <div className="flex items-center gap-2">
                                 <span className="text-sm font-black">{isRtl ? dept.nameAr : dept.nameEn}</span>
-                                {dept.isSystem && <Badge variant="outline" className="text-[8px] font-black uppercase border-primary/20 text-primary bg-primary/5 px-1.5 py-0 rounded flex gap-1 items-center"><Lock className="w-2.5 h-2.5" /> {isRtl ? 'نظام' : 'System'}</Badge>}
                             </div>
                             <span className="text-[10px] text-muted-foreground font-bold uppercase opacity-60">{isRtl ? dept.nameEn : dept.nameAr}</span>
                         </div>
