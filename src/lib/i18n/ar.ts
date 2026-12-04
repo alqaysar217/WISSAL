@@ -505,4 +505,19 @@ export const ar = {
   change_permission: "تعديل صلاحيات",
   export_data: "تصدير بيانات",
   settings_change: "تغيير إعدادات",
+
+  // مفاتيح مقارنة الفترات
+  period_comparison_desc: "مقارنة وتحليل كفاءة العمليات بين فترتين زمنيتين مختلفتين",
+  baseline_period: "الفترة المرجعية",
+  comparison_period: "فترة المقارنة",
+  baseline_period_a: "الفترة المرجعية (A)",
+  comparison_period_b: "فترة المقارنة (B)",
+  sla_breach_count: "تجاوزات مهلة الحل (SLA)",
+  cumulative_volume_comparison: "مقارنة حجم البلاغات التراكمي",
+  total_load_comparison: "مقارنة ضغط العمل الكلي للأقسام",
+  status_comparison: "تحليل الحالات للفترتين",
+  growth_operational_analysis: "تحليل الأداء والنمو التشغيلي",
+  download_detailed_analysis: "تحميل التحليل الفني التفصيلي",
+  configure_comparison_periods: "إعداد فترات المقارنة",
+  save_periods: "حفظ ومقارنة الفترات",
 }

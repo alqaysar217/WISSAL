@@ -483,4 +483,19 @@ export const en = {
   search_sessions_placeholder: "Search sessions and devices...",
   customer_sessions: "Customer Sessions Log",
   customer_sessions_desc: "Monitor customer activity within the app to ensure account security.",
+
+  // Comparison Module
+  period_comparison_desc: "Compare and analyze operational efficiency between two different periods",
+  baseline_period: "Baseline Period",
+  comparison_period: "Comparison Period",
+  baseline_period_a: "Baseline Period (A)",
+  comparison_period_b: "Comparison Period (B)",
+  sla_breach_count: "SLA Breach Count",
+  cumulative_volume_comparison: "Cumulative Volume Comparison",
+  total_load_comparison: "Total Dept Workload Comparison",
+  status_comparison: "Status Distribution Comparison",
+  growth_operational_analysis: "Performance & Growth Analysis",
+  download_detailed_analysis: "Download Detailed Technical Analysis",
+  configure_comparison_periods: "Configure Comparison Periods",
+  save_periods: "Save & Compare",
 }

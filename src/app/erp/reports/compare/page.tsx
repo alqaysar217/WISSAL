@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -186,7 +187,7 @@ export default function ComparisonEngine() {
       [`${t('complaints_count')}`, statsA.total, statsB.total, comparisonData.calcTrend(statsA.total, statsB.total)],
       [`${t('solved_count')}`, statsA.solved, statsB.solved, comparisonData.calcTrend(statsA.solved, statsB.solved)],
       [`${t('avg_resolution_time')}`, statsA.avgTimeStr, statsB.avgTimeStr, comparisonData.calcTrend(statsA.avgTimeValue, statsB.avgTimeValue)],
-      [`${t('sla_breach_count')}`, statsA.slaBreaches, statsB.slaBreaches, comparisonData.calcTrend(statsA.slaBreaches, statsB.slaBreaches)]
+      [`${t('sla_breach_count' as any)}`, statsA.slaBreaches, statsB.slaBreaches, comparisonData.calcTrend(statsA.slaBreaches, statsB.slaBreaches)]
     ].map(r => r.join(",")).join("\n");
 
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
@@ -210,7 +211,7 @@ export default function ComparisonEngine() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-xl font-black text-foreground tracking-tight uppercase">{t('period_comparison')}</h1>
-            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter opacity-70">{t('period_comparison_desc')}</p>
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter opacity-70">{t('period_comparison_desc' as any)}</p>
           </div>
         </div>
         
@@ -225,14 +226,14 @@ export default function ComparisonEngine() {
             </PopoverTrigger>
             <PopoverContent className="w-[450px] p-0 shadow-2xl rounded-xl border-none overflow-hidden bg-card" align={isRtl ? "start" : "end"} sideOffset={10} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="bg-muted/30 p-4 border-b">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{isRtl ? 'إعداد فترات المقارنة' : 'Configure Comparison Periods'}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{t('configure_comparison_periods' as any)}</p>
               </div>
               <div className="p-6 grid grid-cols-2 gap-6">
                 {/* Period A */}
                 <div className={cn("space-y-4 px-2", isRtl ? "border-l border-border/50" : "border-r border-border/50")}>
                   <div className="flex items-center gap-2 border-b pb-2 border-primary/20">
                     <div className="w-2 h-2 rounded-full bg-primary" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-primary">{t('baseline_period')} (A)</span>
+                    <span className="text-[10px] font-black uppercase tracking-tight text-primary">{t('baseline_period' as any)} (A)</span>
                   </div>
                   <div className="space-y-3">
                     <div className="space-y-1">
@@ -250,7 +251,7 @@ export default function ComparisonEngine() {
                 <div className="space-y-4 px-2">
                   <div className="flex items-center gap-2 border-b pb-2 border-purple-200">
                     <div className="w-2 h-2 rounded-full bg-purple-500" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-purple-600">{t('comparison_period')} (B)</span>
+                    <span className="text-[10px] font-black uppercase tracking-tight text-purple-600">{t('comparison_period' as any)} (B)</span>
                   </div>
                   <div className="space-y-3">
                     <div className="space-y-1">
@@ -266,7 +267,7 @@ export default function ComparisonEngine() {
               </div>
               <div className="p-3 bg-muted/30 border-t flex justify-end gap-2">
                  <Button className="h-8 px-8 text-[10px] font-black bg-premium-gradient border-none rounded-md shadow-lg shadow-primary/20 text-white">
-                   {isRtl ? 'حفظ الفترات' : 'Save Periods'}
+                   {t('save_periods' as any)}
                  </Button>
               </div>
             </PopoverContent>
@@ -296,6 +297,7 @@ export default function ComparisonEngine() {
                 isUp={comparisonData.statsB.total >= comparisonData.statsA.total} 
                 t={t} 
                 icon={Target}
+                baselineLabel={t('baseline_period_a' as any)}
                />
                <CompareKPI 
                 title={t('solved_count')} 
@@ -305,6 +307,7 @@ export default function ComparisonEngine() {
                 isUp={comparisonData.statsB.solved >= comparisonData.statsA.solved} 
                 t={t} 
                 icon={Star}
+                baselineLabel={t('baseline_period_a' as any)}
                />
                <CompareKPI 
                 title={t('avg_resolution_time')} 
@@ -314,15 +317,17 @@ export default function ComparisonEngine() {
                 isUp={comparisonData.statsB.avgTimeValue <= comparisonData.statsA.avgTimeValue} 
                 t={t} 
                 icon={Clock}
+                baselineLabel={t('baseline_period_a' as any)}
                />
                <CompareKPI 
-                title={t('sla_breach_count')} 
+                title={t('sla_breach_count' as any)} 
                 valA={comparisonData.statsA.slaBreaches.toLocaleString()} 
                 valB={comparisonData.statsB.slaBreaches.toLocaleString()} 
                 trend={comparisonData.calcTrend(comparisonData.statsA.slaBreaches, comparisonData.statsB.slaBreaches)} 
                 isUp={comparisonData.statsB.slaBreaches <= comparisonData.statsA.slaBreaches} 
                 t={t} 
                 icon={Zap}
+                baselineLabel={t('baseline_period_a' as any)}
                />
             </div>
 
@@ -334,13 +339,13 @@ export default function ComparisonEngine() {
                     <div className="flex justify-between items-center">
                        <div>
                           <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                            <BarChart3 className="w-4 h-4 text-primary" /> {t('cumulative_volume_comparison')}
+                            <BarChart3 className="w-4 h-4 text-primary" /> {t('cumulative_volume_comparison' as any)}
                           </CardTitle>
                           <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{isRtl ? 'تحليل حجم البلاغات التراكمي بين الفترتين' : 'Cumulative volume analysis between periods'}</CardDescription>
                        </div>
                        <div className="flex items-center gap-4 text-[9px] font-black uppercase">
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> {t('baseline_period')}</div>
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> {t('comparison_period')}</div>
+                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> {t('baseline_period' as any)}</div>
+                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> {t('comparison_period' as any)}</div>
                        </div>
                     </div>
                  </CardHeader>
@@ -375,7 +380,7 @@ export default function ComparisonEngine() {
                 <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                     <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <Target className="w-4 h-4 text-primary" /> {t('status_comparison')}
+                      <Target className="w-4 h-4 text-primary" /> {t('status_comparison' as any)}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-8">
@@ -398,7 +403,7 @@ export default function ComparisonEngine() {
                 <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                     <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <LayoutGrid className="w-4 h-4 text-primary" /> {t('total_load_comparison')}
+                      <LayoutGrid className="w-4 h-4 text-primary" /> {t('total_load_comparison' as any)}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-8">
@@ -432,11 +437,11 @@ export default function ComparisonEngine() {
             <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary transition-all hover:shadow-primary/10">
                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
                   <div className="flex items-center gap-5">
-                     <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20">
+                     <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shrink-0">
                         <TrendingUp className="w-8 h-8 text-primary" />
                      </div>
                      <div className="flex flex-col gap-1">
-                        <h3 className="text-lg font-black uppercase tracking-widest">{t('growth_operational_analysis')}</h3>
+                        <h3 className="text-lg font-black uppercase tracking-widest">{t('growth_operational_analysis' as any)}</h3>
                         <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
                            {comparisonData.statsB.avgTimeValue < comparisonData.statsA.avgTimeValue 
                              ? (isRtl ? `تظهر البيانات تحسناً ملحوظاً في زمن حل البلاغات بنسبة ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} في الفترة الحالية، مما يشير إلى زيادة الكفاءة.` : `Data shows a significant improvement in resolution time by ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)}, indicating higher efficiency.`)
@@ -445,7 +450,7 @@ export default function ComparisonEngine() {
                      </div>
                   </div>
                   <Button onClick={handleExport} className="bg-white/10 hover:bg-white/20 text-white font-black border-white/20 px-8 h-11 text-[10px] rounded-md backdrop-blur-md transition-all active:scale-95">
-                     {t('download_detailed_analysis')}
+                     {t('download_detailed_analysis' as any)}
                   </Button>
                </div>
                <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32 opacity-10" />
@@ -457,7 +462,7 @@ export default function ComparisonEngine() {
   );
 }
 
-function CompareKPI({ title, valA, valB, trend, isUp, t, icon: Icon }: any) {
+function CompareKPI({ title, valA, valB, trend, isUp, t, icon: Icon, baselineLabel }: any) {
   return (
     <Card className="border-none shadow-sm relative group overflow-hidden bg-card transition-all border border-border/50 rounded-xl hover:shadow-md">
       <CardContent className="p-4 flex flex-col gap-3">
@@ -467,7 +472,7 @@ function CompareKPI({ title, valA, valB, trend, isUp, t, icon: Icon }: any) {
         </div>
         <div className="flex items-end justify-between">
            <div className="flex flex-col">
-              <span className="text-[8px] font-bold text-primary opacity-60">{t('baseline_period')} (A): {valA}</span>
+              <span className="text-[8px] font-bold text-primary opacity-60">{baselineLabel}: {valA}</span>
               <span className="text-lg font-black tracking-tight font-mono ltr">{valB}</span>
            </div>
            <div className={cn(
