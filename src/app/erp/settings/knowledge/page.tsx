@@ -52,7 +52,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -218,6 +218,7 @@ export default function KnowledgeBase() {
   return (
     <Tabs 
       value={activeTab} 
+      onValueChange={(v: any) => setActiveTab(v)}
       className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" 
       dir={isRtl ? 'rtl' : 'ltr'}
     >
@@ -225,7 +226,7 @@ export default function KnowledgeBase() {
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-primary/10 rounded-md flex items-center justify-center text-primary border border-primary/10">
+            <div className="w-11 h-11 bg-primary/10 rounded-md flex items-center justify-center text-primary border border-primary/10 shadow-sm">
               <BookOpen className="w-5.5 h-5.5" />
             </div>
             <div className="flex flex-col">
@@ -234,23 +235,24 @@ export default function KnowledgeBase() {
             </div>
           </div>
           
-          <Button 
-            onClick={() => setActiveTab(activeTab === 'faq' ? 'source' : 'faq')}
-            variant="outline"
-            className="h-9 px-5 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
-          >
-            <ArrowRightLeft className="w-4 h-4" />
-            {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button 
+              onClick={() => setActiveTab(activeTab === 'faq' ? 'source' : 'faq')}
+              variant="outline"
+              className="h-9 px-5 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+              {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* 2. Control Toolbar (Sticky) */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-col md:flex-row items-center gap-3">
-          
-          {/* Right Group (Search & Add) */}
-          <div className="flex items-center gap-2 flex-1 w-full order-1">
+          {/* Right Group in RTL: Search & Add */}
+          <div className={cn("flex items-center gap-2 flex-1 w-full", isRtl ? "order-1" : "order-2")}>
             <div className="relative flex-1 group">
               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
               <Input 
@@ -274,8 +276,8 @@ export default function KnowledgeBase() {
             )}
           </div>
 
-          {/* Left Group (Filters & Tools) */}
-          <div className="flex items-center gap-2 w-full md:w-auto order-2">
+          {/* Left Group in RTL: Filters & Export */}
+          <div className={cn("flex items-center gap-2 w-full md:w-auto", isRtl ? "order-2" : "order-1")}>
             {activeTab === 'faq' && (
               <>
                 <Popover>
@@ -312,13 +314,13 @@ export default function KnowledgeBase() {
       </div>
 
       {/* 3. Content Area (Scrollable) */}
-      <div className="flex-1 overflow-hidden min-h-0 bg-muted/5 relative">
+      <div className="flex-1 overflow-hidden min-h-0 bg-muted/5 relative h-full">
         <TabsContent value="faq" forceMount className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col data-[state=inactive]:hidden">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
             <table className="relative border-separate border-spacing-0 w-full text-sm">
               <thead className="sticky top-0 z-30">
                 <tr className="bg-muted">
-                  <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                  <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)] w-1/2", isRtl ? "text-right" : "text-left")}>
                     {t('question')}
                   </th>
                   <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
@@ -334,11 +336,11 @@ export default function KnowledgeBase() {
                   <tr><td colSpan={3} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-30" /></td></tr>
                 ) : filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
                   <tr key={faq.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/20 last:border-0 h-16 group">
-                    <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
+                    <td className={cn("px-4 border-b border-border/30 w-1/2", isRtl ? "text-right" : "text-left")}>
                       <div className="flex items-center gap-3">
                          <div className="w-8 h-8 rounded-md bg-primary/5 text-primary flex items-center justify-center shrink-0 border border-primary/5 shadow-sm"><HelpCircle className="w-4 h-4" /></div>
                          <div className="flex flex-col gap-0.5">
-                            <span className="font-black text-[12px] text-foreground leading-tight line-clamp-1">{faq.question}</span>
+                            <span className="font-black text-[12px] text-foreground leading-tight line-clamp-2">{faq.question}</span>
                             <Badge variant="outline" className={cn("text-[8px] font-black uppercase border-none px-1.5 py-0.5 w-fit", faq.status === 'inactive' ? "bg-muted text-muted-foreground" : "bg-green-500/10 text-green-600")}>
                                {faq.status === 'inactive' ? (isRtl ? 'غير نشط' : 'Inactive') : (isRtl ? 'نشط' : 'Active')}
                             </Badge>
