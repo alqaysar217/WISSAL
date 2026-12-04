@@ -18,7 +18,8 @@ import {
   Clock,
   LayoutGrid,
   Check,
-  User
+  User,
+  Download
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -106,6 +107,30 @@ export default function TrashBin() {
       return matchesSearch && matchesType && matchesFrom && matchesTo;
     });
   }, [trashItems, search, typeFilter, dateFrom, dateTo]);
+
+  const handleExport = () => {
+    if (filteredItems.length === 0) return;
+    const headers = isRtl 
+      ? "المحتوى,المسار الأصلي,النوع,حُذف بواسطة,تاريخ الحذف\n"
+      : "Content,Original Path,Type,Deleted By,Deleted At\n";
+    
+    const rows = filteredItems.map(item => {
+      const content = item.originalData?.name || item.originalData?.question || item.originalData?.referenceNumber || item.id;
+      const deletedAt = item.deletedAt ? format(item.deletedAt.toDate(), 'yyyy-MM-dd HH:mm') : '---';
+      return `"${content}","${item.originalPath}","${item.entityType}","${item.deletedByName}","${deletedAt}"`;
+    }).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `trash_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
+    toast({
+      title: isRtl ? "تم التصدير" : "Exported",
+      description: isRtl ? "تم تحميل ملف المحذوفات بنجاح." : "Trash export file downloaded successfully."
+    });
+  };
 
   const executeAction = async () => {
     if (!firestore || !targetItem || !confirmType) return;
@@ -235,6 +260,14 @@ export default function TrashBin() {
              ))}
           </PopoverContent>
         </Popover>
+
+        <Button 
+          variant="outline" 
+          onClick={handleExport}
+          className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm shrink-0"
+        >
+          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+        </Button>
 
         <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive" onClick={() => {setSearch(''); setTypeFilter('all'); setDateFrom(''); setDateTo('');}}>
           <RotateCcw className="w-4 h-4" />
@@ -372,3 +405,4 @@ export default function TrashBin() {
     </div>
   );
 }
+
