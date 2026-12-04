@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -38,7 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -219,8 +220,13 @@ export default function KnowledgeBase() {
   if (!mounted) return null;
 
   return (
-    <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header Section - Zero extra spacing */}
+    <Tabs 
+      value={activeTab} 
+      onValueChange={(v: any) => setActiveTab(v)} 
+      className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" 
+      dir={isRtl ? 'rtl' : 'ltr'}
+    >
+      {/* Header Section - Sticky */}
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -229,7 +235,7 @@ export default function KnowledgeBase() {
             </div>
             <div className="flex flex-col">
               <h1 className="text-xl font-black text-foreground tracking-tight uppercase leading-none mb-1">{t('knowledge_base')}</h1>
-              <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider opacity-60">إدارة المراجع واختصارات الردود الذكية</p>
+              <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider opacity-60">إدارة المراجع واختصارات الردود لضمان جودة الردود الذكية</p>
             </div>
           </div>
           
@@ -239,24 +245,24 @@ export default function KnowledgeBase() {
             className="h-9 px-5 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
           >
             <ArrowRightLeft className="w-4 h-4" />
-            {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
+            {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة العام' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
           </Button>
         </div>
       </div>
 
-      {/* Unified Toolbar - Sticky & Compact */}
-      <div className="shrink-0 bg-card/90 backdrop-blur-md border-b sticky top-0 z-40 py-2">
-        <div className="flex flex-col md:flex-row items-center gap-4">
+      {/* Toolbar Section - Sticky */}
+      <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
+        <div className="flex flex-col md:flex-row items-center gap-3">
           
-          {/* Group 1: Search & Main Action (Right in RTL) */}
-          <div className="flex items-center gap-2.5 flex-1 w-full order-1">
+          {/* Right Group (Search & Main Action) */}
+          <div className="flex items-center gap-2 flex-1 w-full order-1">
             <div className="relative flex-1 group">
               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
               <Input 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className={cn("h-10 bg-background border-border/50 rounded-md text-[11px] font-bold focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "pr-10" : "pl-10")} 
-                placeholder={isRtl ? 'ابحث في قاعدة المعرفة...' : 'Search knowledge base...'} 
+                placeholder={isRtl ? 'ابحث في محتوى الأسئلة...' : 'Search questions...'} 
               />
             </div>
 
@@ -268,12 +274,12 @@ export default function KnowledgeBase() {
             
             {activeTab === 'source' && (
               <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
-                {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('publish_now')}</>}
+                {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {isRtl ? 'تحديث الذكاء الاصطناعي' : 'Update AI'}</>}
               </Button>
             )}
           </div>
 
-          {/* Group 2: Tools (Left in RTL) */}
+          {/* Left Group (Filters & Tools) */}
           <div className="flex items-center gap-2 w-full md:w-auto order-2">
             {activeTab === 'faq' && (
               <>
@@ -285,12 +291,12 @@ export default function KnowledgeBase() {
                   </PopoverTrigger>
                   <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
                     <div className="space-y-4">
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                      <div className="space-y-1">
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</Label>
                         <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
                       </div>
-                      <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                      <div className="space-y-1">
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</Label>
                         <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
                       </div>
                     </div>
@@ -307,18 +313,16 @@ export default function KnowledgeBase() {
               </>
             )}
           </div>
-
         </div>
       </div>
 
-      {/* Content Area - Fixed layout */}
-      <div className="flex-1 overflow-hidden min-h-0 bg-muted/5">
+      {/* Content Container - Fixed Height */}
+      <div className="flex-1 overflow-hidden min-h-0">
         <TabsContent value="faq" className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
             <table className="relative border-separate border-spacing-0 w-full text-sm">
               <thead className="sticky top-0 z-30">
                 <tr className="bg-muted">
-                  {/* Corrected Order: Question (Right), Answer (Middle), Actions (Left) */}
                   <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                     {t('question')}
                   </th>
@@ -332,7 +336,7 @@ export default function KnowledgeBase() {
               </thead>
               <tbody className="bg-card">
                 {isFaqsLoading ? (
-                  <tr><td colSpan={3} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
+                  <tr><td colSpan={3} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-30" /></td></tr>
                 ) : filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
                   <tr key={faq.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/20 last:border-0 h-16">
                     <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
@@ -380,8 +384,8 @@ export default function KnowledgeBase() {
         </TabsContent>
 
         <TabsContent value="source" className="m-0 h-full border-none outline-none focus-visible:ring-0 overflow-y-auto custom-scrollbar p-6">
-          <Card className="border-none shadow-sm bg-card rounded-md overflow-hidden border border-border/50">
-            <CardHeader className="bg-muted/10 border-b pb-4">
+          <Card className="border-none shadow-sm bg-card rounded-md overflow-hidden border border-border/50 h-full flex flex-col">
+            <CardHeader className="bg-muted/10 border-b pb-4 shrink-0">
                <div className="flex justify-between items-center">
                   <div className="space-y-1">
                     <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
@@ -392,13 +396,13 @@ export default function KnowledgeBase() {
                   <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[9px] font-black uppercase px-3 py-1 rounded-sm">V 1.2.0</Badge>
                </div>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="p-0 flex-1 min-h-0">
                {isSourceLoading ? (
-                 <div className="min-h-[400px] flex items-center justify-center opacity-20"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
+                 <div className="h-full flex items-center justify-center opacity-20"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
                ) : (
                  <Textarea 
                     className={cn(
-                      "min-h-[600px] resize-none text-[13px] font-medium leading-relaxed bg-transparent border-none focus-visible:ring-0 p-8 shadow-inner transition-all",
+                      "h-full min-h-[400px] resize-none text-[13px] font-medium leading-relaxed bg-transparent border-none focus-visible:ring-0 p-8 shadow-inner transition-all",
                       isRtl ? "text-right" : "text-left"
                     )}
                     placeholder="أدخل نصوص السياسات، الإجراءات، والتعليمات المصرفية هنا..."
@@ -462,3 +466,4 @@ export default function KnowledgeBase() {
     </Tabs>
   );
 }
+
