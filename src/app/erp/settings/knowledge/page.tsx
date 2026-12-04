@@ -220,23 +220,23 @@ export default function KnowledgeBase() {
 
   return (
     <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header Section */}
-      <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-4">
+      {/* Header Section - Zero extra spacing */}
+      <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center text-primary border border-primary/10 shadow-sm">
-              <BookOpen className="w-6 h-6" />
+            <div className="w-11 h-11 bg-primary/10 rounded-md flex items-center justify-center text-primary border border-primary/10 shadow-sm">
+              <BookOpen className="w-5.5 h-5.5" />
             </div>
             <div className="flex flex-col">
-              <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('knowledge_base')}</h1>
-              <p className="text-muted-foreground text-xs font-medium">إدارة المراجع واختصارات الردود لضمان جودة الردود الذكية</p>
+              <h1 className="text-xl font-black text-foreground tracking-tight uppercase leading-none mb-1">{t('knowledge_base')}</h1>
+              <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-wider opacity-60">إدارة المراجع واختصارات الردود الذكية</p>
             </div>
           </div>
           
           <Button 
             onClick={() => setActiveTab(activeTab === 'faq' ? 'source' : 'faq')}
             variant="outline"
-            className="h-10 px-6 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
+            className="h-9 px-5 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
           >
             <ArrowRightLeft className="w-4 h-4" />
             {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
@@ -244,43 +244,43 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* Unified Toolbar - Sticky */}
-      <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
+      {/* Unified Toolbar - Sticky & Compact */}
+      <div className="shrink-0 bg-card/90 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-col md:flex-row items-center gap-4">
           
-          {/* Work Tools (Search & Add) - Right in RTL */}
-          <div className="flex items-center gap-3 flex-1 w-full">
+          {/* Group 1: Search & Main Action (Right in RTL) */}
+          <div className="flex items-center gap-2.5 flex-1 w-full order-1">
             <div className="relative flex-1 group">
               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
               <Input 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "pr-10" : "pl-10")} 
-                placeholder={isRtl ? 'ابحث في الأسئلة أو الإجابات...' : 'Search questions or answers...'} 
+                className={cn("h-10 bg-background border-border/50 rounded-md text-[11px] font-bold focus:ring-4 focus:ring-primary/5 transition-all", isRtl ? "pr-10" : "pl-10")} 
+                placeholder={isRtl ? 'ابحث في قاعدة المعرفة...' : 'Search knowledge base...'} 
               />
             </div>
 
             {activeTab === 'faq' && (
-              <Button onClick={openAddDialog} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
+              <Button onClick={openAddDialog} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
                 <Plus className="w-4 h-4" /> {t('add_faq')}
               </Button>
             )}
             
             {activeTab === 'source' && (
-              <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
+              <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
                 {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('publish_now')}</>}
               </Button>
             )}
           </div>
 
-          {/* Nav & Filters - Left in RTL */}
-          <div className="flex items-center gap-3 w-full md:w-auto">
+          {/* Group 2: Tools (Left in RTL) */}
+          <div className="flex items-center gap-2 w-full md:w-auto order-2">
             {activeTab === 'faq' && (
-              <div className="flex items-center gap-2">
+              <>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
-                      <Calendar className="w-4 h-4" /> {t('period')}
+                      <Calendar className="w-4 h-4 text-primary" /> {t('period')}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
@@ -304,26 +304,21 @@ export default function KnowledgeBase() {
                 <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
                   <RotateCcw className="w-4 h-4" />
                 </Button>
-              </div>
+              </>
             )}
-
-            <TabsList className="bg-muted/40 p-1 rounded-md border border-border/50 h-10 shrink-0">
-               <TabsTrigger value="faq" className="text-[11px] font-black data-[state=active]:bg-card data-[state=active]:shadow-sm px-4 h-full rounded-md">{t('faq_shortcuts')}</TabsTrigger>
-               <TabsTrigger value="source" className="text-[11px] font-black data-[state=active]:bg-card data-[state=active]:shadow-sm px-4 h-full rounded-md">{t('knowledge_source')}</TabsTrigger>
-            </TabsList>
           </div>
 
         </div>
       </div>
 
-      {/* Content Area */}
-      <div className="flex-1 overflow-hidden min-h-0">
+      {/* Content Area - Fixed layout */}
+      <div className="flex-1 overflow-hidden min-h-0 bg-muted/5">
         <TabsContent value="faq" className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
             <table className="relative border-separate border-spacing-0 w-full text-sm">
               <thead className="sticky top-0 z-30">
                 <tr className="bg-muted">
-                  {/* Correct Order: Question (Right), Answer (Middle), Actions (Left) */}
+                  {/* Corrected Order: Question (Right), Answer (Middle), Actions (Left) */}
                   <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                     {t('question')}
                   </th>
@@ -465,19 +460,5 @@ export default function KnowledgeBase() {
         </DialogContent>
       </Dialog>
     </Tabs>
-  );
-}
-
-function CompactStat({ label, value, color, icon: Icon }: any) {
-  return (
-    <div className="flex items-center gap-2.5">
-       <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}>
-         <Icon className={cn("w-4 h-4", color)} />
-       </div>
-       <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span>
-          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
-       </div>
-    </div>
   );
 }
