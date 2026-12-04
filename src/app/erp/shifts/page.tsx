@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Clock, 
   Save,
@@ -81,7 +81,7 @@ import { collection, query, where, serverTimestamp, doc } from 'firebase/firesto
 import { format } from 'date-fns';
 
 export default function ShiftsManagement() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, getDeptName } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -242,6 +242,33 @@ export default function ShiftsManagement() {
       setItemToDelete(null);
       setDeleteType(null);
     }
+  };
+
+  const handleResetActivity = () => {
+    setActivitySearch('');
+    setActivityStatusFilter('all');
+    setActivityDateFrom('');
+    setActivityDateTo('');
+  };
+
+  const handleExportActivity = () => {
+    if (filteredAssignments.length === 0) return;
+    const headers = isRtl 
+      ? "الموظف,القسم,الوردية,الحالة,التاريخ\n"
+      : "Staff Name,Department,Shift,Status,Date\n";
+    
+    const rows = filteredAssignments.map(a => {
+      const statusStr = a.status === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'غير نشط' : 'Inactive');
+      const deptStr = getDeptName(a.staffDept);
+      return `"${a.staffName}","${deptStr}","${isRtl ? a.shiftNameAr : a.shiftNameEn}","${statusStr}","${a.date}"`;
+    }).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `shift_assignments_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
   };
 
   const filteredStaffForSearch = useMemo(() => {
@@ -453,7 +480,7 @@ export default function ShiftsManagement() {
                       </td>
                       <td className="px-4 border-b border-border/30">
                         <Badge variant="outline" className="text-[9px] font-bold border-none bg-muted/40 text-muted-foreground px-2 py-1 uppercase tracking-tighter">
-                          {t(item.staffDept as any)}
+                          {getDeptName(item.staffDept)}
                         </Badge>
                       </td>
                       <td className="px-4 border-b border-border/30 text-[11px] font-bold text-muted-foreground uppercase">{isRtl ? item.shiftNameAr : item.shiftNameEn}</td>
@@ -690,3 +717,4 @@ export default function ShiftsManagement() {
     </div>
   );
 }
+
