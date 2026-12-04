@@ -24,6 +24,7 @@ export const ar = {
   staff_sessions: "جلسات الموظفين",
   reports: "التقارير والإحصائيات",
   staff_performance: "أداء الموظفين",
+  staff_performance_desc: "تحليل ومراقبة إنتاجية طاقم العمل في معالجة البلاغات وتتبع مؤشرات الكفاءة",
   period_comparison: "مقارنة الفترات",
   settings: "الإعدادات العامة",
   knowledge_base: "قاعدة المعرفة",
@@ -520,4 +521,14 @@ export const ar = {
   download_detailed_analysis: "تحميل التحليل الفني التفصيلي",
   configure_comparison_periods: "إعداد فترات المقارنة",
   save_periods: "حفظ ومقارنة الفترات",
+
+  // أداء الموظفين
+  view_analytics: "عرض التحليلات",
+  view_table: "عرض الجدول",
+  performance_score: "مؤشر الأداء",
+  avg_response_time: "متوسط زمن الاستجابة",
+  solved: "تم الحل",
+  in_progress: "قيد المعالجة",
+  rejected: "مرفوض",
+  referred: "مُحوّل",
 }

@@ -23,6 +23,7 @@ export const en = {
   staff_sessions: "Staff Sessions",
   reports: "Reports & Stats",
   staff_performance: "Staff Performance",
+  staff_performance_desc: "Analyze and monitor staff productivity in handling complaints and track efficiency KPIs",
   period_comparison: "Period Comparison",
   settings: "General Settings",
   knowledge_base: "Knowledge Base",
@@ -439,7 +440,7 @@ export const en = {
   timeline_chat: "Timeline & Solution",
   technical_info: "Technical Info",
   submitted_on: "Submitted On",
-  entry_channel_label: "Entry Channel",
+  entry_channel_label: "Channel",
   no_results_found: "No matching results",
   no_results_desc: "Try changing search or filter criteria to find what you need.",
   new: "New",
@@ -498,4 +499,14 @@ export const en = {
   download_detailed_analysis: "Download Detailed Technical Analysis",
   configure_comparison_periods: "Configure Comparison Periods",
   save_periods: "Save & Compare",
+
+  // Staff Performance
+  view_analytics: "View Analytics",
+  view_table: "View Table",
+  performance_score: "Perf Score",
+  avg_response_time: "Avg Res Time",
+  solved: "Solved",
+  in_progress: "In Progress",
+  rejected: "Rejected",
+  referred: "Referred",
 }
