@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,62 +11,158 @@ import {
   Users,
   ShieldCheck,
   Loader2,
-  AlertTriangle
+  AlertTriangle,
+  Globe,
+  Check
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useMemoFirebase } from '@/firebase';
+import { 
+  doc, 
+  onSnapshot, 
+  setDoc, 
+  serverTimestamp, 
+  collection, 
+  query, 
+  where, 
+  getDocs, 
+  writeBatch 
+} from 'firebase/firestore';
 
 export default function NotificationManagement() {
   const { t, lang } = useERP();
   const { toast } = useToast();
+  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isSendingCustomer, setIsSendingCustomer] = useState(false);
-  const [isSendingStaff, setIsSendingStaff] = useState(false);
-
   const isRtl = lang === 'ar';
+
+  // System Settings State
+  const [settings, setSettings] = useState({
+    isCustomerNotificationsEnabled: true,
+    isStaffNotificationsEnabled: true
+  });
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+
+  // Broadcast States - Customer
+  const [custTitleAr, setCustTitleAr] = useState('');
+  const [custBodyAr, setCustBodyAr] = useState('');
+  const [isSendingCustomer, setIsSendingCustomer] = useState(false);
+
+  // Broadcast States - Staff
+  const [staffTitleAr, setStaffTitleAr] = useState('');
+  const [staffBodyAr, setStaffBodyAr] = useState('');
+  const [isSendingStaff, setIsSendingStaff] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-  }, []);
-
-  const handleSaveSettings = () => {
-    setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
-      toast({
-        title: isRtl ? 'تم الحفظ' : 'Saved',
-        description: isRtl ? 'تم تحديث إعدادات الإشعارات بنجاح' : 'Notification settings updated successfully',
+    if (firestore) {
+      const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          setSettings({
+            isCustomerNotificationsEnabled: data.isCustomerNotificationsEnabled ?? true,
+            isStaffNotificationsEnabled: data.isStaffNotificationsEnabled ?? true
+          });
+        }
       });
-    }, 1000);
+      return () => unsub();
+    }
+  }, [firestore]);
+
+  const handleToggleSetting = async (key: string, value: boolean) => {
+    if (!firestore) return;
+    try {
+      await setDoc(doc(firestore, 'settings', 'system'), {
+        [key]: value,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      
+      toast({
+        variant: "success",
+        title: isRtl ? "تم التحديث" : "Setting Updated",
+        description: isRtl ? "تم تغيير سياسة الإشعارات بنجاح." : "Notification policy changed successfully."
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to update setting" });
+    }
   };
 
-  const handleSendToCustomers = () => {
-    setIsSendingCustomer(true);
-    setTimeout(() => {
-      setIsSendingCustomer(false);
-      toast({
-        title: isRtl ? 'تم الإرسال' : 'Sent',
-        description: isRtl ? 'تم إرسال التعميم لكافة العملاء بنجاح' : 'Broadcast sent to all customers successfully',
-      });
-    }, 1500);
-  };
+  const handleBroadcast = async (target: 'CUSTOMER' | 'STAFF') => {
+    if (!firestore) return;
+    
+    const isCust = target === 'CUSTOMER';
+    const title = isCust ? custTitleAr : staffTitleAr;
+    const body = isCust ? custBodyAr : staffBodyAr;
 
-  const handleSendToStaff = () => {
-    setIsSendingStaff(true);
-    setTimeout(() => {
-      setIsSendingStaff(false);
-      toast({
-        title: isRtl ? 'تم الإرسال' : 'Sent',
-        description: isRtl ? 'تم إرسال التعميم لكافة الموظفين بنجاح' : 'Broadcast sent to all staff successfully',
+    if (!title || !body) {
+      toast({ 
+        variant: "warning", 
+        title: isRtl ? "بيانات ناقصة" : "Missing Info",
+        description: isRtl ? "يرجى كتابة العنوان والمحتوى للتعميم." : "Please write title and body for the broadcast."
       });
-    }, 1500);
+      return;
+    }
+
+    isCust ? setIsSendingCustomer(true) : setIsSendingStaff(true);
+
+    try {
+      // 1. Fetch Target Users
+      const usersRef = collection(firestore, 'users');
+      const q = isCust 
+        ? query(usersRef, where('role', '==', 'CUSTOMER'))
+        : query(usersRef, where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']));
+      
+      const userSnap = await getDocs(q);
+      if (userSnap.empty) {
+        toast({ title: isRtl ? "لا يوجد مستخدمين" : "No users found" });
+        return;
+      }
+
+      // 2. Create Notifications in Batches (Firestore limit 500)
+      const batch = writeBatch(firestore);
+      userSnap.docs.forEach((userDoc) => {
+        const notifRef = doc(collection(firestore, 'notifications'));
+        batch.set(notifRef, {
+          userId: userDoc.id,
+          titleAr: title,
+          titleEn: title, // Simplified: using same for both for prototype
+          bodyAr: body,
+          bodyEn: body,
+          type: isCust ? 'SYSTEM' : 'SECURITY',
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      });
+
+      await batch.commit();
+
+      // 3. Success Feedback
+      toast({
+        variant: "success",
+        title: isRtl ? "تم البث بنجاح" : "Broadcast Successful",
+        description: isRtl 
+          ? `تم إرسال التعميم إلى ${userSnap.size} مستخدم بنجاح.` 
+          : `Circular sent to ${userSnap.size} users successfully.`
+      });
+
+      // Clear form
+      if (isCust) { setCustTitleAr(''); setCustBodyAr(''); }
+      else { setStaffTitleAr(''); setStaffBodyAr(''); }
+
+    } catch (e: any) {
+      console.error(e);
+      toast({ variant: "destructive", title: "Broadcast Error", description: e.message });
+    } finally {
+      isCust ? setIsSendingCustomer(false) : setIsSendingStaff(false);
+    }
   };
 
   if (!mounted) return null;
@@ -83,9 +180,6 @@ export default function NotificationManagement() {
             <p className="text-muted-foreground text-xs font-medium">{isRtl ? 'التحكم المركزي في تنبيهات العملاء والنظام' : 'Central control for customer and system alerts'}</p>
           </div>
         </div>
-        <Button onClick={handleSaveSettings} disabled={isSaving} className="bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white text-xs rounded-md">
-          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('save_settings')}</>}
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-6">
@@ -102,7 +196,10 @@ export default function NotificationManagement() {
                    <Label className="text-sm font-black">{isRtl ? 'إشعارات تطبيق العملاء' : 'Customer App Notifications'}</Label>
                    <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'إرسال تنبيهات تلقائية للعميل عند تغيير حالة البلاغ أو الرد.' : 'Send automatic alerts to customers on status change or reply.'}</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch 
+                  checked={settings.isCustomerNotificationsEnabled} 
+                  onCheckedChange={(v) => handleToggleSetting('isCustomerNotificationsEnabled', v)} 
+                />
              </div>
              <div className="h-px bg-border/50" />
              <div className="flex items-center justify-between py-2">
@@ -110,7 +207,10 @@ export default function NotificationManagement() {
                    <Label className="text-sm font-black">{isRtl ? 'إشعارات النظام والموظفين' : 'System & Staff Notifications'}</Label>
                    <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'تنبيه الموظفين والمشرفين بالبلاغات الجديدة وتجاوز الـ SLA.' : 'Notify staff and supervisors of new complaints and SLA breaches.'}</p>
                 </div>
-                <Switch defaultChecked />
+                <Switch 
+                  checked={settings.isStaffNotificationsEnabled} 
+                  onCheckedChange={(v) => handleToggleSetting('isStaffNotificationsEnabled', v)} 
+                />
              </div>
           </CardContent>
         </Card>
@@ -124,15 +224,32 @@ export default function NotificationManagement() {
              <CardDescription className="text-[10px] font-bold">{isRtl ? 'تنبيه فوري يظهر لكافة العملاء داخل التطبيق' : 'Instant notification for all app users'}</CardDescription>
           </CardHeader>
           <CardContent className="p-6 space-y-4">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص الرسالة للعملاء' : 'Message Content'}</Label>
-                <Textarea 
-                  className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-primary/5 focus:bg-background transition-all rounded-lg" 
-                  placeholder={isRtl ? 'اكتب الرسالة التي تود ظهورها لكافة العملاء...' : 'Type message for all customers...'}
-                />
+             <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'عنوان التعميم' : 'Broadcast Title'}</Label>
+                   <Input 
+                     value={custTitleAr}
+                     onChange={e => setCustTitleAr(e.target.value)}
+                     className="h-11 font-bold text-xs bg-muted/20 border-primary/5 focus:bg-background rounded-lg"
+                     placeholder={isRtl ? 'مثلاً: تحديث هام في سياسة التحويل' : 'e.g. Important update in transfer policy'}
+                   />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص الرسالة للعملاء' : 'Message Content'}</Label>
+                   <Textarea 
+                     value={custBodyAr}
+                     onChange={e => setCustBodyAr(e.target.value)}
+                     className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-primary/5 focus:bg-background transition-all rounded-lg" 
+                     placeholder={isRtl ? 'اكتب الرسالة التي تود ظهورها لكافة العملاء...' : 'Type message for all customers...'}
+                   />
+                </div>
              </div>
              <div className="flex justify-end">
-                <Button onClick={handleSendToCustomers} disabled={isSendingCustomer} className="h-10 px-8 gap-2 bg-primary text-white font-black text-[10px] rounded-md shadow-lg shadow-primary/10">
+                <Button 
+                  onClick={() => handleBroadcast('CUSTOMER')} 
+                  disabled={isSendingCustomer} 
+                  className="h-10 px-8 gap-2 bg-primary text-white font-black text-[10px] rounded-md shadow-lg shadow-primary/10 active:scale-95 transition-all"
+                >
                    {isSendingCustomer ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> {isRtl ? 'إرسال للعملاء الآن' : 'Send to Customers'}</>}
                 </Button>
              </div>
@@ -148,15 +265,32 @@ export default function NotificationManagement() {
              <CardDescription className="text-[10px] font-bold">{isRtl ? 'إرسال تنبيه إداري يظهر لكافة موظفي النظام' : 'Send administrative alert to all system staff'}</CardDescription>
           </CardHeader>
           <CardContent className="p-6 space-y-4">
-             <div className="space-y-2">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص التعميم الإداري' : 'Admin Circular Content'}</Label>
-                <Textarea 
-                  className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-primary/5 focus:bg-background transition-all rounded-lg" 
-                  placeholder={isRtl ? 'اكتب التعليمات الإدارية الجديدة هنا...' : 'Type administrative instructions here...'}
-                />
+             <div className="grid grid-cols-1 gap-4">
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'عنوان التنبيه الإداري' : 'Admin Circular Title'}</Label>
+                   <Input 
+                     value={staffTitleAr}
+                     onChange={e => setStaffTitleAr(e.target.value)}
+                     className="h-11 font-bold text-xs bg-muted/20 border-orange-500/10 focus:bg-background rounded-lg"
+                     placeholder={isRtl ? 'مثلاً: تعليمات الوردية المسائية' : 'e.g. Evening shift instructions'}
+                   />
+                </div>
+                <div className="space-y-2">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص التعميم الإداري' : 'Admin Circular Content'}</Label>
+                   <Textarea 
+                     value={staffBodyAr}
+                     onChange={e => setStaffBodyAr(e.target.value)}
+                     className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-orange-500/10 focus:bg-background transition-all rounded-lg" 
+                     placeholder={isRtl ? 'اكتب التعليمات الإدارية الجديدة هنا...' : 'Type administrative instructions here...'}
+                   />
+                </div>
              </div>
              <div className="flex justify-end">
-                <Button onClick={handleSendToStaff} disabled={isSendingStaff} className="h-10 px-8 gap-2 bg-orange-600 hover:bg-orange-700 text-white font-black text-[10px] rounded-md shadow-lg shadow-orange-500/10">
+                <Button 
+                  onClick={() => handleBroadcast('STAFF')} 
+                  disabled={isSendingStaff} 
+                  className="h-10 px-8 gap-2 bg-orange-600 hover:bg-orange-700 text-white font-black text-[10px] rounded-md shadow-lg shadow-orange-500/10 active:scale-95 transition-all"
+                >
                    {isSendingStaff ? <Loader2 className="w-4 h-4 animate-spin" /> : <><MessageSquare className="w-3.5 h-3.5" /> {isRtl ? 'إرسال للموظفين الآن' : 'Send to Staff'}</>}
                 </Button>
              </div>
@@ -166,8 +300,8 @@ export default function NotificationManagement() {
 
       {/* Security Footer Note */}
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm mt-4">
-         <div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0">
-            <AlertTriangle className="w-5 h-5" />
+         <div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
+            <AlertTriangle className="w-5 h-5 text-orange-500" />
          </div>
          <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول البث العام' : 'Public Broadcast Protocol'}</p>
