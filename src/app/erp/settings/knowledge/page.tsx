@@ -20,7 +20,8 @@ import {
   RotateCcw,
   Trash2,
   XCircle,
-  Clock
+  Clock,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -248,16 +249,16 @@ export default function KnowledgeBase() {
             className="h-10 px-6 font-black gap-2 border-primary/20 bg-card hover:bg-primary/5 text-primary rounded-md shadow-sm transition-all text-xs"
           >
             <ArrowRightLeft className="w-4 h-4" />
-            {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة العام' : 'Switch to Master Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
+            {activeTab === 'faq' ? (isRtl ? 'الانتقال لمصدر المعرفة' : 'Switch to Source') : (isRtl ? 'الانتقال للأسئلة الشائعة' : 'Switch to FAQs')}
           </Button>
         </div>
       </div>
 
-      {/* 2. Toolbar - Fixed and Direction Aware */}
+      {/* 2. Toolbar - Sticky and Compact */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* Right Side Tools in Arabic (Start of Flow) */}
+          {/* Work Tools (Search & Add) on the Right (Natural RTL Start) */}
           <div className="relative flex-1 min-w-[280px] group">
             <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
             <Input 
@@ -268,54 +269,63 @@ export default function KnowledgeBase() {
             />
           </div>
 
-          {activeTab === 'faq' && (
-            <div className="flex items-center gap-2">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
-                    <Calendar className="w-4 h-4" /> {t('period')}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                      <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
+          <div className="flex items-center gap-2">
+            {activeTab === 'faq' && (
+              <>
+                <Button onClick={openAddDialog} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
+                  <Plus className="w-4 h-4" /> {t('add_faq')}
+                </Button>
+
+                <div className="h-6 w-px bg-border/50 mx-1" />
+
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
+                      <Calendar className="w-4 h-4" /> {t('period')}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
+                        <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
+                        <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                      <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border text-xs font-bold bg-background outline-none" />
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
+                  </PopoverContent>
+                </Popover>
 
-              <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm transition-all">
-                <Download className="w-4 h-4 text-green-600" /> {t('export')}
+                <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted rounded-md shadow-sm transition-all">
+                  <Download className="w-4 h-4 text-green-600" /> {t('export')}
+                </Button>
+
+                <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
+                  <RotateCcw className="w-4 h-4" />
+                </Button>
+              </>
+            )}
+
+            {activeTab === 'source' && (
+              <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
+                {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('publish_now')}</>}
               </Button>
+            )}
+          </div>
 
-              <div className="h-6 w-px bg-border/50 mx-1" />
+          {/* Navigation Tabs moved to Left (End of RTL flow) */}
+          <div className="flex-1" />
+          <TabsList className="bg-muted/40 p-1 rounded-lg border border-border/50 h-10 shrink-0">
+             <TabsTrigger value="faq" className="text-[11px] font-black data-[state=active]:bg-card data-[state=active]:shadow-sm px-4 h-full rounded-md">{t('faq_shortcuts')}</TabsTrigger>
+             <TabsTrigger value="source" className="text-[11px] font-black data-[state=active]:bg-card data-[state=active]:shadow-sm px-4 h-full rounded-md">{t('knowledge_source')}</TabsTrigger>
+          </TabsList>
 
-              <Button onClick={openAddDialog} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
-                <Plus className="w-4 h-4" /> {t('add_faq')}
-              </Button>
-
-              {/* Reset button moved to the end as requested */}
-              <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
-                <RotateCcw className="w-4 h-4" />
-              </Button>
-            </div>
-          )}
-
-          {activeTab === 'source' && (
-            <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
-              {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('publish_now')}</>}
-            </Button>
-          )}
         </div>
       </div>
 
-      {/* 3. Content Area - Scrollable with Sticky Table Header */}
+      {/* 3. Content Area - Reordered Table Columns */}
       <div className="flex-1 overflow-hidden min-h-0">
         <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="h-full flex flex-col">
           
@@ -324,14 +334,15 @@ export default function KnowledgeBase() {
               <table className="relative border-separate border-spacing-0 w-full text-sm">
                 <thead className="sticky top-0 z-30">
                   <tr className="bg-muted">
-                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
-                      {t('question')}
+                    {/* Reverse Column Order: Actions First (on Right), then Answer, then Question (on Left) */}
+                    <th className="sticky top-0 z-30 bg-muted border-b h-12 text-center font-black uppercase text-[10px] tracking-widest w-24 shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">
+                      {t('actions')}
                     </th>
                     <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                       {t('answer')}
                     </th>
-                    <th className="sticky top-0 z-30 bg-muted border-b h-12 text-center font-black uppercase text-[10px] tracking-widest w-20 shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">
-                      {t('actions')}
+                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                      {t('question')}
                     </th>
                   </tr>
                 </thead>
@@ -340,18 +351,7 @@ export default function KnowledgeBase() {
                     <tr><td colSpan={3} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
                   ) : filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
                     <tr key={faq.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/20 last:border-0 h-16">
-                      <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
-                        <div className="flex items-center gap-3">
-                           <div className="w-8 h-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shrink-0 border border-primary/5 shadow-sm"><HelpCircle className="w-4 h-4" /></div>
-                           <span className="font-black text-[12px] text-foreground leading-tight line-clamp-1">{faq.question}</span>
-                        </div>
-                      </td>
-                      <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
-                        <div className="flex items-center gap-3">
-                           <div className="w-8 h-8 rounded-lg bg-green-500/5 text-green-600 flex items-center justify-center shrink-0 border border-green-500/5 shadow-sm"><MessageSquare className="w-4 h-4" /></div>
-                           <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 italic">{faq.answer}</p>
-                        </div>
-                      </td>
+                      {/* Reversed Content Body */}
                       <td className="px-4 border-b border-border/30 text-center">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -367,6 +367,18 @@ export default function KnowledgeBase() {
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
+                      </td>
+                      <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
+                        <div className="flex items-center gap-3">
+                           <div className="w-8 h-8 rounded-lg bg-green-500/5 text-green-600 flex items-center justify-center shrink-0 border border-green-500/5 shadow-sm"><MessageSquare className="w-4 h-4" /></div>
+                           <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 italic">{faq.answer}</p>
+                        </div>
+                      </td>
+                      <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
+                        <div className="flex items-center gap-3">
+                           <div className="w-8 h-8 rounded-lg bg-primary/5 text-primary flex items-center justify-center shrink-0 border border-primary/5 shadow-sm"><HelpCircle className="w-4 h-4" /></div>
+                           <span className="font-black text-[12px] text-foreground leading-tight line-clamp-1">{faq.question}</span>
+                        </div>
                       </td>
                     </tr>
                   )) : (
