@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -17,7 +18,9 @@ import {
   FileText,
   Clock,
   ChevronDown,
-  Check
+  Check,
+  Loader2,
+  Inbox
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,20 +49,25 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, where } from 'firebase/firestore';
+import { format } from 'date-fns';
 
-// أنواع العمليات الرقابية (مفاتيح للترجمة)
-const actionTypes = ['LOGIN', 'UPDATE_COMPLAINT', 'DELETE_ITEM', 'VIEW_SENSITIVE', 'CHANGE_PERMISSION', 'EXPORT_DATA', 'SETTINGS_CHANGE'];
-
-const mockLogs = [
-  { id: '1', actor: 'أحمد المطور', action: 'تغيير حالة الشكوى', target: 'WD-2023-8842', time: '2024-05-20 10:30', type: 'UPDATE_COMPLAINT', severity: 'low' },
-  { id: '2', actor: 'سارة محمد', action: 'عرض مرفق حساس (هوية)', target: 'C-9902', time: '2024-05-20 10:15', type: 'VIEW_SENSITIVE', severity: 'high' },
-  { id: '3', actor: 'النظام', action: 'إغلاق تلقائي للوردية', target: 'Shift-22', time: '2024-05-20 09:00', type: 'SETTINGS_CHANGE', severity: 'medium' },
-  { id: '4', actor: 'أحمد المطور', action: 'تعديل صلاحيات موظف', target: 'عمر المختار', time: '2024-05-20 08:45', type: 'CHANGE_PERMISSION', severity: 'critical' },
-  { id: '5', actor: 'خالد بن علي', action: 'تصدير تقرير أداء الموظفين', target: 'All Staff Report', time: '2024-05-19 22:30', type: 'EXPORT_DATA', severity: 'medium' },
+// أنواع العمليات الرقابية المعتمة في النظام
+const actionTypes = [
+  'LOGIN', 
+  'UPDATE_COMPLAINT', 
+  'DELETE_ITEM', 
+  'VIEW_SENSITIVE', 
+  'CHANGE_PERMISSION', 
+  'EXPORT_DATA', 
+  'SETTINGS_CHANGE',
+  'SYSTEM_ACTION'
 ];
 
 export default function AuditLog() {
   const { t, lang } = useERP();
+  const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
   // Filter States
@@ -72,42 +80,53 @@ export default function AuditLog() {
     setMounted(true);
   }, []);
 
+  // جلب سجلات الرقابة الحقيقية من Firestore
+  const auditQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return query(collection(firestore, 'auditLogs'), orderBy('createdAt', 'desc'));
+  }, [firestore]);
+
+  const { data: rawLogs, isLoading } = useCollection(auditQuery);
+
   const isRtl = lang === 'ar';
 
   const filteredLogs = useMemo(() => {
-    return mockLogs.filter(log => {
+    if (!rawLogs) return [];
+    
+    return rawLogs.filter(log => {
       const matchesSearch = 
-        log.actor.toLowerCase().includes(search.toLowerCase()) || 
-        log.action.toLowerCase().includes(search.toLowerCase()) ||
-        log.target.toLowerCase().includes(search.toLowerCase());
+        log.actorName?.toLowerCase().includes(search.toLowerCase()) || 
+        log.action?.toLowerCase().includes(search.toLowerCase()) ||
+        log.target?.toLowerCase().includes(search.toLowerCase());
       
       const matchesType = typeFilter === 'all' || log.type === typeFilter;
       
-      const itemDate = new Date(log.time);
-      const matchesDateFrom = !dateFrom || itemDate >= new Date(dateFrom);
-      const matchesDateTo = !dateTo || itemDate <= new Date(dateTo);
+      const itemDate = log.createdAt?.toDate();
+      const itemDateStr = itemDate ? format(itemDate, 'yyyy-MM-dd') : '';
+      const matchesDateFrom = !dateFrom || itemDateStr >= dateFrom;
+      const matchesDateTo = !dateTo || itemDateStr <= dateTo;
 
       return matchesSearch && matchesType && matchesDateFrom && matchesDateTo;
     });
-  }, [search, typeFilter, dateFrom, dateTo]);
+  }, [rawLogs, search, typeFilter, dateFrom, dateTo]);
 
   const handleExport = () => {
+    if (filteredLogs.length === 0) return;
     const headers = isRtl 
       ? "المنفذ,الإجراء,الهدف,التاريخ,النوع,المستوى\n"
       : "Actor,Action,Target,Date,Type,Severity\n";
     
-    const rows = filteredLogs.map(log => 
-      `"${log.actor}","${log.action}","${log.target}",${log.time},${log.type},${log.severity}`
-    ).join("\n");
+    const rows = filteredLogs.map(log => {
+      const timeStr = log.createdAt ? format(log.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : '---';
+      return `"${log.actorName}","${log.action}","${log.target}",${timeStr},${log.type},${log.severity}`;
+    }).join("\n");
     
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.setAttribute('download', `audit_log_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
   };
 
   const handleReset = () => {
@@ -149,7 +168,6 @@ export default function AuditLog() {
       <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* 1. Search */}
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn(
               "absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary",
@@ -166,7 +184,6 @@ export default function AuditLog() {
             />
           </div>
 
-          {/* 2. Period Selection Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
@@ -177,27 +194,16 @@ export default function AuditLog() {
               <div className="space-y-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input 
-                    type="date" 
-                    value={dateFrom}
-                    onChange={(e) => setDateFrom(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
-                  />
+                  <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input 
-                    type="date" 
-                    value={dateTo}
-                    onChange={(e) => setDateTo(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none"
-                  />
+                  <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border border-input bg-background text-xs font-bold focus:ring-2 focus:ring-primary/20 outline-none" />
                 </div>
               </div>
             </PopoverContent>
           </Popover>
 
-          {/* 3. Action Type Filter */}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "")}>
@@ -230,25 +236,13 @@ export default function AuditLog() {
             </PopoverContent>
           </Popover>
 
-          {/* 4. Export */}
-          <Button 
-            variant="outline" 
-            onClick={handleExport}
-            className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0"
-          >
+          <Button variant="outline" onClick={handleExport} className="h-10 px-4 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
             <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
           </Button>
 
-          {/* 5. Reset */}
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" 
-            onClick={handleReset}
-          >
+          <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-destructive/5 rounded-md transition-all shrink-0" onClick={handleReset}>
             <RotateCcw className="w-4 h-4" />
           </Button>
-
         </div>
       </div>
 
@@ -266,33 +260,35 @@ export default function AuditLog() {
               </tr>
             </thead>
             <tbody className="bg-card">
-              {filteredLogs.length > 0 ? filteredLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20 last:border-0">
+              {isLoading ? (
+                <tr><td colSpan={5} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-30" /></td></tr>
+              ) : filteredLogs.length > 0 ? filteredLogs.map((log) => (
+                <tr key={log.id} className="hover:bg-primary/[0.02] transition-colors h-16 border-b-border/20 last:border-0">
                   <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs shadow-sm">{log.actor.charAt(0)}</div>
+                      <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs shadow-sm">{log.actorName?.charAt(0)}</div>
                       <div className="flex flex-col">
-                         <span className="text-xs font-black text-foreground">{log.actor}</span>
+                         <span className="text-xs font-black text-foreground">{log.actorName}</span>
                          <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t('staff_user')}</span>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
                      <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary rounded-md uppercase py-1 px-2.5">
-                        {t(log.type.toLowerCase() as any)}
+                        {t(log.type?.toLowerCase() as any)}
                      </Badge>
                   </td>
                   <td className="px-4 border-b border-border/30">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xs font-bold text-foreground leading-tight">{log.action}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 opacity-70">
+                    <div className="flex flex-col gap-0.5 max-w-xs">
+                      <span className="text-xs font-bold text-foreground leading-tight truncate">{log.action}</span>
+                      <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 opacity-70 truncate">
                          <Activity className="w-3 h-3" /> {log.target}
                       </span>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-[10px] font-mono text-muted-foreground ltr whitespace-nowrap">
                      <div className="flex items-center gap-2">
-                        <Clock className="w-3 h-3 text-muted-foreground/50" /> {log.time}
+                        <Clock className="w-3 h-3 text-muted-foreground/50" /> {log.createdAt ? format(log.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : '---'}
                      </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
@@ -306,8 +302,8 @@ export default function AuditLog() {
                 <tr>
                    <td colSpan={5} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
-                      <ShieldAlert className="w-12 h-12" />
-                      <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات مطابقة للبحث' : 'No logs matching your search'}</p>
+                      <Inbox className="w-12 h-12" />
+                      <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات رقابية حقيقية حالياً' : 'No real audit logs available'}</p>
                     </div>
                    </td>
                 </tr>

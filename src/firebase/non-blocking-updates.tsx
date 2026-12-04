@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -68,6 +69,30 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
 }
 
 /**
+ * Logs an administrative action to the audit log.
+ */
+export function logAuditAction(
+  db: Firestore, 
+  actor: { uid: string, name: string }, 
+  action: string, 
+  type: string, 
+  target: string, 
+  severity: 'low' | 'medium' | 'high' | 'critical'
+) {
+  addDoc(collection(db, 'auditLogs'), {
+    actorId: actor.uid,
+    actorName: actor.name,
+    action,
+    type,
+    target,
+    severity,
+    createdAt: serverTimestamp()
+  }).catch(err => {
+    console.error("Audit Logging Failed:", err);
+  });
+}
+
+/**
  * Moves a document to the trash collection instead of permanent deletion.
  */
 export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
@@ -87,6 +112,9 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
       deletedAt: serverTimestamp(),
       reason
     });
+
+    // Log the deletion action
+    logAuditAction(db, actor, `نقل عنصر لسلة المحذوفات (${entityType})`, 'DELETE_ITEM', originalPath, 'medium');
 
     await deleteDoc(docRef);
   } catch (error) {

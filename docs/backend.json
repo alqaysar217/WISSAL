@@ -94,6 +94,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["titleAr", "isRead"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "سجل العمليات الرقابية المصرفية",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "action": { "type": "string" },
+        "type": { "type": "string" },
+        "target": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorId", "action", "type", "severity"]
     }
   },
   "auth": {
@@ -119,6 +134,10 @@
     "/notifications/{notificationId}": {
       "schema": "Notification",
       "description": "سجل التنبيهات الخاصة بالمستخدمين"
+    },
+    "/auditLogs/{logId}": {
+      "schema": "AuditLog",
+      "description": "سجلات الرقابة والتدقيق الشاملة للعمليات الحساسة"
     }
   }
 }

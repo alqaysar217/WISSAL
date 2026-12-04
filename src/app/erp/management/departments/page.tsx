@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -57,7 +58,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFirestore, useCollection, useMemoFirebase, moveToTrash } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, moveToTrash, logAuditAction } from '@/firebase';
 import { collection, query, serverTimestamp, doc, where, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 export default function DepartmentsManagement() {
@@ -136,14 +137,21 @@ export default function DepartmentsManagement() {
   };
 
   const handleSave = async () => {
-    if (!nameAr || !nameEn) return;
+    if (!nameAr || !nameEn || !firestore || !userProfile) return;
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : nameEn.toLowerCase().replace(/\s+/g, '-');
     try {
       const docRef = doc(firestore, 'departments', deptId);
       const data = { nameAr, nameEn, id: deptId, updatedAt: serverTimestamp() };
-      if (editingDept) await updateDoc(docRef, data);
-      else await setDoc(docRef, { ...data, createdAt: serverTimestamp() }, { merge: true });
+      
+      if (editingDept) {
+        await updateDoc(docRef, data);
+        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, `تعديل بيانات القسم: ${nameAr}`, 'UPDATE_DEPT', deptId, 'medium');
+      } else {
+        await setDoc(docRef, { ...data, createdAt: serverTimestamp() }, { merge: true });
+        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, `إضافة قسم جديد: ${nameAr}`, 'CREATE_DEPT', deptId, 'medium');
+      }
+      
       setIsModalOpen(false);
       toast({ variant: "success", title: t('save') });
     } catch (e) {

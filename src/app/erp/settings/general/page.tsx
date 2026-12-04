@@ -1,3 +1,4 @@
+
 'use client';
 
 import { 
@@ -12,7 +13,8 @@ import {
   Zap,
   Cpu,
   MessageSquare,
-  ShieldCheck
+  ShieldCheck,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -28,6 +30,9 @@ import {
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { logAuditAction } from '@/firebase/non-blocking-updates';
+import { useFirestore } from '@/firebase';
+import { useState } from 'react';
 
 export default function GeneralSettings() {
   const { 
@@ -39,18 +44,37 @@ export default function GeneralSettings() {
     isAIAutomationEnabled, 
     setIsAIAutomationEnabled,
     isAIChatEnabled,
-    setIsAIChatEnabled
+    setIsAIChatEnabled,
+    userProfile
   } = useERP();
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const [isSaving, setIsSaving] = useState(false);
 
   const isRtl = lang === 'ar';
 
-  const handleSaveNotify = () => {
-    toast({
-      title: isRtl ? "تم الحفظ" : "Settings Saved",
-      description: isRtl ? "تم تحديث سياسات النظام والذكاء الاصطناعي بنجاح." : "System and AI policies updated successfully.",
-      variant: "success"
-    });
+  const handleSaveNotify = async () => {
+    if (!firestore || !userProfile) return;
+    setIsSaving(true);
+    
+    // توثيق العملية في سجل الرقابة
+    logAuditAction(
+      firestore, 
+      { uid: userProfile.uid, name: userProfile.name }, 
+      'تحديث إعدادات النظام والسياسات العامة', 
+      'SETTINGS_CHANGE', 
+      'System Global Configuration', 
+      'medium'
+    );
+
+    setTimeout(() => {
+      setIsSaving(false);
+      toast({
+        title: isRtl ? "تم الحفظ" : "Settings Saved",
+        description: isRtl ? "تم تحديث سياسات النظام والذكاء الاصطناعي بنجاح." : "System and AI policies updated successfully.",
+        variant: "success"
+      });
+    }, 800);
   };
 
   return (
@@ -181,8 +205,8 @@ export default function GeneralSettings() {
 
       {/* Footer Actions */}
       <div className="flex justify-end gap-3 pt-6 border-t border-border/50">
-        <Button onClick={handleSaveNotify} className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all text-white rounded-md text-xs">
-          <Save className="w-4 h-4" /> {t('save_settings')}
+        <Button onClick={handleSaveNotify} disabled={isSaving} className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-98 transition-all text-white rounded-md text-xs">
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('save_settings')}</>}
         </Button>
       </div>
     </div>

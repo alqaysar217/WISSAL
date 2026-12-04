@@ -25,6 +25,7 @@ import { useAuth, useFirestore, useUser } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { logAuditAction } from '@/firebase/non-blocking-updates';
 
 export default function ERPLoginPage() {
   const router = useRouter();
@@ -51,6 +52,7 @@ export default function ERPLoginPage() {
     if (!firestore) return;
     
     try {
+      // 1. التوثيق في سجل الجلسات
       await addDoc(collection(firestore, 'loginSessions'), {
         staffId: uid,
         staffName: userData.name,
@@ -62,9 +64,20 @@ export default function ERPLoginPage() {
           platform: navigator.platform,
           language: navigator.language
         },
-        location: 'المكلا، اليمن', // Mock location for dev
-        ip: '10.0.0.12' // Mock IP
+        location: 'المكلا، اليمن', 
+        ip: '10.0.0.12' 
       });
+
+      // 2. التوثيق في سجل الرقابة العام (Audit Log)
+      logAuditAction(
+        firestore, 
+        { uid, name: userData.name }, 
+        'تسجيل دخول ناجح للنظام الإداري', 
+        'LOGIN', 
+        `Device: ${navigator.platform}`, 
+        'low'
+      );
+
     } catch (e) {
       console.error("Session Recording Error:", e);
     }
@@ -90,7 +103,6 @@ export default function ERPLoginPage() {
         return;
       }
 
-      // توثيق الجلسة حقيقياً
       await recordLoginSession(user.uid, userData);
 
       toast({
