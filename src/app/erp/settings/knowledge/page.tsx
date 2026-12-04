@@ -16,7 +16,6 @@ import {
   HelpCircle,
   ArrowRightLeft,
   Calendar,
-  Filter,
   Download,
   RotateCcw,
   Trash2,
@@ -230,7 +229,7 @@ export default function KnowledgeBase() {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* 1. Primary Header (Fixed) */}
+      {/* 1. Header Section - Fixed */}
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -254,11 +253,11 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* 2. Toolbar & Filtering (Sticky) */}
+      {/* 2. Toolbar - Fixed and Direction Aware */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-wrap items-center gap-3">
           
-          {/* Action Tools - Start of Line in RTL (Right) */}
+          {/* Right Side Tools in Arabic (Start of Flow) */}
           <div className="relative flex-1 min-w-[280px] group">
             <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
             <Input 
@@ -270,8 +269,7 @@ export default function KnowledgeBase() {
           </div>
 
           {activeTab === 'faq' && (
-            <>
-              {/* Date Period Filter */}
+            <div className="flex items-center gap-2">
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
@@ -296,16 +294,17 @@ export default function KnowledgeBase() {
                 <Download className="w-4 h-4 text-green-600" /> {t('export')}
               </Button>
 
-              <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md" onClick={handleResetFilters}>
-                <RotateCcw className="w-4 h-4" />
-              </Button>
-
               <div className="h-6 w-px bg-border/50 mx-1" />
 
               <Button onClick={openAddDialog} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-xl shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
                 <Plus className="w-4 h-4" /> {t('add_faq')}
               </Button>
-            </>
+
+              {/* Reset button moved to the end as requested */}
+              <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+            </div>
           )}
 
           {activeTab === 'source' && (
@@ -316,7 +315,7 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* 3. Content Area - Tab Panels */}
+      {/* 3. Content Area - Scrollable with Sticky Table Header */}
       <div className="flex-1 overflow-hidden min-h-0">
         <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="h-full flex flex-col">
           
@@ -325,13 +324,13 @@ export default function KnowledgeBase() {
               <table className="relative border-separate border-spacing-0 w-full text-sm">
                 <thead className="sticky top-0 z-30">
                   <tr className="bg-muted">
-                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                       {t('question')}
                     </th>
-                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-14 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
+                    <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                       {t('answer')}
                     </th>
-                    <th className="sticky top-0 z-30 bg-muted border-b h-14 text-center font-black uppercase text-[10px] tracking-widest w-24 shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">
+                    <th className="sticky top-0 z-30 bg-muted border-b h-12 text-center font-black uppercase text-[10px] tracking-widest w-20 shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">
                       {t('actions')}
                     </th>
                   </tr>
@@ -375,7 +374,7 @@ export default function KnowledgeBase() {
                       <td colSpan={3} className="h-64 text-center">
                         <div className="flex flex-col items-center justify-center gap-4 text-muted-foreground/30 italic">
                           <div className="w-16 h-16 bg-primary/5 rounded-full flex items-center justify-center"><Search className="w-8 h-8 opacity-20" /></div>
-                          <p className="text-sm font-black text-foreground/40">{isRtl ? 'لا توجد بيانات تطابق معايير البحث والفلترة' : 'No data matching your search criteria'}</p>
+                          <p className="text-sm font-black text-foreground/40">{isRtl ? 'لا توجد بيانات مطابقة للبحث' : 'No matching data found'}</p>
                         </div>
                       </td>
                     </tr>
@@ -393,7 +392,7 @@ export default function KnowledgeBase() {
                       <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                         <Sparkles className="w-4 h-4" /> {t('knowledge_source')}
                       </CardTitle>
-                      <CardDescription className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">النص المرجعي الرئيسي لمحرك الذكاء الاصطناعي</CardDescription>
+                      <CardDescription className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">المستند المرجعي الأساسي للذكاء الاصطناعي</CardDescription>
                     </div>
                     <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[9px] font-black uppercase px-3 py-1 rounded-sm">V 1.2.0</Badge>
                  </div>
@@ -407,7 +406,7 @@ export default function KnowledgeBase() {
                         "min-h-[600px] resize-none text-[13px] font-medium leading-relaxed bg-transparent border-none focus-visible:ring-0 p-8 shadow-inner transition-all",
                         isRtl ? "text-right" : "text-left"
                       )}
-                      placeholder="أدخل نصوص السياسات، الإجراءات، والتعليمات المصرفية هنا لتغذية محرك الذكاء الاصطناعي..."
+                      placeholder="أدخل نصوص السياسات، الإجراءات، والتعليمات المصرفية هنا..."
                       value={localSourceText}
                       onChange={(e) => setLocalSourceText(e.target.value)}
                    />
@@ -418,9 +417,9 @@ export default function KnowledgeBase() {
         </Tabs>
       </div>
 
-      {/* FAQ Editor Modal */}
+      {/* FAQ Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-xl rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+        <DialogContent className="max-w-xl rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white relative">
              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
              <DialogHeader className="relative z-10">
@@ -469,4 +468,3 @@ export default function KnowledgeBase() {
     </div>
   );
 }
-
