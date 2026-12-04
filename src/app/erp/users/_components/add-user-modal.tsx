@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { 
   UserCheck, 
   User, 
@@ -80,6 +79,19 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
   const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
   const { data: departments } = useCollection(deptsQuery);
 
+  // Unified Departments Logic (System + Dynamic)
+  const allDepts = useMemo(() => {
+    const system = [
+      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
+      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+    ];
+    const dynamic = departments || [];
+    const merged = new Map();
+    system.forEach(s => merged.set(s.id, s));
+    dynamic.forEach(d => merged.set(d.id, d));
+    return Array.from(merged.values());
+  }, [departments]);
+
   // Load user data if editing
   useEffect(() => {
     if (userToEdit) {
@@ -121,7 +133,6 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
 
     try {
       if (userToEdit) {
-        // Edit Mode: Update existing Firestore document
         const userDocRef = doc(firestore, 'users', userToEdit.id);
         updateDocumentNonBlocking(userDocRef, {
           name,
@@ -138,7 +149,6 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
           description: isRtl ? "تم تحديث بيانات الموظف بنجاح" : "Staff data updated successfully" 
         });
       } else {
-        // Create Mode: Authentication + Firestore
         const secondaryApp = getApps().find(a => a.name === 'secondary-creation') || initializeApp(firebaseConfig, 'secondary-creation');
         const secondaryAuth = getAuth(secondaryApp);
         
@@ -193,22 +203,17 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
     setActiveTab('basic');
   };
 
-  // Helper to find dept label correctly with language support
   const getDeptLabel = (id: string) => {
-    const d = departments?.find(d => d.id === id);
+    const d = allDepts.find(d => d.id === id);
     if (d) return isRtl ? d.nameAr : d.nameEn;
-    
-    // Fallback to translated built-in IDs if any
     const translated = t(id as any);
     if (translated && translated !== id) return translated;
-    
     return id;
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 border-none shadow-2xl rounded-2xl bg-card overflow-hidden transition-colors">
-        {/* Header - Fixed */}
         <div className="bg-premium-gradient p-6 text-white relative shrink-0">
           <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
           <DialogHeader className="relative z-10">
@@ -228,7 +233,6 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
           </DialogHeader>
         </div>
         
-        {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="px-8 border-b bg-muted/20 shrink-0 transition-colors">
              <TabsList className="bg-transparent border-none h-14 p-0 gap-8 justify-start">
@@ -257,13 +261,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-2xl">
                               <Camera className="w-10 h-10 text-white" />
                            </div>
-                           <input 
-                             type="file" 
-                             ref={fileInputRef} 
-                             className="hidden" 
-                             accept="image/*" 
-                             onChange={handleImageChange} 
-                           />
+                           <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageChange} />
                         </div>
                         <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">{t('profile_photo')}</span>
                      </div>
@@ -271,42 +269,20 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('full_name')}</Label>
-                              <Input 
-                                value={name}
-                                onChange={e => setName(e.target.value)}
-                                placeholder={t('full_name')} 
-                                className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
-                              />
+                              <Input value={name} onChange={e => setName(e.target.value)} placeholder={t('full_name')} className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" />
                            </div>
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('email')}</Label>
-                              <Input 
-                                value={email}
-                                disabled={!!userToEdit}
-                                onChange={e => setEmail(e.target.value)}
-                                placeholder="example@bindowal.com" 
-                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all disabled:opacity-50" 
-                              />
+                              <Input value={email} disabled={!!userToEdit} onChange={e => setEmail(e.target.value)} placeholder="example@bindowal.com" className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all disabled:opacity-50" />
                            </div>
                            <div className="space-y-2">
                               <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('phone')}</Label>
-                              <Input 
-                                value={phone}
-                                onChange={e => setPhone(e.target.value)}
-                                placeholder="7XXXXXXXX" 
-                                className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
-                              />
+                              <Input value={phone} onChange={e => setPhone(e.target.value)} placeholder="7XXXXXXXX" className="h-12 rounded-xl font-bold ltr text-left bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" />
                            </div>
                            {!userToEdit && (
                              <div className="space-y-2">
                                 <Label className="text-xs font-black uppercase tracking-widest text-muted-foreground">{t('password')}</Label>
-                                <Input 
-                                  type="password" 
-                                  value={password}
-                                  onChange={e => setPassword(e.target.value)}
-                                  placeholder="••••••••" 
-                                  className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" 
-                                />
+                                <Input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" className="h-12 rounded-xl font-bold bg-background border-primary/10 shadow-sm focus:ring-4 focus:ring-primary/5 transition-all" />
                              </div>
                            )}
                         </div>
@@ -333,13 +309,12 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                                </div>
                              </div>
                              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
-                               {/* All options now come from dynamic departments database */}
-                               {departments?.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
+                               {allDepts.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
                                  <button key={dept.id} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
                                    {isRtl ? dept.nameAr : dept.nameEn}
                                  </button>
                                ))}
-                               {!departments || departments.length === 0 && (
+                               {allDepts.length === 0 && (
                                  <p className="p-4 text-center text-[10px] text-muted-foreground italic">
                                    {isRtl ? 'لا توجد أقسام معرفة حالياً' : 'No departments defined yet'}
                                  </p>
@@ -383,7 +358,6 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
              </div>
           </div>
 
-          {/* Footer - Fixed */}
           <DialogFooter className="p-6 md:p-8 bg-muted/20 dark:bg-card/80 border-t gap-3 shrink-0 transition-colors">
              <Button variant="ghost" onClick={() => setIsOpen(false)} className="h-12 px-8 font-black text-xs hover:bg-muted/50 rounded-xl transition-all">{t('cancel')}</Button>
              <Button onClick={handleSave} disabled={isSaving} className="h-12 px-12 bg-premium-gradient border-none font-black text-xs shadow-lg shadow-primary/20 text-white rounded-xl hover:scale-[1.02] active:scale-95 transition-all">
