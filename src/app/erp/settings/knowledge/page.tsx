@@ -202,7 +202,7 @@ export default function KnowledgeBase() {
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Fixed Upper Area */}
-      <div className="shrink-0 space-y-6 pb-6 bg-background z-40">
+      <div className="shrink-0 space-y-6 pb-6 bg-background z-40 border-b border-border/10">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm shrink-0">
@@ -227,11 +227,11 @@ export default function KnowledgeBase() {
            <div className="flex flex-col lg:flex-row justify-between items-center gap-4 bg-card/80 backdrop-blur-md p-2 rounded-xl border border-border shadow-sm transition-all">
               <TabsList className="bg-transparent border-none h-10 p-0 gap-1 shadow-none rounded-lg w-full lg:w-auto flex-nowrap overflow-x-auto justify-start shrink-0">
                   <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
-                     <FileText className={cn("w-3.5 h-3.5")} /> 
+                     <FileText className="w-3.5 h-3.5" /> 
                      <span>{t('knowledge_source')}</span>
                   </TabsTrigger>
                   <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-md px-6 transition-all flex-1 md:flex-none gap-2 flex items-center">
-                     <Zap className={cn("w-3.5 h-3.5")} /> 
+                     <Zap className="w-3.5 h-3.5" /> 
                      <span>{t('faq_shortcuts')}</span>
                   </TabsTrigger>
               </TabsList>
@@ -260,7 +260,7 @@ export default function KnowledgeBase() {
       <div className="flex-1 overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
            {/* Tab 1: General Knowledge Source */}
-           <TabsContent value="source" className="h-full space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0 overflow-y-auto custom-scrollbar pb-10">
+           <TabsContent value="source" className="h-full space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0 overflow-y-auto custom-scrollbar pb-20 pt-6">
               <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-border/50">
                  <CardHeader className="bg-muted/10 border-b pb-4">
                     <div className="flex justify-between items-center gap-4">
@@ -322,7 +322,7 @@ export default function KnowledgeBase() {
            </TabsContent>
 
            {/* Tab 2: FAQ Shortcuts (Table View) */}
-           <TabsContent value="faq" className="h-full space-y-6 animate-in slide-in-from-bottom-2 duration-500 outline-none m-0 overflow-y-auto custom-scrollbar pb-10">
+           <TabsContent value="faq" className="h-full animate-in slide-in-from-bottom-2 duration-500 outline-none m-0 overflow-y-auto custom-scrollbar pb-20 pt-6">
               <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
                  <Table>
                     <TableHeader className="bg-muted/30 sticky top-0 z-10 shadow-sm">
@@ -337,13 +337,13 @@ export default function KnowledgeBase() {
                           <TableRow><TableCell colSpan={3} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto" /></TableCell></TableRow>
                        ) : filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
                           <TableRow key={faq.id} className="hover:bg-muted/10 transition-colors h-16 border-b-border/20">
-                             <TableCell className={cn("font-black text-xs min-w-[200px]", isRtl ? "text-right" : "text-left")}>
+                             <TableCell className={cn("font-black text-xs min-w-[200px] text-start")}>
                                 <div className="flex items-center gap-3">
                                    <div className="p-1.5 bg-primary/5 rounded text-primary shrink-0"><MessageSquare className="w-3.5 h-3.5" /></div>
                                    <span className="line-clamp-1">{faq.question}</span>
                                 </div>
                              </TableCell>
-                             <TableCell className={cn("text-[11px] font-medium text-muted-foreground max-w-md", isRtl ? "text-right" : "text-left")}>
+                             <TableCell className={cn("text-[11px] font-medium text-muted-foreground max-w-md text-start")}>
                                 <p className="line-clamp-2 italic">{faq.answer}</p>
                              </TableCell>
                              <TableCell className="text-center">
@@ -358,14 +358,14 @@ export default function KnowledgeBase() {
                                       onClick={() => openEditDialog(faq)}
                                       className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5 cursor-pointer"
                                     >
-                                      <Edit className={cn("w-4 h-4 text-blue-500")} /> {t('edit')}
+                                      <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
                                     </DropdownMenuItem>
                                     <div className="h-px bg-muted my-1" />
                                     <DropdownMenuItem 
                                       onClick={() => handleDeleteFaq(faq.id)}
                                       className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
                                     >
-                                      <Trash2 className={cn("w-4 h-4")} /> {t('delete')}
+                                      <Trash2 className="w-4 h-4" /> {t('delete')}
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
                                 </DropdownMenu>
@@ -390,19 +390,19 @@ export default function KnowledgeBase() {
 
       {/* Dialog for Add/Edit FAQ */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-xl rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card">
+        <DialogContent className="max-w-xl rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-premium-gradient p-6 text-white relative">
               <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
               <DialogHeader className="relative z-10">
-                 <DialogTitle className="text-xl font-black">{editingFaq ? (isRtl ? 'تعديل الاختصار' : 'Edit Shortcut') : t('add_faq')}</DialogTitle>
-                 <DialogDescription className="text-white/70 font-medium">
+                 <DialogTitle className="text-xl font-black text-start">{editingFaq ? (isRtl ? 'تعديل الاختصار' : 'Edit Shortcut') : t('add_faq')}</DialogTitle>
+                 <DialogDescription className="text-white/70 font-medium text-start">
                     {isRtl ? 'إضافة سؤال وإجابة لتظهر كاختصار سريع للعملاء' : 'Add Q&A to appear as quick shortcuts for customers'}
                  </DialogDescription>
               </DialogHeader>
            </div>
-           <div className="p-6 md:p-8 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+           <div className="p-6 md:p-8 space-y-6">
               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('question')}</Label>
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest text-start block">{t('question')}</Label>
                  <Input 
                     placeholder={isRtl ? 'اكتب السؤال هنا...' : 'Type question here...'} 
                     className="h-12 font-bold bg-muted/10 border-primary/5 rounded-lg focus:bg-background transition-all" 
@@ -411,7 +411,7 @@ export default function KnowledgeBase() {
                  />
               </div>
               <div className="space-y-2">
-                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('answer')}</Label>
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest text-start block">{t('answer')}</Label>
                  <Textarea 
                     placeholder={isRtl ? 'اكتب الإجابة النموذجية...' : 'Type answer here...'} 
                     className="min-h-[120px] font-medium bg-muted/10 border-primary/5 rounded-lg resize-none focus:bg-background transition-all p-4" 
