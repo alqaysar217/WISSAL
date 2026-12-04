@@ -21,7 +21,11 @@ import {
   Trash2,
   XCircle,
   Clock,
-  ChevronDown
+  ChevronDown,
+  ShieldCheck,
+  ShieldAlert,
+  Power,
+  PowerOff
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,9 +41,19 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -69,9 +83,12 @@ type FAQItem = {
   id: string;
   question: string;
   answer: string;
+  status: 'active' | 'inactive';
   createdAt?: any;
   updatedAt?: any;
 };
+
+type ConfirmActionType = 'DELETE' | 'ACTIVATE' | 'DEACTIVATE' | null;
 
 export default function KnowledgeBase() {
   const { t, lang } = useERP();
@@ -87,12 +104,20 @@ export default function KnowledgeBase() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   
+  // Editor Modal States
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingFaq, setEditingFaq] = useState<FAQItem | null>(null);
   const [tempQuestion, setTempQuestion] = useState('');
   const [tempAnswer, setTempAnswer] = useState('');
   const [isFaqSaving, setIsFaqSaving] = useState(false);
 
+  // Confirmation States
+  const [confirmType, setConfirmActionType] = useState<ConfirmActionType>(null);
+  const [targetItem, setTargetItem] = useState<FAQItem | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Firestore Sync: General Knowledge Source
   const sourceRef = useMemoFirebase(() => doc(firestore, 'settings', 'knowledge'), [firestore]);
   const { data: sourceData, isLoading: isSourceLoading } = useDoc(sourceRef);
   const [localSourceText, setLocalSourceText] = useState('');
@@ -103,6 +128,7 @@ export default function KnowledgeBase() {
     }
   }, [sourceData]);
 
+  // Firestore Sync: FAQs
   const faqsQuery = useMemoFirebase(() => 
     query(collection(firestore, 'faqs'), orderBy('createdAt', 'desc'))
   , [firestore]);
@@ -172,16 +198,18 @@ export default function KnowledgeBase() {
           answer: tempAnswer,
           updatedAt: serverTimestamp()
         });
+        toast({ title: isRtl ? 'تم تحديث السؤال' : 'FAQ Updated' });
       } else {
         addDocumentNonBlocking(collection(firestore, 'faqs'), {
           question: tempQuestion,
           answer: tempAnswer,
+          status: 'active',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
         });
+        toast({ variant: "success", title: isRtl ? 'تمت الإضافة' : 'Created' });
       }
       setIsDialogOpen(false);
-      toast({ variant: "success", title: isRtl ? 'تم الحفظ' : 'Saved' });
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
     } finally {
@@ -189,18 +217,46 @@ export default function KnowledgeBase() {
     }
   };
 
-  const handleDeleteFaq = (id: string) => {
-    if (!window.confirm(isRtl ? "حذف السؤال نهائياً من قاعدة البيانات؟" : "Delete FAQ permanently from database?")) return;
-    deleteDocumentNonBlocking(doc(firestore, 'faqs', id));
-    toast({ variant: "success", title: isRtl ? 'تم الحذف' : 'Deleted' });
+  const openConfirm = (item: FAQItem, type: ConfirmActionType) => {
+    setTargetItem(item);
+    setConfirmActionType(type);
+    setIsConfirmOpen(true);
+  };
+
+  const executeConfirmAction = async () => {
+    if (!targetItem || !confirmType || !firestore) return;
+    setIsProcessing(true);
+    try {
+      const docRef = doc(firestore, 'faqs', targetItem.id);
+      if (confirmType === 'DELETE') {
+        deleteDocumentNonBlocking(docRef);
+        toast({ title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted' });
+      } else {
+        const newStatus = confirmType === 'ACTIVATE' ? 'active' : 'inactive';
+        updateDocumentNonBlocking(docRef, { 
+          status: newStatus, 
+          updatedAt: serverTimestamp() 
+        });
+        toast({ 
+          variant: newStatus === 'active' ? "success" : "default",
+          title: newStatus === 'active' ? (isRtl ? 'تم التنشيط' : 'Activated') : (isRtl ? 'تم إلغاء التنشيط' : 'Deactivated')
+        });
+      }
+      setIsConfirmOpen(false);
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error" });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleExport = () => {
     if (filteredFaqs.length === 0) return;
-    const headers = isRtl ? "السؤال,الإجابة,تاريخ الإضافة\n" : "Question,Answer,Created At\n";
+    const headers = isRtl ? "السؤال,الإجابة,الحالة,تاريخ الإضافة\n" : "Question,Answer,Status,Created At\n";
     const rows = filteredFaqs.map(f => {
       const dateStr = f.createdAt ? format(f.createdAt.toDate(), 'yyyy-MM-dd') : '---';
-      return `"${f.question.replace(/"/g, '""')}","${f.answer.replace(/"/g, '""')}",${dateStr}`;
+      const statusStr = f.status === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'غير نشط' : 'Inactive');
+      return `"${f.question.replace(/"/g, '""')}","${f.answer.replace(/"/g, '""')}",${statusStr},${dateStr}`;
     }).join("\n");
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -226,7 +282,7 @@ export default function KnowledgeBase() {
       className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" 
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      {/* Header Section - Sticky */}
+      {/* 1. Page Header (Sticky) */}
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -250,12 +306,12 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* Toolbar Section - Sticky */}
+      {/* 2. Control Toolbar (Sticky) */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-col md:flex-row items-center gap-3">
           
-          {/* Right Group (Search & Main Action) */}
-          <div className="flex items-center gap-2 flex-1 w-full order-1">
+          {/* Main Actions Group (Search & Add) - RTL Optimized */}
+          <div className="flex items-center gap-2 flex-1 w-full">
             <div className="relative flex-1 group">
               <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
               <Input 
@@ -279,8 +335,8 @@ export default function KnowledgeBase() {
             )}
           </div>
 
-          {/* Left Group (Filters & Tools) */}
-          <div className="flex items-center gap-2 w-full md:w-auto order-2">
+          {/* Secondary Tools Group (Filters & Export) */}
+          <div className="flex items-center gap-2 w-full md:w-auto">
             {activeTab === 'faq' && (
               <>
                 <Popover>
@@ -289,7 +345,7 @@ export default function KnowledgeBase() {
                       <Calendar className="w-4 h-4 text-primary" /> {t('period')}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-64 p-4 rounded-md border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+                  <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
                     <div className="space-y-4">
                       <div className="space-y-1">
                         <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</Label>
@@ -316,13 +372,14 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* Content Container - Fixed Height */}
-      <div className="flex-1 overflow-hidden min-h-0">
+      {/* 3. Content Area - Scrollable with Sticky Table Header */}
+      <div className="flex-1 overflow-hidden min-h-0 bg-muted/5">
         <TabsContent value="faq" className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
             <table className="relative border-separate border-spacing-0 w-full text-sm">
               <thead className="sticky top-0 z-30">
                 <tr className="bg-muted">
+                  {/* Table Column Order: Question (Right), Answer (Middle), Actions (Left) */}
                   <th className={cn("sticky top-0 z-30 bg-muted border-b h-12 font-black uppercase text-[10px] tracking-widest px-4 shadow-[0_1px_0_rgba(0,0,0,0.05)]", isRtl ? "text-right" : "text-left")}>
                     {t('question')}
                   </th>
@@ -338,17 +395,27 @@ export default function KnowledgeBase() {
                 {isFaqsLoading ? (
                   <tr><td colSpan={3} className="h-48 text-center"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary opacity-30" /></td></tr>
                 ) : filteredFaqs.length > 0 ? filteredFaqs.map((faq) => (
-                  <tr key={faq.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/20 last:border-0 h-16">
+                  <tr key={faq.id} className="hover:bg-primary/[0.02] transition-colors border-b-border/20 last:border-0 h-16 group">
                     <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
                       <div className="flex items-center gap-3">
-                         <div className="w-8 h-8 rounded-md bg-primary/5 text-primary flex items-center justify-center shrink-0 border border-primary/5 shadow-sm"><HelpCircle className="w-4 h-4" /></div>
-                         <span className="font-black text-[12px] text-foreground leading-tight line-clamp-1">{faq.question}</span>
+                         <div className="w-8 h-8 rounded-md bg-primary/5 text-primary flex items-center justify-center shrink-0 border border-primary/5 shadow-sm group-hover:scale-110 transition-transform"><HelpCircle className="w-4 h-4" /></div>
+                         <div className="flex flex-col gap-0.5">
+                            <span className="font-black text-[12px] text-foreground leading-tight line-clamp-1">{faq.question}</span>
+                            <div className="flex items-center gap-2">
+                               <Badge variant="outline" className={cn(
+                                 "text-[8px] font-black uppercase border-none px-1.5 py-0.5",
+                                 faq.status === 'inactive' ? "bg-muted text-muted-foreground" : "bg-green-500/10 text-green-600"
+                               )}>
+                                 {faq.status === 'inactive' ? (isRtl ? 'غير نشط' : 'Inactive') : (isRtl ? 'نشط' : 'Active')}
+                               </Badge>
+                            </div>
+                         </div>
                       </div>
                     </td>
                     <td className={cn("px-4 border-b border-border/30", isRtl ? "text-right" : "text-left")}>
                       <div className="flex items-center gap-3">
                          <div className="w-8 h-8 rounded-md bg-green-500/5 text-green-600 flex items-center justify-center shrink-0 border border-green-500/5 shadow-sm"><MessageSquare className="w-4 h-4" /></div>
-                         <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 italic">{faq.answer}</p>
+                         <p className="text-[11px] font-medium text-muted-foreground leading-snug line-clamp-2 italic opacity-80">{faq.answer}</p>
                       </div>
                     </td>
                     <td className="px-4 border-b border-border/30 text-center">
@@ -360,8 +427,21 @@ export default function KnowledgeBase() {
                           <DropdownMenuItem onClick={() => openEditDialog(faq)} className="gap-2 text-[11px] py-3 rounded-md hover:bg-primary/5 cursor-pointer">
                             <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
                           </DropdownMenuItem>
+                          
+                          <DropdownMenuItem 
+                            onClick={() => openConfirm(faq, faq.status === 'active' ? 'DEACTIVATE' : 'ACTIVATE')}
+                            className={cn("gap-2 text-[11px] py-3 rounded-md cursor-pointer", faq.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
+                          >
+                            {faq.status === 'active' ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
+                            {faq.status === 'active' ? (isRtl ? 'إلغاء التنشيط' : 'Deactivate') : (isRtl ? 'تنشيط السؤال' : 'Activate')}
+                          </DropdownMenuItem>
+
                           <div className="h-px bg-muted my-1" />
-                          <DropdownMenuItem onClick={() => handleDeleteFaq(faq.id)} className="gap-2 text-[11px] py-3 rounded-md text-destructive hover:bg-destructive/5 cursor-pointer font-black">
+                          
+                          <DropdownMenuItem 
+                            onClick={() => openConfirm(faq, 'DELETE')}
+                            className="gap-2 text-[11px] py-3 rounded-md text-destructive hover:bg-destructive/5 cursor-pointer font-black"
+                          >
                             <Trash2 className="w-4 h-4" /> {t('delete')}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -391,7 +471,7 @@ export default function KnowledgeBase() {
                     <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                       <Sparkles className="w-4 h-4" /> {t('knowledge_source')}
                     </CardTitle>
-                    <CardDescription className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">المستند المرجعي الأساسي للذكاء الاصطناعي</CardDescription>
+                    <CardDescription className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">المستند المرجعي الأساسي الذي يعتمد عليه الذكاء الاصطناعي</CardDescription>
                   </div>
                   <Badge variant="outline" className="bg-primary/5 text-primary border-primary/20 text-[9px] font-black uppercase px-3 py-1 rounded-sm">V 1.2.0</Badge>
                </div>
@@ -415,7 +495,7 @@ export default function KnowledgeBase() {
         </TabsContent>
       </div>
 
-      {/* FAQ Editor Dialog */}
+      {/* Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-xl rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white relative">
@@ -423,7 +503,7 @@ export default function KnowledgeBase() {
              <DialogHeader className="relative z-10">
                 <DialogTitle className="text-xl font-black">{editingFaq ? (isRtl ? 'تعديل الاختصار' : 'Edit Shortcut') : (isRtl ? 'إضافة سؤال شائع' : 'Add FAQ')}</DialogTitle>
                 <DialogDescription className="text-white/70 font-medium text-xs mt-1">
-                   {isRtl ? 'أدخل السؤال الشائع والإجابة النموذجية المعتمدة' : 'Enter FAQ and model answer'}
+                   {isRtl ? 'أدخل السؤال الشائع والإجابة النموذجية المعتمدة لظهورها للعملاء' : 'Enter FAQ and approved answer for customer view'}
                 </DialogDescription>
              </DialogHeader>
           </div>
@@ -433,8 +513,8 @@ export default function KnowledgeBase() {
                   <HelpCircle className="w-4 h-4 text-primary" /> {t('question')}
                 </Label>
                 <Input 
-                  placeholder={isRtl ? 'اكتب السؤال هنا...' : 'Type the question...'} 
-                  className="h-12 font-bold text-xs bg-muted/20 border-primary/10 rounded-md focus:bg-background transition-all px-4" 
+                  placeholder={isRtl ? 'مثلاً: كيف يمكنني فتح حساب جديد؟' : 'e.g. How can I open an account?'} 
+                  className="h-12 font-bold text-xs bg-muted/20 border-primary/10 rounded-md focus:bg-background transition-all px-4 shadow-inner" 
                   value={tempQuestion}
                   onChange={(e) => setTempQuestion(e.target.value)}
                 />
@@ -444,7 +524,7 @@ export default function KnowledgeBase() {
                   <MessageSquare className="w-4 h-4 text-primary" /> {t('answer')}
                 </Label>
                 <Textarea 
-                  placeholder={isRtl ? 'اكتب الإجابة النموذجية التفصيلية...' : 'Type the model answer...'} 
+                  placeholder={isRtl ? 'اكتب الإجابة النموذجية التفصيلية هنا...' : 'Type the model answer here...'} 
                   className="min-h-[160px] font-medium text-xs bg-muted/20 border-primary/10 rounded-md resize-none focus:bg-background transition-all p-4 leading-relaxed shadow-inner" 
                   value={tempAnswer}
                   onChange={(e) => setTempAnswer(e.target.value)}
@@ -463,7 +543,63 @@ export default function KnowledgeBase() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Confirmation Dialog for Sensitive Actions */}
+      <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
+        <AlertDialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
+           <div className={cn(
+             "p-6 text-white flex flex-col items-center text-center gap-4",
+             confirmType === 'DELETE' ? "bg-gradient-to-br from-red-600 to-red-800" :
+             confirmType === 'DEACTIVATE' ? "bg-gradient-to-br from-orange-500 to-orange-700" :
+             "bg-premium-gradient"
+           )}>
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl">
+                 {confirmType === 'DELETE' && <Trash2 className="w-8 h-8" />}
+                 {confirmType === 'DEACTIVATE' && <PowerOff className="w-8 h-8" />}
+                 {confirmType === 'ACTIVATE' && <Power className="w-8 h-8" />}
+              </div>
+              <div className="space-y-1">
+                 <h3 className="text-lg font-black">{isRtl ? 'تأكيد الإجراء الإداري' : 'Confirm Action'}</h3>
+                 <p className="text-white/70 text-[11px] font-medium leading-relaxed">
+                    {isRtl ? `أنت على وشك تنفيذ إجراء على السؤال الشائع المختار` : `You are about to perform an action on the selected FAQ`}
+                 </p>
+              </div>
+           </div>
+
+           <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="p-4 bg-muted/40 rounded-xl border border-border/50 text-center">
+                 <p className="text-xs font-bold text-foreground leading-relaxed">
+                    {confirmType === 'DELETE' && (isRtl ? 'حذف السؤال نهائياً من قاعدة البيانات؟ لا يمكن التراجع عن هذا الفعل.' : 'Delete FAQ permanently? This cannot be undone.')}
+                    {confirmType === 'DEACTIVATE' && (isRtl ? 'هل تريد إلغاء تنشيط السؤال؟ سيختفي من واجهة العميل فوراً.' : 'Deactivate FAQ? It will be hidden from customer app.')}
+                    {confirmType === 'ACTIVATE' && (isRtl ? 'هل تريد إعادة تنشيط السؤال؟ سيظهر للعملاء مجدداً.' : 'Reactivate FAQ? It will be visible to customers.')}
+                 </p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                 <Button 
+                   disabled={isProcessing}
+                   onClick={executeConfirmAction}
+                   className={cn(
+                     "w-full h-12 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 border-none",
+                     confirmType === 'DELETE' ? "bg-red-600 hover:bg-red-700 shadow-red-500/20" :
+                     confirmType === 'DEACTIVATE' ? "bg-orange-600 hover:bg-orange-700 shadow-orange-500/20" :
+                     "bg-premium-gradient shadow-primary/20"
+                   )}
+                 >
+                   {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'تأكيد التنفيذ' : 'Confirm & Execute')}
+                 </Button>
+                 <Button 
+                   variant="ghost" 
+                   disabled={isProcessing}
+                   onClick={() => setIsConfirmOpen(false)}
+                   className="w-full h-10 text-[11px] font-bold text-muted-foreground hover:bg-muted/50"
+                 >
+                   {t('cancel')}
+                 </Button>
+              </div>
+           </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </Tabs>
   );
 }
-
