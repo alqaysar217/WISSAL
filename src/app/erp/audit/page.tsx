@@ -312,19 +312,6 @@ export default function AuditLog() {
           </table>
         </div>
       </Card>
-
-      {/* Compliance Note */}
-      <div className="p-5 bg-primary/5 border border-primary/10 rounded-2xl flex items-start gap-4 shadow-sm transition-colors">
-         <div className="p-2.5 bg-white rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
-            <Lock className="w-5 h-5" />
-         </div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{t('audit_protocol')}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {t('audit_protocol_desc')}
-            </p>
-         </div>
-      </div>
     </div>
   );
 }
