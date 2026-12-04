@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -24,7 +25,8 @@ import {
   LayoutGrid,
   CheckCircle2,
   Lock,
-  ArrowUpRight
+  ArrowUpRight,
+  User
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -100,7 +102,8 @@ export default function TrashBin() {
         item.deletedByName?.toLowerCase().includes(searchLower) ||
         item.reason?.toLowerCase().includes(searchLower) ||
         (item.originalData?.name && item.originalData.name.toLowerCase().includes(searchLower)) ||
-        (item.originalData?.question && item.originalData.question.toLowerCase().includes(searchLower));
+        (item.originalData?.question && item.originalData.question.toLowerCase().includes(searchLower)) ||
+        (item.originalData?.referenceNumber && item.originalData.referenceNumber.toLowerCase().includes(searchLower));
       
       const matchesType = typeFilter === 'all' || item.entityType === typeFilter;
       
@@ -185,6 +188,8 @@ export default function TrashBin() {
         return <div className="flex items-center gap-2 text-cyan-600 bg-cyan-500/10 px-2 py-1 rounded-md"><LayoutGrid className="w-3 h-3" /> <span className="text-[10px] font-black">{isRtl ? 'قسم' : 'Dept'}</span></div>;
       case 'SHIFT':
         return <div className="flex items-center gap-2 text-pink-600 bg-pink-500/10 px-2 py-1 rounded-md"><Clock className="w-3 h-3" /> <span className="text-[10px] font-black">{isRtl ? 'وردية' : 'Shift'}</span></div>;
+      case 'SHIFT_ASSIGNMENT':
+        return <div className="flex items-center gap-2 text-indigo-600 bg-indigo-500/10 px-2 py-1 rounded-md"><UserCheck className="w-3 h-3" /> <span className="text-[10px] font-black">{isRtl ? 'تكليف' : 'Assignment'}</span></div>;
       default:
         return <div className="flex items-center gap-2 text-slate-600 bg-slate-500/10 px-2 py-1 rounded-md"><AlertCircle className="w-3 h-3" /> <span className="text-[10px] font-black">{type}</span></div>;
     }
@@ -271,7 +276,7 @@ export default function TrashBin() {
           </PopoverTrigger>
           <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
              <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'حسب النوع' : 'By Type'}</span></div>
-             {['all', 'COMPLAINT', 'FAQ', 'EMPLOYEE', 'DEPARTMENT', 'SHIFT'].map((type) => (
+             {['all', 'COMPLAINT', 'FAQ', 'EMPLOYEE', 'DEPARTMENT', 'SHIFT', 'SHIFT_ASSIGNMENT'].map((type) => (
                <button key={type} onClick={() => setTypeFilter(type)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors", typeFilter === type ? "bg-primary/5 text-primary" : "text-foreground")}>
                  {type === 'all' ? t('all') : type}
                </button>
@@ -312,9 +317,15 @@ export default function TrashBin() {
                 return (
                   <tr key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0 group">
                     <td className="px-4 border-b border-border/30">
-                       <div className="flex flex-col gap-0.5 max-w-[300px]">
-                          <span className="text-[12px] font-black text-foreground truncate">{item.originalData?.name || item.originalData?.question || item.originalData?.referenceNumber || item.id}</span>
-                          <span className="text-[9px] text-muted-foreground font-mono truncate opacity-60 ltr text-left">{item.originalPath}</span>
+                       <div className="flex flex-col gap-0.5 max-w-[350px]">
+                          <span className="text-[12px] font-black text-foreground truncate">{item.originalData?.name || item.originalData?.question || item.originalData?.referenceNumber || item.originalData?.staffName || item.id}</span>
+                          <span className="text-[9px] text-muted-foreground font-mono truncate opacity-60 ltr text-left flex items-center gap-1.5">
+                            {item.originalPath} 
+                            <span className="opacity-40">•</span>
+                            <span className="text-primary font-bold flex items-center gap-1">
+                               <User className="w-2.5 h-2.5" /> {isRtl ? 'بواسطة:' : 'By:'} {item.deletedByName}
+                            </span>
+                          </span>
                        </div>
                     </td>
                     <td className="px-4 border-b border-border/30 text-center">

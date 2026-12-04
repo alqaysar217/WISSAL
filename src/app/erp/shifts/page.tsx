@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -74,13 +75,13 @@ import {
   useMemoFirebase, 
   addDocumentNonBlocking, 
   updateDocumentNonBlocking,
-  deleteDocumentNonBlocking 
+  moveToTrash 
 } from '@/firebase';
 import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
 import { format } from 'date-fns';
 
 export default function ShiftsManagement() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -115,6 +116,7 @@ export default function ShiftsManagement() {
   
   const [editingAssignment, setEditingAssignment] = useState<any>(null);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
+  const [deleteType, setDeleteType] = useState<'SHIFT' | 'ASSIGNMENT' | null>(null);
 
   // Activity Log Filter States
   const [activitySearch, setActivitySearch] = useState('');
@@ -199,54 +201,47 @@ export default function ShiftsManagement() {
     });
   };
 
-  const handleDeleteShift = (id: string) => {
-    if (!window.confirm(isRtl ? 'حذف هذه الوردية قد يؤثر على الجداول المرتبطة بها. هل تريد الاستمرار؟' : 'Deleting this shift might affect assignments. Continue?')) return;
-    deleteDocumentNonBlocking(doc(firestore, 'shifts', id));
-  };
-
-  const confirmDeleteAssignment = (item: any) => {
-    setItemToDelete(item);
+  const handleOpenDeleteShift = (shift: any) => {
+    setItemToDelete(shift);
+    setDeleteType('SHIFT');
     setIsDeleteDialogOpen(true);
   };
 
-  const handleDeleteAssignment = () => {
-    if (!itemToDelete) return;
-    deleteDocumentNonBlocking(doc(firestore, 'shiftAssignments', itemToDelete.id));
-    
-    toast({ 
-      variant: "success", 
-      title: isRtl ? "تم الحذف" : "Deleted", 
-      description: isRtl ? 'تم حذف التكليف من قاعدة البيانات بنجاح' : 'Assignment deleted from database successfully' 
-    });
-
-    setIsDeleteDialogOpen(false);
-    setItemToDelete(null);
+  const handleOpenDeleteAssignment = (item: any) => {
+    setItemToDelete(item);
+    setDeleteType('ASSIGNMENT');
+    setIsDeleteDialogOpen(true);
   };
 
-  const handleExportActivity = () => {
-    if (!filteredAssignments || filteredAssignments.length === 0) return;
-    const headers = isRtl 
-      ? "الموظف,القسم,الوردية,الحالة,التاريخ\n"
-      : "Employee,Department,Shift,Status,Date\n";
+  const handleConfirmDelete = async () => {
+    if (!itemToDelete || !firestore || !userProfile) return;
     
-    const rows = filteredAssignments.map(a => 
-      `"${a.staffName}","${a.staffDept}","${isRtl ? a.shiftNameAr : a.shiftNameEn}",${a.status},${a.date}`
-    ).join("\n");
+    try {
+      const collectionName = deleteType === 'SHIFT' ? 'shifts' : 'shiftAssignments';
+      const docRef = doc(firestore, collectionName, itemToDelete.id);
+      
+      const entityType = deleteType === 'SHIFT' ? 'SHIFT' : 'SHIFT_ASSIGNMENT';
+      const reason = deleteType === 'SHIFT' 
+        ? `حذف وردية عمل: ${itemToDelete.nameAr}`
+        : `حذف تكليف موظف: ${itemToDelete.staffName}`;
 
-    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `shift_activity_${new Date().toISOString().split('T')[0]}.csv`);
-    link.click();
-    toast({ title: isRtl ? "تم التصدير" : "Exported" });
-  };
+      await moveToTrash(firestore, docRef, entityType, {
+        uid: userProfile.uid,
+        name: userProfile.name
+      }, reason);
 
-  const handleResetActivity = () => {
-    setActivitySearch('');
-    setActivityStatusFilter('all');
-    setActivityDateFrom('');
-    setActivityDateTo('');
+      toast({
+        variant: "success",
+        title: isRtl ? "نُقل للسلة" : "Moved to Trash",
+        description: isRtl ? 'تم نقل السجل لسلة المحذوفات بنجاح' : 'Record moved to recycle bin successfully'
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error" });
+    } finally {
+      setIsDeleteDialogOpen(false);
+      setItemToDelete(null);
+      setDeleteType(null);
+    }
   };
 
   const filteredStaffForSearch = useMemo(() => {
@@ -343,7 +338,7 @@ export default function ShiftsManagement() {
                         variant="ghost" 
                         size="icon" 
                         className="h-9 w-9 text-muted-foreground hover:text-destructive rounded-md transition-colors" 
-                        onClick={() => handleDeleteShift(shift.id)}
+                        onClick={() => handleOpenDeleteShift(shift)}
                       >
                         <Trash2 className="w-4 h-4" />
                      </Button>
@@ -492,7 +487,7 @@ export default function ShiftsManagement() {
                             </DropdownMenuItem>
                             <div className="h-px bg-muted my-1" />
                             <DropdownMenuItem 
-                              onClick={() => confirmDeleteAssignment(item)}
+                              onClick={() => handleOpenDeleteAssignment(item)}
                               className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
                             >
                               <Trash2 className={cn("w-4 h-4", isRtl ? "ml-2" : "mr-2")} /> {t('delete')}
@@ -514,7 +509,7 @@ export default function ShiftsManagement() {
          </Card>
       </div>
 
-      {/* Dialogs... (Remains same but ensure DialogContent uses bg-card) */}
+      {/* Dialogs */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-premium-gradient p-6 text-white relative">
@@ -657,7 +652,7 @@ export default function ShiftsManagement() {
       {/* Delete Confirmation Alert */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
-          className="max-w-[280px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
+          className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
           dir={isRtl ? 'rtl' : 'ltr'}
         >
           <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
@@ -669,20 +664,26 @@ export default function ShiftsManagement() {
               {t('delete_confirm_title')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
-              {isRtl ? 'هل أنت متأكد من حذف هذا التكليف؟ سيتم إزالة الموظف من جدول هذه الوردية نهائياً.' : 'Are you sure you want to delete this assignment? The staff will be removed from this shift schedule permanently.'}
+              {isRtl 
+                ? 'هل أنت متأكد من نقل هذا السجل لسلة المحذوفات؟ يمكنك استعادته خلال 30 يوماً من إعدادات النظام.' 
+                : 'Are you sure you want to move this record to the recycle bin? You can restore it within 30 days from system settings.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <div className="w-full grid grid-cols-2 gap-3 mt-1">
-            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted hover:bg-muted/80 text-foreground transition-all">
-              {t('cancel')}
-            </AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDeleteAssignment} 
-              className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
+          <div className="w-full flex flex-col gap-2 mt-2">
+            <Button 
+              onClick={handleConfirmDelete} 
+              className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
             >
-              {t('delete_btn')}
-            </AlertDialogAction>
+              {isRtl ? 'نقل للسلة الآن' : 'Move to Trash'}
+            </Button>
+            <Button 
+              variant="ghost" 
+              onClick={() => setIsDeleteDialogOpen(false)}
+              className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground transition-all"
+            >
+              {t('cancel')}
+            </Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
