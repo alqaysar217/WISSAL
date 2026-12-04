@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -120,8 +119,8 @@ export default function TrashBin() {
     if (!firestore) return;
     
     // Check 30 days rule
-    const deletedAt = item.deletedAt?.toDate();
-    if (deletedAt && differenceInDays(new Date(), deletedAt) > 30) {
+    const deletedAtDate = item.deletedAt?.toDate();
+    if (deletedAtDate && differenceInDays(new Date(), deletedAtDate) > 30) {
       toast({
         variant: "destructive",
         title: isRtl ? "انتهت مهلة الاستعادة" : "Restore Period Expired",
@@ -310,8 +309,8 @@ export default function TrashBin() {
               {isLoading ? (
                 <tr><td colSpan={5} className="h-48 text-center opacity-30"><Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" /></td></tr>
               ) : filteredItems.length > 0 ? filteredItems.map((item) => {
-                const deletedDate = item.deletedAt?.toDate();
-                const daysDiff = deletedDate ? differenceInDays(new Date(), deletedDate) : 0;
+                const deletedDateObj = item.deletedAt?.toDate();
+                const daysDiff = deletedDateObj ? differenceInDays(new Date(), deletedDateObj) : 0;
                 const isExpired = daysDiff > 30;
 
                 return (
@@ -404,21 +403,6 @@ export default function TrashBin() {
           </table>
         </div>
       </Card>
-
-      {/* Note Area */}
-      <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
-         <div className="p-2.5 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
-            <ShieldCheck className="w-5 h-5" />
-         </div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? 'بروتوكول إدارة البيانات المؤقتة' : 'Data Retention Protocol'}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {isRtl 
-                ? 'تحفظ المحذوفات هنا لمدة 30 يوماً فقط كفترة سماح للاستعادة. بعد ذلك، يجب على المسؤول إجراء التطهير النهائي لضمان امتثال البنك لسياسات تخزين البيانات.' 
-                : 'Deleted items are kept for 30 days. After this period, permanent purge is recommended to ensure compliance with data retention policies.'}
-            </p>
-         </div>
-      </div>
     </div>
   );
 }
