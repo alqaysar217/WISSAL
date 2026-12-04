@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -177,9 +178,9 @@ export default function KnowledgeBase() {
   if (!mounted) return null;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-100px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       
-      {/* الرأس الثابت الأول: العنوان الأساسي */}
+      {/* 1. First Fixed Header: Main Title & Action */}
       <div className="shrink-0 bg-background pb-3 z-40 border-b border-border/40">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -201,12 +202,22 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* الرأس الثابت الثاني: شريط التحكم والألسنة (بدون فراغ علوي) */}
-      <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-30 py-2">
-        <Tabs defaultValue="faq" value={activeTab} onValueChange={setActiveTab} className="w-full">
+      {/* 2. Second Fixed Header: Controls Row (Proper RTL Flipping) */}
+      <Tabs defaultValue="faq" value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 overflow-hidden">
+        <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-30 py-2">
            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              {/* شريط البحث وزر الإضافة (يكون في اليمين في العربي واليسار في الإنجليزي طبيعياً بفضل dir=rtl) */}
-              <div className="flex items-center gap-2 w-full md:w-auto flex-1">
+              {/* TabsList FIRST -> Right in RTL, Left in LTR */}
+              <TabsList className="bg-muted/40 p-1 h-10 gap-1 rounded-md border border-border/50 shrink-0">
+                  <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-sm px-6 h-full transition-all gap-2">
+                     <Zap className="w-3.5 h-3.5" /> {t('faq_shortcuts')}
+                  </TabsTrigger>
+                  <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-sm px-6 h-full transition-all gap-2">
+                     <FileText className="w-3.5 h-3.5" /> {t('knowledge_source')}
+                  </TabsTrigger>
+              </TabsList>
+
+              {/* Search & Add SECOND -> Left in RTL, Right in LTR */}
+              <div className="flex items-center gap-2 w-full md:w-auto flex-1 justify-end">
                 {activeTab === 'faq' && (
                   <>
                     <div className="relative flex-1 max-w-md group">
@@ -224,26 +235,13 @@ export default function KnowledgeBase() {
                   </>
                 )}
               </div>
-
-              {/* الألسنة (تتحرك للجهة المقابلة تلقائياً) */}
-              <TabsList className="bg-muted/40 p-1 h-10 gap-1 rounded-md border border-border/50 shrink-0">
-                  <TabsTrigger value="faq" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-sm px-6 h-full transition-all gap-2">
-                     <Zap className="w-3.5 h-3.5" /> {t('faq_shortcuts')}
-                  </TabsTrigger>
-                  <TabsTrigger value="source" className="data-[state=active]:bg-primary data-[state=active]:text-white text-[11px] font-black rounded-sm px-6 h-full transition-all gap-2">
-                     <FileText className="w-3.5 h-3.5" /> {t('knowledge_source')}
-                  </TabsTrigger>
-              </TabsList>
            </div>
-        </Tabs>
-      </div>
+        </div>
 
-      {/* منطقة المحتوى القابلة للتمرير (تم إزالة الفراغ العلوي المزعج) */}
-      <div className="flex-1 overflow-y-auto custom-scrollbar pb-10 min-h-0">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
-           
-           <TabsContent value="faq" className="m-0 space-y-0 animate-in fade-in slide-in-from-bottom-2 duration-500 outline-none h-full flex flex-col">
-              <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-md border border-border/50 flex flex-col min-h-0 mt-4">
+        {/* 3. Content Area: Scrollable with Sticky Table Header */}
+        <div className="flex-1 overflow-hidden min-h-0 bg-muted/5">
+           <TabsContent value="faq" className="m-0 h-full border-none outline-none focus-visible:ring-0">
+              <Card className="h-full border-none shadow-sm overflow-hidden bg-card rounded-md border border-border/50 flex flex-col min-h-0">
                  <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
                     <table className="relative border-separate border-spacing-0 w-full text-sm">
                        <thead className="sticky top-0 z-40">
@@ -311,7 +309,7 @@ export default function KnowledgeBase() {
               </Card>
            </TabsContent>
 
-           <TabsContent value="source" className="m-0 space-y-6 animate-in fade-in duration-500 outline-none mt-4">
+           <TabsContent value="source" className="m-0 h-full border-none outline-none focus-visible:ring-0 overflow-y-auto custom-scrollbar p-6">
               <Card className="border-none shadow-sm bg-card rounded-md overflow-hidden border border-border/50">
                  <CardHeader className="bg-muted/10 border-b pb-3">
                     <div className="flex justify-between items-center">
@@ -341,9 +339,6 @@ export default function KnowledgeBase() {
                             onChange={(e) => setLocalSourceText(e.target.value)}
                          />
                        )}
-                       <div className={cn("absolute bottom-4 flex items-center gap-2 text-[9px] font-black text-muted-foreground/40 bg-card/80 backdrop-blur-md px-3 py-1.5 rounded-md border border-border/50 shadow-sm", isRtl ? "left-4" : "right-4")}>
-                          <Info className="w-3.5 h-3.5" /> {isRtl ? 'يتم تطبيق التغييرات فور النشر' : 'Changes apply upon publishing'}
-                       </div>
                     </div>
                     
                     <div className="mt-6 flex justify-end">
@@ -358,8 +353,8 @@ export default function KnowledgeBase() {
                  </CardContent>
               </Card>
            </TabsContent>
-        </Tabs>
-      </div>
+        </div>
+      </Tabs>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-xl rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card">
