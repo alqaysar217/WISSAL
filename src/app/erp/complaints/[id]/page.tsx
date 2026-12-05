@@ -190,6 +190,42 @@ export default function ComplaintDetails() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
 
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (replyAttachments.length + files.length > 6) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
+        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى في الرد الواحد." : "Maximum 6 images per reply.",
+      });
+      return;
+    }
+
+    const newAttachments = await Promise.all(files.map(async file => {
+      const base64 = await fileToBase64(file);
+      return {
+        id: Math.random().toString(36).substr(2, 9),
+        file,
+        preview: file.type.startsWith('image/') ? base64 : '',
+        base64
+      };
+    }));
+    setReplyAttachments(prev => [...prev, ...newAttachments]);
+  };
+
+  const removeReplyAttachment = (id: string) => {
+    setReplyAttachments(prev => prev.filter(a => a.id !== id));
+  };
+
   const handleSendMessage = async () => {
     if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || isDeleted || !complaint) return;
     setIsSending(true);
@@ -652,6 +688,27 @@ export default function ComplaintDetails() {
 
            <div className="p-2 border-t bg-card shrink-0 shadow-xl z-20 sticky bottom-0">
               <div className="max-w-6xl mx-auto space-y-2">
+                 {/* Preview of attachments to be sent */}
+                 {replyAttachments.length > 0 && (
+                   <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2">
+                     {replyAttachments.map(a => (
+                       <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
+                         {a.preview ? (
+                           <img src={a.preview} className="w-full h-full object-cover" />
+                         ) : (
+                           <div className="w-full h-full flex items-center justify-center text-primary/40"><ImageIcon className="w-6 h-6" /></div>
+                         )}
+                         <button 
+                           onClick={() => removeReplyAttachment(a.id)}
+                           className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"
+                         >
+                           <X className="w-3.5 h-3.5" />
+                         </button>
+                       </div>
+                     ))}
+                   </div>
+                 )}
+
                  <div className="flex items-center gap-2">
                     {!isStaffOriginated && (
                       <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
@@ -662,9 +719,9 @@ export default function ComplaintDetails() {
                     <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isDeleted && !isInternalMode) && "opacity-50 pointer-events-none")}>
                         <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة للقسم المختص..." : "Note for specialized dept...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isDeleted && !isInternalMode) || isSending} />
                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>
-                        <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" />
+                        <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleReplyFileChange} />
                     </div>
-                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10")} onClick={handleSendMessage} disabled={!msgInput.trim() || (isDeleted && !isInternalMode) || isSending}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
+                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isDeleted && !isInternalMode) || isSending}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
                  </div>
               </div>
            </div>
