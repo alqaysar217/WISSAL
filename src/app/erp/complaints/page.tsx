@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -24,25 +23,25 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // الاستعلام الذكي: يطبق الفلترة على مستوى الخادم للامتثال لقواعد الأمان
+  // الاستعلام الذكي: يطبق الفلترة على مستوى الخادم للامتثال لقواعد الأمان الصارمة
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
 
     const baseCol = collection(firestore, 'complaints');
     
-    // الأقسام الرقابية التي تملك حق الرؤية الشاملة
+    // الأقسام الرقابية التي تملك حق الرؤية الشاملة (Admin, CS, CC)
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
       userProfile.role === 'TOP_MANAGEMENT' ||
-      userProfile.department === 'customer_service' || 
-      userProfile.department === 'call_center';
+      normalizeDept(userProfile.department || '') === 'customer-service' || 
+      normalizeDept(userProfile.department || '') === 'call-center';
 
     if (isControlCenter) {
       // للمدراء وخدمة العملاء: جلب الكل (مسموح في قواعد الأمان)
       return query(baseCol);
     } else {
-      // للموظف الفني: لا يطلب إلا ما هو موجه لقسمه لضمان قبول الطلب من Firestore
+      // للموظف الفني: لا يطلب إلا ما هو موجه لقسمه لضمان قبول الطلب من Firestore Security Rules
       const userDeptNormalized = normalizeDept(userProfile.department || '');
       return query(baseCol, where('assignedDepartment', '==', userDeptNormalized));
     }

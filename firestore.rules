@@ -24,6 +24,7 @@ service cloud.firestore {
       return isSignedIn() && getRole() in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
     
+    // خدمة العملاء والكول سنتر والمدراء يملكون رؤية شاملة
     function isCSorCC() {
       let dept = getDept();
       return isStaff() && (dept == 'customer_service' || dept == 'call_center' || getUserData().isDeveloper == true || getRole() == 'ADMIN');
@@ -37,9 +38,7 @@ service cloud.firestore {
 
     // 1. ملفات المستخدمين
     match /users/{userId} {
-      // العميل يقرأ ملفه فقط، الموظف يقرأ الجميع للبحث والإدارة
       allow read: if isOwner(userId) || isStaff();
-      // العميل يعدل اسمه وصورته، المسؤول يعدل كل شيء
       allow create: if isSignedIn();
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';
@@ -50,10 +49,9 @@ service cloud.firestore {
       // العميل يرى بلاغاته، الموظف يرى بلاغات قسمه أو إذا كان في CS/CC
       allow read: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && getDept() == resource.data.assignedDepartment);
       
-      // إنشاء بلاغ: العميل لنفسه، الموظف للجميع
       allow create: if isSignedIn(); 
       
-      // التعديل: المالك (العميل) لبعض الحقول، أو الموظف المسؤول
+      // التعديل: المالك (العميل) لبعض الحقول، أو الموظف المسؤول المالك للبلاغ
       allow update: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && request.auth.uid == resource.data.assignedTo);
       
       allow delete: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
@@ -77,10 +75,9 @@ service cloud.firestore {
 
     // 4. سجل الرقابة (Audit Logs)
     match /auditLogs/{logId} {
-      // الإضافة مسموحة لكافة الموظفين عند القيام بأفعال، القراءة للمدراء والمدققين فقط
       allow create: if isStaff();
       allow read: if getRole() in ['ADMIN', 'MANAGER', 'TOP_MANAGEMENT'];
-      allow update, delete: if false; // ممنوع التعديل أو الحذف لضمان النزاهة
+      allow update, delete: if false; // ممنوع التعديل أو الحذف لضمان النزاهة المصرفية
     }
 
     // 5. سلة المحذوفات
@@ -88,7 +85,7 @@ service cloud.firestore {
       allow read, write: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
     }
 
-    // 6. الإعدادات والأسئلة الشائعة
+    // 6. الإعدادات والأقسام
     match /settings/{settingId} {
       allow read: if isSignedIn();
       allow write: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
@@ -105,19 +102,16 @@ service cloud.firestore {
     }
 
     match /shifts/{id} {
-      allow read: if isStaff();
-      allow write: if isStaff();
+      allow read, write: if isStaff();
     }
     
     match /shiftAssignments/{id} {
-      allow read: if isStaff();
-      allow write: if isStaff();
+      allow read, write: if isStaff();
     }
 
     match /loginSessions/{id} {
       allow read: if isStaff();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
+      allow create, update: if isSignedIn();
       allow delete: if getRole() == 'ADMIN';
     }
   }
