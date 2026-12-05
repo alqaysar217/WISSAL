@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -38,7 +39,10 @@ service cloud.firestore {
 
     // 1. ملفات المستخدمين
     match /users/{userId} {
-      allow read: if isOwner(userId) || isStaff();
+      // السماح بالقراءة المباشرة (get) للجميع لتمكين تسجيل الدخول، ولكن القائمة (list) مقيدة
+      allow get: if true; 
+      allow list: if isSignedIn() || (request.auth == null && request.query.limit <= 1);
+      
       allow create: if isSignedIn();
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';

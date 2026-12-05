@@ -30,7 +30,7 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, serverTimestamp, doc, addDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, serverTimestamp, doc, addDoc, getDoc } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -119,7 +119,7 @@ export default function LoginPage() {
     await addDoc(collection(firestore, 'loginSessions'), {
       staffId: uid,
       staffName: userData.name,
-      role: 'CUSTOMER',
+      role: userData.role || 'CUSTOMER',
       loginTime: serverTimestamp(),
       status: 'active',
       deviceInfo: device,
@@ -180,6 +180,12 @@ export default function LoginPage() {
       }, 1000);
 
     } catch (err: any) {
+      console.error(err);
+      toast({
+        variant: "destructive",
+        title: "خطأ فني",
+        description: "واجهنا مشكلة في التحقق من الرقم. يرجى المحاولة لاحقاً.",
+      });
       setLoading(false);
     }
   };
@@ -210,22 +216,24 @@ export default function LoginPage() {
       
       if (userCredential.user) {
         const userDocRef = doc(firestore, 'users', userCredential.user.uid);
-        const userSnap = await getDocs(query(collection(firestore, 'users'), where('uid', '==', userCredential.user.uid)));
-        if (!userSnap.empty) {
-          await recordSession(userCredential.user.uid, userSnap.docs[0].data());
-        }
+        const userSnap = await getDoc(userDocRef);
         
-        setDocumentNonBlocking(userDocRef, {
-          updatedAt: serverTimestamp()
-        }, { merge: true });
+        if (userSnap.exists()) {
+          await recordSession(userCredential.user.uid, userSnap.data());
+          
+          setDocumentNonBlocking(userDocRef, {
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
       }
 
       router.push('/customer');
     } catch (error: any) {
+      console.error(error);
       toast({
         variant: "destructive",
         title: "فشل الدخول",
-        description: "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.",
+        description: "حدث خطأ أثناء محاولة تسجيل الدخول. يرجى التأكد من بياناتك.",
       });
       setLoading(false);
     }

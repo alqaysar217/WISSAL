@@ -78,7 +78,7 @@ export default function Profile() {
           
           <div className="relative z-10 shrink-0">
             <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
-              <AvatarImage src={userProfile?.photoURL || ""} className="object-cover" />
+              <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
               <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
                 {userProfile?.name?.charAt(0) || <User className="w-9 h-9" />}
               </AvatarFallback>
