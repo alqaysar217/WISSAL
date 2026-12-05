@@ -12,10 +12,107 @@ import {
   DocumentReference,
   SetOptions,
   serverTimestamp,
-  Firestore
+  Firestore,
+  runTransaction,
+  arrayUnion
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
+
+/**
+ * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
+ */
+export async function takeOwnershipTransaction(
+  db: Firestore, 
+  complaintId: string, 
+  userId: string, 
+  userName: string,
+  userDept: string
+) {
+  const complaintRef = doc(db, 'complaints', complaintId);
+  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const sfDoc = await transaction.get(complaintRef);
+      if (!sfDoc.exists()) throw "Document does not exist!";
+
+      const data = sfDoc.data();
+      if (data.assignedTo) {
+        throw "Already assigned to another staff!";
+      }
+
+      // 1. تحديث البلاغ
+      transaction.update(complaintRef, {
+        status: 'IN_PROGRESS',
+        assignedTo: userId,
+        involvedStaff: arrayUnion(userId),
+        updatedAt: serverTimestamp()
+      });
+
+      // 2. تسجيل الحدث
+      transaction.set(eventRef, {
+        type: 'STATUS_CHANGE',
+        actorId: userId,
+        actorName: userName,
+        actorType: 'EMPLOYEE',
+        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه (نظام المعاملات)`,
+        descriptionEn: `Taking ownership (Transaction Verified)`,
+        createdAt: serverTimestamp(),
+        metadata: { status: 'IN_PROGRESS', assignedTo: userId }
+      });
+    });
+    return { success: true };
+  } catch (e) {
+    console.error("Transaction failed: ", e);
+    return { success: false, error: e };
+  }
+}
+
+/**
+ * تحديث حالة البلاغ كمعاملة ذرية
+ */
+export async function updateStatusTransaction(
+  db: Firestore,
+  complaintId: string,
+  userId: string,
+  userName: string,
+  newStatus: string,
+  labelAr: string,
+  labelEn: string
+) {
+  const complaintRef = doc(db, 'complaints', complaintId);
+  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const sfDoc = await transaction.get(complaintRef);
+      const data = sfDoc.data();
+
+      // التحقق من الملكية (إلا لو كان مدير أو CS)
+      // يمكن إضافة التحقق هنا لزيادة الأمان
+
+      transaction.update(complaintRef, {
+        status: newStatus,
+        updatedAt: serverTimestamp()
+      });
+
+      transaction.set(eventRef, {
+        type: 'STATUS_CHANGE',
+        actorId: userId,
+        actorName: userName,
+        actorType: 'EMPLOYEE',
+        descriptionAr: labelAr,
+        descriptionEn: labelEn,
+        createdAt: serverTimestamp(),
+        metadata: { status: newStatus }
+      });
+    });
+    return { success: true };
+  } catch (e) {
+    return { success: false, error: e };
+  }
+}
 
 /**
  * Initiates a setDoc operation for a document reference.
@@ -137,3 +234,5 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
       )
     });
 }
+
+import { doc } from 'firebase/firestore';

@@ -5,6 +5,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useFirestore, useDoc, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, where, getDocs } from 'firebase/firestore';
+import { takeOwnershipTransaction, updateStatusTransaction } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   User, 
@@ -311,61 +312,57 @@ export default function ComplaintDetails() {
   };
 
   const handleTakeOwnership = async () => {
-    if (!complaintRef || !user || isHandledByOthers || !complaint) return;
+    if (!firestore || !user || isHandledByOthers || !complaint) return;
+    setIsUpdating(true);
     
-    await updateDoc(complaintRef, { 
-      status: 'IN_PROGRESS', 
-      assignedTo: user.uid,
-      involvedStaff: arrayUnion(user.uid),
-      updatedAt: serverTimestamp() 
-    });
+    const res = await takeOwnershipTransaction(
+      firestore, 
+      complaintId, 
+      user.uid, 
+      userProfile?.name || 'Staff', 
+      userProfile?.department || ''
+    );
 
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'STATUS_CHANGE', 
-      actorId: user.uid, 
-      actorName: userProfile?.name || 'Staff', 
-      actorType: 'EMPLOYEE', 
-      descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه`, 
-      descriptionEn: `Taking ownership and starting work`, 
-      createdAt: serverTimestamp(), 
-      metadata: { status: 'IN_PROGRESS', assignedTo: user.uid }
-    });
-
-    // Notify CS/CC if a technical staff takes it
-    if (!isCSorCC) {
-      ['customer_service', 'call_center'].forEach(async (dept) => {
-        await addDoc(collection(firestore, 'notifications'), {
-          targetDepartment: dept,
-          titleAr: `بدء المعالجة الفنية: ${complaint.referenceNumber}`,
-          titleEn: `Technical Processing Started: ${complaint.referenceNumber}`,
-          bodyAr: `الموظف ${userProfile?.name} من قسم ${getDeptName(userProfile?.department)} استلم البلاغ وبدأ العمل عليه.`,
-          bodyEn: `Staff ${userProfile?.name} from ${getDeptName(userProfile?.department)} started working on this.`,
-          type: 'STATUS',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
+    if (res.success) {
+      // Notify CS/CC if a technical staff takes it
+      if (!isCSorCC) {
+        ['customer_service', 'call_center'].forEach(async (dept) => {
+          await addDoc(collection(firestore, 'notifications'), {
+            targetDepartment: dept,
+            titleAr: `بدء المعالجة الفنية: ${complaint.referenceNumber}`,
+            titleEn: `Technical Processing Started: ${complaint.referenceNumber}`,
+            bodyAr: `الموظف ${userProfile?.name} من قسم ${getDeptName(userProfile?.department)} استلم البلاغ وبدأ العمل عليه.`,
+            bodyEn: `Staff ${userProfile?.name} from ${getDeptName(userProfile?.department)} started working on this.`,
+            type: 'STATUS',
+            complaintId: complaintId,
+            isRead: false,
+            createdAt: serverTimestamp()
+          });
         });
+      }
+
+      // Notify customer
+      await addDoc(collection(firestore, 'notifications'), {
+        userId: complaint.customerId,
+        titleAr: `بدء معالجة بلاغك: ${complaint.referenceNumber}`,
+        titleEn: `Processing Started: ${complaint.referenceNumber}`,
+        bodyAr: `الموظف المختص بدأ الآن في معالجة بلاغك.`,
+        bodyEn: `Specialized staff has started processing your ticket.`,
+        type: 'STATUS',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
       });
+
+      toast({ title: isRtl ? "تم الاستلام بنجاح" : "Task Taken Successfully" });
+    } else {
+      toast({ variant: "destructive", title: isRtl ? "فشل الاستلام" : "Take Failed", description: String(res.error) });
     }
-
-    // Always notify customer that processing started
-    await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.customerId,
-      titleAr: `بدء معالجة بلاغك: ${complaint.referenceNumber}`,
-      titleEn: `Processing Started: ${complaint.referenceNumber}`,
-      bodyAr: `الموظف المختص بدأ الآن في معالجة بلاغك.`,
-      bodyEn: `Specialized staff has started processing your ticket.`,
-      type: 'STATUS',
-      complaintId: complaintId,
-      isRead: false,
-      createdAt: serverTimestamp()
-    });
-
-    toast({ title: isRtl ? "تم الاستلام" : "Task Taken" });
+    setIsUpdating(false);
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
-    if (!complaintRef || !user || isDeleted || !complaint || !canPerformActions) return;
+    if (!firestore || !user || isDeleted || !complaint || !canPerformActions) return;
     if (complaint.status === newStatus) return;
 
     setIsUpdating(true);
@@ -374,33 +371,24 @@ export default function ComplaintDetails() {
     let actualLabelAr = label;
     let actualLabelEn = label;
 
-    // Logic: If Tech staff sets "SOLVED", it actually goes to "IN_REVIEW" for CS/CC
     if (newStatus === 'SOLVED' && !isCSorCC) {
-      statusToUpdate = 'IN_REVIEW';
+      statusToUpdate = 'IN_REVIEW' as any;
       actualLabelAr = 'تم إكمال العمل الفني (بانتظار مراجعة خدمة العملاء)';
       actualLabelEn = 'Technical work completed (Pending CS Review)';
     }
 
-    try {
-      await updateDoc(complaintRef, { 
-        status: statusToUpdate, 
-        updatedAt: serverTimestamp() 
-      });
+    const res = await updateStatusTransaction(
+      firestore,
+      complaintId,
+      user.uid,
+      userProfile?.name || 'Staff',
+      statusToUpdate,
+      actualLabelAr,
+      actualLabelEn
+    );
 
-      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-        type: 'STATUS_CHANGE', 
-        actorId: user.uid, 
-        actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), 
-        actorType: 'EMPLOYEE', 
-        descriptionAr: `تغيير الحالة إلى: ${actualLabelAr}`, 
-        descriptionEn: `Status changed to: ${actualLabelEn}`, 
-        createdAt: serverTimestamp(), 
-        metadata: { status: statusToUpdate, requestedStatus: newStatus }
-      });
-
-      // Notifications logic
+    if (res.success) {
       if (isCSorCC) {
-        // CS/CC notifies customer of final statuses
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           titleAr: `تحديث حالة بلاغك: ${actualLabelAr}`,
@@ -413,7 +401,6 @@ export default function ComplaintDetails() {
           createdAt: serverTimestamp()
         });
       } else {
-        // Technical staff notifies CS/CC of internal progress/completion
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
@@ -428,11 +415,11 @@ export default function ComplaintDetails() {
           });
         });
       }
-    } catch (e) {
-      toast({ variant: "destructive", title: "Error" });
-    } finally {
-      setIsUpdating(false);
+      toast({ title: isRtl ? "تم تحديث الحالة" : "Status Updated" });
+    } else {
+      toast({ variant: "destructive", title: "Update Failed" });
     }
+    setIsUpdating(false);
   };
 
   const handleHandover = async () => {
