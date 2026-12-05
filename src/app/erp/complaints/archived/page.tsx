@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
@@ -12,7 +12,7 @@ import { useERP } from '@/context/erp-context';
 
 export default function ArchivedComplaints() {
   const firestore = useFirestore();
-  const { userProfile, lang } = useERP();
+  const { userProfile, lang, normalizeDept } = useERP();
   const isRtl = lang === 'ar';
   
   const [search, setSearch] = useState('');
@@ -24,25 +24,8 @@ export default function ArchivedComplaints() {
 
   const archivedQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-    return query(collection(firestore, 'complaints'));
-  }, [firestore, userProfile]);
-
-  const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
-
-  const normalizeDept = (id: string) => {
-    const d = id?.toLowerCase() || '';
-    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
-    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
-    if (d === 'app' || d === 'banking-app') return 'banking-app';
-    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
-    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
-    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
-    return d;
-  };
-
-  const filteredData = useMemo(() => {
-    if (!rawData || !userProfile) return [];
     
+    const baseCol = collection(firestore, 'complaints');
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
@@ -50,20 +33,27 @@ export default function ArchivedComplaints() {
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDeptNormalized = normalizeDept(userProfile.department || '');
+    if (isControlCenter) {
+      return query(baseCol);
+    } else {
+      const userDeptNormalized = normalizeDept(userProfile.department || '');
+      return query(baseCol, where('assignedDepartment', '==', userDeptNormalized));
+    }
+  }, [firestore, userProfile, normalizeDept]);
+
+  const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
+
+  const filteredData = useMemo(() => {
+    if (!rawData || !userProfile) return [];
+    
     const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
 
     return rawData
       .filter(item => {
-        const itemDeptNormalized = normalizeDept(item.assignedDepartment || '');
-
-        // 1. أرشفة القسم فقط (إلا لو كان إدارة عليا)
-        if (!isControlCenter && itemDeptNormalized !== userDeptNormalized) return false;
-
-        // 2. إظهار الحالات المنتهية فقط
+        // 1. إظهار الحالات المنتهية فقط
         if (!archivedStatuses.includes(item.status)) return false;
 
-        // 3. الفلاتر العادية
+        // 2. الفلاتر العادية
         const searchLower = search.toLowerCase();
         const matchesSearch = 
           item.referenceNumber.toLowerCase().includes(searchLower) || 

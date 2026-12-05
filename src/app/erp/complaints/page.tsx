@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
@@ -23,15 +24,11 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  // الاستعلام الذكي: يطبق الفلترة على مستوى الخادم للامتثال لقواعد الأمان
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
-    return query(collection(firestore, 'complaints'));
-  }, [firestore, userProfile]);
 
-  const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
-
-  const filteredData = useMemo(() => {
-    if (!rawData || !userProfile) return [];
+    const baseCol = collection(firestore, 'complaints');
     
     // الأقسام الرقابية التي تملك حق الرؤية الشاملة
     const isControlCenter = 
@@ -41,22 +38,27 @@ export default function ERPComplaintsList() {
       userProfile.department === 'customer_service' || 
       userProfile.department === 'call_center';
 
-    const userDeptNormalized = normalizeDept(userProfile.department || '');
+    if (isControlCenter) {
+      // للمدراء وخدمة العملاء: جلب الكل (مسموح في قواعد الأمان)
+      return query(baseCol);
+    } else {
+      // للموظف الفني: لا يطلب إلا ما هو موجه لقسمه لضمان قبول الطلب من Firestore
+      const userDeptNormalized = normalizeDept(userProfile.department || '');
+      return query(baseCol, where('assignedDepartment', '==', userDeptNormalized));
+    }
+  }, [firestore, userProfile, normalizeDept]);
 
+  const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
+
+  const filteredData = useMemo(() => {
+    if (!rawData || !userProfile) return [];
+    
     let result = rawData.filter(item => {
-      const itemDeptNormalized = normalizeDept(item.assignedDepartment || '');
-
-      // 1. تطبيق عزل البيانات الصارم
-      if (!isControlCenter) {
-        // الموظف لا يرى إلا ما هو موجه لقسمه حصراً
-        if (itemDeptNormalized !== userDeptNormalized) return false;
-      }
-
-      // 2. تصفية "النشطة" فقط (إخفاء الأرشيف تلقائياً)
+      // 1. تصفية "النشطة" فقط (إخفاء الأرشيف تلقائياً)
       const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
       if (archivedStatuses.includes(item.status)) return false;
 
-      // 3. محرك البحث
+      // 2. محرك البحث المحلي
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -66,7 +68,7 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 4. الفلاتر المتقدمة
+      // 3. الفلاتر المتقدمة
       const matchesStatus = status === 'all' || item.status === status;
       const matchesPriority = priority === 'all' || item.priority === priority;
       
@@ -84,7 +86,7 @@ export default function ERPComplaintsList() {
     });
 
     return result;
-  }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder, normalizeDept]);
+  }, [rawData, userProfile, search, status, priority, dateFrom, dateTo, sortOrder]);
 
   const realStats = useMemo(() => {
     return {
