@@ -240,13 +240,13 @@ export default function ComplaintDetails() {
 
       // نظام الإشعارات الذكي للردود
       if (!isInternalMode && isCSorCC) {
-        // تنبيه العميل
+        // تنبيه العميل مباشرة
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           titleAr: `رد جديد على بلاغك: ${complaint.referenceNumber}`,
           titleEn: `New Reply on Ticket: ${complaint.referenceNumber}`,
-          bodyAr: `قام موظف البنك بالرد على بلاغك، يمكنك المراجعة الآن.`,
-          bodyEn: `Bank staff has replied to your complaint, please review.`,
+          bodyAr: `قام موظف البنك بالرد على بلاغك، يمكنك المراجعة والرد الآن.`,
+          bodyEn: `Bank staff has replied to your complaint, please review and reply.`,
           type: 'MESSAGE',
           complaintId: complaintId,
           isRead: false,
@@ -258,9 +258,9 @@ export default function ComplaintDetails() {
           if (complaint.assignedDepartment) {
             await addDoc(collection(firestore, 'notifications'), {
               targetDepartment: complaint.assignedDepartment,
-              titleAr: `ملاحظة داخلية جديدة: ${complaint.referenceNumber}`,
-              titleEn: `New Internal Note: ${complaint.referenceNumber}`,
-              bodyAr: `قام موظف خدمة العملاء بإضافة ملاحظة جديدة للقسم.`,
+              titleAr: `ملاحظة إدارية جديدة: ${complaint.referenceNumber}`,
+              titleEn: `New Administrative Note: ${complaint.referenceNumber}`,
+              bodyAr: `قام موظف خدمة العملاء بإضافة ملاحظة جديدة للقسم بخصوص هذا البلاغ.`,
               bodyEn: `CS staff added a new internal note for your dept.`,
               type: 'MESSAGE',
               complaintId: complaintId,
@@ -275,8 +275,8 @@ export default function ComplaintDetails() {
               targetDepartment: dept,
               titleAr: `رد فني داخلي: ${complaint.referenceNumber}`,
               titleEn: `Internal Technical Reply: ${complaint.referenceNumber}`,
-              bodyAr: `قام القسم المختص (${getDeptName(userProfile?.department)}) بالرد على البلاغ داخلياً.`,
-              bodyEn: `Technical department (${getDeptName(userProfile?.department)}) has replied internally.`,
+              bodyAr: `قام القسم المختص (${getDeptName(userProfile?.department)}) بالرد داخلياً، يرجى مراجعته.`,
+              bodyEn: `Technical department (${getDeptName(userProfile?.department)}) has replied internally. Please review.`,
               type: 'MESSAGE',
               complaintId: complaintId,
               isRead: false,
@@ -321,9 +321,9 @@ export default function ComplaintDetails() {
       ['customer_service', 'call_center'].forEach(async (dept) => {
         await addDoc(collection(firestore, 'notifications'), {
           targetDepartment: dept,
-          titleAr: `بدء المعالجة الفنية: ${complaint.referenceNumber}`,
-          titleEn: `Technical Processing Started: ${complaint.referenceNumber}`,
-          bodyAr: `قام الموظف ${userProfile?.name} من قسم ${getDeptName(userProfile?.department)} باستلام البلاغ للعمل عليه.`,
+          titleAr: `بدء معالجة بلاغ: ${complaint.referenceNumber}`,
+          titleEn: `Ticket Processing Started: ${complaint.referenceNumber}`,
+          bodyAr: `قام الموظف ${userProfile?.name} من قسم ${getDeptName(userProfile?.department)} باستلام البلاغ للمباشرة.`,
           bodyEn: `Staff ${userProfile?.name} from ${getDeptName(userProfile?.department)} started working on this.`,
           type: 'STATUS',
           complaintId: complaintId,
@@ -362,12 +362,12 @@ export default function ComplaintDetails() {
 
       // ذكاء التنبيهات في تغيير الحالة
       if (isCSorCC) {
-        // تنبيه العميل مباشرة لأن القرار من خدمة العملاء (الواجهة الأمامية)
+        // تنبيه العميل مباشرة لأن القرار من الواجهة الأمامية (CS)
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           titleAr: `تحديث حالة بلاغك: ${label}`,
           titleEn: `Ticket Status Updated: ${label}`,
-          bodyAr: `تم تحديث حالة بلاغك رقم ${complaint.referenceNumber} إلى ${label}.`,
+          bodyAr: `تم تحديث حالة بلاغك رقم ${complaint.referenceNumber} إلى ${label}. يمكنك المتابعة الآن.`,
           bodyEn: `Your ticket ${complaint.referenceNumber} status has changed to ${label}.`,
           type: 'STATUS',
           complaintId: complaintId,
@@ -375,21 +375,20 @@ export default function ComplaintDetails() {
           createdAt: serverTimestamp()
         });
       } else {
-        // تنبيه خدمة العملاء والكول سنتر فقط (لمراجعة الإجراء الفني قبل العميل)
+        // تنبيه خدمة العملاء والكول سنتر فقط (إجراء فني داخلي يحتاج مراجعة CS قبل العميل)
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
-            titleAr: `تحديث فني: ${complaint.referenceNumber}`,
-            titleEn: `Technical Update: ${complaint.referenceNumber}`,
-            bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${label}. يرجى المراجعة.`,
-            bodyEn: `Technical dept changed status to: ${label}. Please review.`,
+            titleAr: `تحديث إجرائي: ${complaint.referenceNumber}`,
+            titleEn: `Operational Update: ${complaint.referenceNumber}`,
+            bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${label}. يرجى مراجعة الإجراء قبل إخطار العميل.`,
+            bodyEn: `Technical dept changed status to: ${label}. Please review before notifying customer.`,
             type: 'STATUS',
             complaintId: complaintId,
             isRead: false,
             createdAt: serverTimestamp()
           });
         });
-        toast({ title: isRtl ? "تم التحديث (بانتظار مراجعة CS)" : "Updated (Pending CS Review)" });
       }
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
@@ -412,7 +411,7 @@ export default function ComplaintDetails() {
         actorId: user?.uid || '',
         actorName: userProfile?.name || 'Staff',
         actorType: 'EMPLOYEE',
-        descriptionAr: 'تم تعديل بيانات البلاغ يدوياً بواسطة الموظف',
+        descriptionAr: 'تم تعديل بيانات البلاغ يدوياً بواسطة الموظف المختص',
         descriptionEn: 'Ticket details updated manually by staff',
         createdAt: serverTimestamp()
       });
@@ -449,9 +448,9 @@ export default function ComplaintDetails() {
       // تنبيه الموظف المستلم مباشرة
       await addDoc(collection(firestore, 'notifications'), {
         userId: selectedStaffToHandover.id,
-        titleAr: `تم تسليم بلاغ لك: ${complaint.referenceNumber}`,
+        titleAr: `بلاغ مسند لك (تسليم وردية): ${complaint.referenceNumber}`,
         titleEn: `Handover Received: ${complaint.referenceNumber}`,
-        bodyAr: `قام الزميل ${userProfile?.name} بتسليم البلاغ لك لمتابعته في ورديتك.`,
+        bodyAr: `قام الزميل ${userProfile?.name} بتسليم البلاغ لك لمتابعته في نوبتك الحالية.`,
         bodyEn: `Colleague ${userProfile?.name} has handed over this ticket to you for your shift.`,
         type: 'TRANSFER',
         complaintId: complaintId,
@@ -498,9 +497,9 @@ export default function ComplaintDetails() {
     // تنبيه القسم المحول إليه
     await addDoc(collection(firestore, 'notifications'), {
       targetDepartment: selectedDept,
-      titleAr: `توجيه بلاغ جديد: ${complaint.referenceNumber}`,
+      titleAr: `بلاغ فني جديد محول لقسمكم: ${complaint.referenceNumber}`,
       titleEn: `New Complaint Routed: ${complaint.referenceNumber}`,
-      bodyAr: `تم توجيه بلاغ من خدمة العملاء لقسمكم للمراجعة الفنية.`,
+      bodyAr: `تم تحويل بلاغ من خدمة العملاء لقسمكم للمراجعة الفنية واتخاذ اللازم.`,
       bodyEn: `Complaint routed from CS to your department for technical review.`,
       type: 'TRANSFER',
       complaintId: complaintId,
@@ -509,7 +508,7 @@ export default function ComplaintDetails() {
     });
 
     setIsTransferOpen(false);
-    toast({ title: isRtl ? "تم التحويل" : "Transferred" });
+    toast({ title: isRtl ? "تم التحويل للقسم" : "Transferred to Dept" });
   };
 
   const proceduralSteps = useMemo(() => {

@@ -135,20 +135,21 @@ export default function ComplaintDetail() {
 
     addDocumentNonBlocking(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
-    // إخطار خدمة العملاء والكول سنتر برد العميل (حسب طلبك)
-    ['customer_service', 'call_center'].forEach(async (dept) => {
+    // إخطار خدمة العملاء والكول سنتر برد العميل
+    const targetDepts = ['customer_service', 'call_center'];
+    for (const dept of targetDepts) {
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: dept,
         titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
         titleEn: `New Customer Reply: ${complaint.referenceNumber}`,
-        bodyAr: `قام العميل ${complaint.customerName} بإضافة رد جديد على البلاغ.`,
+        bodyAr: `قام العميل ${complaint.customerName} بإضافة رد جديد على البلاغ لمراجعته.`,
         bodyEn: `Customer ${complaint.customerName} has added a new reply to the complaint.`,
         type: 'MESSAGE',
         complaintId: complaintId,
         isRead: false,
         createdAt: serverTimestamp()
       });
-    });
+    }
 
     setMsgInput('');
     setReplyAttachments([]);
@@ -175,19 +176,20 @@ export default function ComplaintDetail() {
       });
 
       // تنبيه خدمة العملاء بالإلغاء
-      ['customer_service', 'call_center'].forEach(async (dept) => {
+      const targetDepts = ['customer_service', 'call_center'];
+      for (const dept of targetDepts) {
         await addDoc(collection(firestore, 'notifications'), {
           targetDepartment: dept,
           titleAr: `إلغاء بلاغ: ${complaint?.referenceNumber}`,
           titleEn: `Ticket Cancelled: ${complaint?.referenceNumber}`,
-          bodyAr: `قام العميل بإلغاء البلاغ من جانبه.`,
-          bodyEn: `Customer has cancelled the ticket.`,
+          bodyAr: `قام العميل بإلغاء البلاغ من جانبه، يرجى إيقاف المعالجة.`,
+          bodyEn: `Customer has cancelled the ticket. Please stop processing.`,
           type: 'STATUS',
           complaintId: complaintId,
           isRead: false,
           createdAt: serverTimestamp()
         });
-      });
+      }
 
       toast({ 
         variant: "success",
@@ -228,15 +230,15 @@ export default function ComplaintDetail() {
 
       toast({ 
         variant: "success",
-        title: isRtl ? "تم الحذف" : "Deleted",
-        description: isRtl ? "تم حذف البلاغ من قائمتك بنجاح" : "Complaint removed from your list successfully"
+        title: isRtl ? "تم الحفظ" : "Deleted",
+        description: isRtl ? "تم إخفاء البلاغ من قائمتك بنجاح" : "Complaint hidden from your list successfully"
       });
       router.push('/customer/complaints');
     } catch (e) {
       toast({
         variant: "destructive",
         title: isRtl ? "خطأ" : "Error",
-        description: isRtl ? "فشل حذف البلاغ" : "Failed to delete complaint"
+        description: isRtl ? "فشل تنفيذ العملية" : "Failed to delete complaint"
       });
     } finally {
       setIsDeleting(false);
@@ -353,7 +355,7 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'STATUS_CHANGE' || event.type === 'CREATE';
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
                   return (
