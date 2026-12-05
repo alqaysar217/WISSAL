@@ -44,6 +44,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from '@/hooks/use-toast';
+import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail() {
   const router = useRouter();
@@ -88,15 +89,6 @@ export default function ComplaintDetail() {
     }
   }, [events]);
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = error => reject(error);
-    });
-  };
-
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 6) {
@@ -109,7 +101,8 @@ export default function ComplaintDetail() {
     }
 
     const newAttachments = await Promise.all(files.map(async file => {
-      const base64 = await fileToBase64(file);
+      // استخدام أداة الضغط الجديدة لتقليل الحجم وضمان نجاح الرفع
+      const base64 = await compressImage(file);
       return {
         id: Math.random().toString(36).substr(2, 9),
         file,
@@ -346,7 +339,7 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE';
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'STATUS_CHANGE' || event.type === 'CREATE';
 
                 if (isSystem) {
                   return (

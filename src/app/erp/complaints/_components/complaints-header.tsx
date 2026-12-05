@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useMemo } from 'react';
@@ -47,6 +46,7 @@ import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ComplaintPriority } from '@/lib/types/wissal';
+import { compressImage } from '@/lib/image-utils';
 
 interface ComplaintsHeaderProps {
   titleKey: 'all_complaints' | 'archived_complaints' | 'my_operations';
@@ -101,15 +101,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     );
   }, [allDepts, catSearch]);
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => resolve(event.target?.result as string);
-      reader.onerror = reject;
-    });
-  };
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
@@ -121,7 +112,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     }
     setProcessingImages(true);
     try {
-      const b64Images = await Promise.all(files.map(file => fileToBase64(file)));
+      // ضغط الصور المرفوعة آلياً
+      const b64Images = await Promise.all(files.map(file => compressImage(file)));
       setAttachments(prev => [...prev, ...b64Images]);
     } catch (err) {
       console.error("File Processing Error:", err);

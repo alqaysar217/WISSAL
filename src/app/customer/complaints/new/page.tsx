@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -30,6 +29,7 @@ import { useCustomer } from '@/context/customer-context';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
 import { ComplaintPriority } from '@/lib/types/wissal';
+import { compressImage } from '@/lib/image-utils';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -72,15 +72,6 @@ export default function NewComplaint() {
     }
   }, [firestore]);
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = error => reject(error);
-    });
-  };
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
@@ -92,7 +83,8 @@ export default function NewComplaint() {
       return;
     }
     const newAttachments = await Promise.all(files.map(async file => {
-      const base64 = await fileToBase64(file);
+      // ضغط الصورة لتقليل الحجم
+      const base64 = await compressImage(file);
       return {
         id: Math.random().toString(36).substr(2, 9),
         file,

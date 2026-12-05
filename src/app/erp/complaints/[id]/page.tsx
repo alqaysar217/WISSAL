@@ -66,6 +66,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetails() {
   const router = useRouter();
@@ -190,15 +191,6 @@ export default function ComplaintDetails() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = error => reject(error);
-    });
-  };
-
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 6) {
@@ -211,7 +203,8 @@ export default function ComplaintDetails() {
     }
 
     const newAttachments = await Promise.all(files.map(async file => {
-      const base64 = await fileToBase64(file);
+      // ضغط الصورة لتقليل الحجم
+      const base64 = await compressImage(file);
       return {
         id: Math.random().toString(36).substr(2, 9),
         file,
