@@ -20,7 +20,8 @@ import {
   AlertCircle,
   Hash,
   Zap,
-  AlertTriangle
+  AlertTriangle,
+  Info
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -41,7 +42,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -67,72 +67,39 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [typeId, setTypeId] = useState('');
   const [channel, setChannel] = useState('');
   const [priority, setPriority] = useState<ComplaintPriority>('MEDIUM');
   const [description, setDescription] = useState('');
+  const [referenceInfo, setReferenceInfo] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
-  const [dynamicValues, setDynamicValues] = useState<Record<string, string>>({});
 
   // Search States
   const [catSearch, setCatSearch] = useState('');
-  const [typeSearch, setTypeSearch] = useState('');
   const [isCatOpen, setIsCatOpen] = useState(false);
-  const [isTypeOpen, setIsTypeOpen] = useState(false);
 
   const isRtl = lang === 'ar';
 
-  // دمج الأقسام الديناميكية والسيادية في قائمة مجالات الخدمة
-  const allCategories = useMemo(() => {
-    const base = [...COMPLAINT_CATEGORIES];
+  // القائمة الكاملة للأقسام السيادية والديناميكية
+  const allDepts = useMemo(() => {
+    const system = [
+      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
+      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+    ];
     const dynamic = dynamicDepartments || [];
-    
-    dynamic.forEach(d => {
-      // نتجنب التكرار إذا كان القسم موجوداً بالفعل في الكود (مثل الحسابات أو البطائق)
-      const exists = base.find(b => b.id === d.id);
-      if (!exists) {
-        base.push({
-          id: d.id,
-          nameAr: d.nameAr,
-          nameEn: d.nameEn,
-          icon: 'LayoutGrid',
-          types: [
-            { 
-              id: `${d.id}-general`, 
-              nameAr: isRtl ? 'استفسار / مشكلة عامة' : 'General Inquiry / Issue', 
-              nameEn: 'General Inquiry / Issue', 
-              defaultPriority: 'MEDIUM', 
-              slaHours: 24, 
-              fields: [] 
-            }
-          ]
-        });
-      }
-    });
-    return base;
-  }, [dynamicDepartments, isRtl]);
+    const merged = new Map();
+    system.forEach(s => merged.set(s.id, s));
+    dynamic.forEach(d => merged.set(d.id, d));
+    return Array.from(merged.values());
+  }, [dynamicDepartments]);
 
-  const selectedCategory = allCategories.find(c => c.id === categoryId);
-  const selectedType = selectedCategory?.types.find(t => t.id === typeId);
+  const selectedCategory = allDepts.find(d => d.id === categoryId);
 
   const filteredCategories = useMemo(() => {
-    return allCategories.filter(c => 
-      c.nameAr.includes(catSearch) || 
-      c.nameEn.toLowerCase().includes(catSearch.toLowerCase())
+    return allDepts.filter(c => 
+      (c.nameAr || '').includes(catSearch) || 
+      (c.nameEn || '').toLowerCase().includes(catSearch.toLowerCase())
     );
-  }, [allCategories, catSearch]);
-
-  const filteredTypes = useMemo(() => {
-    if (!selectedCategory) return [];
-    return selectedCategory.types.filter(t => 
-      t.nameAr.includes(typeSearch) || 
-      t.nameEn.toLowerCase().includes(typeSearch.toLowerCase())
-    );
-  }, [selectedCategory, typeSearch]);
-
-  const handleDynamicChange = (fieldId: string, value: string) => {
-    setDynamicValues(prev => ({ ...prev, [fieldId]: value }));
-  };
+  }, [allDepts, catSearch]);
 
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -181,12 +148,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       customerName,
       customerPhone,
       categoryId,
-      typeId,
+      typeId: 'manual-raised', // Simplified
       entryChannel: channel,
       status: 'TRANSFERRED', 
       priority: priority,
       description,
-      dynamicFields: dynamicValues,
+      dynamicFields: {
+        referenceInfo: referenceInfo
+      },
       attachments, 
       assignedDepartment: categoryId, 
       createdBy: user.uid,
@@ -200,35 +169,21 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       
       complaintRefPromise?.then(async (ref) => {
         if (ref) {
-          // 1. حدث إنشاء البلاغ
           await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
             type: 'CREATE',
             actorId: user.uid,
             actorName: actorName,
             actorType: 'EMPLOYEE',
-            descriptionAr: `تم تسجيل البلاغ يدوياً عبر قناة ${t(('channel_' + channel.toLowerCase()) as any)}`,
-            descriptionEn: `Manual complaint registered via ${channel}`,
+            descriptionAr: `تم تسجيل البلاغ يدوياً وتوجيهه للقسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
+            descriptionEn: `Manual ticket registered and routed to: ${selectedCategory?.nameEn}`,
             createdAt: serverTimestamp(),
           });
 
-          // 2. إضافة حدث التحويل التلقائي ليكون المسار واضحاً
-          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-            type: 'TRANSFER',
-            actorId: user.uid,
-            actorName: actorName,
-            actorType: 'EMPLOYEE',
-            descriptionAr: `تم توجيه البلاغ آلياً لقسم ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn} عند الإنشاء.`,
-            descriptionEn: `Automated routing to ${selectedCategory?.nameEn} dept upon creation.`,
-            createdAt: serverTimestamp(),
-            metadata: { targetDept: categoryId }
-          });
-
-          // 3. إرسال تنبيه فوري للقسم المختص
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: categoryId,
-            titleAr: `بلاغ يدوي جديد لقسمكم: ${refNumber}`,
+            titleAr: `بلاغ يدوي جديد: ${refNumber}`,
             titleEn: `New Manual Ticket: ${refNumber}`,
-            bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ وتوجيهه لقسمكم فوراً.`,
+            bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ جديد وتوجيهه لقسمكم.`,
             bodyEn: `Staff ${actorName} has registered and routed a new ticket to your department.`,
             type: 'TRANSFER',
             complaintId: ref.id,
@@ -243,7 +198,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       toast({
         variant: "success",
         title: isRtl ? 'تم الحفظ والتوجيه' : 'Saved & Routed',
-        description: isRtl ? 'تم تسجيل البلاغ وإرساله للقسم المختص فوراً.' : 'Ticket recorded and routed to department instantly.',
       });
     } catch (err) {
       console.error("Save Error:", err);
@@ -253,9 +207,9 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   };
 
   const resetForm = () => {
-    setCustomerName(''); setCustomerPhone(''); setCategoryId(''); setTypeId('');
+    setCustomerName(''); setCustomerPhone(''); setCategoryId('');
     setChannel(''); setPriority('MEDIUM'); setDescription(''); setAttachments([]);
-    setDynamicValues({}); setCatSearch(''); setTypeSearch('');
+    setReferenceInfo(''); setCatSearch('');
   };
 
   return (
@@ -277,7 +231,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       {permissions.canCreate && (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button className="h-10 px-5 rounded-md bg-premium-gradient border-none font-bold shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-95 transition-all text-xs text-white">
+            <Button className="h-10 px-5 rounded-md bg-premium-gradient border-none font-black shadow-lg shadow-primary/20 gap-2 hover:scale-[1.02] active:scale-95 transition-all text-xs text-white">
               <Plus className="w-4 h-4" /> {t('new_complaint')}
             </Button>
           </DialogTrigger>
@@ -306,7 +260,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')}
+                  <LayoutGrid className="w-3.5 h-3.5 text-primary" /> {t('service_domain')} (القسم المختص)
                 </Label>
                 <Popover open={isCatOpen} onOpenChange={setIsCatOpen}>
                   <PopoverTrigger asChild>
@@ -324,7 +278,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                       {filteredCategories.map(cat => (
-                        <button key={cat.id} className={cn("w-full text-right px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setTypeId(''); setDynamicValues({}); setIsCatOpen(false); }}>
+                        <button key={cat.id} className={cn("w-full text-right px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", categoryId === cat.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setCategoryId(cat.id); setIsCatOpen(false); }}>
                           {isRtl ? cat.nameAr : cat.nameEn}
                         </button>
                       ))}
@@ -335,57 +289,15 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-muted-foreground">
-                  <Check className="w-3.5 h-3.5 text-primary" /> {t('problem_type')}
+                  <Hash className="w-3.5 h-3.5 text-primary" /> {t('reference_info')}
                 </Label>
-                <Popover open={isTypeOpen} onOpenChange={setIsTypeOpen}>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" disabled={!categoryId} className="w-full h-12 justify-between font-bold text-xs rounded-lg bg-muted/30 border-primary/5 hover:bg-background transition-all">
-                      {typeId ? (isRtl ? selectedType?.nameAr : selectedType?.nameEn) : t('select_type')}
-                      <ChevronDown className="ml-2 h-4 w-4 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[300px] p-0 shadow-2xl rounded-xl border-border bg-card" align="start">
-                    <div className="p-2 border-b bg-muted/10">
-                      <div className="relative">
-                        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
-                        <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={typeSearch} onChange={e => setTypeSearch(e.target.value)} />
-                      </div>
-                    </div>
-                    <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
-                      {filteredTypes.map(type => (
-                        <button key={type.id} className={cn("w-full text-right px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", isRtl ? "text-right" : "text-left", typeId === type.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setTypeId(type.id); setDynamicValues({}); setIsTypeOpen(false); }}>
-                          {isRtl ? type.nameAr : type.nameEn}
-                        </button>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                <Input 
+                  value={referenceInfo} 
+                  onChange={e => setReferenceInfo(e.target.value)} 
+                  placeholder={t('reference_info_placeholder')} 
+                  className="font-bold text-xs h-12 rounded-lg bg-muted/30 border-primary/5 focus:bg-background transition-all" 
+                />
               </div>
-
-              {selectedType && selectedType.fields.length > 0 && (
-                <div className="md:col-span-2 space-y-4 py-4 border-y border-dashed border-primary/10">
-                   <div className="flex items-center gap-2 text-primary">
-                      <Hash className="w-4 h-4" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'البيانات الفنية المطلوبة' : 'Required Technical Data'}</span>
-                   </div>
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {selectedType.fields.map(field => (
-                        <div key={field.id} className="space-y-2">
-                           <Label className="text-[11px] font-bold text-foreground">
-                              {isRtl ? field.labelAr : field.labelEn}
-                              {field.required && <span className="text-destructive mr-1">*</span>}
-                           </Label>
-                           <Input 
-                              className="h-11 rounded-lg bg-background border-primary/5 font-bold text-xs focus:ring-4 ring-primary/5 transition-all"
-                              placeholder={isRtl ? `أدخل ${field.labelAr}...` : `Enter ${field.labelEn}...`}
-                              value={dynamicValues[field.id] || ''}
-                              onChange={(e) => handleDynamicChange(field.id, e.target.value)}
-                           />
-                        </div>
-                      ))}
-                   </div>
-                </div>
-              )}
 
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
@@ -441,7 +353,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
             <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end transition-colors">
               <Button variant="ghost" onClick={() => setIsOpen(false)} className="font-bold text-xs h-11 px-8 rounded-lg hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient border-none font-black px-12 shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-lg active:scale-95 transition-all" onClick={handleCreate} disabled={loading || processingImages || !customerName || !categoryId || !typeId || !description || !channel}>
+              <Button className="bg-premium-gradient border-none font-black px-12 shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-lg active:scale-95 transition-all" onClick={handleCreate} disabled={loading || processingImages || !customerName || !categoryId || !description || !channel}>
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <div className="flex items-center gap-2"><Check className="w-4 h-4" /> {t('save')}</div>}
               </Button>
             </DialogFooter>

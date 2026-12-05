@@ -531,4 +531,9 @@ export const ar = {
   in_progress: "قيد المعالجة",
   rejected: "مرفوض",
   referred: "مُحوّل",
+
+  // المرجع والبيانات الفنية
+  reference_info: "بيانات المرجع (اختياري)",
+  reference_info_placeholder: "رقم الحساب، المحفظة، البطاقة، أو الحوالة...",
+  reference_info_desc: "توضيح نوع المرجع المصرفي المرتبط بهذا البلاغ لسهولة المراجعة.",
 }

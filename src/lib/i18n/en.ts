@@ -509,4 +509,9 @@ export const en = {
   in_progress: "In Progress",
   rejected: "Rejected",
   referred: "Referred",
+
+  // Reference Info
+  reference_info: "Reference Info (Optional)",
+  reference_info_placeholder: "Account, Wallet, Card, or Transfer No...",
+  reference_info_desc: "Bank reference identifier associated with this complaint.",
 }
