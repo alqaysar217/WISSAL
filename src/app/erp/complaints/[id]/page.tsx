@@ -100,7 +100,6 @@ export default function ComplaintDetails() {
   const [isHandingOver, setIsHandingOver] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
-  // Edit Form State
   const [editDesc, setEditDesc] = useState('');
   const [editPriority, setEditPriority] = useState<ComplaintPriority>('MEDIUM');
 
@@ -238,6 +237,55 @@ export default function ComplaintDetails() {
         createdAt: serverTimestamp(),
         metadata: { isInternal: isInternalMode, staffDept: userProfile?.department }
       });
+
+      // نظام الإشعارات الذكي للردود
+      if (!isInternalMode && isCSorCC) {
+        // تنبيه العميل
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          titleAr: `رد جديد على بلاغك: ${complaint.referenceNumber}`,
+          titleEn: `New Reply on Ticket: ${complaint.referenceNumber}`,
+          bodyAr: `قام موظف البنك بالرد على بلاغك، يمكنك المراجعة الآن.`,
+          bodyEn: `Bank staff has replied to your complaint, please review.`,
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else if (isInternalMode) {
+        if (isCSorCC) {
+          // تنبيه القسم المختص الموجه له البلاغ
+          if (complaint.assignedDepartment) {
+            await addDoc(collection(firestore, 'notifications'), {
+              targetDepartment: complaint.assignedDepartment,
+              titleAr: `ملاحظة داخلية جديدة: ${complaint.referenceNumber}`,
+              titleEn: `New Internal Note: ${complaint.referenceNumber}`,
+              bodyAr: `قام موظف خدمة العملاء بإضافة ملاحظة جديدة للقسم.`,
+              bodyEn: `CS staff added a new internal note for your dept.`,
+              type: 'MESSAGE',
+              complaintId: complaintId,
+              isRead: false,
+              createdAt: serverTimestamp()
+            });
+          }
+        } else {
+          // تنبيه خدمة العملاء والكول سنتر (لأن القسم الفني رد داخلياً)
+          ['customer_service', 'call_center'].forEach(async (dept) => {
+            await addDoc(collection(firestore, 'notifications'), {
+              targetDepartment: dept,
+              titleAr: `رد فني داخلي: ${complaint.referenceNumber}`,
+              titleEn: `Internal Technical Reply: ${complaint.referenceNumber}`,
+              bodyAr: `قام القسم المختص (${getDeptName(userProfile?.department)}) بالرد على البلاغ داخلياً.`,
+              bodyEn: `Technical department (${getDeptName(userProfile?.department)}) has replied internally.`,
+              type: 'MESSAGE',
+              complaintId: complaintId,
+              isRead: false,
+              createdAt: serverTimestamp()
+            });
+          });
+        }
+      }
+
       setMsgInput('');
       setReplyAttachments([]);
     } catch (e) {
@@ -268,12 +316,28 @@ export default function ComplaintDetails() {
       metadata: { status: 'IN_PROGRESS', assignedTo: user.uid }
     });
 
+    // تنبيه خدمة العملاء أن البلاغ استلمه موظف فني
+    if (!isCSorCC) {
+      ['customer_service', 'call_center'].forEach(async (dept) => {
+        await addDoc(collection(firestore, 'notifications'), {
+          targetDepartment: dept,
+          titleAr: `بدء المعالجة الفنية: ${complaint.referenceNumber}`,
+          titleEn: `Technical Processing Started: ${complaint.referenceNumber}`,
+          bodyAr: `قام الموظف ${userProfile?.name} من قسم ${getDeptName(userProfile?.department)} باستلام البلاغ للعمل عليه.`,
+          bodyEn: `Staff ${userProfile?.name} from ${getDeptName(userProfile?.department)} started working on this.`,
+          type: 'STATUS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      });
+    }
+
     toast({ title: isRtl ? "تم الاستلام" : "Task Taken" });
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
     if (!complaintRef || !user || isDeleted || !complaint) return;
-    
     if (complaint.status === newStatus) return;
 
     setIsUpdating(true);
@@ -296,23 +360,36 @@ export default function ComplaintDetails() {
         metadata: { status: newStatus }
       });
 
-      if (newStatus === 'SOLVED' && !isCSorCC) {
+      // ذكاء التنبيهات في تغيير الحالة
+      if (isCSorCC) {
+        // تنبيه العميل مباشرة لأن القرار من خدمة العملاء (الواجهة الأمامية)
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          titleAr: `تحديث حالة بلاغك: ${label}`,
+          titleEn: `Ticket Status Updated: ${label}`,
+          bodyAr: `تم تحديث حالة بلاغك رقم ${complaint.referenceNumber} إلى ${label}.`,
+          bodyEn: `Your ticket ${complaint.referenceNumber} status has changed to ${label}.`,
+          type: 'STATUS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // تنبيه خدمة العملاء والكول سنتر فقط (لمراجعة الإجراء الفني قبل العميل)
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
-            titleAr: `تم حل بلاغ بواسطة القسم الفني: ${complaint.referenceNumber}`,
-            titleEn: `Ticket Solved by Technical Dept: ${complaint.referenceNumber}`,
-            bodyAr: `قام القسم المختص بتقديم حل للبلاغ، يرجى مراجعته وإخطار العميل.`,
-            bodyEn: `Technical department has provided a solution. Please review and notify customer.`,
-            type: 'SUCCESS',
+            titleAr: `تحديث فني: ${complaint.referenceNumber}`,
+            titleEn: `Technical Update: ${complaint.referenceNumber}`,
+            bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${label}. يرجى المراجعة.`,
+            bodyEn: `Technical dept changed status to: ${label}. Please review.`,
+            type: 'STATUS',
             complaintId: complaintId,
             isRead: false,
             createdAt: serverTimestamp()
           });
         });
-        toast({ title: isRtl ? "تم الحل (بانتظار مراجعة CS)" : "Solved (Pending CS Review)" });
-      } else {
-        toast({ title: isRtl ? "تم التحديث" : "Updated" });
+        toast({ title: isRtl ? "تم التحديث (بانتظار مراجعة CS)" : "Updated (Pending CS Review)" });
       }
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
@@ -369,6 +446,7 @@ export default function ComplaintDetails() {
         metadata: { from: user.uid, to: selectedStaffToHandover.id }
       });
 
+      // تنبيه الموظف المستلم مباشرة
       await addDoc(collection(firestore, 'notifications'), {
         userId: selectedStaffToHandover.id,
         titleAr: `تم تسليم بلاغ لك: ${complaint.referenceNumber}`,
@@ -416,6 +494,20 @@ export default function ComplaintDetails() {
       createdAt: serverTimestamp(), 
       metadata: { targetDept: selectedDept, reason: transferReason }
     });
+
+    // تنبيه القسم المحول إليه
+    await addDoc(collection(firestore, 'notifications'), {
+      targetDepartment: selectedDept,
+      titleAr: `توجيه بلاغ جديد: ${complaint.referenceNumber}`,
+      titleEn: `New Complaint Routed: ${complaint.referenceNumber}`,
+      bodyAr: `تم توجيه بلاغ من خدمة العملاء لقسمكم للمراجعة الفنية.`,
+      bodyEn: `Complaint routed from CS to your department for technical review.`,
+      type: 'TRANSFER',
+      complaintId: complaintId,
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
+
     setIsTransferOpen(false);
     toast({ title: isRtl ? "تم التحويل" : "Transferred" });
   };
@@ -536,7 +628,6 @@ export default function ComplaintDetails() {
               </div>
             )}
 
-            {/* Change Status Dropdown - Always visible to allow reopening or changing status even if SOLVED */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 

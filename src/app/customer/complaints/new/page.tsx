@@ -83,7 +83,6 @@ export default function NewComplaint() {
       return;
     }
     const newAttachments = await Promise.all(files.map(async file => {
-      // ضغط الصورة لتقليل الحجم
       const base64 = await compressImage(file);
       return {
         id: Math.random().toString(36).substr(2, 9),
@@ -101,7 +100,6 @@ export default function NewComplaint() {
   };
 
   const detectPriority = (text: string): ComplaintPriority => {
-    // Only detect if automation is enabled
     if (!aiSettings.isAIAutomationEnabled) return 'MEDIUM';
 
     const criticalKeywords = [
@@ -153,6 +151,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
+        // تنبيه خدمة العملاء والكول سنتر بالبلاغ الجديد
         const targetDepts = ['customer_service', 'call_center'];
         for (const dept of targetDepts) {
           await addDoc(collection(firestore, 'notifications'), {
@@ -168,7 +167,6 @@ export default function NewComplaint() {
           });
         }
 
-        // Only reply automatically if Automation is enabled
         if (aiSettings.isAIAutomationEnabled) {
           try {
             const aiResult = await bankingInquiry({ 

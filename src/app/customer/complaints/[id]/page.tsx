@@ -101,7 +101,6 @@ export default function ComplaintDetail() {
     }
 
     const newAttachments = await Promise.all(files.map(async file => {
-      // استخدام أداة الضغط الجديدة لتقليل الحجم وضمان نجاح الرفع
       const base64 = await compressImage(file);
       return {
         id: Math.random().toString(36).substr(2, 9),
@@ -136,7 +135,7 @@ export default function ComplaintDetail() {
 
     addDocumentNonBlocking(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
-    // إخطار خدمة العملاء والكول سنتر برد العميل
+    // إخطار خدمة العملاء والكول سنتر برد العميل (حسب طلبك)
     ['customer_service', 'call_center'].forEach(async (dept) => {
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: dept,
@@ -173,6 +172,21 @@ export default function ComplaintDetail() {
         descriptionAr: 'تم إلغاء البلاغ بواسطة العميل',
         descriptionEn: 'Complaint cancelled by customer',
         createdAt: serverTimestamp(),
+      });
+
+      // تنبيه خدمة العملاء بالإلغاء
+      ['customer_service', 'call_center'].forEach(async (dept) => {
+        await addDoc(collection(firestore, 'notifications'), {
+          targetDepartment: dept,
+          titleAr: `إلغاء بلاغ: ${complaint?.referenceNumber}`,
+          titleEn: `Ticket Cancelled: ${complaint?.referenceNumber}`,
+          bodyAr: `قام العميل بإلغاء البلاغ من جانبه.`,
+          bodyEn: `Customer has cancelled the ticket.`,
+          type: 'STATUS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
       });
 
       toast({ 
