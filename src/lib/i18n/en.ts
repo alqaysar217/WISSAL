@@ -285,7 +285,7 @@ export const en = {
   status_all: "All",
   status_new: "New",
   status_pending_review: "Pending Review",
-  status_in_review: "In Review",
+  status_in_review: "Tech Completed (Review)",
   status_waiting_for_customer: "Waiting for Customer",
   status_assigned: "Assigned",
   status_transferred: "Transferred",

@@ -222,7 +222,7 @@ export const ar = {
   status_all: "الكل",
   status_new: "جديد",
   status_pending_review: "بانتظار المراجعة",
-  status_in_review: "قيد المراجعة",
+  status_in_review: "منتهية فنيًا (قيد المراجعة)",
   status_waiting_for_customer: "بانتظار العميل",
   status_assigned: "مُسند للموظف",
   status_transferred: "مُحوّل للقسم",
