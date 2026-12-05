@@ -49,13 +49,16 @@ export const bankingInquiryFlow = ai.defineFlow(
   },
   async (input) => {
     try {
+      // تحويل التاريخ من assistant إلى model ليتوافق مع Genkit
+      const mappedHistory = (input.history || []).map(m => ({
+        role: m.role === 'assistant' ? 'model' : 'user' as 'user' | 'model',
+        content: [{ text: m.content }]
+      }));
+
       const response = await ai.generate({
         system: SYSTEM_PROMPT,
         prompt: input.message,
-        messages: (input.history || []).map(m => ({
-          role: m.role as 'user' | 'model', // Genkit expects 'model' instead of 'assistant'
-          content: [{ text: m.content }]
-        })),
+        messages: mappedHistory,
         config: {
           temperature: 0.1, // لضمان أقصى درجات الدقة ومنع الهلوسة
         }
