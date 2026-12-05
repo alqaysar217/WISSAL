@@ -327,6 +327,19 @@ export default function ComplaintDetails() {
       metadata: { status: 'IN_PROGRESS', assignedTo: user.uid }
     });
 
+    // إخطار العميل ببدء العمل لتعزيز "إحساس السرعة"
+    await addDoc(collection(firestore, 'notifications'), {
+      userId: complaint.customerId,
+      titleAr: `بدء معالجة بلاغك: ${complaint.referenceNumber}`,
+      titleEn: `Processing Started: ${complaint.referenceNumber}`,
+      bodyAr: `الموظف المختص ${userProfile?.name} بدأ الآن في معالجة بلاغك. سنوافيك بالتحديثات قريباً.`,
+      bodyEn: `Specialized staff ${userProfile?.name} has started processing your ticket. We will update you soon.`,
+      type: 'STATUS',
+      complaintId: complaintId,
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
+
     if (!isCSorCC) {
       ['customer_service', 'call_center'].forEach(async (dept) => {
         await addDoc(collection(firestore, 'notifications'), {
@@ -351,9 +364,18 @@ export default function ComplaintDetails() {
     if (complaint.status === newStatus) return;
 
     setIsUpdating(true);
+    
+    // بروتوكول الحل المقيّد: إذا كان الموظف ليس CS/CC وقرر "تم الحل"، نحوله لـ "قيد المراجعة"
+    let statusToUpdate = newStatus;
+    let actualLabel = label;
+    if (newStatus === 'SOLVED' && !isCSorCC) {
+      statusToUpdate = 'IN_REVIEW';
+      actualLabel = isRtl ? 'تم تقديم حل فني (بانتظار المراجعة)' : 'Technical solution provided (Pending Review)';
+    }
+
     try {
       await updateDoc(complaintRef, { 
-        status: newStatus, 
+        status: statusToUpdate, 
         assignedTo: user.uid,
         involvedStaff: arrayUnion(user.uid),
         updatedAt: serverTimestamp() 
@@ -364,32 +386,39 @@ export default function ComplaintDetails() {
         actorId: user.uid, 
         actorName: userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee'), 
         actorType: 'EMPLOYEE', 
-        descriptionAr: `تغيير الحالة إلى: ${label}`, 
-        descriptionEn: `Status changed to: ${newStatus}`, 
+        descriptionAr: `تغيير الحالة إلى: ${actualLabel}`, 
+        descriptionEn: `Status changed to: ${statusToUpdate}`, 
         createdAt: serverTimestamp(), 
-        metadata: { status: newStatus }
+        metadata: { status: statusToUpdate, requestedStatus: newStatus }
       });
 
+      // إخطار العميل: فقط إذا كان الإجراء من CS/CC أو كان مجرد "قيد العمل"
       if (isCSorCC) {
+        // العميل يتلقى إشعارات الحل الرسمية فقط من خدمة العملاء
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
-          titleAr: `تحديث حالة بلاغك: ${label}`,
-          titleEn: `Ticket Status Updated: ${label}`,
-          bodyAr: `تم تحديث حالة بلاغك رقم ${complaint.referenceNumber} إلى ${label}. يمكنك المتابعة الآن.`,
-          bodyEn: `Your ticket ${complaint.referenceNumber} status has changed to ${label}.`,
+          titleAr: `تحديث حالة بلاغك: ${actualLabel}`,
+          titleEn: `Ticket Status Updated: ${actualLabel}`,
+          bodyAr: `تم تحديث حالة بلاغك رقم ${complaint.referenceNumber} إلى ${actualLabel}. يمكنك المتابعة الآن.`,
+          bodyEn: `Your ticket ${complaint.referenceNumber} status has changed to ${actualLabel}.`,
           type: 'STATUS',
           complaintId: complaintId,
           isRead: false,
           createdAt: serverTimestamp()
         });
       } else {
+        // للأقسام الفنية: التنبيه يذهب لخدمة العملاء حصراً للمراجعة
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
-            titleAr: `تحديث إجرائي: ${complaint.referenceNumber}`,
+            titleAr: statusToUpdate === 'IN_REVIEW' && newStatus === 'SOLVED' 
+              ? `إتمام فني: ${complaint.referenceNumber}` 
+              : `تحديث إجرائي: ${complaint.referenceNumber}`,
             titleEn: `Operational Update: ${complaint.referenceNumber}`,
-            bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${label}. يرجى مراجعة الإجراء قبل إخطار العميل.`,
-            bodyEn: `Technical dept changed status to: ${label}. Please review before notifying customer.`,
+            bodyAr: statusToUpdate === 'IN_REVIEW' && newStatus === 'SOLVED'
+              ? `قام القسم المختص بإنهاء العمل وتقديم الحل. يرجى مراجعته واعتماده رسمياً قبل إخطار العميل.`
+              : `قام القسم المختص بتغيير حالة البلاغ إلى: ${actualLabel}. يرجى مراجعة الإجراء.`,
+            bodyEn: `Technical dept changed status to: ${statusToUpdate}. Please review before notifying customer.`,
             type: 'STATUS',
             complaintId: complaintId,
             isRead: false,
@@ -521,10 +550,10 @@ export default function ComplaintDetails() {
 
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
-    return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS'))).map(e => ({
+    return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW'))).map(e => ({
       id: e.id,
-      icon: e.type === 'TRANSFER' ? ArrowRightLeft : e.metadata?.status === 'IN_PROGRESS' ? PlayCircle : CheckCircle2,
-      title: e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : e.metadata?.status === 'IN_PROGRESS' ? (isRtl ? 'قيد العمل بواسطة' : 'Working on it') : (isRtl ? 'تم الحل النهائي' : 'Solved by'),
+      icon: e.type === 'TRANSFER' ? ArrowRightLeft : (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? PlayCircle : CheckCircle2,
+      title: e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? (isRtl ? 'قيد العمل / المراجعة' : 'Working / Reviewing') : (isRtl ? 'تم الحل النهائي' : 'Solved by'),
       actor: e.actorName,
       time: e.createdAt,
       desc: isRtl ? e.descriptionAr : e.descriptionEn,

@@ -183,6 +183,19 @@ export default function NewComplaint() {
                 descriptionEn: aiResult.response,
                 createdAt: serverTimestamp(),
               });
+
+              // إخطار العميل بوجود رد آلي فوري
+              await addDoc(collection(firestore, 'notifications'), {
+                userId: user.uid,
+                titleAr: `رد آلي فوري: ${newRef}`,
+                titleEn: `Instant AI Response: ${newRef}`,
+                bodyAr: `لقد قام وصال الذكي بالرد على بلاغك فوراً. يمكنك الاطلاع على الإجابة الآن.`,
+                bodyEn: `Wissal AI has responded to your inquiry immediately. Review it now.`,
+                type: 'MESSAGE',
+                complaintId: ref.id,
+                isRead: false,
+                createdAt: serverTimestamp()
+              });
             }
           } catch (aiErr) {
             console.error("AI Response Error:", aiErr);
