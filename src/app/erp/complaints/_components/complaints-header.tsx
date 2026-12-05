@@ -53,7 +53,7 @@ interface ComplaintsHeaderProps {
 }
 
 export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
-  const { t, permissions, lang, userProfile } = useERP();
+  const { t, permissions, lang, userProfile, dynamicDepartments } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -82,15 +82,45 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
   const isRtl = lang === 'ar';
 
-  const selectedCategory = COMPLAINT_CATEGORIES.find(c => c.id === categoryId);
+  // دمج الأقسام الديناميكية والسيادية في قائمة مجالات الخدمة
+  const allCategories = useMemo(() => {
+    const base = [...COMPLAINT_CATEGORIES];
+    const dynamic = dynamicDepartments || [];
+    
+    dynamic.forEach(d => {
+      // نتجنب التكرار إذا كان القسم موجوداً بالفعل في الكود (مثل الحسابات أو البطائق)
+      const exists = base.find(b => b.id === d.id);
+      if (!exists) {
+        base.push({
+          id: d.id,
+          nameAr: d.nameAr,
+          nameEn: d.nameEn,
+          icon: 'LayoutGrid',
+          types: [
+            { 
+              id: `${d.id}-general`, 
+              nameAr: isRtl ? 'استفسار / مشكلة عامة' : 'General Inquiry / Issue', 
+              nameEn: 'General Inquiry / Issue', 
+              defaultPriority: 'MEDIUM', 
+              slaHours: 24, 
+              fields: [] 
+            }
+          ]
+        });
+      }
+    });
+    return base;
+  }, [dynamicDepartments, isRtl]);
+
+  const selectedCategory = allCategories.find(c => c.id === categoryId);
   const selectedType = selectedCategory?.types.find(t => t.id === typeId);
 
   const filteredCategories = useMemo(() => {
-    return COMPLAINT_CATEGORIES.filter(c => 
+    return allCategories.filter(c => 
       c.nameAr.includes(catSearch) || 
       c.nameEn.toLowerCase().includes(catSearch.toLowerCase())
     );
-  }, [catSearch]);
+  }, [allCategories, catSearch]);
 
   const filteredTypes = useMemo(() => {
     if (!selectedCategory) return [];
@@ -153,14 +183,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       categoryId,
       typeId,
       entryChannel: channel,
-      status: 'TRANSFERRED', // توجيه فوري للقسم كحالة محولة
+      status: 'TRANSFERRED', 
       priority: priority,
       description,
       dynamicFields: dynamicValues,
       attachments, 
       assignedDepartment: categoryId, 
       createdBy: user.uid,
-      involvedStaff: [user.uid], // الموظف المنشئ شريك في العملية
+      involvedStaff: [user.uid], 
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
