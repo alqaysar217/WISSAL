@@ -41,7 +41,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useUser, addDocumentNonBlocking, generateSequentialReference } from '@/firebase';
 import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -112,7 +112,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     }
     setProcessingImages(true);
     try {
-      // ضغط الصور المرفوعة آلياً
       const b64Images = await Promise.all(files.map(file => compressImage(file)));
       setAttachments(prev => [...prev, ...b64Images]);
     } catch (err) {
@@ -131,32 +130,33 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     if (!firestore || !user) return;
     setLoading(true);
 
-    const refNumber = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const actorName = userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee');
-
-    const complaintData = {
-      referenceNumber: refNumber,
-      customerId: `EXT-${customerPhone.substring(0, 5)}`, 
-      customerName,
-      customerPhone,
-      categoryId,
-      typeId: 'manual-raised', // Simplified
-      entryChannel: channel,
-      status: 'TRANSFERRED', 
-      priority: priority,
-      description,
-      dynamicFields: {
-        referenceInfo: referenceInfo
-      },
-      attachments, 
-      assignedDepartment: categoryId, 
-      createdBy: user.uid,
-      involvedStaff: [user.uid], 
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-
     try {
+      // توليد الرقم المرجعي المتسلسل
+      const refNumber = await generateSequentialReference(firestore);
+      const actorName = userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee');
+
+      const complaintData = {
+        referenceNumber: refNumber,
+        customerId: `EXT-${customerPhone.substring(0, 5)}`, 
+        customerName,
+        customerPhone,
+        categoryId,
+        typeId: 'manual-raised', 
+        entryChannel: channel,
+        status: 'TRANSFERRED', 
+        priority: priority,
+        description,
+        dynamicFields: {
+          referenceInfo: referenceInfo
+        },
+        attachments, 
+        assignedDepartment: categoryId, 
+        createdBy: user.uid,
+        involvedStaff: [user.uid], 
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
       const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
       
       complaintRefPromise?.then(async (ref) => {
@@ -166,8 +166,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
             actorId: user.uid,
             actorName: actorName,
             actorType: 'EMPLOYEE',
-            descriptionAr: `تم تسجيل البلاغ يدوياً وتوجيهه للقسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
-            descriptionEn: `Manual ticket registered and routed to: ${selectedCategory?.nameEn}`,
+            descriptionAr: `تم تسجيل البلاغ يدوياً برقم مرجعي: ${refNumber} وتوجيهه للقسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
+            descriptionEn: `Manual ticket registered with Ref: ${refNumber} and routed to: ${selectedCategory?.nameEn}`,
             createdAt: serverTimestamp(),
           });
 
@@ -190,9 +190,15 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       toast({
         variant: "success",
         title: isRtl ? 'تم الحفظ والتوجيه' : 'Saved & Routed',
+        description: isRtl ? `تم توليد الرقم المرجعي: ${refNumber}` : `Ref generated: ${refNumber}`
       });
     } catch (err) {
       console.error("Save Error:", err);
+      toast({
+        variant: "destructive",
+        title: isRtl ? "خطأ في النظام" : "System Error",
+        description: isRtl ? "فشل توليد الرقم التسلسلي" : "Sequence generation failed"
+      });
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,3 @@
-
 'use client';
     
 import {
@@ -14,10 +13,51 @@ import {
   serverTimestamp,
   Firestore,
   runTransaction,
-  arrayUnion
+  arrayUnion,
+  doc,
+  increment
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
+
+/**
+ * وظيفة توليد الرقم المرجعي المتسلسل (WD-YYYY-XXXX)
+ * تضمن هذه الوظيفة عدم تكرار الرقم المرجعي تحت أي ظرف باستخدام Transactions
+ */
+export async function generateSequentialReference(db: Firestore): Promise<string> {
+  const counterRef = doc(db, 'settings', 'counters');
+  const currentYear = new Date().getFullYear();
+
+  try {
+    const newCount = await runTransaction(db, async (transaction) => {
+      const counterDoc = await transaction.get(counterRef);
+      
+      let count = 1;
+      if (counterDoc.exists()) {
+        const data = counterDoc.data();
+        // إعادة تصقير العداد إذا بدأت سنة جديدة (اختياري حسب سياسة البنك)
+        if (data.lastYear === currentYear) {
+          count = (data.complaintsCount || 0) + 1;
+        }
+      }
+
+      transaction.set(counterRef, {
+        complaintsCount: count,
+        lastYear: currentYear,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      return count;
+    });
+
+    // تنسيق الرقم: WD-2026-0001
+    const paddedCount = newCount.toString().padStart(4, '0');
+    return `WD-${currentYear}-${paddedCount}`;
+  } catch (e) {
+    console.error("Sequence Generation Failed: ", e);
+    throw e;
+  }
+}
 
 /**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
@@ -88,9 +128,6 @@ export async function updateStatusTransaction(
     await runTransaction(db, async (transaction) => {
       const sfDoc = await transaction.get(complaintRef);
       const data = sfDoc.data();
-
-      // التحقق من الملكية (إلا لو كان مدير أو CS)
-      // يمكن إضافة التحقق هنا لزيادة الأمان
 
       transaction.update(complaintRef, {
         status: newStatus,
@@ -234,5 +271,3 @@ export function deleteDocumentNonBlocking(docRef: DocumentReference) {
       )
     });
 }
-
-import { doc } from 'firebase/firestore';

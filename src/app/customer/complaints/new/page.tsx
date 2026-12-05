@@ -4,7 +4,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc, addDoc, onSnapshot } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, generateSequentialReference } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -115,100 +115,108 @@ export default function NewComplaint() {
     if (!user || !firestore || !description.trim()) return;
     
     setIsSubmitting(true);
-    const newRef = `WD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const base64Attachments = attachments.map(a => a.base64);
-    const detectedPriority = detectPriority(description);
+    
+    try {
+      // 1. توليد الرقم المرجعي المتسلسل بشكل آمن
+      const newRef = await generateSequentialReference(firestore);
+      const base64Attachments = attachments.map(a => a.base64);
+      const detectedPriority = detectPriority(description);
 
-    const complaintData = {
-      referenceNumber: newRef,
-      customerId: user.uid,
-      customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
-      customerPhone: profile?.phone || user.phoneNumber || '',
-      categoryId: 'general-inquiry', 
-      typeId: 'inq-other',
-      status: 'NEW',
-      priority: detectedPriority,
-      description,
-      dynamicFields: {},
-      attachments: base64Attachments,
-      assignedDepartment: 'customer_service',
-      entryChannel: 'APP',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
+      const complaintData = {
+        referenceNumber: newRef,
+        customerId: user.uid,
+        customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
+        customerPhone: profile?.phone || user.phoneNumber || '',
+        categoryId: 'general-inquiry', 
+        typeId: 'inq-other',
+        status: 'NEW',
+        priority: detectedPriority,
+        description,
+        dynamicFields: {},
+        attachments: base64Attachments,
+        assignedDepartment: 'customer_service',
+        entryChannel: 'APP',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
 
-    const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
+      const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
 
-    complaintRefPromise?.then(async (ref) => {
-      if (ref) {
-        await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-          type: 'CREATE',
-          actorId: user.uid,
-          actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
-          actorType: 'CUSTOMER',
-          descriptionAr: `تم إنشاء بلاغ جديد وتوجيهه لخدمة العملاء للمراجعة. الأولوية التلقائية: ${detectedPriority === 'CRITICAL' ? 'حرجة للغاية' : 'متوسطة'}.`,
-          descriptionEn: `Complaint created and routed to Customer Service. Auto-priority: ${detectedPriority}.`,
-          createdAt: serverTimestamp(),
-        });
-
-        // تنبيه خدمة العملاء والكول سنتر بالبلاغ الجديد
-        const targetDepts = ['customer_service', 'call_center'];
-        for (const dept of targetDepts) {
-          await addDoc(collection(firestore, 'notifications'), {
-            targetDepartment: dept,
-            titleAr: `بلاغ عميل جديد: ${newRef}`,
-            titleEn: `New Customer Complaint: ${newRef}`,
-            bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للفرز والتحويل للقسم المختص.`,
-            bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint that needs triage and routing.`,
-            type: detectedPriority === 'CRITICAL' ? 'SECURITY' : 'SYSTEM',
-            complaintId: ref.id,
-            isRead: false,
-            createdAt: serverTimestamp()
+      complaintRefPromise?.then(async (ref) => {
+        if (ref) {
+          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+            type: 'CREATE',
+            actorId: user.uid,
+            actorName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
+            actorType: 'CUSTOMER',
+            descriptionAr: `تم إنشاء بلاغ جديد وتوجيهه لخدمة العملاء للمراجعة. الرقم المرجعي: ${newRef}. الأولوية التلقائية: ${detectedPriority === 'CRITICAL' ? 'حرجة للغاية' : 'متوسطة'}.`,
+            descriptionEn: `Complaint created. Ref: ${newRef}. Auto-priority: ${detectedPriority}.`,
+            createdAt: serverTimestamp(),
           });
-        }
 
-        if (aiSettings.isAIAutomationEnabled) {
-          try {
-            const aiResult = await bankingInquiry({ 
-              message: `وصف المشكلة من العميل: ${description}`
+          // تنبيه خدمة العملاء والكول سنتر بالبلاغ الجديد
+          const targetDepts = ['customer_service', 'call_center'];
+          for (const dept of targetDepts) {
+            await addDoc(collection(firestore, 'notifications'), {
+              targetDepartment: dept,
+              titleAr: `بلاغ عميل جديد: ${newRef}`,
+              titleEn: `New Customer Complaint: ${newRef}`,
+              bodyAr: `قام العميل ${profile?.name || 'مجهول'} برفع بلاغ جديد يحتاج للفرز والتحويل للقسم المختص.`,
+              bodyEn: `Customer ${profile?.name || 'Unknown'} has submitted a new complaint.`,
+              type: detectedPriority === 'CRITICAL' ? 'SECURITY' : 'SYSTEM',
+              complaintId: ref.id,
+              isRead: false,
+              createdAt: serverTimestamp()
             });
-            
-            if (aiResult && aiResult.response) {
-              await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-                type: 'MESSAGE',
-                actorId: 'wissal-ai',
-                actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-                actorType: 'AI',
-                descriptionAr: aiResult.response,
-                descriptionEn: aiResult.response,
-                createdAt: serverTimestamp(),
-              });
+          }
 
-              // إخطار العميل بوجود رد آلي فوري
-              await addDoc(collection(firestore, 'notifications'), {
-                userId: user.uid,
-                titleAr: `رد آلي فوري: ${newRef}`,
-                titleEn: `Instant AI Response: ${newRef}`,
-                bodyAr: `لقد قام وصال الذكي بالرد على بلاغك فوراً. يمكنك الاطلاع على الإجابة الآن.`,
-                bodyEn: `Wissal AI has responded to your inquiry immediately. Review it now.`,
-                type: 'MESSAGE',
-                complaintId: ref.id,
-                isRead: false,
-                createdAt: serverTimestamp()
+          if (aiSettings.isAIAutomationEnabled) {
+            try {
+              const aiResult = await bankingInquiry({ 
+                message: `وصف المشكلة من العميل: ${description}`
               });
+              
+              if (aiResult && aiResult.response) {
+                await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+                  type: 'MESSAGE',
+                  actorId: 'wissal-ai',
+                  actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+                  actorType: 'AI',
+                  descriptionAr: aiResult.response,
+                  descriptionEn: aiResult.response,
+                  createdAt: serverTimestamp(),
+                });
+
+                await addDoc(collection(firestore, 'notifications'), {
+                  userId: user.uid,
+                  titleAr: `رد آلي فوري: ${newRef}`,
+                  titleEn: `Instant AI Response: ${newRef}`,
+                  bodyAr: `لقد قام وصال الذكي بالرد على بلاغك فوراً. يمكنك الاطلاع على الإجابة الآن.`,
+                  bodyEn: `Wissal AI has responded to your inquiry immediately. Review it now.`,
+                  type: 'MESSAGE',
+                  complaintId: ref.id,
+                  isRead: false,
+                  createdAt: serverTimestamp()
+                });
+              }
+            } catch (aiErr) {
+              console.error("AI Response Error:", aiErr);
             }
-          } catch (aiErr) {
-            console.error("AI Response Error:", aiErr);
           }
         }
-      }
-    });
-    
-    setRefNumber(newRef);
-    setTimeout(() => {
+      });
+      
+      setRefNumber(newRef);
       setIsSuccess(true);
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "خطأ في الإرسال" : "Submission Error",
+        description: isRtl ? "فشل إنشاء الرقم المرجعي، يرجى المحاولة مرة أخرى." : "Failed to generate reference number, please try again."
+      });
+    } finally {
       setIsSubmitting(false);
-    }, 1000);
+    }
   };
 
   const backgroundPattern = (
