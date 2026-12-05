@@ -6,7 +6,7 @@ export const ar = {
   dashboard_overview: "نظرة عامة على العمليات",
   complaints_box: "صندوق الشكاوى",
   customer_service: "خدمة العملاء",
-  management: "الإدارة والورديات",
+  management: "إدارة الموظفين",
   reports_group: "التقارير والتحليل",
   system_admin: "إدارة النظام",
   
@@ -24,7 +24,7 @@ export const ar = {
   staff_sessions: "جلسات الموظفين",
   reports: "التقارير والإحصائيات",
   staff_performance: "أداء الموظفين",
-  staff_performance_desc: "تحليل ومراقبة إنتاجية طاقم العمل في معالجة البلاغات وتتبع مؤشرات الكفاءة",
+  staff_performance_desc: "تحليل ومراقبة إنتاجية طاقم العمل in معالجة البلاغات وتتبع مؤشرات الكفاءة",
   period_comparison: "مقارنة الفترات",
   settings: "الإعدادات العامة",
   knowledge_base: "قاعدة المعرفة",

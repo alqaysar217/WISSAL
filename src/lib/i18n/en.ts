@@ -6,7 +6,7 @@ export const en = {
   dashboard_overview: "Operations Overview",
   complaints_box: "Complaints Box",
   customer_service: "Customer Service",
-  management: "Management & Shifts",
+  management: "Staff Management",
   reports_group: "Reports & Analysis",
   system_admin: "System Admin",
   
