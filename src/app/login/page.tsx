@@ -17,7 +17,8 @@ import {
   Globe,
   Search,
   UserPlus,
-  ShieldAlert
+  ShieldAlert,
+  LayoutDashboard
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -57,6 +58,8 @@ export default function LoginPage() {
   const [otp, setOtp] = useState(['', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [openPopover, setOpenPopover] = useState(false);
+  
+  const [isStaffAccess, setIsStaffAccess] = useState(false);
 
   const getDynamicOtp = () => {
     const clean = phone.replace(/\D/g, '');
@@ -71,7 +74,6 @@ export default function LoginPage() {
     const ua = navigator.userAgent;
     let platform = "Web";
     
-    // Improved detection logic
     if (/iphone|ipad|ipod/i.test(ua)) platform = "iOS";
     else if (/android/i.test(ua)) platform = "Android";
     else if (/win/i.test(ua)) platform = "Windows";
@@ -150,6 +152,13 @@ export default function LoginPage() {
 
       const userData = snap.docs[0].data();
       
+      // منبع أمني: التحقق من الرتبة
+      if (userData.role !== 'CUSTOMER') {
+        setIsStaffAccess(true);
+        setLoading(false);
+        return;
+      }
+
       if (userData.status === 'inactive') {
         toast({
           variant: "destructive",
@@ -234,6 +243,33 @@ export default function LoginPage() {
     }
   };
 
+  // عرض شاشة منع الموظف من واجهة العميل
+  if (isStaffAccess) {
+    return (
+      <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+        <div className="w-full max-w-sm flex flex-col items-center gap-6 z-10 animate-in fade-in zoom-in duration-500 text-center">
+           <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20 shadow-xl">
+              <ShieldAlert className="w-10 h-10 text-primary" />
+           </div>
+           <div className="space-y-2">
+              <h2 className="text-xl font-black text-foreground">دخول غير مصرح</h2>
+              <p className="text-sm text-muted-foreground px-4 leading-relaxed font-medium">
+                رقم الجوال هذا مسجل كحساب **موظف**. لا يسمح للموظفين باستخدام واجهة العملاء. يرجى التوجه لبوابة الموظفين.
+              </p>
+           </div>
+           <div className="w-full space-y-3">
+              <Button onClick={() => router.push('/erp/login')} className="w-full h-14 bg-premium-gradient border-none rounded-xl text-white font-black gap-2 shadow-lg active:scale-95 transition-all">
+                 <LayoutDashboard className="w-5 h-5" /> بوابة الموظفين الإدارية
+              </Button>
+              <Button onClick={() => setIsStaffAccess(false)} variant="ghost" className="w-full text-muted-foreground font-bold">
+                 تغيير الرقم
+              </Button>
+           </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute inset-0 z-0 pointer-events-none">
@@ -258,7 +294,7 @@ export default function LoginPage() {
 
             <div className="text-center space-y-1">
               <h1 className="text-lg font-bold text-foreground">
-                {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكين الرمز'}
+                {step === 'PHONE' ? 'تسجيل الدخول' : 'تأكيد الرمز'}
               </h1>
               <p className="text-[10px] text-muted-foreground font-medium leading-relaxed px-4">
                 أدخل بياناتك للوصول إلى حسابك في وصال

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -7,11 +8,11 @@ import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2, ShieldAlert } from 'lucide-react';
+import { Loader2, ShieldAlert, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
-  const { lang, theme, userProfile, isProfileLoading } = useERP();
+  const { lang, theme, userProfile, isProfileLoading, t } = useERP();
   const pathname = usePathname();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -31,7 +32,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
 
-  // حالة التحميل الأولية - نستخدم كود موحد تماماً لمنع أخطاء الـ Hydration
+  // حالة التحميل الأولية
   if (!mounted || isProfileLoading) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
@@ -42,32 +43,32 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع ظهور المحتوى الإداري للعملاء
+  // منع ظهور المحتوى الإداري للعملاء (عزل الهوية)
   if (userProfile?.role === 'CUSTOMER' && !isLoginPage) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
         <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center shadow-xl">
           <ShieldAlert className="w-10 h-10 text-destructive" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-black text-foreground">دخول غير مصرح</h2>
-          <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-            عذراً، حسابك مسجل بصفة "عميل". لوحة التحكم مخصصة حصراً لطاقم عمل البنك.
+          <h2 className="text-xl font-black text-foreground">{t('unauthorized_access_title')}</h2>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">
+            {t('unauthorized_customer_desc')}
           </p>
         </div>
         <div className="flex flex-col gap-2 w-full max-w-xs">
           <Button 
             onClick={() => window.location.href = '/customer'} 
-            className="bg-primary text-white px-8 h-12 rounded-xl font-bold shadow-lg shadow-primary/20"
+            className="h-14 bg-premium-gradient border-none text-white px-8 rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
           >
-            العودة لتطبيق العميل
+            {t('back_to_app')} <ArrowRight className={cn("w-4 h-4 ml-2", lang === 'ar' ? "rotate-180" : "")} />
           </Button>
           <Button 
             variant="ghost"
             onClick={() => window.location.href = '/erp/login'} 
             className="text-muted-foreground font-bold h-10"
           >
-            تسجيل الخروج والتبديل
+            {t('logout')}
           </Button>
         </div>
       </div>

@@ -4,18 +4,24 @@
 import { BottomNav } from '@/components/wissal/BottomNav';
 import { Header } from '@/components/wissal/Header';
 import { CustomerProvider, useCustomer } from '@/context/customer-context';
-import { ShieldAlert, LogOut, Loader2 } from 'lucide-react';
+import { ShieldAlert, LogOut, Loader2, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { cn } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 
-function BannedGuard({ children }: { children: React.ReactNode }) {
+function AccessGuard({ children }: { children: React.ReactNode }) {
   const { userProfile, isProfileLoading, t, lang } = useCustomer();
   const router = useRouter();
   const auth = useAuth();
   const isRtl = lang === 'ar';
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleLogout = async () => {
     if (auth) {
@@ -24,16 +30,22 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
     }
   };
 
-  if (isProfileLoading) {
+  const handleGoToERP = () => {
+    router.push('/erp');
+  };
+
+  if (!mounted || isProfileLoading) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">تحميل البيانات...</p>
+        <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">
+          {isRtl ? 'جاري التحميل...' : 'Loading Data...'}
+        </p>
       </div>
     );
   }
 
-  // إذا كان الحساب محظوراً، نمنع الوصول تماماً ونعرض شاشة الحظر
+  // 1. فحص الحظر الإداري
   if (userProfile?.status === 'inactive') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8 text-center gap-8 animate-in fade-in duration-700">
@@ -61,7 +73,44 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
              variant="outline"
              className="w-full h-14 rounded-xl border-destructive/20 text-destructive font-black gap-2 hover:bg-destructive/5 transition-all"
            >
-              <LogOut className={cn("w-5 h-5", isRtl ? "" : "rotate-180")} /> تسجيل الخروج
+              <LogOut className={cn("w-5 h-5", isRtl ? "" : "rotate-180")} /> {t('logout')}
+           </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. فحص الرتبة (منع الموظفين من واجهة العميل)
+  if (userProfile && userProfile.role !== 'CUSTOMER') {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-8 text-center gap-8 animate-in fade-in duration-700">
+        <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center shadow-2xl border border-primary/20">
+          <ShieldAlert className="w-12 h-12 text-primary" />
+        </div>
+        
+        <div className="space-y-3">
+          <h1 className="text-2xl font-black text-foreground tracking-tight">
+            {t('unauthorized_access_title')}
+          </h1>
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto font-medium">
+            {t('unauthorized_staff_desc')}
+          </p>
+        </div>
+
+        <div className="w-full max-w-xs space-y-3">
+           <Button 
+             onClick={handleGoToERP}
+             className="w-full h-14 rounded-xl bg-premium-gradient border-none text-white font-black gap-2 shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+           >
+              <LayoutDashboard className="w-5 h-5" /> {t('switch_to_erp')}
+           </Button>
+           
+           <Button 
+             onClick={handleLogout}
+             variant="outline"
+             className="w-full h-12 rounded-xl border-border text-muted-foreground font-bold hover:bg-muted/50 transition-all"
+           >
+              {t('logout')}
            </Button>
         </div>
       </div>
@@ -77,7 +126,7 @@ export default function CustomerLayout({
   return (
     <CustomerProvider>
       <div className="mobile-container min-h-screen flex flex-col bg-background transition-colors duration-500 overflow-hidden relative">
-        <BannedGuard>
+        <AccessGuard>
           {/* الخلفية السداسية العالمية */}
           <div className="bg-hex-pattern" />
           
@@ -90,7 +139,7 @@ export default function CustomerLayout({
             {children}
           </main>
           <BottomNav />
-        </BannedGuard>
+        </AccessGuard>
       </div>
     </CustomerProvider>
   );

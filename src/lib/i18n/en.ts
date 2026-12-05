@@ -514,4 +514,11 @@ export const en = {
   reference_info: "Reference Info (Optional)",
   reference_info_placeholder: "Account, Wallet, Card, or Transfer No...",
   reference_info_desc: "Bank reference identifier associated with this complaint.",
+
+  // Access Denial Messages
+  unauthorized_access_title: "Unauthorized Access",
+  unauthorized_staff_desc: "Sorry, this account is registered as 'Staff'. The customer interface is only for app users.",
+  switch_to_erp: "Switch to Admin Dashboard",
+  unauthorized_customer_desc: "Sorry, your account is registered as 'Customer'. The dashboard is exclusively for bank staff.",
+  back_to_app: "Go back to Customer App",
 }
