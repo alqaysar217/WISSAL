@@ -31,7 +31,7 @@ export default function RootLayout({
       <head>
         <link rel="manifest" href="/site.webmanifest" />
       </head>
-      <body className="antialiased touch-pan-y overflow-x-hidden">
+      <body className="antialiased touch-pan-y overflow-x-hidden" suppressHydrationWarning>
         <FirebaseClientProvider>
           {children}
         </FirebaseClientProvider>
