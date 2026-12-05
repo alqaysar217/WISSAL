@@ -29,7 +29,9 @@ import {
   UserCog,
   ChevronDown,
   Search,
-  Users
+  Users,
+  XCircle,
+  RefreshCcw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -246,7 +248,7 @@ export default function ComplaintDetails() {
   };
 
   const handleTakeOwnership = async () => {
-    if (!complaintRef || !user || isHandledByOthers || isFinalized || !complaint) return;
+    if (!complaintRef || !user || isHandledByOthers || !complaint) return;
     
     await updateDoc(complaintRef, { 
       status: 'IN_PROGRESS', 
@@ -272,7 +274,6 @@ export default function ComplaintDetails() {
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
     if (!complaintRef || !user || isDeleted || !complaint) return;
     
-    // منع تكرار الإجراء إذا كان البلاغ بنفس الحالة المطلوبة
     if (complaint.status === newStatus) return;
 
     setIsUpdating(true);
@@ -457,9 +458,9 @@ export default function ComplaintDetails() {
           </div>
         </div>
 
-        {!isFinalized && (
+        {!isDeleted && (
           <div className="flex items-center gap-1.5 animate-in fade-in duration-300">
-            {!isMyTask ? (
+            {!isMyTask && !isFinalized && (
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -474,83 +475,102 @@ export default function ComplaintDetails() {
               >
                 {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : isHandledByOthers ? <><UserCog className="w-3.5 h-3.5" /> {isRtl ? `يتم معالجتها بواسطة ${events?.find(e => e.metadata?.assignedTo === complaint.assignedTo)?.actorName || 'زميل'}` : 'Being Handled'}</> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'استلام وبدء العمل' : 'Take & Start'}</>}
               </Button>
-            ) : (
+            )}
+
+            {isMyTask && !isSolved && (
               <div className="flex items-center gap-1.5">
                 <Badge className="h-8 bg-green-500 text-white font-black text-[9px] px-3 border-none flex items-center gap-1.5 rounded-lg shadow-sm">
                    <UserCheck className="w-3.5 h-3.5" /> {isRtl ? 'أنت تعمل عليها' : 'My Task'}
                 </Badge>
                 
-                {/* تسليم الوردية يظهر فقط في حال لم يحل البلاغ بعد */}
-                {!isSolved && (
-                  <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm">
-                         <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
-                      <div className="bg-premium-gradient p-6 text-white shrink-0">
-                        <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تسليم الوردية للزملاء' : 'Shift Handover'}</DialogTitle></DialogHeader>
-                        <DialogDescription className="text-white/70 text-xs">{isRtl ? 'حول العمل لزميل مناوب في الفترة التالية من نفس القسم.' : 'Transfer task to a colleague in the next shift of same department.'}</DialogDescription>
-                      </div>
-                      <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
-                         <div className="space-y-2">
-                            <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'اختيار الزميل المُستلم' : 'Select Colleague'}</Label>
-                            <Popover>
-                               <PopoverTrigger asChild>
-                                  <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl">
-                                     {selectedStaffToHandover ? selectedStaffToHandover.name : (isRtl ? 'ابحث عن موظف...' : 'Search staff...')}
-                                     <Search className="w-4 h-4 opacity-40" />
-                                  </Button>
-                               </PopoverTrigger>
-                               <PopoverContent className="w-[340px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
-                                  <div className="p-2 border-b bg-muted/10 mb-1">
-                                     <div className="relative">
-                                        <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
-                                        <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={staffSearchTerm} onChange={e => setStaffSearchTerm(e.target.value)} />
-                                     </div>
-                                  </div>
-                                  <div className="max-h-60 overflow-y-auto custom-scrollbar">
-                                     {isFetchingStaff ? (
-                                       <div className="p-4 text-center"><Loader2 className="w-4 h-4 animate-spin mx-auto text-primary" /></div>
-                                     ) : filteredDeptStaff.length > 0 ? filteredDeptStaff.map(s => (
-                                       <button key={s.id} onClick={() => setSelectedStaffToHandover(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaffToHandover?.id === s.id && "bg-primary/5 text-primary")}>
-                                          <span>{s.name}</span>
-                                          <Badge variant="outline" className="text-[8px] font-bold uppercase opacity-60">{t(s.role?.toLowerCase() as any)}</Badge>
-                                       </button>
-                                     )) : <p className="p-4 text-center text-[10px] text-muted-foreground">{isRtl ? 'لا يوجد زملاء متاحين حالياً في قسمك' : 'No colleagues available in your dept'}</p>}
-                                  </div>
-                               </PopoverContent>
-                            </Popover>
-                         </div>
-                      </div>
-                      <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
-                         <Button variant="ghost" onClick={() => setIsHandoverOpen(false)} className="font-bold text-xs">{t('cancel')}</Button>
-                         <Button onClick={handleHandover} disabled={isHandingOver || !selectedStaffToHandover} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg text-white">
-                            {isHandingOver ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تأكيد التسليم' : 'Confirm Handover'}</>}
-                         </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
-                )}
+                <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
+                  <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm">
+                        <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
+                    <div className="bg-premium-gradient p-6 text-white shrink-0">
+                      <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تسليم الوردية للزملاء' : 'Shift Handover'}</DialogTitle></DialogHeader>
+                      <DialogDescription className="text-white/70 text-xs">{isRtl ? 'حول العمل لزميل مناوب في الفترة التالية من نفس القسم.' : 'Transfer task to a colleague in the next shift of same department.'}</DialogDescription>
+                    </div>
+                    <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
+                        <div className="space-y-2">
+                          <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'اختيار الزميل المُستلم' : 'Select Colleague'}</Label>
+                          <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl">
+                                    {selectedStaffToHandover ? selectedStaffToHandover.name : (isRtl ? 'ابحث عن موظف...' : 'Search staff...')}
+                                    <Search className="w-4 h-4 opacity-40" />
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[340px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
+                                <div className="p-2 border-b bg-muted/10 mb-1">
+                                    <div className="relative">
+                                      <Search className={cn("absolute top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground", isRtl ? "right-2" : "left-2")} />
+                                      <Input className={cn("h-8 text-[11px] font-bold border-none bg-muted/20", isRtl ? "pr-7" : "pl-7")} placeholder={t('search_placeholder')} value={staffSearchTerm} onChange={e => setStaffSearchTerm(e.target.value)} />
+                                    </div>
+                                </div>
+                                <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                                    {isFetchingStaff ? (
+                                      <div className="p-4 text-center"><Loader2 className="w-4 h-4 animate-spin mx-auto text-primary" /></div>
+                                    ) : filteredDeptStaff.length > 0 ? filteredDeptStaff.map(s => (
+                                      <button key={s.id} onClick={() => setSelectedStaffToHandover(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedStaffToHandover?.id === s.id && "bg-primary/5 text-primary")}>
+                                        <span>{s.name}</span>
+                                        <Badge variant="outline" className="text-[8px] font-bold uppercase opacity-60">{t(s.role?.toLowerCase() as any)}</Badge>
+                                      </button>
+                                    )) : <p className="p-4 text-center text-[10px] text-muted-foreground">{isRtl ? 'لا يوجد زملاء متاحين حالياً في قسمك' : 'No colleagues available in your dept'}</p>}
+                                </div>
+                              </PopoverContent>
+                          </Popover>
+                        </div>
+                    </div>
+                    <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
+                        <Button variant="ghost" onClick={() => setIsHandoverOpen(false)} className="font-bold text-xs">{t('cancel')}</Button>
+                        <Button onClick={handleHandover} disabled={isHandingOver || !selectedStaffToHandover} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg text-white">
+                          {isHandingOver ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تأكيد التسليم' : 'Confirm Handover'}</>}
+                        </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
               </div>
             )}
 
-            {/* زر "تم الحل" يظهر فقط إذا لم يحل البلاغ بالفعل لمنع النقر المتعدد */}
-            {!isSolved && (
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => handleStatusChange('SOLVED', t('status_solved'))} 
-                disabled={isUpdating}
-                className="h-8 text-[10px] font-black border-green-500/20 text-green-600 hover:bg-green-50 rounded-lg gap-1.5 px-3 shadow-sm transition-all"
-              >
-                  {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><CheckCircle2 className="w-3.5 h-3.5" /> {t('status_solved')}</>}
-              </Button>
-            )}
+            {/* Change Status Dropdown - Always visible to allow reopening or changing status even if SOLVED */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  disabled={isUpdating}
+                  className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm transition-all"
+                >
+                  {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><RefreshCcw className="w-3.5 h-3.5" /> {isRtl ? 'تغيير الحالة' : 'Change Status'}</>}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold rounded-xl shadow-2xl p-1.5 bg-card">
+                 <DropdownMenuItem 
+                   onClick={() => handleStatusChange('IN_PROGRESS', t('status_in_progress'))} 
+                   className="gap-2 py-3 cursor-pointer rounded-lg hover:bg-blue-50 text-blue-600"
+                 >
+                    <PlayCircle className="w-4 h-4" /> {t('status_in_progress')}
+                 </DropdownMenuItem>
+                 <DropdownMenuItem 
+                   onClick={() => handleStatusChange('SOLVED', t('status_solved'))} 
+                   className="gap-2 py-3 cursor-pointer rounded-lg hover:bg-green-50 text-green-600"
+                 >
+                    <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
+                 </DropdownMenuItem>
+                 <DropdownMenuItem 
+                   onClick={() => handleStatusChange('REJECTED', t('status_rejected'))} 
+                   className="gap-2 py-3 cursor-pointer rounded-lg hover:bg-red-50 text-red-600"
+                 >
+                    <XCircle className="w-4 h-4" /> {t('status_rejected')}
+                 </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             
-            {/* تحويل القسم مسموح فقط إذا لم يتم حل البلاغ */}
-            {isCSorCC && !isSolved && (
+            {isCSorCC && (
               <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm">
@@ -588,8 +608,8 @@ export default function ComplaintDetails() {
                   <MoreVertical className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold rounded-xl shadow-2xl p-1.5">
-                {isStaffOriginated && !isSolved && (
+              <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold rounded-xl shadow-2xl p-1.5 bg-card">
+                {isStaffOriginated && (
                   <DropdownMenuItem onClick={() => setIsEditOpen(true)} className="gap-2 py-3 cursor-pointer rounded-lg hover:bg-primary/5">
                     <Edit3 className="w-4 h-4 text-blue-500" /> {t('edit')}
                   </DropdownMenuItem>
@@ -728,16 +748,16 @@ export default function ComplaintDetails() {
                  <div className="flex items-center gap-2">
                     {!isStaffOriginated && (
                       <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
-                          <button onClick={() => canChatWithCustomer && setIsInternalMode(false)} className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isFinalized) && "opacity-30 cursor-not-allowed")} disabled={!canChatWithCustomer || isFinalized}><MessageSquare className="w-4 h-4" /></button>
+                          <button onClick={() => canChatWithCustomer && setIsInternalMode(false)} className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || (isFinalized && !isSolved)) && "opacity-30 cursor-not-allowed")} disabled={!canChatWithCustomer || (isFinalized && !isSolved)}><MessageSquare className="w-4 h-4" /></button>
                           <button onClick={() => setIsInternalMode(true)} className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted")}><Lock className="w-4 h-4" /></button>
                       </div>
                     )}
-                    <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isFinalized && !isInternalMode) && "opacity-50 pointer-events-none")}>
-                        <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة للقسم المختص..." : "Note for specialized dept...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isFinalized && !isInternalMode) || isSending} />
+                    <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isFinalized && !isInternalMode && !isSolved) && "opacity-50 pointer-events-none")}>
+                        <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة للقسم المختص..." : "Note for specialized dept...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isFinalized && !isInternalMode && !isSolved) || isSending} />
                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>
                         <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleReplyFileChange} />
                     </div>
-                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode) || isSending}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
+                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600 shadow-orange-500/10" : "bg-premium-gradient shadow-primary/10")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode && !isSolved) || isSending}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
                  </div>
               </div>
            </div>
@@ -772,7 +792,7 @@ export default function ComplaintDetails() {
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
             <Button variant="ghost" onClick={() => setIsEditOpen(false)} className="font-bold text-xs">{t('cancel')}</Button>
-            <Button onClick={handleUpdateComplaint} disabled={isUpdating} className="bg-premium-gradient border-none font-black px-10 shadow-lg h-11 text-white">
+            <Button onClick={handleUpdateComplaint} disabled={isUpdating} className="bg-premium-gradient border-none font-black px-12 shadow-lg h-11 text-white">
               {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4" /> {t('save')}</>}
             </Button>
           </DialogFooter>
