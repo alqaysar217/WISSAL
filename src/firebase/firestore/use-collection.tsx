@@ -73,7 +73,7 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // التحقق مما إذا كان الخطأ هو بالفعل نقص في الصلاحيات
+        // 1. التعامل مع خطأ الصلاحيات
         if (err.code === 'permission-denied') {
           const path: string =
             memoizedTargetRefOrQuery.type === 'collection'
@@ -87,8 +87,14 @@ export function useCollection<T = any>(
 
           setError(contextualError);
           errorEmitter.emit('permission-error', contextualError);
-        } else {
-          // إظهار الخطأ الحقيقي (مثل نقص الفهارس) بدلاً من تزييفه
+        } 
+        // 2. التعامل مع خطأ الفهارس المفقودة (المرحلة الخامسة)
+        else if (err.code === 'failed-precondition') {
+          console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب. انقر فوق الرابط أدناه لإنشائه في لوحة تحكم Firebase:");
+          console.error(err.message);
+          setError(err);
+        }
+        else {
           setError(err);
           console.error("Firestore useCollection Error:", err);
         }
