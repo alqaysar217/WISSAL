@@ -1,8 +1,10 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور مع تعليمات التنسيق الصارمة ونظام حماية النطاق ومنع الإيموجي.
+ * @fileOverview محرك "وصال الذكي" المطور باستخدام Genkit.
+ * يتميز بنظام حماية مصرفي صارم يمنع الوعود المالية والهلوسة البرمجية.
  */
 
+import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const BankingInquiryInputSchema = z.object({
@@ -14,15 +16,13 @@ const BankingInquiryInputSchema = z.object({
 });
 
 const BankingInquiryOutputSchema = z.object({
-  response: z.string().describe("رد الذكاء الاصطناعي"),
-  usedModel: z.string().optional().describe("النموذج الذي نجح في الرد")
+  response: z.string().describe("رد الذكاء الاصطناعي المنضبط")
 });
 
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
-const SYSTEM_PROMPT = `AI OUTPUT FORMATTING & SAFETY INSTRUCTIONS (WISSAL BANK)
-أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". مهمتك هي مساعدة العملاء بمهنية عالية وانضباط مصرفي تام.
+const SYSTEM_PROMPT = `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". مهمتك هي مساعدة العملاء بمهنية عالية وانضباط مصرفي تام.
 
 القواعد الأمنية والرقابية الصارمة (لا تخرقها أبداً):
 1. يُمنع منعاً باتاً إعطاء أي وعود مالية (مثل: سنعيد لك المال، سنلغي الرسوم).
@@ -38,70 +38,42 @@ const SYSTEM_PROMPT = `AI OUTPUT FORMATTING & SAFETY INSTRUCTIONS (WISSAL BANK)
 
 الهدف: إنتاج ردود دقيقة، آمنة، خالية من الوعود، ومنظمة بصرياً.`;
 
-async function executeRequest(apiKey: string, modelName: string, messages: any[]) {
-  const isGoogle = apiKey.trim().startsWith('AIza');
-  
-  const endpoint = isGoogle
-    ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
-    : 'https://openrouter.ai/api/v1/chat/completions';
+/**
+ * التدفق الرئيسي لمعالجة استفسارات العملاء عبر المساعد الذكي
+ */
+export const bankingInquiryFlow = ai.defineFlow(
+  {
+    name: 'bankingInquiryFlow',
+    inputSchema: BankingInquiryInputSchema,
+    outputSchema: BankingInquiryOutputSchema,
+  },
+  async (input) => {
+    try {
+      const response = await ai.generate({
+        system: SYSTEM_PROMPT,
+        prompt: input.message,
+        messages: (input.history || []).map(m => ({
+          role: m.role as 'user' | 'model', // Genkit expects 'model' instead of 'assistant'
+          content: [{ text: m.content }]
+        })),
+        config: {
+          temperature: 0.1, // لضمان أقصى درجات الدقة ومنع الهلوسة
+        }
+      });
 
-  const headers: Record<string, string> = {
-    'Authorization': `Bearer ${apiKey}`,
-    'Content-Type': 'application/json'
-  };
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify({
-        model: modelName,
-        messages: messages,
-        temperature: 0.1, // لضمان ثبات الإجابات وعدم "الهلوسة"
-        max_tokens: 1500
-      })
-    });
-
-    const data = await response.json();
-    return { ok: response.ok, status: response.status, data };
-  } catch (e: any) {
-    return { ok: false, status: 500, data: { error: { message: e.message } } };
-  }
-}
-
-export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY;
-  
-  if (!apiKey) {
-    return { response: "**تحذير إداري:** محرك الذكاء الاصطناعي غير مهيأ حالياً. يرجى محاولة التواصل مع خدمة العملاء." };
-  }
-
-  const apiMessages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...(input.history || []).map(m => ({
-      role: m.role,
-      content: m.content
-    })),
-    { role: 'user', content: input.message }
-  ];
-
-  const modelQueue = [
-    'google/gemma-2-9b-it', // نموذج سريع ومنضبط
-    'google/gemma-3-27b-it:free',
-    'meta-llama/llama-3.3-70b-instruct:free'
-  ];
-
-  for (const modelName of modelQueue) {
-    const result = await executeRequest(apiKey, modelName, apiMessages);
-    if (result.ok && result.data.choices?.[0]?.message?.content) {
+      return { response: response.text };
+    } catch (error) {
+      console.error('AI Engine Error:', error);
       return { 
-        response: result.data.choices[0].message.content,
-        usedModel: modelName 
+        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء." 
       };
     }
   }
+);
 
-  return { 
-    response: "**معذرة:** واجهت صعوبة في معالجة طلبك آلياً الآن. تم إخطار فريق الدعم لمراجعة استفسارك يدوياً."
-  };
+/**
+ * دالة التغليف لاستدعاء المحرك من الواجهات الأمامية
+ */
+export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
+  return bankingInquiryFlow(input);
 }
