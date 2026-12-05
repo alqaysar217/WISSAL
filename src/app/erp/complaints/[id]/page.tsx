@@ -31,7 +31,9 @@ import {
   Search,
   Users,
   XCircle,
-  RefreshCcw
+  RefreshCcw,
+  Building2,
+  FileText
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,7 +65,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -76,7 +77,7 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, normalizeDept, getDeptName } = useERP();
+  const { t, lang, userProfile, normalizeDept, getDeptName, dynamicDepartments } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -117,6 +118,19 @@ export default function ComplaintDetails() {
   const isSolved = complaint?.status === 'SOLVED';
   const isFinalized = complaint && ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'].includes(complaint.status);
   const isStaffOriginated = complaint && complaint.entryChannel && complaint.entryChannel !== 'APP';
+
+  // القائمة الكاملة للأقسام السيادية والديناميكية للتحويل
+  const allRealDepts = useMemo(() => {
+    const system = [
+      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
+      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+    ];
+    const dynamic = dynamicDepartments || [];
+    const merged = new Map();
+    system.forEach(s => merged.set(s.id, s));
+    dynamic.forEach(d => merged.set(d.id, d));
+    return Array.from(merged.values());
+  }, [dynamicDepartments]);
 
   const isCSorCC = useMemo(() => {
     if (!userProfile) return false;
@@ -240,7 +254,6 @@ export default function ComplaintDetails() {
 
       // نظام الإشعارات الذكي للردود
       if (!isInternalMode && isCSorCC) {
-        // تنبيه العميل مباشرة
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           titleAr: `رد جديد على بلاغك: ${complaint.referenceNumber}`,
@@ -254,7 +267,6 @@ export default function ComplaintDetails() {
         });
       } else if (isInternalMode) {
         if (isCSorCC) {
-          // تنبيه القسم المختص الموجه له البلاغ
           if (complaint.assignedDepartment) {
             await addDoc(collection(firestore, 'notifications'), {
               targetDepartment: complaint.assignedDepartment,
@@ -269,7 +281,6 @@ export default function ComplaintDetails() {
             });
           }
         } else {
-          // تنبيه خدمة العملاء والكول سنتر (لأن القسم الفني رد داخلياً)
           ['customer_service', 'call_center'].forEach(async (dept) => {
             await addDoc(collection(firestore, 'notifications'), {
               targetDepartment: dept,
@@ -316,7 +327,6 @@ export default function ComplaintDetails() {
       metadata: { status: 'IN_PROGRESS', assignedTo: user.uid }
     });
 
-    // تنبيه خدمة العملاء أن البلاغ استلمه موظف فني
     if (!isCSorCC) {
       ['customer_service', 'call_center'].forEach(async (dept) => {
         await addDoc(collection(firestore, 'notifications'), {
@@ -360,9 +370,7 @@ export default function ComplaintDetails() {
         metadata: { status: newStatus }
       });
 
-      // ذكاء التنبيهات في تغيير الحالة
       if (isCSorCC) {
-        // تنبيه العميل مباشرة لأن القرار من الواجهة الأمامية (CS)
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           titleAr: `تحديث حالة بلاغك: ${label}`,
@@ -375,7 +383,6 @@ export default function ComplaintDetails() {
           createdAt: serverTimestamp()
         });
       } else {
-        // تنبيه خدمة العملاء والكول سنتر فقط (إجراء فني داخلي يحتاج مراجعة CS قبل العميل)
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
             targetDepartment: dept,
@@ -445,7 +452,6 @@ export default function ComplaintDetails() {
         metadata: { from: user.uid, to: selectedStaffToHandover.id }
       });
 
-      // تنبيه الموظف المستلم مباشرة
       await addDoc(collection(firestore, 'notifications'), {
         userId: selectedStaffToHandover.id,
         titleAr: `بلاغ مسند لك (تسليم وردية): ${complaint.referenceNumber}`,
@@ -476,25 +482,26 @@ export default function ComplaintDetails() {
 
   const handleTransfer = async () => {
     if (!complaintRef || !selectedDept || isFinalized || !complaint || !isCSorCC) return;
-    const deptObj = COMPLAINT_CATEGORIES.find(c => c.id === selectedDept);
+    const targetDeptObj = allRealDepts.find(d => d.id === selectedDept);
+    
     await updateDoc(complaintRef, { 
       assignedDepartment: selectedDept, 
       status: 'TRANSFERRED', 
       assignedTo: null, 
       updatedAt: serverTimestamp() 
     });
+    
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
       type: 'TRANSFER', 
       actorId: user?.uid || '', 
       actorName: userProfile?.name || 'Staff', 
       actorType: 'EMPLOYEE', 
-      descriptionAr: `تم توجيه البلاغ إلى قسم: ${deptObj?.nameAr || selectedDept}`, 
-      descriptionEn: `Routed to: ${deptObj?.nameEn || selectedDept}`, 
+      descriptionAr: `تم توجيه البلاغ إلى قسم: ${isRtl ? targetDeptObj?.nameAr : targetDeptObj?.nameEn}`, 
+      descriptionEn: `Routed to: ${targetDeptObj?.nameEn}`, 
       createdAt: serverTimestamp(), 
       metadata: { targetDept: selectedDept, reason: transferReason }
     });
 
-    // تنبيه القسم المحول إليه
     await addDoc(collection(firestore, 'notifications'), {
       targetDepartment: selectedDept,
       titleAr: `بلاغ فني جديد محول لقسمكم: ${complaint.referenceNumber}`,
@@ -508,6 +515,7 @@ export default function ComplaintDetails() {
     });
 
     setIsTransferOpen(false);
+    setTransferReason('');
     toast({ title: isRtl ? "تم التحويل للقسم" : "Transferred to Dept" });
   };
 
@@ -667,26 +675,70 @@ export default function ComplaintDetails() {
                     <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تحويل القسم' : 'Transfer'}
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl">
-                  <DialogHeader><DialogTitle className="text-xl font-black">{isRtl ? 'تحويل البلاغ لقسم متخصص' : 'Route Complaint'}</DialogTitle></DialogHeader>
-                  <div className="space-y-4 py-4" dir={isRtl ? 'rtl' : 'ltr'}>
+                <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
+                  <div className="bg-premium-gradient p-6 text-white relative shrink-0">
+                    <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+                    <DialogHeader className="relative z-10">
+                      <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-xl flex items-center justify-center border border-white/20 shadow-xl">
+                          <ArrowRightLeft className="w-6 h-6 text-white" />
+                        </div>
+                        <div className={cn(isRtl ? "text-right" : "text-left")}>
+                           <DialogTitle className="text-xl font-black">{isRtl ? 'توجيه البلاغ لقسم متخصص' : 'Route Ticket to Dept'}</DialogTitle>
+                           <DialogDescription className="text-white/70 text-xs font-medium">{isRtl ? 'حول البلاغ للقسم الفني المختص لمعالجة المشكلة' : 'Route ticket to technical dept for resolution'}</DialogDescription>
+                        </div>
+                      </div>
+                    </DialogHeader>
+                  </div>
+                  
+                  <div className="p-8 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
                       <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'القسم المستهدف' : 'Target Department'}</label>
-                        <select className="w-full h-12 bg-muted/20 border-border rounded-xl px-3 font-bold text-xs outline-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
-                            <option value="">{isRtl ? '-- اختر القسم --' : '-- Select Dept --'}</option>
-                            {COMPLAINT_CATEGORIES.filter(c => c.id !== 'general-inquiry').map(c => (
-                              <option key={c.id} value={c.id}>{isRtl ? c.nameAr : c.nameEn}</option>
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-1">
+                          <Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم الفني المستهدف' : 'Target Technical Dept'}
+                        </Label>
+                        <select 
+                          className="w-full h-12 bg-muted/30 border-primary/5 rounded-xl px-4 font-bold text-xs outline-none focus:ring-4 focus:ring-primary/5 transition-all appearance-none" 
+                          value={selectedDept} 
+                          onChange={e => setSelectedDept(e.target.value)}
+                        >
+                            <option value="">{isRtl ? '-- اختر القسم المصرفي --' : '-- Select Banking Dept --'}</option>
+                            {allRealDepts.filter(d => d.id !== userProfile?.department).map(d => (
+                              <option key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</option>
                             ))}
                         </select>
                       </div>
+                      
                       <div className="space-y-2">
-                        <label className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? 'سبب التحويل' : 'Reason'}</label>
-                        <textarea className="w-full min-h-[100px] bg-muted/20 border-border rounded-xl p-4 font-medium text-xs resize-none outline-none" value={transferReason} onChange={e => setTransferReason(e.target.value)} />
+                        <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-1">
+                           <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'ملاحظة التحويل (السبب)' : 'Transfer Reason / Note'}
+                        </Label>
+                        <Textarea 
+                          className="w-full min-h-[120px] bg-muted/30 border-primary/5 rounded-xl p-4 font-medium text-xs resize-none outline-none focus:bg-background transition-all shadow-inner" 
+                          placeholder={isRtl ? 'وضح هنا سبب تحويل البلاغ وما المطلوب من القسم المختص...' : 'Explain why this is being transferred and what is needed...'}
+                          value={transferReason} 
+                          onChange={e => setTransferReason(e.target.value)} 
+                        />
+                      </div>
+
+                      <div className="bg-primary/5 p-4 rounded-xl border border-primary/10 flex gap-3 shadow-inner">
+                         <Info className="w-4 h-4 text-primary shrink-0" />
+                         <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+                            {isRtl 
+                              ? "سيتم إرسال تنبيه فوري لكافة موظفي القسم المختار بمجرد تأكيد التحويل." 
+                              : "Instant alerts will be sent to all selected department staff upon confirmation."}
+                         </p>
                       </div>
                   </div>
-                  <DialogFooter className="gap-3">
-                      <Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold">{isRtl ? 'إلغاء' : 'Cancel'}</Button>
-                      <Button onClick={handleTransfer} disabled={!selectedDept || !transferReason} className="bg-premium-gradient border-none font-black px-10 h-11 shadow-lg shadow-primary/20">{isRtl ? 'تأكيد وتحويل' : 'Confirm'}</Button>
+
+                  <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
+                      <Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold text-xs h-11 px-8 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
+                      <Button 
+                        onClick={handleTransfer} 
+                        disabled={!selectedDept || !transferReason.trim()} 
+                        className="bg-premium-gradient border-none font-black px-12 h-11 text-xs text-white rounded-xl shadow-lg shadow-primary/20 active:scale-95 transition-all"
+                      >
+                         {isRtl ? 'تأكيد وتحويل الآن' : 'Confirm & Route'}
+                      </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
