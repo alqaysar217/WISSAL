@@ -1,19 +1,53 @@
 /**
- * @fileOverview أدوات معالجة الصور وضغطها لضمان كفاءة التخزين في Firestore
+ * @fileOverview أدوات معالجة الصور والمرفقات المصرفية المتقدمة
  */
 
-export async function compressImage(file: File, maxWidth = 1024, quality = 0.6): Promise<string> {
-  return new Promise((resolve, reject) => {
-    // التحقق مما إذا كان الملف صورة فعلاً
-    if (!file.type.startsWith('image/')) {
-      // إذا لم يكن صورة (مثلاً PDF)، نقوم بتحويله إلى Base64 عادي بدون ضغط
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      return;
-    }
+export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
+export async function validateAndProcessFile(file: File): Promise<{ success: boolean; error?: string; base64?: string }> {
+  // 1. التحقق من الحجم
+  if (file.size > MAX_FILE_SIZE) {
+    return { 
+      success: false, 
+      error: 'FILE_TOO_LARGE' 
+    };
+  }
+
+  // 2. التحقق من النوع
+  if (!ALLOWED_TYPES.includes(file.type)) {
+    return { 
+      success: false, 
+      error: 'INVALID_TYPE' 
+    };
+  }
+
+  try {
+    // 3. المعالجة بناءً على النوع
+    if (file.type.startsWith('image/')) {
+      const compressed = await compressImage(file);
+      return { success: true, base64: compressed };
+    } else {
+      // ملفات PDF والأنواع الأخرى المسموحة تُحول لـ Base64 عادي
+      const base64 = await fileToBase64(file);
+      return { success: true, base64 };
+    }
+  } catch (err) {
+    return { success: false, error: 'PROCESSING_ERROR' };
+  }
+}
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = error => reject(error);
+  });
+}
+
+export async function compressImage(file: File, maxWidth = 1200, quality = 0.7): Promise<string> {
+  return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
     reader.onload = (event) => {
@@ -24,7 +58,6 @@ export async function compressImage(file: File, maxWidth = 1024, quality = 0.6):
         let width = img.width;
         let height = img.height;
 
-        // حساب الأبعاد الجديدة مع الحفاظ على النسبة
         if (width > height) {
           if (width > maxWidth) {
             height = Math.round((height * maxWidth) / width);
@@ -46,13 +79,12 @@ export async function compressImage(file: File, maxWidth = 1024, quality = 0.6):
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-
-        // تحويل الصورة إلى JPEG مع تحديد الجودة لتقليل الحجم بشكل كبير
+        // استخدام JPEG للضغط المثالي
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         resolve(dataUrl);
       };
-      img.onerror = (err) => reject(err);
+      img.onerror = reject;
     };
-    reader.onerror = (err) => reject(err);
+    reader.onerror = reject;
   });
 }
