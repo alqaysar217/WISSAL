@@ -50,7 +50,7 @@ export default function StaffNotificationsPage() {
     setMounted(true);
   }, []);
 
-  // Fetch all relevant notifications
+  // جلب كافة التنبيهات مع فلترة ذكية في الذاكرة لضمان الخصوصية
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(collection(firestore, 'notifications'));
@@ -76,19 +76,27 @@ export default function StaffNotificationsPage() {
 
     return [...rawNotifications]
       .filter(n => {
-        // 1. STRICT RELEVANCE CHECK
+        // 1. نظام الفلترة الصارم للخصوصية المصرفية
         const targetDeptNormalized = normalizeDept(n.targetDepartment || '');
-        const isForMe = n.userId === user?.uid;
-        const isForMyDept = targetDeptNormalized === userDeptNormalized;
         
+        // هل التنبيه موجه لي شخصياً؟
+        const isForMe = n.userId === user?.uid;
+        
+        // هل التنبيه موجه لقسمي بشكل عام (للبلاغات التي لم تُسند لموظف بعد)؟
+        const isForMyDept = targetDeptNormalized === userDeptNormalized;
+
+        // إذا كان التنبيه موجهاً لمستخدم آخر (حتى لو في نفس القسم)، لا يظهر لي
+        if (n.userId && n.userId !== user?.uid) return false;
+
+        // إذا كان التنبيه ليس لي ولا لقسمي، لا يظهر
         if (!isForMe && !isForMyDept) return false;
 
-        // 2. Search Filters
+        // 2. فلاتر البحث
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
         
-        // 3. Type Filter
+        // 3. فلتر النوع
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
         return matchesSearch && matchesType;
