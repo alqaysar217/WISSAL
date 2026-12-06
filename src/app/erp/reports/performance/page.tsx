@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -61,7 +60,7 @@ import { Complaint, UserProfile } from '@/lib/types/wissal';
 import { Label } from '@/components/ui/label';
 
 export default function StaffPerformanceReport() {
-  const { t, lang, dynamicDepartments, getDeptName, normalizeDept } = useERP();
+  const { t, lang, dynamicDepartments, getDeptName, normalizeDept, userProfile } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
@@ -79,16 +78,30 @@ export default function StaffPerformanceReport() {
 
   // 1. Fetch Staff Members
   const staffQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']));
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    const baseStaff = query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']));
+    
+    // Privacy Logic for staff list
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service';
+    
+    if (isControlCenter) return baseStaff;
+    return query(baseStaff, where('department', '==', userDept));
+  }, [firestore, userProfile, normalizeDept]);
+  
   const { data: staffList, isLoading: isStaffLoading } = useCollection<UserProfile>(staffQuery);
 
-  // 2. Fetch All Complaints for Aggregation
+  // 2. Fetch Complaints for Aggregation (With Security-Compliant Query)
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'complaints');
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center';
+
+    if (isControlCenter) return query(baseCol);
+    return query(baseCol, where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, normalizeDept]);
+  
   const { data: complaints, isLoading: isComplaintsLoading } = useCollection<Complaint>(complaintsQuery);
 
   // 3. Real-time Aggregation Logic
@@ -96,12 +109,10 @@ export default function StaffPerformanceReport() {
     if (!staffList || !complaints) return [];
 
     return staffList.map(staff => {
-      // Filter complaints where this staff member was involved
       const staffActions = complaints.filter(c => {
         const isInvolved = c.involvedStaff?.includes(staff.id) || c.assignedTo === staff.id;
         if (!isInvolved) return false;
 
-        // Apply Date Filters
         const itemDate = c.createdAt?.toDate();
         const itemDateStr = itemDate ? itemDate.toISOString().split('T')[0] : '';
         const matchesFrom = !dateFrom || itemDateStr >= dateFrom;
@@ -115,7 +126,6 @@ export default function StaffPerformanceReport() {
       const rejected = staffActions.filter(c => c.status === 'REJECTED').length;
       const referred = staffActions.filter(c => c.status === 'TRANSFERRED').length;
       
-      // Calculate efficiency: (Solved / Total Handled) * 100
       const total = staffActions.length;
       const efficiency = total > 0 ? Math.round((solved / total) * 100) : 0;
 
@@ -141,7 +151,6 @@ export default function StaffPerformanceReport() {
     });
   }, [realStaffStats, search, deptFilter, normalizeDept]);
 
-  // Totals for top cards including real resolution time
   const globalTotals = useMemo(() => {
     const solvedComplaints = complaints?.filter(c => {
       const isSolved = c.status === 'SOLVED' || c.status === 'CLOSED';
@@ -274,7 +283,7 @@ export default function StaffPerformanceReport() {
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) ? "bg-primary text-white" : "hover:bg-muted")}>
-                <Calendar className="w-3.5 h-3.5" /> {t('period')}
+                <Calendar className="w-4 h-4 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>

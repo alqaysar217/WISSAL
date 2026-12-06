@@ -32,8 +32,14 @@ service cloud.firestore {
     
     function isCSorCC() {
       let dept = getDept();
+      let role = getRole();
       let data = getUserData();
-      return isStaff() && (dept == 'customer_service' || dept == 'call_center' || (data != null && data.isDeveloper == true) || getRole() in ['ADMIN', 'TOP_MANAGEMENT']);
+      return isStaff() && (
+        dept == 'customer_service' || 
+        dept == 'call_center' || 
+        (data != null && data.isDeveloper == true) || 
+        role in ['ADMIN', 'TOP_MANAGEMENT']
+      );
     }
 
     function isOwner(userId) {
@@ -51,9 +57,17 @@ service cloud.firestore {
     }
 
     match /complaints/{complaintId} {
-      allow read: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && getDept() == resource.data.assignedDepartment);
+      // السماح بالقراءة إذا كان المالك أو من قسم خدمة العملاء أو الموظف المسؤول أو القسم المالك
+      allow read: if isOwner(resource.data.customerId) || 
+                  isCSorCC() || 
+                  (isStaff() && (request.auth.uid == resource.data.assignedTo || getDept() == resource.data.assignedDepartment));
+      
       allow create: if isSignedIn(); 
-      allow update: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && (request.auth.uid == resource.data.assignedTo || getDept() == resource.data.assignedDepartment));
+      
+      allow update: if isOwner(resource.data.customerId) || 
+                    isCSorCC() || 
+                    (isStaff() && (request.auth.uid == resource.data.assignedTo || getDept() == resource.data.assignedDepartment));
+      
       allow delete: if getRole() == 'ADMIN';
 
       match /events/{eventId} {

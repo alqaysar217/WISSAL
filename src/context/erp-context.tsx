@@ -96,20 +96,26 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
 
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    const cleanId = id.toLowerCase().trim().replace(/_/g, '-');
+    // Standardize to underscores to match Firestore Rules expectations
+    const cleanId = id.toLowerCase().trim().replace(/-/g, '_');
     const legacyMap: Record<string, string> = {
-      'cards': 'bank-cards',
-      'accounts': 'bank-accounts',
-      'app': 'banking-app',
-      'pay': 'bindowal-pay',
-      'finance': 'finance-fees',
-      'security': 'security-privacy',
+      'cards': 'bank_cards',
+      'bank_cards': 'bank_cards',
+      'accounts': 'bank_accounts',
+      'bank_accounts': 'bank_accounts',
+      'app': 'banking_app',
+      'banking_app': 'banking_app',
+      'pay': 'bindowal_pay',
+      'bindowal_pay': 'bindowal_pay',
+      'finance': 'finance_fees',
+      'finance_fees': 'finance_fees',
+      'security': 'security_privacy',
+      'security_privacy': 'security_privacy',
       'transfers': 'transfers',
-      'customer-service': 'customer_service',
-      'call-center': 'call_center',
-      'services': 'customer_service'
+      'customer_service': 'customer_service',
+      'call_center': 'call_center'
     };
-    return legacyMap[cleanId] || id;
+    return legacyMap[cleanId] || cleanId;
   };
 
   const getDeptName = (id: string) => {
