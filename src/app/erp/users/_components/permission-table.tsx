@@ -23,7 +23,6 @@ const featureList = [
   { id: 'login_and_devices', labelKey: 'login_and_devices' },
   { id: 'staff_team', labelKey: 'staff_team' },
   { id: 'shifts', labelKey: 'shifts' },
-  { id: 'handover', labelKey: 'handover' },
   { id: 'departments_mgmt', labelKey: 'departments_mgmt' },
   { id: 'staff_sessions', labelKey: 'staff_sessions' },
   { id: 'staff_performance', labelKey: 'staff_performance' },

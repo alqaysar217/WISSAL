@@ -45,7 +45,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp/app-users/sessions': 'login_and_devices',
       '/erp/users': 'staff_team',
       '/erp/shifts': 'shifts',
-      '/erp/handover': 'handover',
       '/erp/management/departments': 'departments_mgmt',
       '/erp/management/sessions': 'staff_sessions',
       '/erp/reports/performance': 'staff_performance',

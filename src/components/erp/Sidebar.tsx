@@ -159,7 +159,6 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users', permissionId: 'staff_team' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts', permissionId: 'shifts' },
-            { icon: ArrowRightLeft, label: t('handover'), href: '/erp/handover', permissionId: 'handover' },
             { icon: LayoutGrid, label: t('departments_mgmt'), href: '/erp/management/departments', permissionId: 'departments_mgmt' },
             { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions', permissionId: 'staff_sessions' },
           ]
