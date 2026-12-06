@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - نسخة تشخيصية لنموذج جيما.
+ * @fileOverview محرك "وصال الذكي" - متوافق مع Genkit 1.x ونموذج جيما.
  */
 
 import { ai } from '@/ai/genkit';
@@ -20,49 +20,38 @@ const BankingInquiryOutputSchema = z.object({
 });
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
+/**
+ * دالة الاستفسار المصرفي الذكي باستخدام نموذج جيما المستقر.
+ */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  return bankingInquiryFlow(input);
-}
+  const messages: any[] = (input.history || []).map(m => ({
+    role: m.role,
+    content: [{ text: m.content }]
+  }));
 
-const bankingInquiryFlow = ai.defineFlow(
-  {
-    name: 'bankingInquiryFlow',
-    inputSchema: BankingInquiryInputSchema,
-    outputSchema: BankingInquiryOutputSchema,
-  },
-  async (input) => {
-    // تنسيق الرسائل لنموذج جيما (Gemma)
-    const messages: any[] = (input.history || []).map(m => ({
-      role: m.role,
-      content: [{ text: m.content }]
-    }));
-
-    try {
-      // استخدام توليد مباشر بدون 'system' instructions إذا كان الموديل يتحسس منها
-      const result = await ai.generate({
-        model: 'googleai/gemma-2-9b-it',
-        messages: [
-          { role: 'user', content: [{ text: 'أنت مساعد بنك بن دول الإسلامي. أجب باختصار.' }] },
-          { role: 'model', content: [{ text: 'مفهوم، أنا في الخدمة.' }] },
-          ...messages,
-          { role: 'user', content: [{ text: input.message }] }
-        ],
-        config: {
-          temperature: 0.0, // دقة مطلقة
-        }
-      });
-
-      if (!result.text) {
-        throw new Error("الموديل أعاد استجابة فارغة (Empty Response)");
+  try {
+    const result = await ai.generate({
+      model: 'googleai/gemma-2-9b-it',
+      system: 'أنت مساعد ذكي لبنك بن دول الإسلامي في اليمن. أجب على استفسارات العملاء بمهنية واختصار وباللغة العربية الفصحى أو اللهجة الحضرمية المهذبة حسب السياق.',
+      messages: [
+        ...messages,
+        { role: 'user', content: [{ text: input.message }] }
+      ],
+      config: {
+        temperature: 0.1, // لضمان دقة الإجابات المصرفية
       }
+    });
 
-      return { response: result.text };
-    } catch (error: any) {
-      console.error('Gemma Detailed Error:', error);
-      // إعادة الخطأ الحقيقي للواجهة للتشخيص
-      return { 
-        response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'خطأ غير معروف في Genkit'}` 
-      };
+    if (!result.text) {
+      throw new Error("الموديل لم يعيد أي نص.");
     }
+
+    return { response: result.text };
+  } catch (error: any) {
+    console.error('Genkit Error:', error);
+    // إرجاع تفاصيل الخطأ للواجهة لتسهيل عملية التصحيح في صفحة الاختبار
+    return { 
+      response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك الذكاء الاصطناعي'}` 
+    };
   }
-);
+}

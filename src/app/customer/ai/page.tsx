@@ -75,29 +75,26 @@ export default function AIChat() {
 
   const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
 
-  // Sync settings with Firestore - Guarded by user auth
+  // Sync settings with Firestore
   useEffect(() => {
     if (!firestore || !user?.uid) {
       if (!isProfileLoading) setIsCheckingSettings(false);
       return;
     }
     
-    try {
-      const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
-        if (snap.exists()) {
-          setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
-        }
-        setIsCheckingSettings(false);
-      }, (error) => {
-        console.warn("Settings Read Error (Permission):", error);
-        setIsCheckingSettings(false);
-        setIsAiEnabled(true);
-      });
-      return () => unsub();
-    } catch (e) {
+    // استخدام مراقب صامت للإعدادات لا يطلق استثناءات حمراء
+    const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+      if (snap.exists()) {
+        setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
+      }
       setIsCheckingSettings(false);
-      setIsAiEnabled(true);
-    }
+    }, (error) => {
+      console.warn("Silent Settings Error:", error.message);
+      setIsCheckingSettings(false);
+      setIsAiEnabled(true); // الافتراض هو التفعيل عند حدوث خطأ صلاحيات طفيف
+    });
+    
+    return () => unsub();
   }, [firestore, user?.uid, isProfileLoading]);
 
   useEffect(() => {
@@ -119,7 +116,7 @@ export default function AIChat() {
 
   const handleSend = async (customInput?: string) => {
     const textToSend = customInput || input;
-    if (!textToSend.trim() || isLoading || !isAiEnabled) return;
+    if (!textToSend.trim() || isLoading) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
@@ -134,7 +131,7 @@ export default function AIChat() {
 
     try {
       const history = messages.filter(m => m.id !== '1').map(m => ({
-        role: m.sender === 'AI' ? 'assistant' : 'user' as 'assistant' | 'user',
+        role: m.sender === 'AI' ? 'model' : 'user' as 'model' | 'user',
         content: m.text
       }));
 
@@ -147,11 +144,11 @@ export default function AIChat() {
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, aiMsg]);
-    } catch (e) {
+    } catch (e: any) {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء.' : '**Technical Error:** Sorry, issue connecting to AI engine.',
+        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء.' : '**Technical Error:** Issues connecting to AI engine.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);

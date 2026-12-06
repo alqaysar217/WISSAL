@@ -9,7 +9,6 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      // استخدام getAfter لضمان القراءة الصحيحة في المعاملات أو الوجود الفعلي
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
@@ -31,7 +30,7 @@ service cloud.firestore {
       allow get, list: if isSignedIn(); 
       allow create: if true; 
       allow update: if isOwner(userId) || isStaff();
-      allow delete: if getRole() == 'ADMIN';
+      allow delete: if isStaff();
     }
 
     match /complaints/{complaintId} {
@@ -47,7 +46,7 @@ service cloud.firestore {
         isStaff()
       );
       
-      allow delete: if getRole() == 'ADMIN';
+      allow delete: if isStaff();
 
       match /events/{eventId} {
         allow read: if isSignedIn(); 
@@ -68,7 +67,7 @@ service cloud.firestore {
       allow read: if isStaff();
     }
 
-    // السماح بالقراءة والكتابة للإعدادات والعدادات لضمان عمل النظام والـ AI
+    // السماح للقراءة والكتابة للإعدادات والعدادات لضمان عمل النظام
     match /settings/{settingId} {
       allow read: if isSignedIn();
       allow write: if isSignedIn(); 
