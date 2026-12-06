@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -76,7 +77,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser, logAuditAction } from '@/firebase';
 import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -148,7 +149,7 @@ export default function CustomerAccounts() {
   };
 
   const executeAction = async () => {
-    if (!firestore || !targetUser || !activeAction) return;
+    if (!firestore || !targetUser || !activeAction || !user || !userProfile) return;
     setIsProcessing(true);
 
     const userDocRef = doc(firestore, 'users', targetUser.id);
@@ -156,10 +157,21 @@ export default function CustomerAccounts() {
     try {
       if (activeAction === 'DELETE') {
         deleteDocumentNonBlocking(userDocRef);
+        logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, `حذف حساب عميل نهائياً: ${targetUser.name}`, 'DELETE_USER', targetUser.id, 'high');
         toast({ variant: "success", title: t('delete'), description: t('account_deleted_toast') });
       } else if (activeAction === 'BAN' || activeAction === 'ACTIVATE') {
         const newStatus = activeAction === 'BAN' ? 'inactive' : 'active';
         updateDocumentNonBlocking(userDocRef, { status: newStatus, updatedAt: serverTimestamp() });
+        
+        logAuditAction(
+          firestore, 
+          { uid: user.uid, name: userProfile.name }, 
+          newStatus === 'inactive' ? `حظر حساب العميل: ${targetUser.name}` : `إعادة تفعيل حساب العميل: ${targetUser.name}`, 
+          'UPDATE_USER_STATUS', 
+          targetUser.id, 
+          'medium'
+        );
+
         toast({ 
           variant: newStatus === 'active' ? "success" : "destructive", 
           title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'), 
@@ -168,6 +180,16 @@ export default function CustomerAccounts() {
       } else if (activeAction === 'VERIFY' || activeAction === 'UNVERIFY') {
         const newVerified = activeAction === 'VERIFY';
         updateDocumentNonBlocking(userDocRef, { verified: newVerified, updatedAt: serverTimestamp() });
+        
+        logAuditAction(
+          firestore, 
+          { uid: user.uid, name: userProfile.name }, 
+          newVerified ? `توثيق هوية العميل: ${targetUser.name}` : `إلغاء توثيق هوية العميل: ${targetUser.name}`, 
+          'UPDATE_USER_VERIFICATION', 
+          targetUser.id, 
+          'low'
+        );
+
         toast({ 
           variant: "success", 
           title: newVerified ? t('identity_verified_toast') : t('identity_unverified_toast'), 
@@ -185,7 +207,7 @@ export default function CustomerAccounts() {
   };
 
   const handleExport = () => {
-    if (filteredUsers.length === 0) return;
+    if (filteredUsers.length === 0 || !user || !userProfile) return;
     const headers = isRtl 
       ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
       : "Name,Phone,Email,Status,Verified,Joined\n";
@@ -201,6 +223,8 @@ export default function CustomerAccounts() {
     link.href = url;
     link.setAttribute('download', `customers_export_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
+
+    logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, 'تصدير بيانات العملاء إلى ملف CSV', 'EXPORT_DATA', 'Customer Accounts List', 'medium');
   };
 
   if (!mounted || isLoading) return (

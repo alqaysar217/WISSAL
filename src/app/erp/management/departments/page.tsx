@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -59,11 +60,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFirestore, useCollection, useMemoFirebase, moveToTrash, logAuditAction } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, moveToTrash, logAuditAction, useUser } from '@/firebase';
 import { collection, query, serverTimestamp, doc, where, getDocs, setDoc, updateDoc } from 'firebase/firestore';
 
 export default function DepartmentsManagement() {
   const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -173,7 +175,7 @@ export default function DepartmentsManagement() {
   };
 
   const handleSave = async () => {
-    if (!nameAr || !nameEn || !firestore || !userProfile) return;
+    if (!nameAr || !nameEn || !firestore || !user || !userProfile) return;
     setIsSaving(true);
     const deptId = editingDept ? editingDept.id : nameEn.toLowerCase().replace(/\s+/g, '-');
     
@@ -189,10 +191,10 @@ export default function DepartmentsManagement() {
       
       if (editingDept) {
         await updateDoc(docRef, data);
-        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, `تعديل بيانات القسم: ${nameAr}`, 'UPDATE_DEPT', deptId, 'medium');
+        logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, `تعديل بيانات القسم: ${nameAr}`, 'UPDATE_DEPT', deptId, 'medium');
       } else {
         await setDoc(docRef, { ...data, createdAt: serverTimestamp() }, { merge: true });
-        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, `إضافة قسم جديد: ${nameAr}`, 'CREATE_DEPT', deptId, 'medium');
+        logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, `إضافة قسم جديد للهيكل التنظيمي: ${nameAr}`, 'CREATE_DEPT', deptId, 'medium');
       }
       
       setIsModalOpen(false);
@@ -211,7 +213,7 @@ export default function DepartmentsManagement() {
   };
 
   const handleDelete = async () => {
-    if (!itemToDelete || !firestore || !userProfile) return;
+    if (!itemToDelete || !firestore || !user || !userProfile) return;
     
     const staffInDept = staffCounts[itemToDelete.id] || 0;
     if (staffInDept > 0) {
@@ -228,9 +230,9 @@ export default function DepartmentsManagement() {
     try {
       const docRef = doc(firestore, 'departments', itemToDelete.id);
       await moveToTrash(firestore, docRef, 'DEPARTMENT', {
-        uid: userProfile.uid,
+        uid: user.uid,
         name: userProfile.name
-      }, `حذف القسم المصرفي: ${itemToDelete.nameAr}`);
+      }, `حذف القسم المصرفي من النظام: ${itemToDelete.nameAr}`);
 
       toast({ variant: "success", title: isRtl ? "نُقل للسلة" : "Moved to Trash" });
     } catch (err: any) {
