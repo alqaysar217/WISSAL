@@ -14,9 +14,9 @@ export function Header() {
 
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
-      {/* Logo and Bank Info Container - Fixed ordering for LTR/RTL */}
-      <div className="flex items-center gap-3">
-        <div className="relative w-11 h-11 shrink-0">
+      {/* Logo and Bank Info Container - Horizontal Layout */}
+      <div className="flex items-center gap-2.5">
+        <div className="relative w-10 h-10 shrink-0 rounded-md overflow-hidden bg-white/5 border border-primary/5 shadow-sm">
           <Image
             src={placeholderImages.logo.src}
             alt="Wissal Logo"
@@ -25,11 +25,11 @@ export function Header() {
             priority
           />
         </div>
-        <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-          <span className="text-sm font-black text-primary uppercase leading-none tracking-tighter">
+        <div className={cn("flex items-baseline gap-1.5", isRtl ? "flex-row" : "flex-row-reverse")}>
+          <span className="text-[16px] font-black text-primary uppercase tracking-tighter">
             {isRtl ? 'وصال' : 'WISSAL'}
           </span>
-          <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest opacity-70">
+          <span className="text-[12px] font-bold text-foreground uppercase tracking-tight opacity-90 whitespace-nowrap">
             {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
           </span>
         </div>
