@@ -1,54 +1,25 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور لـ بنك بن دول - نسخة مستقرة (Gemma).
- * 
- * - bankingInquiry: الدالة الرئيسية لمعالجة المحادثة.
- * - BankingInquiryInput: نوع المدخلات (الرسالة وسجل المحادثة).
- * - BankingInquiryOutput: نوع المخرجات (رد المحرك).
+ * @fileOverview محرك "وصال الذكي" - إصدار جيما (Gemma) المستقر.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
 
 const BankingInquiryInputSchema = z.object({
-  message: z.string().describe("رسالة العميل أو استفساره"),
+  message: z.string(),
   history: z.array(z.object({
     role: z.enum(['user', 'assistant']),
     content: z.string()
-  })).optional().describe("سجل المحادثة للسياق")
+  })).optional()
 });
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 
 const BankingInquiryOutputSchema = z.object({
-  response: z.string().describe("رد الذكاء الاصطناعي المنضبط")
+  response: z.string()
 });
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
-/**
- * تعريف القالب الرئيسي للذكاء الاصطناعي - منضبط لنموذج Gemma
- */
-const bankingPrompt = ai.definePrompt({
-  name: 'bankingPrompt',
-  input: { schema: BankingInquiryInputSchema },
-  output: { schema: BankingInquiryOutputSchema },
-  config: {
-    temperature: 0.0, // أعلى درجة دقة ممكنة
-  },
-  prompt: `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". 
-مهمتك هي مساعدة العملاء بمعلومات دقيقة حول الحسابات، البطاقات، الحوالات، ومواقع الفروع.
-
-قواعد صارمة:
-- لا تعطي وعوداً مالية (مثل: سنعيد لك المال).
-- لا تؤكد حالة الحوالات أو الأرصدة لأنك لا تملك صلاحية حية.
-- في حالات الاختراق أو الفقدان، اطلب من العميل انتظار الفريق البشري.
-- التزم بلغة العميل (عربي/إنجليزي).
-
-الرسالة الحالية: {{{message}}}`,
-});
-
-/**
- * التدفق الرئيسي لمعالجة استفسارات العملاء - متوافق مع Genkit 1.x
- */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   return bankingInquiryFlow(input);
 }
@@ -60,23 +31,35 @@ const bankingInquiryFlow = ai.defineFlow(
     outputSchema: BankingInquiryOutputSchema,
   },
   async (input) => {
-    // تحويل السجل لتنسيق Genkit المعتمد (user/model)
-    const messages = (input.history || []).map(m => ({
-      role: m.role === 'assistant' ? 'model' as const : 'user' as const,
+    // تحويل سجل المحادثة لتنسيق جيما المعتمد (user/model)
+    const messages: any[] = (input.history || []).map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
       content: [{ text: m.content }]
     }));
 
     try {
-      // استدعاء الموديل مع السياق التاريخي
-      const { output } = await bankingPrompt(input, {
-        messages: messages
+      // استخدام توليد مباشر لضمان أعلى درجات التوافق مع جيما
+      const result = await ai.generate({
+        system: `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". 
+مهمتك مساعدة العملاء بمعلومات دقيقة حول الحسابات، البطاقات، الحوالات، ومواقع الفروع.
+قواعد صارمة:
+- لا تعطي وعوداً مالية.
+- لا تؤكد حالة الحوالات الحية.
+- في حالات الاختراق، اطلب انتظار الفريق البشري.`,
+        messages: [
+          ...messages,
+          { role: 'user', content: [{ text: input.message }] }
+        ],
+        config: {
+          temperature: 0.0,
+        }
       });
 
-      if (!output || !output.response) {
-        throw new Error('Empty AI response');
+      if (!result || !result.text) {
+        throw new Error('No text returned from Gemma');
       }
 
-      return output;
+      return { response: result.text };
     } catch (error: any) {
       console.error('Gemma Execution Error:', error);
       return { 

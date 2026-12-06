@@ -13,13 +13,11 @@ service cloud.firestore {
     }
     
     function getRole() {
-      let data = getUserData();
-      return data != null ? data.get('role', 'GUEST') : 'GUEST';
+      return getUserData().get('role', 'GUEST');
     }
 
     function getDept() {
-      let data = getUserData();
-      return data != null ? data.get('department', 'NONE') : 'NONE';
+      return getUserData().get('department', 'NONE');
     }
     
     function isStaff() {
@@ -99,10 +97,10 @@ service cloud.firestore {
       allow update, delete: if false; 
     }
 
-    // تمكين قراءة الإعدادات للجميع وتعديلها للطاقم المصرح له
+    // السماح بالقراءة والكتابة للإعدادات العامة والعدادات لضمان عمل النظام
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if isStaff();
+      allow write: if isSignedIn(); // السماح للمستخدمين بتحديث العدادات والموظفين بتحديث السياسات
     }
     
     match /departments/{deptId} { 

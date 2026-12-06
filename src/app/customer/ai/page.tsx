@@ -50,7 +50,7 @@ const ALL_SUGGESTIONS_EN = [
 ];
 
 export default function AIChat() {
-  const { lang, t } = useCustomer();
+  const { lang, t, userProfile, isProfileLoading } = useCustomer();
   const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -78,7 +78,7 @@ export default function AIChat() {
   // Sync settings with Firestore - Guarded by user auth
   useEffect(() => {
     if (!firestore || !user?.uid) {
-      setIsCheckingSettings(false);
+      if (!isProfileLoading) setIsCheckingSettings(false);
       return;
     }
     
@@ -91,7 +91,6 @@ export default function AIChat() {
       }, (error) => {
         console.warn("Settings Read Error (Permission):", error);
         setIsCheckingSettings(false);
-        // Fallback to true if we can't read yet
         setIsAiEnabled(true);
       });
       return () => unsub();
@@ -99,7 +98,7 @@ export default function AIChat() {
       setIsCheckingSettings(false);
       setIsAiEnabled(true);
     }
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, isProfileLoading]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -139,12 +138,12 @@ export default function AIChat() {
         content: m.text
       }));
 
-      const { response } = await bankingInquiry({ message: textToSend, history });
+      const result = await bankingInquiry({ message: textToSend, history });
 
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
         sender: 'AI',
-        text: response,
+        text: result.response,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, aiMsg]);
@@ -166,7 +165,7 @@ export default function AIChat() {
     window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
   };
 
-  if (isCheckingSettings) {
+  if (isCheckingSettings || isProfileLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] opacity-40">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
