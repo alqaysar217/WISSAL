@@ -31,16 +31,16 @@ export function Header() {
 
         {/* Textual Identity - Premium Stacked Layout */}
         <div className={cn(
-          "flex flex-col justify-center gap-0.5",
+          "flex flex-col justify-center gap-0",
           isRtl ? "text-right" : "text-left"
         )}>
           <span className={cn(
-            "text-[21px] font-black tracking-tighter leading-none uppercase bg-premium-gradient bg-clip-text text-transparent",
-            isRtl ? "font-body" : ""
+            "text-[22px] font-black tracking-tighter leading-none uppercase text-primary",
+            !isRtl && "font-sans"
           )}>
             {isRtl ? 'وصال' : 'WISSAL'}
           </span>
-          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.1em] leading-none opacity-60">
+          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.1em] leading-tight opacity-70">
             {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
           </span>
         </div>
