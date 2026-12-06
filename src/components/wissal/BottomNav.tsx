@@ -39,7 +39,7 @@ export function BottomNav() {
 
   return (
     <div className={cn(
-      "fixed bottom-0 left-0 right-0 z-[60] flex flex-col items-center transition-all duration-500",
+      "fixed bottom-0 left-0 right-0 z-[60] flex flex-col items-center transition-all duration-500 w-full max-w-md mx-auto",
       isCollapsed ? "translate-y-full pointer-events-none" : "translate-y-0 pointer-events-auto"
     )}>
       {/* Main Nav Bar */}
