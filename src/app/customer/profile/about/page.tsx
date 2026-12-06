@@ -46,7 +46,7 @@ export default function AboutPage() {
           </div>
           
           <div className="relative z-10 flex flex-col items-center text-center gap-4">
-            {/* الشعار المصلح: بدون فلاتر تبييض وبحجم أفضل */}
+            {/* الشعار المصلح: بدون فلاتر تبييض وبحجم أفضل وبزوايا مربعة */}
             <div className="relative w-28 h-28 bg-white rounded-2xl p-1 shadow-2xl border border-white/20 overflow-hidden">
               <div className="relative w-full h-full">
                 <Image 
