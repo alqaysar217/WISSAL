@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -16,7 +17,8 @@ import {
   Trash2,
   Paperclip,
   X,
-  XCircle
+  XCircle,
+  ImageIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -328,6 +330,22 @@ export default function ComplaintDetail() {
                  </span>
                  <p className="text-[13px] leading-relaxed font-medium text-foreground/80">{complaint.description}</p>
               </div>
+
+              {/* المرفقات الأصلية للبلاغ */}
+              {complaint.attachments && complaint.attachments.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-dashed border-border/50">
+                  <span className="text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
+                    <ImageIcon className="w-3.5 h-3.5" /> {t('attachments_label')}
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {complaint.attachments.map((att: string, idx: number) => (
+                      <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border shadow-sm bg-muted/30">
+                        <img src={att} alt="attachment" className="w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               
               {Object.keys(complaint.dynamicFields || {}).length > 0 && (
                 <div className="pt-2 border-t border-dashed border-border/50 space-y-3">
@@ -355,7 +373,7 @@ export default function ComplaintDetail() {
            <div className="flex flex-col gap-6">
               {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
                   return (
@@ -384,9 +402,9 @@ export default function ComplaintDetail() {
                           </ReactMarkdown>
                         </div>
                         
-                        {(event as any).attachments && (event as any).attachments.length > 0 && (
+                        {event.attachments && event.attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
-                            {(event as any).attachments.map((b64: string, idx: number) => (
+                            {event.attachments.map((b64: string, idx: number) => (
                               <img key={idx} src={b64} alt="attachment" className="rounded-lg w-full aspect-square object-cover bg-black/10" />
                             ))}
                           </div>

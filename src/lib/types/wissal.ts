@@ -65,6 +65,7 @@ export interface ComplaintEvent {
   descriptionAr: string;
   descriptionEn: string;
   metadata?: Record<string, any>;
+  attachments?: string[];
   createdAt: Timestamp;
 }
 
@@ -80,6 +81,7 @@ export interface Complaint {
   priority: ComplaintPriority;
   description: string;
   dynamicFields: Record<string, any>;
+  attachments?: string[];
   entryChannel?: string;
   assignedTo?: string;
   assignedDepartment?: string;
