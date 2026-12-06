@@ -4,7 +4,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { collection, serverTimestamp, doc, addDoc, onSnapshot, query, where, getDocs } from 'firebase/firestore';
-import { addDocumentNonBlocking, generateSequentialReference } from '@/firebase/non-blocking-updates';
+import { generateSequentialReference } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -12,16 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { 
   Check, 
   Upload, 
-  FileText, 
   Loader2, 
   X, 
   Camera, 
   FileIcon,
   User,
-  ShieldCheck,
-  AlertCircle,
-  AlertTriangle,
-  ArrowRight
+  AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -32,15 +28,11 @@ import { validateAndProcessFile } from '@/lib/image-utils';
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -99,8 +91,7 @@ export default function NewComplaint() {
           });
         }
       }, (err) => {
-        // تجاهل أخطاء الصلاحيات البسيطة في الجلب التلقائي لعدم إزعاج المستخدم
-        console.warn("Settings fetch failed (permissions)", err);
+        console.warn("Settings fetch restricted", err);
       });
       return () => unsub();
     }
@@ -112,7 +103,7 @@ export default function NewComplaint() {
       toast({
         variant: "destructive",
         title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
-        description: isRtl ? "يمكنك رفع 6 صور كحد أقصى لكل بلاغ." : "You can upload a maximum of 6 images per complaint.",
+        description: isRtl ? "يمكنك رفع 6 صور كحد أقصى لكل بلاغ." : "Maximum 6 images allowed.",
       });
       return;
     }
@@ -130,25 +121,17 @@ export default function NewComplaint() {
           isImage: file.type.startsWith('image/'),
           base64: res.base64
         });
-      } else {
-        const errorMsg = res.error === 'FILE_TOO_LARGE' 
-          ? (isRtl ? `الملف ${file.name} كبير جداً (الأقصى 5MB)` : `File ${file.name} is too large (Max 5MB)`)
-          : (isRtl ? `الملف ${file.name} غير مسموح به (نقبل الصور و PDF فقط)` : `File ${file.name} type not allowed (Images & PDF only)`);
-        
-        toast({ variant: "destructive", title: isRtl ? "خطأ في المرفق" : "File Error", description: errorMsg });
       }
     }
     
     setAttachments(prev => [...prev, ...results]);
     setIsProcessingFiles(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const removeAttachment = (id: string) => {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // ميزة كشف التكرار الذكي مع معالجة الصلاحيات
   const checkDuplicate = async () => {
     if (!firestore || !user?.uid) return false;
     
@@ -162,29 +145,25 @@ export default function NewComplaint() {
       const snap = await getDocs(q);
       const words = description.toLowerCase().split(/\s+/).filter(w => w.length > 3);
       
-      for (const doc of snap.docs) {
-        const data = doc.data();
+      for (const docSnap of snap.docs) {
+        const data = docSnap.data();
         const existingDesc = (data.description || '').toLowerCase();
-        
-        // إذا كان هناك تشابه كبير في الكلمات (أكثر من 3 كلمات مشتركة)
         const matches = words.filter(w => existingDesc.includes(w)).length;
         if (matches >= 3) {
-          setDuplicateComplaint({ id: doc.id, ...data });
+          setDuplicateComplaint({ id: docSnap.id, ...data });
           return true;
         }
       }
-    } catch (e: any) {
-      console.warn("Duplicate check failed (permissions)", e);
+    } catch (e) {
+      console.warn("Duplicate check restricted", e);
     }
     return false;
   };
 
   const handleInitialSubmit = async () => {
     if (!description.trim() || isSubmitting) return;
-    
     setIsSubmitting(true);
     const hasDuplicate = await checkDuplicate();
-    
     if (hasDuplicate) {
       setIsDuplicateAlertOpen(true);
       setIsSubmitting(false);
@@ -198,11 +177,10 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // توليد الرقم المرجعي (تعديل القواعد سمح بهذا الآن)
+      // 1. توليد الرقم المرجعي
       const newRef = await generateSequentialReference(firestore);
       const base64Attachments = attachments.map(a => a.base64);
       
-      // تحديد الأولوية آلياً
       const criticalKeywords = ['سحب', 'اختراق', 'ضياع', 'بطاقة', 'سرقة', 'hack', 'lost', 'stolen', 'fraud'];
       const detectedPriority: ComplaintPriority = criticalKeywords.some(key => description.toLowerCase().includes(key)) ? 'CRITICAL' : 'MEDIUM';
 
@@ -219,15 +197,15 @@ export default function NewComplaint() {
         dynamicFields: {},
         attachments: base64Attachments,
         assignedDepartment: 'customer_service',
-        entryChannel: 'APP',
         involvedStaff: [],
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
 
-      const ref = await addDoc(collection(firestore, 'complaints'), complaintData);
+      // 2. إنشاء البلاغ
+      const compDocRef = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+      await addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
         actorName: profile?.name || user.displayName || 'Customer',
@@ -237,26 +215,27 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
+      // 3. استدعاء الذكاء الاصطناعي بشكل منفصل (Non-blocking) لتجنب أخطاء السيرفر
       if (aiSettings.isAIAutomationEnabled) {
-        try {
-          const aiResult = await bankingInquiry({ 
-            message: description, 
-            bankContext 
-          });
-          if (aiResult?.response) {
-            await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-              type: 'MESSAGE',
-              actorId: 'wissal-ai',
-              actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-              actorType: 'AI',
-              descriptionAr: aiResult.response,
-              descriptionEn: aiResult.response,
-              createdAt: serverTimestamp(),
-            });
+        // نستخدم IIFE لتشغيله في الخلفية دون انتظار
+        (async () => {
+          try {
+            const aiResult = await bankingInquiry({ message: description, bankContext });
+            if (aiResult?.response) {
+              await addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
+                type: 'MESSAGE',
+                actorId: 'wissal-ai',
+                actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+                actorType: 'AI',
+                descriptionAr: aiResult.response,
+                descriptionEn: aiResult.response,
+                createdAt: serverTimestamp(),
+              });
+            }
+          } catch (aiErr) {
+            console.warn("AI auto-reply failed, but complaint was saved.", aiErr);
           }
-        } catch (aiErr) {
-          console.error("AI automation response failed", aiErr);
-        }
+        })();
       }
       
       setRefNumber(newRef);
@@ -266,16 +245,8 @@ export default function NewComplaint() {
       toast({ 
         variant: "destructive", 
         title: isRtl ? "فشل الإرسال" : "Submission Failed", 
-        description: isRtl ? "يرجى التأكد من اتصالك والمحاولة مجدداً." : "Please check your connection and try again."
+        description: isRtl ? "تأكد من اتصالك أو حاول لاحقاً." : "Please try again later."
       });
-      
-      if (err.code === 'permission-denied') {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'complaints/counters',
-          operation: 'write',
-          requestResourceData: { description }
-        }));
-      }
     } finally {
       setIsSubmitting(false);
     }
@@ -311,14 +282,13 @@ export default function NewComplaint() {
           <button onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/20 rounded-md gap-2 hover:bg-primary/5 transition-all">
             {isProcessingFiles ? <Loader2 className="w-8 h-8 animate-spin text-primary" /> : <Camera className="w-8 h-8 text-primary/40" />}
             <span className="text-sm font-black">{t('upload_files_title')}</span>
-            <span className="text-[10px] text-muted-foreground text-center">{t('upload_files_desc')}</span>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
           </button>
           
           {attachments.length > 0 && (
             <div className="grid grid-cols-3 gap-2">
               {attachments.map((a) => (
-                <div key={a.id} className="relative aspect-square rounded-md overflow-hidden border border-border shadow-sm">
+                <div key={a.id} className="relative aspect-square rounded-md overflow-hidden border border-border">
                   {a.isImage ? <img src={a.preview} className="w-full h-full object-cover" /> : <div className="w-full h-full flex flex-col items-center justify-center bg-muted text-primary/40"><FileIcon className="w-8 h-8" /><span className="text-[8px] font-bold px-1 truncate w-full text-center">{a.name}</span></div>}
                   <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
@@ -335,39 +305,22 @@ export default function NewComplaint() {
         </div>
       </div>
 
-      {/* تنبيه كشف التكرار */}
       <AlertDialog open={isDuplicateAlertOpen} onOpenChange={setIsDuplicateAlertOpen}>
-        <AlertDialogContent className="max-w-[320px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
+        <AlertDialogContent className="max-w-[320px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card">
           <div className="bg-gradient-to-br from-orange-500 to-orange-700 p-6 text-white flex flex-col items-center text-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl">
-               <AlertTriangle className="w-8 h-8" />
-            </div>
-            <div className="space-y-1">
-               <h3 className="text-lg font-black">{isRtl ? 'اشتباه في بلاغ مكرر' : 'Potential Duplicate'}</h3>
-               <p className="text-white/70 text-[11px] font-medium leading-relaxed">
-                  {isRtl ? 'يبدو أنك تملك بلاغاً مفتوحاً بنفس المواصفات حالياً.' : 'You already have an open complaint with similar details.'}
-               </p>
-            </div>
+            <AlertTriangle className="w-12 h-12" />
+            <h3 className="text-lg font-black">{isRtl ? 'اشتباه في بلاغ مكرر' : 'Potential Duplicate'}</h3>
           </div>
           <div className="p-6 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
              <div className="p-4 bg-muted/40 rounded-xl border border-border/50">
-                <p className="text-[10px] font-black text-muted-foreground uppercase mb-1">{isRtl ? 'البلاغ الحالي القائم:' : 'Existing Complaint:'}</p>
                 <p className="text-xs font-bold text-foreground truncate">{duplicateComplaint?.referenceNumber}</p>
-                <p className="text-[10px] text-muted-foreground line-clamp-2 mt-1 italic">{duplicateComplaint?.description}</p>
              </div>
              <div className="flex flex-col gap-2">
-                <Button 
-                  onClick={() => router.push(`/customer/complaints/${duplicateComplaint?.id}`)}
-                  className="w-full h-12 rounded-xl bg-premium-gradient border-none font-black text-xs text-white shadow-lg active:scale-95 transition-all"
-                >
-                  {isRtl ? 'الانتقال للبلاغ السابق ومتابعته' : 'View & Follow-up Existing'}
+                <Button onClick={() => router.push(`/customer/complaints/${duplicateComplaint?.id}`)} className="w-full h-12 rounded-xl bg-premium-gradient border-none font-black text-xs text-white">
+                  {isRtl ? 'الانتقال للبلاغ السابق' : 'Go to Previous'}
                 </Button>
-                <Button 
-                  variant="ghost"
-                  onClick={() => { setIsDuplicateAlertOpen(false); proceedWithSubmission(); }}
-                  className="w-full h-10 text-[11px] font-bold text-muted-foreground hover:bg-muted/50"
-                >
-                   {isRtl ? 'تجاهل، أريد إنشاء بلاغ جديد' : 'Ignore, create new anyway'}
+                <Button variant="ghost" onClick={() => { setIsDuplicateAlertOpen(false); proceedWithSubmission(); }} className="w-full h-10 text-[11px] font-bold text-muted-foreground">
+                   {isRtl ? 'تجاهل، أريد إنشاء بلاغ جديد' : 'Ignore, create anyway'}
                 </Button>
              </div>
           </div>

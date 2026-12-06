@@ -2,22 +2,24 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // وظائف مساعدة للتحقق من الهوية والأدوار
     function isSignedIn() {
       return request.auth != null;
     }
     
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return userDoc != null ? userDoc.data : null;
     }
     
     function hasRole(role) {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == role;
+      let data = getUserData();
+      return isSignedIn() && data != null && data.role == role;
     }
     
     function isStaff() {
-      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
-             getUserData().role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
+      let data = getUserData();
+      return isSignedIn() && data != null && 
+             data.role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
     }
 
     function isOwner(userId) {
@@ -32,8 +34,6 @@ service cloud.firestore {
 
     // 2. البلاغات والشكاوى
     match /complaints/{complaintId} {
-      // العميل يرى بلاغاته فقط، الموظف يرى بلاغات قسمه أو كل شيء إذا كان إدارياً
-      // ملاحظة: تم تبسيط القاعدة للسماح بالاستعلامات المفلترة (List Queries)
       allow read: if isSignedIn() && (
         isOwner(resource.data.customerId) || 
         hasRole('ADMIN') || 
@@ -44,7 +44,6 @@ service cloud.firestore {
       
       allow create: if isSignedIn();
       
-      // التعديل مقيد بالمالك الحالي أو الإدارة أو صاحب البلاغ في حالات محددة
       allow update: if isSignedIn() && (
         hasRole('ADMIN') || 
         isOwner(resource.data.customerId) ||
