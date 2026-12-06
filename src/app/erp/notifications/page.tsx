@@ -25,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, writeBatch } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch, where, or } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -36,7 +36,7 @@ import {
 import { Input } from '@/components/ui/input';
 
 export default function StaffNotificationsPage() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -50,53 +50,41 @@ export default function StaffNotificationsPage() {
     setMounted(true);
   }, []);
 
-  // جلب كافة التنبيهات مع فلترة ذكية في الذاكرة لضمان الخصوصية
+  // جلب كافة التنبيهات مع استعلام متوافق مع قواعد الحماية الصارمة
   const notifQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'notifications'));
-  }, [firestore, user?.uid]);
+    if (!firestore || !user?.uid || !userProfile) return null;
+    
+    const base = collection(firestore, 'notifications');
+    const role = userProfile.role;
+    
+    // 1. للمديرين: يسمح بجلب الكل (القواعد الآن تسمح بذلك)
+    if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
+      return query(base);
+    }
+    
+    // 2. للموظفين: يجب تحديد الاستعلام لضمان قبول الطلب من Firestore Security Rules
+    const dept = normalizeDept(userProfile.department || '');
+    return query(
+      base, 
+      or(
+        where('userId', '==', user.uid),
+        where('targetDepartment', '==', dept)
+      )
+    );
+  }, [firestore, user?.uid, userProfile, normalizeDept]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
-  const normalizeDept = (id: string) => {
-    const d = id?.toLowerCase() || '';
-    if (d === 'cards' || d === 'bank-cards') return 'bank-cards';
-    if (d === 'accounts' || d === 'bank-accounts') return 'bank-accounts';
-    if (d === 'app' || d === 'banking-app') return 'banking-app';
-    if (d === 'pay' || d === 'bindowal-pay') return 'bindowal-pay';
-    if (d === 'finance' || d === 'finance-fees') return 'finance-fees';
-    if (d === 'security' || d === 'security-privacy') return 'security-privacy';
-    return d;
-  };
-
   const notifications = useMemo(() => {
-    if (!rawNotifications || !userProfile) return [];
+    if (!rawNotifications) return [];
     
-    const userDeptNormalized = normalizeDept(userProfile.department || '');
-
     return [...rawNotifications]
       .filter(n => {
-        // 1. نظام الفلترة الصارم للخصوصية المصرفية
-        const targetDeptNormalized = normalizeDept(n.targetDepartment || '');
-        
-        // هل التنبيه موجه لي شخصياً؟
-        const isForMe = n.userId === user?.uid;
-        
-        // هل التنبيه موجه لقسمي بشكل عام (للبلاغات التي لم تُسند لموظف بعد)؟
-        const isForMyDept = targetDeptNormalized === userDeptNormalized;
-
-        // إذا كان التنبيه موجهاً لمستخدم آخر (حتى لو في نفس القسم)، لا يظهر لي
-        if (n.userId && n.userId !== user?.uid) return false;
-
-        // إذا كان التنبيه ليس لي ولا لقسمي، لا يظهر
-        if (!isForMe && !isForMyDept) return false;
-
-        // 2. فلاتر البحث
+        // فلاتر البحث في الذاكرة
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
         
-        // 3. فلتر النوع
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
         return matchesSearch && matchesType;
@@ -106,7 +94,7 @@ export default function StaffNotificationsPage() {
         const dateB = b.createdAt?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawNotifications, searchQuery, typeFilter, isRtl, userProfile, user?.uid]);
+  }, [rawNotifications, searchQuery, typeFilter, isRtl]);
 
   const handleMarkAsRead = async (id: string, complaintId?: string) => {
     if (!firestore) return;

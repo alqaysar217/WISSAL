@@ -65,14 +65,16 @@ service cloud.firestore {
       }
     }
 
-    // 3. التنبيهات
+    // 3. التنبيهات - تم الإصلاح للسماح بالـ List للمخولين
     match /notifications/{notificationId} {
       allow read: if isSignedIn() && (
         isOwner(resource.data.userId) || 
-        (resource.data.targetDepartment != null && isStaff() && getUserData().department == resource.data.targetDepartment)
+        hasRole('ADMIN') || 
+        hasRole('TOP_MANAGEMENT') ||
+        (isStaff() && resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
       );
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && isOwner(resource.data.userId);
+      allow update: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
       allow delete: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
     }
 
