@@ -109,7 +109,8 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   <div className="w-14 h-14 bg-white/10 rounded-2xl backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-inner transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden">
+                   {/* تم تعديل الحاوية هنا لتصبح بيضاء بحدود حادة بناءً على طلبك */}
+                   <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden">
                       <Image 
                         src={placeholderImages.newComplaintIcon.src} 
                         alt="New" 
