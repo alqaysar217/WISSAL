@@ -22,7 +22,7 @@ export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
  * دالة الاستفسار المصرفي الذكي.
- * تستخدم نموذج جيما مع تنسيق رسائل مبسط جداً لضمان قبول مفتاح الـ API.
+ * تستخدم نموذج جيما مع تنسيق رسائل مبسط جداً لضمان التوافق التام.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   try {
