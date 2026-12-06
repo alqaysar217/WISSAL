@@ -21,22 +21,23 @@ const BankingInquiryInputSchema = z.object({
 });
 
 export async function bankingInquiry(input: z.infer<typeof BankingInquiryInputSchema>) {
-  // تنقية المفتاح من أي شوائب (علامات تنصيص أو مسافات) بشكل عدواني
+  // تنقية المفتاح من أي شوائب (علامات تنصيص أو مسافات) بشكل عدواني جداً
   const rawKey = (input.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || '').trim();
   const activeKey = rawKey.replace(/['"\s\t\n\r]/g, '').trim();
 
   if (!activeKey) {
     return {
-      response: '[خطأ في الإعداد]: يرجى التأكد من وجود مفتاح Google AI Studio في الإعدادات.',
+      response: '[خطأ في الإعداد]: يرجى التأكد من وجود مفتاح Google AI Studio في إعدادات البيئة (Secrets).',
     };
   }
 
   try {
-    // تهيئة Genkit بالمفتاح المنظف وبالمكتبة الصحيحة
+    // تهيئة Genkit ديناميكياً بالمفتاح المنظف
     const dynamicAi = genkit({
       plugins: [googleAI({ apiKey: activeKey })],
     });
 
+    // استخدام gemma-2-9b-it كخيار افتراضي مستقر
     const selectedModel = input.modelName || 'googleai/gemma-2-9b-it';
 
     const historyText =
