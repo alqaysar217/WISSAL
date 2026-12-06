@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -131,63 +130,20 @@ export default function LoginPage() {
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firestore) return;
-    
     setLoading(true);
-    const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
 
-    try {
-      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
-      const snap = await getDocs(q);
-      
-      if (snap.empty) {
-        toast({
-          variant: "destructive",
-          title: "حساب غير موجود",
-          description: "هذا الرقم غير مسجل لدينا. يرجى إنشاء حساب جديد.",
-        });
-        setLoading(false);
-        return;
-      }
-
-      const userData = snap.docs[0].data();
-      
-      // منبع أمني: التحقق من الرتبة
-      if (userData.role !== 'CUSTOMER') {
-        setIsStaffAccess(true);
-        setLoading(false);
-        return;
-      }
-
-      if (userData.status === 'inactive') {
-        toast({
-          variant: "destructive",
-          title: "دخول مرفوض",
-          description: "عذراً، هذا الحساب موقف إدارياً من قبل البنك.",
-        });
-        setLoading(false);
-        return;
-      }
-
-      const dynamicOtp = getDynamicOtp();
-      setTimeout(() => {
-        setStep('OTP');
-        setLoading(false);
-        toast({
-          title: "تم إرسال الرمز",
-          description: `أدخل رمز التحقق: ${dynamicOtp}`,
-        });
-      }, 1000);
-
-    } catch (err: any) {
-      console.error(err);
-      toast({
-        variant: "destructive",
-        title: "خطأ فني",
-        description: "واجهنا مشكلة في التحقق من الرقم. يرجى المحاولة لاحقاً.",
-      });
+    // في هذا النموذج التجريبي، سننتقل لخطوة الـ OTP مباشرة لتجنب أخطاء الصلاحيات قبل تسجيل الدخول
+    // سيتم التحقق من الحساب فعلياً في خطوة handleLogin
+    const dynamicOtp = getDynamicOtp();
+    
+    setTimeout(() => {
+      setStep('OTP');
       setLoading(false);
-    }
+      toast({
+        title: "تم إرسال الرمز",
+        description: `أدخل رمز التحقق: ${dynamicOtp}`,
+      });
+    }, 800);
   };
 
   const handleLogin = async () => {
@@ -219,7 +175,27 @@ export default function LoginPage() {
         const userSnap = await getDoc(userDocRef);
         
         if (userSnap.exists()) {
-          await recordSession(userCredential.user.uid, userSnap.data());
+          const userData = userSnap.data();
+          
+          // منع الموظفين من دخول واجهة العميل
+          if (userData.role !== 'CUSTOMER') {
+            setIsStaffAccess(true);
+            setLoading(false);
+            return;
+          }
+
+          // التحقق من حالة الحساب
+          if (userData.status === 'inactive') {
+            toast({
+              variant: "destructive",
+              title: "دخول مرفوض",
+              description: "عذراً، هذا الحساب موقف إدارياً.",
+            });
+            setLoading(false);
+            return;
+          }
+
+          await recordSession(userCredential.user.uid, userData);
           
           setDocumentNonBlocking(userDocRef, {
             updatedAt: serverTimestamp()
@@ -233,7 +209,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "فشل الدخول",
-        description: "حدث خطأ أثناء محاولة تسجيل الدخول. يرجى التأكد من بياناتك.",
+        description: "رقم الهاتف غير مسجل أو البيانات غير صحيحة.",
       });
       setLoading(false);
     }
@@ -251,7 +227,6 @@ export default function LoginPage() {
     }
   };
 
-  // عرض شاشة منع الموظف من واجهة العميل
   if (isStaffAccess) {
     return (
       <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 relative overflow-hidden">
@@ -324,7 +299,7 @@ export default function LoginPage() {
                             <span className="text-xs font-bold text-primary ltr">{detectedCountry.code}</span>
                           </button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-64 p-0 rounded-md shadow-2xl" align={isRtl ? "start" : "end"}>
+                        <PopoverContent className="w-64 p-0 rounded-md shadow-2xl" align="end">
                           <div className="max-h-64 overflow-y-auto py-1">
                             {COUNTRY_DATA.map((c) => (
                               <button key={c.code} type="button" className="w-full flex items-center gap-3 px-3 py-2 hover:bg-primary/5 transition-all text-right" onClick={() => { setDetectedCountry(c); setOpenPopover(false); }}>

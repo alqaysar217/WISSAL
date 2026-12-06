@@ -50,14 +50,13 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isSignedIn(); 
-      allow list: if isStaff();
-      allow create: if isSignedIn();
+      allow list: if isSignedIn(); // السماح بالبحث للمستخدمين المسجلين فقط
+      allow create: if true; // السماح بإنشاء ملف تعريف عند التسجيل
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';
     }
 
     match /complaints/{complaintId} {
-      // السماح بالقراءة إذا كان المالك أو من قسم خدمة العملاء أو الموظف المسؤول أو القسم المالك
       allow read: if isSignedIn() && (
         isOwner(resource.data.customerId) || 
         isCSorCC() || 

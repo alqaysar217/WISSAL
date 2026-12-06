@@ -91,6 +91,7 @@ export default function AIChat() {
       }, (error) => {
         console.warn("Settings Read Error (Permission):", error);
         setIsCheckingSettings(false);
+        // Fallback to true if we can't read yet
         setIsAiEnabled(true);
       });
       return () => unsub();
