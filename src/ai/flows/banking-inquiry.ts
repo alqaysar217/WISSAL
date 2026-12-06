@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - متوافق مع Genkit 1.x ونموذج جيما.
+ * @fileOverview محرك "وصال الذكي" - متوافق مع Genkit 1.x ونموذج جيما 2.
  */
 
 import { ai } from '@/ai/genkit';
@@ -21,37 +21,42 @@ const BankingInquiryOutputSchema = z.object({
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * دالة الاستفسار المصرفي الذكي باستخدام نموذج جيما المستقر.
+ * دالة الاستفسار المصرفي الذكي باستخدام نموذج جيما.
+ * تم تبسيط الرسائل لضمان قبول مفتاح الـ API وتوافق الأدوار.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
-  const messages: any[] = (input.history || []).map(m => ({
-    role: m.role,
-    content: [{ text: m.content }]
-  }));
-
   try {
+    const history = (input.history || []).map(m => ({
+      role: m.role,
+      content: [{ text: m.content }]
+    }));
+
+    // دمج تعليمات النظام في المحادثة لضمان استقرار جيما
+    const systemInstruction = "أنت مساعد ذكي لبنك بن دول الإسلامي. أجب باختصار ومهنية باللغة العربية.";
+
     const result = await ai.generate({
       model: 'googleai/gemma-2-9b-it',
-      system: 'أنت مساعد ذكي لبنك بن دول الإسلامي في اليمن. أجب على استفسارات العملاء بمهنية واختصار وباللغة العربية الفصحى أو اللهجة الحضرمية المهذبة حسب السياق.',
       messages: [
-        ...messages,
+        { role: 'user', content: [{ text: systemInstruction }] },
+        { role: 'model', content: [{ text: "فهمت، أنا جاهز لمساعدة عملاء بنك بن دول." }] },
+        ...history,
         { role: 'user', content: [{ text: input.message }] }
       ],
       config: {
-        temperature: 0.1, // لضمان دقة الإجابات المصرفية
+        temperature: 0.3,
       }
     });
 
     if (!result.text) {
-      throw new Error("الموديل لم يعيد أي نص.");
+      throw new Error("لم يتم استلام نص من الموديل");
     }
 
     return { response: result.text };
   } catch (error: any) {
-    console.error('Genkit Error:', error);
-    // إرجاع تفاصيل الخطأ للواجهة لتسهيل عملية التصحيح في صفحة الاختبار
+    console.error('Gemma AI Error:', error);
+    // إرجاع تفاصيل الخطأ للتشخيص في صفحة الاختبار
     return { 
-      response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك الذكاء الاصطناعي'}` 
+      response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك جيما'}` 
     };
   }
 }

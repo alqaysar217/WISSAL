@@ -34,19 +34,8 @@ type Message = {
 const ALL_SUGGESTIONS = [
   "كيف أفتح حساباً بنكياً جديداً؟",
   "ما هي أنواع البطاقات المتوفرة؟",
-  "كيف أحمي حسابي من الاحتيال؟",
   "ما هي مواعيد عمل الفروع؟",
-  "كيف أحصل على تمويل شخصي؟",
   "ما هي خدمة بن دول باي؟"
-];
-
-const ALL_SUGGESTIONS_EN = [
-  "How can I open a new bank account?",
-  "What types of cards are available?",
-  "How do I protect my account from fraud?",
-  "What are the branch working hours?",
-  "How can I get a personal loan?",
-  "What is Bin Dowal Pay service?"
 ];
 
 export default function AIChat() {
@@ -59,60 +48,39 @@ export default function AIChat() {
     {
       id: '1',
       sender: 'AI',
-      text: t('ai_welcome_msg'),
+      text: t('ai_welcome_msg') || "مرحباً بك في وصال الذكي! كيف يمكنني مساعدتك؟",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isNavVisible, setIsNavVisible] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isAiEnabled, setIsAiEnabled] = useState(true);
-  const [isCheckingSettings, setIsCheckingSettings] = useState(true);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
-
-  // Sync settings with Firestore
+  // جلب الإعدادات مع Fallback لضمان عدم توقف الشات
   useEffect(() => {
-    if (!firestore || !user?.uid) {
-      if (!isProfileLoading) setIsCheckingSettings(false);
-      return;
-    }
+    if (!firestore || !user?.uid) return;
     
-    // استخدام مراقب صامت للإعدادات لا يطلق استثناءات حمراء
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
-        setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
+        setIsAiEnabled(snap.data().isAIChatEnabled !== false);
       }
-      setIsCheckingSettings(false);
-    }, (error) => {
-      console.warn("Silent Settings Error:", error.message);
-      setIsCheckingSettings(false);
-      setIsAiEnabled(true); // الافتراض هو التفعيل عند حدوث خطأ صلاحيات طفيف
+    }, (err) => {
+      console.warn("Settings fetch failed, defaulting to enabled", err);
+      setIsAiEnabled(true);
     });
     
     return () => unsub();
-  }, [firestore, user?.uid, isProfileLoading]);
+  }, [firestore, user?.uid]);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, isLoading]);
-
-  const handleCopy = (text: string, id: string) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      toast({
-        title: isRtl ? "تم نسخ النص" : "Text Copied",
-      });
-      setTimeout(() => setCopiedId(null), 2000);
-    }
-  };
 
   const handleSend = async (customInput?: string) => {
     const textToSend = customInput || input;
@@ -148,7 +116,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء.' : '**Technical Error:** Issues connecting to AI engine.',
+        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة. يرجى المحاولة لاحقاً.' : '**Error:** Connection issues.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -157,40 +125,18 @@ export default function AIChat() {
     }
   };
 
-  const toggleNav = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    window.dispatchEvent(new CustomEvent('toggle-wissal-nav'));
-  };
-
-  if (isCheckingSettings || isProfileLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-64px)] opacity-40">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   if (!isAiEnabled) {
     return (
-      <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden items-center justify-center p-8 text-center gap-6">
-        <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center border border-orange-500/20">
-           <AlertTriangle className="w-10 h-10 text-orange-500" />
-        </div>
-        <div className="space-y-2">
-           <h1 className="text-xl font-black">{t('ai_disabled_title')}</h1>
-           <p className="text-xs text-muted-foreground leading-relaxed">{t('ai_disabled_desc')}</p>
-        </div>
-        <Link href="/customer" className="w-full max-w-xs">
-          <Button className="w-full bg-premium-gradient border-none rounded-xl font-bold h-12 text-white">
-            {t('back_home_btn')}
-          </Button>
-        </Link>
+      <div className="flex flex-col h-full items-center justify-center p-8 text-center gap-6">
+        <AlertTriangle className="w-12 h-12 text-orange-500" />
+        <h1 className="text-xl font-black">{t('ai_disabled_title')}</h1>
+        <Link href="/customer"><Button>{t('back_home_btn')}</Button></Link>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden select-text transition-colors">
+    <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden transition-colors">
       <div className="bg-hex-pattern" />
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-5 pb-32 pt-2 relative z-10 custom-scrollbar">
@@ -198,74 +144,43 @@ export default function AIChat() {
           <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? (isRtl ? "ms-auto items-end" : "me-auto items-start") : (isRtl ? "me-auto items-start" : "ms-auto items-end"))}>
             <div className={cn(
               "p-3 sm:p-4 rounded-xl shadow-sm relative group transition-all", 
-              msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
+              msg.sender === 'USER' ? "bg-premium-gradient text-white" : "bg-card border border-primary/5 text-foreground"
             )}>
               {msg.sender === 'USER' ? (
                 <p className="text-[13px] sm:text-[14px] leading-relaxed font-bold">{msg.text}</p>
               ) : (
                 <div className="markdown-body">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {msg.text}
-                  </ReactMarkdown>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
                 </div>
               )}
-              
-              {msg.sender === 'AI' && (
-                <button 
-                  onClick={() => handleCopy(msg.text, msg.id)}
-                  className={cn("absolute -bottom-2 p-1.5 bg-card border shadow-md rounded-md opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary active:scale-90 z-20", isRtl ? "-left-2" : "-right-2")}
-                >
-                  {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              )}
             </div>
-            {msg.time && <span className="text-[10px] text-muted-foreground mt-1 px-1 font-black uppercase tracking-tighter opacity-70">{msg.time}</span>}
+            <span className="text-[10px] text-muted-foreground mt-1 px-1">{msg.time}</span>
           </div>
         ))}
 
         {isLoading && (
-          <div className={cn("flex flex-col max-w-[85%] items-start animate-pulse", isRtl ? "me-auto" : "ms-auto")}>
-            <div className="p-3 rounded-xl bg-card border border-primary/5 flex items-center gap-2 shadow-sm">
+          <div className={cn("flex flex-col items-start animate-pulse", isRtl ? "me-auto" : "ms-auto")}>
+            <div className="p-3 rounded-xl bg-card border border-primary/5 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
-              <span className="text-[11px] font-black text-muted-foreground uppercase tracking-widest">
-                {t('ai_analyzing')}
-              </span>
+              <span className="text-[11px] font-black text-muted-foreground uppercase">{t('ai_analyzing')}</span>
             </div>
-          </div>
-        )}
-
-        {messages.length === 1 && !isLoading && (
-          <div className="grid grid-cols-1 gap-2 mt-8 animate-in slide-in-from-bottom-4 duration-500 pb-4">
-            <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
-               <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
-            </p>
-            {currentSuggestions.map((s) => (
-              <button key={s} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
-                <span className="flex-1">{s}</span>
-                <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
-              </button>
-            ))}
           </div>
         )}
       </div>
 
-      <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
-        <div className="flex gap-2 items-center max-w-md mx-auto relative">
-          <Button variant="outline" size="icon" className="rounded-xl h-12 w-12 shrink-0 border-primary/10 text-primary bg-card shadow-sm" onClick={toggleNav}>
-            {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
-          </Button>
-
+      <div className="fixed bottom-0 left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70]">
+        <div className="flex gap-2 items-center max-w-md mx-auto">
           <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner">
             <input 
-              className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
-              placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
+              className="flex-1 bg-transparent px-3 text-sm outline-none font-bold" 
+              placeholder={isRtl ? "اكتب هنا..." : "Type here..."} 
               value={input} 
               onChange={(e) => setInput(e.target.value)} 
               onKeyDown={(e) => e.key === 'Enter' && handleSend()} 
               disabled={isLoading} 
             />
-            <Button size="icon" className="rounded-lg h-9 w-9 shrink-0 bg-premium-gradient shadow-lg" onClick={() => handleSend()} disabled={!input.trim() || isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-4 h-4", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+            <Button size="icon" className="rounded-lg h-9 w-9 bg-premium-gradient" onClick={() => handleSend()} disabled={!input.trim() || isLoading}>
+              <Send className={cn("w-4 h-4", isRtl ? "-rotate-[135deg]" : "rotate-45")} />
             </Button>
           </div>
         </div>
