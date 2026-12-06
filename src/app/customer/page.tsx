@@ -108,7 +108,7 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   {/* الحاوية البيضاء - تم تغيير الحواف لتكون مربعة وملء الصورة */}
+                   {/* الحاوية البيضاء - تظل مربعة للتميز */}
                    <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden p-0.5">
                       <Image 
                         src={placeholderImages.newComplaintIcon.src} 
@@ -126,15 +126,15 @@ export default function CustomerHome() {
           </Card>
         </Link>
 
-        {/* شبكة البطاقات الإبداعية (وصال الذكي ومتابعة البلاغات) */}
+        {/* شبكة البطاقات الإبداعية (وصال الذكي ومتابعة البلاغات) - تم تغييرها لدائرية */}
         <div className="grid grid-cols-2 gap-3">
           <Link href="/customer/ai" className="block">
             <Card className="bg-card/40 backdrop-blur-md border border-primary/10 shadow-xl shadow-primary/5 hover:shadow-primary/15 transition-all active:scale-[0.95] rounded-2xl overflow-hidden group border-b-4 border-b-primary/40 h-full">
               <CardContent className="p-4 flex flex-col items-center gap-2 text-center h-full justify-center">
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-sm border-2 border-primary/10 shadow-xl flex items-center justify-center relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
-                    <div className="relative w-full h-full">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                    <div className="relative w-10 h-10">
                       <Image 
                         src={placeholderImages.aiChatIcon.src} 
                         alt="Wissal AI" 
@@ -158,8 +158,8 @@ export default function CustomerHome() {
               <CardContent className="p-4 flex flex-col items-center gap-2 text-center h-full justify-center">
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-sm border-2 border-primary/10 shadow-xl flex items-center justify-center relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
-                    <div className="relative w-full h-full">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                    <div className="relative w-10 h-10">
                       <Image 
                         src={placeholderImages.callCenterIcon.src} 
                         alt="Complaints" 

@@ -35,9 +35,10 @@ import {
   getDocs, 
   writeBatch 
 } from 'firebase/firestore';
+import { logAuditAction } from '@/firebase/non-blocking-updates';
 
 export default function NotificationManagement() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
   const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
@@ -78,13 +79,22 @@ export default function NotificationManagement() {
   }, [firestore, user?.uid]);
 
   const handleToggleSetting = async (key: string, value: boolean) => {
-    if (!firestore || !user?.uid) return;
+    if (!firestore || !user?.uid || !userProfile) return;
     try {
       await setDoc(doc(firestore, 'settings', 'system'), {
         [key]: value,
         updatedAt: serverTimestamp()
       }, { merge: true });
       
+      logAuditAction(
+        firestore,
+        { uid: user.uid, name: userProfile.name },
+        `تعديل سياسة التنبيهات: ${key} = ${value}`,
+        'SETTINGS_CHANGE',
+        'Notification Policy',
+        'medium'
+      );
+
       toast({
         variant: "success",
         title: isRtl ? "تم التحديث" : "Setting Updated",
@@ -96,7 +106,7 @@ export default function NotificationManagement() {
   };
 
   const handleBroadcast = async (target: 'CUSTOMER' | 'STAFF') => {
-    if (!firestore || !user?.uid) return;
+    if (!firestore || !user?.uid || !userProfile) return;
     
     const isCust = target === 'CUSTOMER';
     const title = isCust ? custTitleAr : staffTitleAr;
@@ -144,7 +154,17 @@ export default function NotificationManagement() {
 
       await batch.commit();
 
-      // 3. Success Feedback
+      // 3. Audit Logging (Critical for security)
+      logAuditAction(
+        firestore,
+        { uid: user.uid, name: userProfile.name },
+        `إرسال تعميم جماعي لـ ${isCust ? 'العملاء' : 'الموظفين'}: ${title}`,
+        'SYSTEM_ACTION',
+        `Broadcast to ${isCust ? 'Customers' : 'Staff'} (${userSnap.size} recipients)`,
+        'high'
+      );
+
+      // 4. Success Feedback
       toast({
         variant: "success",
         title: isRtl ? "تم البث بنجاح" : "Broadcast Successful",
