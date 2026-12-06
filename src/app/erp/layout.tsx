@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -6,13 +5,13 @@ import { Header } from '@/components/erp/Header';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, ShieldAlert, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
-  const { lang, theme, userProfile, isProfileLoading, t } = useERP();
+  const { lang, theme, userProfile, isProfileLoading, t, hasPermission } = useERP();
   const pathname = usePathname();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -23,16 +22,52 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 
   const isLoginPage = pathname === '/erp/login';
 
-  // مراقبة الدخول والصلاحيات
+  // مراقبة الدخول
   useEffect(() => {
     if (mounted && !isProfileLoading && !isLoginPage) {
       if (!userProfile) {
         router.replace('/erp/login');
       }
     }
-  }, [mounted, isProfileLoading, userProfile, pathname, router, isLoginPage]);
+  }, [mounted, isProfileLoading, userProfile, router, isLoginPage]);
 
-  // حالة التحميل الأولية
+  // حارس الصلاحيات الديناميكي (Dynamic Access Guard)
+  // يمنع الموظف من الدخول لأي صفحة عبر الرابط المباشر إذا لم يملك صلاحية الرؤية لها
+  const isAccessAllowed = useMemo(() => {
+    if (isLoginPage || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
+    
+    // خريطة الروابط ومعرفات الصلاحيات المقابلة لها في المصفوفة
+    const permissionMap: Record<string, string> = {
+      '/erp/complaints': 'all_complaints',
+      '/erp/complaints/archived': 'archived_complaints',
+      '/erp/complaints/my-ops': 'my_operations',
+      '/erp/app-users/accounts': 'customer_accounts',
+      '/erp/app-users/sessions': 'login_and_devices',
+      '/erp/users': 'staff_team',
+      '/erp/shifts': 'shifts',
+      '/erp/management/departments': 'departments_mgmt',
+      '/erp/management/sessions': 'staff_sessions',
+      '/erp/reports/performance': 'staff_performance',
+      '/erp/reports/compare': 'period_comparison',
+      '/erp/settings/general': 'general_settings',
+      '/erp/settings/knowledge': 'knowledge_base',
+      '/erp/settings/notifications': 'notification_management',
+      '/erp/settings/trash': 'trash_bin',
+      '/erp/audit': 'audit_log',
+    };
+
+    // البحث عن أطول مطابقة للمسار الحالي
+    const matchingKey = Object.keys(permissionMap)
+      .sort((a, b) => b.length - a.length)
+      .find(key => pathname.startsWith(key));
+
+    if (matchingKey) {
+      return hasPermission(permissionMap[matchingKey], 'v');
+    }
+
+    return true; // السماح للصفحات العامة (مثل الصفحة الرئيسية للداشبورد)
+  }, [pathname, userProfile, isProfileLoading, isLoginPage, hasPermission]);
+
   if (!mounted || isProfileLoading) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
@@ -43,7 +78,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // منع ظهور المحتوى الإداري للعملاء (عزل الهوية)
+  // 1. منع العملاء من دخول واجهة الموظفين
   if (userProfile?.role === 'CUSTOMER' && !isLoginPage) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
@@ -63,23 +98,38 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
           >
             {t('back_to_app')} <ArrowRight className={cn("w-4 h-4 ml-2", lang === 'ar' ? "rotate-180" : "")} />
           </Button>
-          <Button 
-            variant="ghost"
-            onClick={() => window.location.href = '/erp/login'} 
-            className="text-muted-foreground font-bold h-10"
-          >
-            {t('logout')}
-          </Button>
         </div>
       </div>
     );
   }
   
-  if (isLoginPage) {
-    return <div className="w-full h-full">{children}</div>;
+  // 2. معالجة الوصول المقيد حسب مصفوفة الصلاحيات
+  if (!isAccessAllowed && !isLoginPage) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
+        <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl border border-orange-500/20">
+          <ShieldAlert className="w-10 h-10 text-orange-500" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-black text-foreground">{isRtl ? 'صلاحيات محدودة' : 'Restricted Access'}</h2>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">
+            {isRtl 
+              ? 'عذراً، لا تملك صلاحية الوصول لهذه الواجهة. يرجى مراجعة مدير النظام لتحديث مصفوفة صلاحياتك.' 
+              : 'Sorry, you do not have permission to view this interface. Please contact the administrator.'}
+          </p>
+        </div>
+        <Button 
+          onClick={() => router.replace('/erp')} 
+          variant="outline"
+          className="h-12 border-border text-muted-foreground font-bold rounded-xl"
+        >
+          {t('back_home_btn')}
+        </Button>
+      </div>
+    );
   }
 
-  // إذا لم يكن هناك مستخدم، لا تظهر شيء (سيتم التوجيه عبر useEffect)
+  if (isLoginPage) return <div className="w-full h-full">{children}</div>;
   if (!userProfile) return null;
 
   return (

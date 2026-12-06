@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -59,7 +58,7 @@ import {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { state } = useSidebar();
   const auth = useAuth();
   const firestore = useFirestore();
@@ -75,7 +74,6 @@ export function Sidebar() {
   const handleLogout = async () => {
     try {
       if (auth && firestore && userProfile) {
-        // 1. إغلاق الجلسة النشطة في Firestore
         const sessionsRef = collection(firestore, 'loginSessions');
         const q = query(
           sessionsRef, 
@@ -91,7 +89,6 @@ export function Sidebar() {
           });
         }
 
-        // 2. توثيق عملية الخروج في سجل الرقابة
         logAuditAction(
           firestore,
           { uid: userProfile.uid, name: userProfile.name },
@@ -101,7 +98,6 @@ export function Sidebar() {
           'low'
         );
 
-        // 3. خروج من Firebase Auth
         await signOut(auth);
       }
       router.push('/erp/login');
@@ -111,11 +107,12 @@ export function Sidebar() {
     }
   };
 
-  const menuItems = [
+  // مصفوفة القوائم مع ربطها بمعرفات الصلاحيات
+  const menuGroups = [
     { 
       group: t('main'), 
       items: [
-        { icon: LayoutDashboard, label: t('dashboard'), href: '/erp' },
+        { icon: LayoutDashboard, label: t('dashboard'), href: '/erp', permissionId: 'dashboard' },
       ]
     },
     { 
@@ -125,11 +122,12 @@ export function Sidebar() {
           icon: Inbox, 
           label: t('complaints_box'), 
           href: '/erp/complaints',
+          permissionId: 'all_complaints',
           subItems: [
-            { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints' },
-            { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived' },
-            { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops' },
-            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications' },
+            { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints' },
+            { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' },
+            { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
+            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'all_complaints' },
           ]
         },
       ]
@@ -141,9 +139,10 @@ export function Sidebar() {
           icon: Users2, 
           label: t('app_users'), 
           href: '/erp/app-users',
+          permissionId: 'customer_accounts',
           subItems: [
-            { icon: Users, label: t('customer_accounts'), href: '/erp/app-users/accounts' },
-            { icon: History, label: t('login_and_devices'), href: '/erp/app-users/sessions' },
+            { icon: Users, label: t('customer_accounts'), href: '/erp/app-users/accounts', permissionId: 'customer_accounts' },
+            { icon: History, label: t('login_and_devices'), href: '/erp/app-users/sessions', permissionId: 'login_and_devices' },
           ]
         },
       ]
@@ -155,11 +154,12 @@ export function Sidebar() {
           icon: ShieldCheck, 
           label: t('management'), 
           href: '/erp/management',
+          permissionId: 'staff_team',
           subItems: [
-            { icon: Users, label: t('staff_team'), href: '/erp/users' },
-            { icon: Clock, label: t('shifts'), href: '/erp/shifts' },
-            { icon: LayoutGrid, label: t('departments_mgmt'), href: '/erp/management/departments' },
-            { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions' },
+            { icon: Users, label: t('staff_team'), href: '/erp/users', permissionId: 'staff_team' },
+            { icon: Clock, label: t('shifts'), href: '/erp/shifts', permissionId: 'shifts' },
+            { icon: LayoutGrid, label: t('departments_mgmt'), href: '/erp/management/departments', permissionId: 'departments_mgmt' },
+            { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions', permissionId: 'staff_sessions' },
           ]
         },
       ]
@@ -171,9 +171,10 @@ export function Sidebar() {
           icon: BarChart3, 
           label: t('reports'), 
           href: '/erp/reports',
+          permissionId: 'staff_performance',
           subItems: [
-            { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance' },
-            { icon: ArrowRightLeft, label: t('period_comparison'), href: '/erp/reports/compare' },
+            { icon: Zap, label: t('staff_performance'), href: '/erp/reports/performance', permissionId: 'staff_performance' },
+            { icon: ArrowRightLeft, label: t('period_comparison'), href: '/erp/reports/compare', permissionId: 'period_comparison' },
           ]
         },
       ]
@@ -185,12 +186,13 @@ export function Sidebar() {
           icon: Settings, 
           label: t('system_admin'), 
           href: '/erp/settings',
+          permissionId: 'general_settings',
           subItems: [
-            { icon: Sliders, label: t('settings'), href: '/erp/settings/general' },
-            { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge' },
-            { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications' },
-            { icon: Trash2, label: t('trash_bin'), href: '/erp/settings/trash' },
-            { icon: Lock, label: t('audit_log'), href: '/erp/audit' },
+            { icon: Sliders, label: t('settings'), href: '/erp/settings/general', permissionId: 'general_settings' },
+            { icon: Database, label: t('knowledge_base'), href: '/erp/settings/knowledge', permissionId: 'knowledge_base' },
+            { icon: BellRing, label: t('notification_management'), href: '/erp/settings/notifications', permissionId: 'notification_management' },
+            { icon: Trash2, label: t('trash_bin'), href: '/erp/settings/trash', permissionId: 'trash_bin' },
+            { icon: Lock, label: t('audit_log'), href: '/erp/audit', permissionId: 'audit_log' },
           ]
         },
       ]
@@ -225,103 +227,112 @@ export function Sidebar() {
       </SidebarHeader>
 
       <SidebarContent className="py-6 px-3 space-y-2">
-        {menuItems.map((group) => (
-          <SidebarGroup key={group.group} className="p-0">
-            <SidebarMenu className="space-y-1">
-              {group.items.map((item) => {
-                const isExactActive = pathname === item.href;
-                const isAnySubActive = item.subItems?.some(sub => pathname === sub.href);
-                
-                if (item.subItems) {
+        {menuGroups.map((group) => {
+          // فلترة المجموعات: إذا لم يملك الموظف صلاحية "عرض" لأي بند في المجموعة، يتم إخفاء المجموعة كاملة
+          const visibleItems = group.items.filter(item => hasPermission(item.permissionId, 'v'));
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <SidebarGroup key={group.group} className="p-0">
+              <SidebarMenu className="space-y-1">
+                {visibleItems.map((item) => {
+                  const isExactActive = pathname === item.href;
+                  
+                  // فلترة البنود الفرعية حسب الصلاحيات
+                  const visibleSubItems = item.subItems?.filter(sub => hasPermission(sub.permissionId, 'v')) || [];
+                  const isAnySubActive = visibleSubItems.some(sub => pathname === sub.href);
+                  
+                  if (visibleSubItems.length > 0) {
+                    return (
+                      <Collapsible key={item.label} className="group/collapsible" defaultOpen={isAnySubActive}>
+                        <SidebarMenuItem>
+                          <CollapsibleTrigger asChild>
+                            <SidebarMenuButton tooltip={item.label} className={cn(
+                              "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
+                              isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
+                              isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
+                            )}>
+                              <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
+                              <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
+                              <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                            </SidebarMenuButton>
+                          </CollapsibleTrigger>
+
+                          {state === "collapsed" && (
+                            <div className="flex flex-col items-center gap-1.5 mt-1 animate-in fade-in duration-500">
+                               {visibleSubItems.map((sub) => {
+                                 const isSubActive = pathname === sub.href;
+                                 return (
+                                   <Link key={sub.href} href={sub.href}>
+                                     <div className={cn(
+                                       "p-1.5 rounded-md transition-all shadow-sm",
+                                       isSubActive ? "bg-premium-gradient text-white" : "text-muted-foreground/30 hover:text-primary hover:bg-primary/5"
+                                     )}>
+                                       <sub.icon className="w-3.5 h-3.5" />
+                                     </div>
+                                   </Link>
+                                 );
+                               })}
+                            </div>
+                          )}
+
+                          <CollapsibleContent>
+                            <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
+                              {visibleSubItems.map((sub) => {
+                                const isSubActive = pathname === sub.href;
+                                return (
+                                  <SidebarMenuSubItem key={sub.href}>
+                                    <SidebarMenuSubButton 
+                                      asChild 
+                                      isActive={isSubActive}
+                                      className={cn(
+                                        "transition-all duration-300 rounded-md",
+                                        isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
+                                      )}
+                                    >
+                                      <Link href={sub.href} className={cn(
+                                        "flex items-center gap-3 text-[12px] font-bold",
+                                        isRtl ? "text-right" : "text-left",
+                                        isSubActive ? "!text-white" : ""
+                                      )}>
+                                        <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "!text-white" : "")} />
+                                        <span className={isSubActive ? "!text-white" : ""}>{sub.label}</span>
+                                      </Link>
+                                    </SidebarMenuSubButton>
+                                  </SidebarMenuSubItem>
+                                );
+                              })}
+                            </SidebarMenuSub>
+                          </CollapsibleContent>
+                        </SidebarMenuItem>
+                      </Collapsible>
+                    );
+                  }
+
                   return (
-                    <Collapsible key={item.label} className="group/collapsible" defaultOpen={isAnySubActive}>
-                      <SidebarMenuItem>
-                        <CollapsibleTrigger asChild>
-                          <SidebarMenuButton tooltip={item.label} className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
-                            isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
-                            isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
-                          )}>
-                            <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
-                            <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
-                            <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
-                          </SidebarMenuButton>
-                        </CollapsibleTrigger>
-
-                        {state === "collapsed" && (
-                          <div className="flex flex-col items-center gap-1.5 mt-1 animate-in fade-in duration-500">
-                             {item.subItems.map((sub) => {
-                               const isSubActive = pathname === sub.href;
-                               return (
-                                 <Link key={sub.href} href={sub.href}>
-                                   <div className={cn(
-                                     "p-1.5 rounded-md transition-all shadow-sm",
-                                     isSubActive ? "bg-premium-gradient text-white" : "text-muted-foreground/30 hover:text-primary hover:bg-primary/5"
-                                   )}>
-                                     <sub.icon className="w-3.5 h-3.5" />
-                                   </div>
-                                 </Link>
-                               );
-                             })}
-                          </div>
-                        )}
-
-                        <CollapsibleContent>
-                          <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
-                            {item.subItems.map((sub) => {
-                              const isSubActive = pathname === sub.href;
-                              return (
-                                <SidebarMenuSubItem key={sub.href}>
-                                  <SidebarMenuSubButton 
-                                    asChild 
-                                    isActive={isSubActive}
-                                    className={cn(
-                                      "transition-all duration-300 rounded-md",
-                                      isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
-                                    )}
-                                  >
-                                    <Link href={sub.href} className={cn(
-                                      "flex items-center gap-3 text-[12px] font-bold",
-                                      isRtl ? "text-right" : "text-left",
-                                      isSubActive ? "!text-white" : ""
-                                    )}>
-                                      <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "!text-white" : "")} />
-                                      <span className={isSubActive ? "!text-white" : ""}>{sub.label}</span>
-                                    </Link>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              );
-                            })}
-                          </SidebarMenuSub>
-                        </CollapsibleContent>
-                      </SidebarMenuItem>
-                    </Collapsible>
+                    <SidebarMenuItem key={item.href}>
+                      <SidebarMenuButton asChild isActive={isExactActive} tooltip={item.label}>
+                        <Link 
+                          href={item.href}
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
+                            isExactActive 
+                              ? "bg-premium-gradient text-white shadow-lg border-none hover:bg-premium-gradient hover:text-white !text-white" 
+                              : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
+                            isRtl ? "text-right" : "text-left"
+                          )}
+                        >
+                          <item.icon className={cn("w-5 h-5 shrink-0", isExactActive ? "!text-white" : "")} />
+                          <span className={cn("group-data-[collapsible=icon]:hidden", isExactActive ? "!text-white" : "")}>{item.label}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
                   );
-                }
-
-                return (
-                  <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton asChild isActive={isExactActive} tooltip={item.label}>
-                      <Link 
-                        href={item.href}
-                        className={cn(
-                          "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
-                          isExactActive 
-                            ? "bg-premium-gradient text-white shadow-lg border-none hover:bg-premium-gradient hover:text-white !text-white" 
-                            : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
-                          isRtl ? "text-right" : "text-left"
-                        )}
-                      >
-                        <item.icon className={cn("w-5 h-5 shrink-0", isExactActive ? "!text-white" : "")} />
-                        <span className={cn("group-data-[collapsible=icon]:hidden", isExactActive ? "!text-white" : "")}>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          );
+        })}
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">

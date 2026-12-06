@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -21,6 +20,7 @@ interface ERPContextType {
   dynamicDepartments: any[] | null;
   normalizeDept: (id: string) => string;
   getDeptName: (id: string) => string;
+  hasPermission: (feature: string, action: 'v' | 'c' | 'u' | 'd') => boolean;
   permissions: {
     canCreate: boolean;
     canUpdate: boolean;
@@ -42,7 +42,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [isAIAutomationEnabledLocal, setIsAIAutomationEnabledLocal] = useState(true);
   const [isAIChatEnabledLocal, setIsAIChatEnabledLocal] = useState(true);
 
-  // 1. Persist User Preferences (Language & Theme) to LocalStorage
   useEffect(() => {
     const savedLang = localStorage.getItem('wissal_erp_lang') as Language;
     const savedTheme = localStorage.getItem('wissal_erp_theme') as 'light' | 'dark';
@@ -61,7 +60,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('wissal_erp_theme', newTheme);
   };
 
-  // 2. Sync AI settings with Firestore (Guarded by user auth)
   useEffect(() => {
     if (!firestore || !user?.uid) return;
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
@@ -85,15 +83,12 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const setIsAIAutomationEnabled = (v: boolean) => updateSetting('isAIAutomationEnabled', v);
   const setIsAIChatEnabled = (v: boolean) => updateSetting('isAIChatEnabled', v);
 
-  // جلب ملف المستخدم
   const profileRef = useMemoFirebase(() => 
     (user?.uid && firestore) ? doc(firestore, 'users', user.uid) : null
   , [user?.uid, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
-  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام (Guarded by user auth & profile role)
   const deptsQuery = useMemoFirebase(() => {
-    // Prevent fetching for customers or before profile is loaded to avoid permission errors
     if (!firestore || !user?.uid || !userProfile || userProfile.role === 'CUSTOMER') return null;
     return collection(firestore, 'departments');
   }, [firestore, user?.uid, userProfile]);
@@ -135,12 +130,24 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     return id;
   };
 
-  const isDev = !!userProfile?.isDeveloper;
+  /**
+   * محرك فحص الصلاحيات الفعلي (Accuracy Component)
+   * يفحص المصفوفة المخزنة في قاعدة البيانات لكل ميزة
+   */
+  const hasPermission = (feature: string, action: 'v' | 'c' | 'u' | 'd'): boolean => {
+    if (userProfile?.isDeveloper) return true;
+    if (!userProfile?.permissions) {
+      // السماح بالرؤية الأساسية للموظفين إذا لم تكن المصفوفة معرفة بعد (تجنباً للتعطل الفوري)
+      return userProfile?.role !== 'CUSTOMER';
+    }
+    return !!userProfile.permissions[`${feature}-${action}`];
+  };
+
   const permissions = {
-    canCreate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
-    canUpdate: isDev || (!!userProfile && userProfile.role !== 'CUSTOMER'),
-    canDelete: isDev,
-    canExport: isDev || (!!userProfile && (userProfile.role === 'ADMIN' || userProfile.role === 'MANAGER')),
+    canCreate: hasPermission('all_complaints', 'c'),
+    canUpdate: hasPermission('all_complaints', 'u'),
+    canDelete: hasPermission('all_complaints', 'd'),
+    canExport: hasPermission('all_complaints', 'v') && (userProfile?.role === 'ADMIN' || userProfile?.role === 'MANAGER'),
   };
 
   const t = (key: any) => {
@@ -167,7 +174,8 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
       normalizeDept,
-      getDeptName
+      getDeptName,
+      hasPermission
     }}>
       {children}
     </ERPContext.Provider>
