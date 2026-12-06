@@ -2,8 +2,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- فتح كافة الصلاحيات (Absolute Full Access) لغرض التطوير وحل كافة مشاكل الصلاحيات نهائياً ---
-    // تحذير: يرجى إعادة تقييد هذه القواعد قبل الإطلاق الفعلي للبنك
+    // فتح كافة الصلاحيات للقراءة والكتابة لغرض التطوير وحل مشاكل الـ AI فوراً
+    // تحذير: يجب إعادة تقييد هذه القواعد قبل الإطلاق الفعلي للبنك
     
     match /{document=**} {
       allow read, write: if true;
