@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور باستخدام Genkit.
+ * @fileOverview محرك "وصال الذكي" المطور باستخدام Genkit 1.x.
  * يتميز بنظام حماية مصرفي صارم يمنع الوعود المالية والهلوسة البرمجية.
  */
 
@@ -49,26 +49,35 @@ export const bankingInquiryFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // تحويل التاريخ من assistant إلى model ليتوافق مع Genkit
-      const mappedHistory = (input.history || []).map(m => ({
-        role: m.role === 'assistant' ? 'model' : 'user' as 'user' | 'model',
+      // بناء التاريخ الكامل للمحادثة بما في ذلك الرسالة الحالية
+      const messages = (input.history || []).map(m => ({
+        role: (m.role === 'assistant' ? 'model' : 'user') as 'user' | 'model',
         content: [{ text: m.content }]
       }));
 
+      // إضافة الرسالة الحالية كرسالة مستخدم أخيرة
+      messages.push({
+        role: 'user',
+        content: [{ text: input.message }]
+      });
+
       const response = await ai.generate({
         system: SYSTEM_PROMPT,
-        prompt: input.message,
-        messages: mappedHistory,
+        messages: messages,
         config: {
-          temperature: 0.1, // لضمان أقصى درجات الدقة ومنع الهلوسة
+          temperature: 0.0, // دقة مطلقة لمنع الهلوسة في الردود البنكية
         }
       });
 
+      if (!response.text) {
+        throw new Error('Empty response from AI engine');
+      }
+
       return { response: response.text };
     } catch (error) {
-      console.error('AI Engine Error:', error);
+      console.error('AI Engine Error Context:', error);
       return { 
-        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء." 
+        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء مباشرة." 
       };
     }
   }

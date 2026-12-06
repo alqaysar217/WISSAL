@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -13,8 +12,7 @@ import {
   Check,
   Bot,
   AlertTriangle,
-  ArrowRight,
-  ShieldAlert
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -39,19 +37,7 @@ const ALL_SUGGESTIONS = [
   "كيف أحمي حسابي من الاحتيال؟",
   "ما هي مواعيد عمل الفروع؟",
   "كيف أحصل على تمويل شخصي؟",
-  "ما هي خدمة بن دول باي؟",
-  "كيف أحول مبالغ دولياً؟",
-  "ما هي شروط التمويل العقاري؟",
-  "كيف أفعل بطاقتي الصراف؟",
-  "أريد كشف حساب إلكتروني.",
-  "ما هي مميزات الحساب الجاري؟",
-  "كيف أتواصل مع خدمة العملاء؟",
-  "هل يوجد فرع في المكلا؟",
-  "ما هي رسوم التحويل المحلي؟",
-  "كيف أحدث بياناتي الشخصية؟",
-  "ما هي خدمة الرسائل القصيرة؟",
-  "أريد حجز موعد في الفرع.",
-  "كيف أطلب دفتر شيكات؟"
+  "ما هي خدمة بن دول باي؟"
 ];
 
 const ALL_SUGGESTIONS_EN = [
@@ -60,19 +46,7 @@ const ALL_SUGGESTIONS_EN = [
   "How do I protect my account from fraud?",
   "What are the branch working hours?",
   "How can I get a personal loan?",
-  "What is Bin Dowal Pay service?",
-  "How do I transfer money internationally?",
-  "What are the real estate finance conditions?",
-  "How do I activate my ATM card?",
-  "I want an electronic bank statement.",
-  "What are the features of a current account?",
-  "How do I contact customer service?",
-  "Is there a branch in Mukalla?",
-  "What are the local transfer fees?",
-  "How do I update my personal info?",
-  "What is the SMS notification service?",
-  "I want to book a branch appointment.",
-  "How can I order a checkbook?"
+  "What is Bin Dowal Pay service?"
 ];
 
 export default function AIChat() {
@@ -85,14 +59,13 @@ export default function AIChat() {
       id: '1',
       sender: 'AI',
       text: t('ai_welcome_msg'),
-      time: '' 
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(6);
   const [isAiEnabled, setIsAiEnabled] = useState(true);
   const [isCheckingSettings, setIsCheckingSettings] = useState(true);
   
@@ -101,27 +74,26 @@ export default function AIChat() {
 
   const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
 
-  // Sync settings with Firestore
+  // Sync settings with Firestore - معالجة الصلاحيات
   useEffect(() => {
     if (!firestore) return;
-    const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
-      if (snap.exists()) {
-        setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
-      }
+    try {
+      const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
+        if (snap.exists()) {
+          setIsAiEnabled(snap.data().isAIChatEnabled ?? true);
+        }
+        setIsCheckingSettings(false);
+      }, (error) => {
+        console.error("Settings Read Error:", error);
+        setIsCheckingSettings(false);
+        // Fallback to true if permissions are tight
+        setIsAiEnabled(true);
+      });
+      return () => unsub();
+    } catch (e) {
       setIsCheckingSettings(false);
-    });
-    return () => unsub();
+    }
   }, [firestore]);
-
-  useEffect(() => {
-    setMessages(prev => prev.map(m => 
-      m.id === '1' ? { ...m, text: t('ai_welcome_msg'), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } : m
-    ));
-
-    const handleToggle = () => setIsNavVisible(prev => !prev);
-    window.addEventListener('toggle-wissal-nav', handleToggle);
-    return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
-  }, [lang]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -135,7 +107,6 @@ export default function AIChat() {
       setCopiedId(id);
       toast({
         title: isRtl ? "تم نسخ النص" : "Text Copied",
-        description: isRtl ? "تم حفظ الرد في الحافظة بنجاح." : "Response saved to clipboard.",
       });
       setTimeout(() => setCopiedId(null), 2000);
     }
@@ -157,7 +128,8 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      const history = messages.map(m => ({
+      // بناء التاريخ للمحرك
+      const history = messages.filter(m => m.id !== '1').map(m => ({
         role: m.sender === 'AI' ? 'assistant' : 'user' as 'assistant' | 'user',
         content: m.text
       }));
@@ -175,7 +147,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: isRtl ? '**خطأ:** عذراً، واجهت مشكلة تقنية في الاتصال بالمحرك.' : '**Error:** Technical issue connecting to the engine.',
+        text: isRtl ? '**خطأ تقني:** عذراً، واجهت مشكلة في الاتصال بمحرك الذكاء الاصطناعي حالياً.' : '**Technical Error:** Sorry, issue connecting to AI engine.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
@@ -197,43 +169,21 @@ export default function AIChat() {
     );
   }
 
-  // If AI Chat is disabled from ERP Settings - Polished UI
   if (!isAiEnabled) {
     return (
-      <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden transition-colors">
-        <div className="bg-hex-pattern" />
-        
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-6 relative z-10 animate-in fade-in zoom-in-95 duration-700">
-          <div className="w-24 h-24 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl border border-orange-500/20">
-             <AlertTriangle className="w-12 h-12 text-orange-500" />
-          </div>
-          
-          <div className="space-y-3 max-w-sm">
-             <h1 className="text-2xl font-black text-foreground tracking-tight leading-tight">
-               {t('ai_disabled_title')}
-             </h1>
-             <p className="text-sm text-muted-foreground leading-relaxed font-medium opacity-80">
-               {t('ai_disabled_desc')}
-             </p>
-          </div>
-
-          <div className="w-full max-w-xs space-y-3">
-             <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 text-[11px] font-bold text-muted-foreground flex gap-3 items-start text-right rtl:text-right ltr:text-left">
-                <Bot className="w-5 h-5 text-primary shrink-0" />
-                <span>{isRtl ? 'يمكنك متابعة بلاغاتك الحالية أو التواصل مع خدمة العملاء عبر القنوات الرسمية الأخرى للبنك.' : 'You can track your existing complaints or contact customer support via other official bank channels.'}</span>
-             </div>
-             
-             <Link href="/customer" className="block w-full">
-                <Button className="w-full h-14 bg-premium-gradient border-none rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all text-white">
-                  {t('back_home_btn')} <ArrowRight className={cn("w-5 h-5 mr-2", !isRtl && "rotate-180")} />
-                </Button>
-             </Link>
-          </div>
+      <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden items-center justify-center p-8 text-center gap-6">
+        <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center border border-orange-500/20">
+           <AlertTriangle className="w-10 h-10 text-orange-500" />
         </div>
-
-        <div className="p-8 text-center relative z-10">
-           <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest opacity-40">Wissal AI • Service Update Protocol</p>
+        <div className="space-y-2">
+           <h1 className="text-xl font-black">{t('ai_disabled_title')}</h1>
+           <p className="text-xs text-muted-foreground leading-relaxed">{t('ai_disabled_desc')}</p>
         </div>
+        <Link href="/customer" className="w-full max-w-xs">
+          <Button className="w-full bg-premium-gradient border-none rounded-xl font-bold h-12 text-white">
+            {t('back_home_btn')}
+          </Button>
+        </Link>
       </div>
     );
   }
@@ -247,7 +197,7 @@ export default function AIChat() {
           <div key={msg.id} className={cn("flex flex-col max-w-[92%]", msg.sender === 'USER' ? (isRtl ? "ms-auto items-end" : "me-auto items-start") : (isRtl ? "me-auto items-start" : "ms-auto items-end"))}>
             <div className={cn(
               "p-3 sm:p-4 rounded-xl shadow-sm relative group transition-all", 
-              msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md dark:shadow-none"
+              msg.sender === 'USER' ? "bg-premium-gradient text-white rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
             )}>
               {msg.sender === 'USER' ? (
                 <p className="text-[13px] sm:text-[14px] leading-relaxed font-bold">{msg.text}</p>
@@ -288,20 +238,12 @@ export default function AIChat() {
             <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
                <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
             </p>
-            {currentSuggestions.slice(0, visibleCount).map((s) => (
+            {currentSuggestions.map((s) => (
               <button key={s} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
                 <span className="flex-1">{s}</span>
                 <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
               </button>
             ))}
-            {visibleCount < currentSuggestions.length && (
-              <button 
-                onClick={() => setVisibleCount(prev => prev + 6)}
-                className="flex items-center justify-center p-3.5 text-[11px] font-black text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2 uppercase tracking-widest"
-              >
-                {t('show_more_suggestions')} <ChevronDown className="w-4 h-4" />
-              </button>
-            )}
           </div>
         )}
       </div>

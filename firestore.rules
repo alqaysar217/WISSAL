@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,11 +13,13 @@ service cloud.firestore {
     }
     
     function getRole() {
-      return getUserData().role;
+      let data = getUserData();
+      return data != null ? data.role : 'GUEST';
     }
 
     function getDept() {
-      return getUserData().department;
+      let data = getUserData();
+      return data != null ? data.department : 'NONE';
     }
     
     function isStaff() {
@@ -28,7 +29,8 @@ service cloud.firestore {
     // خدمة العملاء والكول سنتر والمدراء يملكون رؤية شاملة
     function isCSorCC() {
       let dept = getDept();
-      return isStaff() && (dept == 'customer_service' || dept == 'call_center' || getUserData().isDeveloper == true || getRole() == 'ADMIN');
+      let data = getUserData();
+      return isStaff() && (dept == 'customer_service' || dept == 'call_center' || (data != null && data.isDeveloper == true) || getRole() == 'ADMIN');
     }
 
     function isOwner(userId) {
@@ -39,9 +41,8 @@ service cloud.firestore {
 
     // 1. ملفات المستخدمين
     match /users/{userId} {
-      // السماح بالقراءة المباشرة (get) للجميع لتمكين تسجيل الدخول، ولكن القائمة (list) مقيدة
       allow get: if true; 
-      allow list: if isSignedIn() || (request.auth == null && request.query.limit <= 1);
+      allow list: if isSignedIn();
       
       allow create: if isSignedIn();
       allow update: if isOwner(userId) || isStaff();
@@ -50,17 +51,11 @@ service cloud.firestore {
 
     // 2. البلاغات والشكاوى
     match /complaints/{complaintId} {
-      // العميل يرى بلاغاته، الموظف يرى بلاغات قسمه أو إذا كان في CS/CC
       allow read: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && getDept() == resource.data.assignedDepartment);
-      
       allow create: if isSignedIn(); 
-      
-      // التعديل: المالك (العميل) لبعض الحقول، أو الموظف المسؤول المالك للبلاغ
       allow update: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && request.auth.uid == resource.data.assignedTo);
-      
-      allow delete: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
+      allow delete: if getRole() == 'ADMIN';
 
-      // التسلسل الزمني للبلاغ (Events)
       match /events/{eventId} {
         allow read: if isOwner(get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId) || isStaff();
         allow create: if isSignedIn();
@@ -70,7 +65,6 @@ service cloud.firestore {
 
     // 3. التنبيهات
     match /notifications/{notifId} {
-      // قراءة التنبيهات الخاصة بالمستخدم أو الموجهة لقسم الموظف
       allow read: if isOwner(resource.data.userId) || (isStaff() && getDept() == resource.data.targetDepartment);
       allow create: if isSignedIn();
       allow update: if isOwner(resource.data.userId) || isStaff();
@@ -81,42 +75,18 @@ service cloud.firestore {
     match /auditLogs/{logId} {
       allow create: if isStaff();
       allow read: if getRole() in ['ADMIN', 'MANAGER', 'TOP_MANAGEMENT'];
-      allow update, delete: if false; // ممنوع التعديل أو الحذف لضمان النزاهة المصرفية
+      allow update, delete: if false; 
     }
 
-    // 5. سلة المحذوفات
-    match /trash/{itemId} {
-      allow read, write: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
-    }
-
-    // 6. الإعدادات والأقسام
+    // 5. الإعدادات العامة (مهم جداً للشات)
     match /settings/{settingId} {
-      allow read: if isSignedIn();
-      allow write: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
+      allow read: if isSignedIn(); // السماح لكافة المستخدمين بالقراءة للتحقق من حالة الشات
+      allow write: if getRole() == 'ADMIN';
     }
     
-    match /faqs/{faqId} {
-      allow read: if isSignedIn();
-      allow write: if isStaff();
-    }
-
-    match /departments/{deptId} {
-      allow read: if isSignedIn();
-      allow write: if getRole() == 'ADMIN' || getUserData().isDeveloper == true;
-    }
-
-    match /shifts/{id} {
-      allow read, write: if isStaff();
-    }
-    
-    match /shiftAssignments/{id} {
-      allow read, write: if isStaff();
-    }
-
-    match /loginSessions/{id} {
-      allow read: if isStaff();
-      allow create, update: if isSignedIn();
-      allow delete: if getRole() == 'ADMIN';
-    }
+    // قواعد أخرى
+    match /departments/{deptId} { allow read: if isSignedIn(); allow write: if isStaff(); }
+    match /faqs/{faqId} { allow read: if isSignedIn(); allow write: if isStaff(); }
+    match /loginSessions/{id} { allow read: if isStaff(); allow create, update: if isSignedIn(); }
   }
 }
