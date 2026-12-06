@@ -49,14 +49,13 @@ export const bankingInquiryFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      // بناء التاريخ الكامل للمحادثة بما في ذلك الرسالة الحالية
-      // في Genkit 1.x، يفضل استخدام format متوافق مع Gemini
-      const messages = (input.history || []).map(m => ({
-        role: (m.role === 'assistant' ? 'model' : 'user') as 'user' | 'model',
+      // بناء التاريخ الكامل للمحادثة
+      const messages: any[] = (input.history || []).map(m => ({
+        role: (m.role === 'assistant' ? 'model' : 'user'),
         content: [{ text: m.content }]
       }));
 
-      // إضافة الرسالة الحالية كرسالة مستخدم أخيرة
+      // إضافة الرسالة الحالية
       messages.push({
         role: 'user',
         content: [{ text: input.message }]
@@ -66,7 +65,13 @@ export const bankingInquiryFlow = ai.defineFlow(
         system: SYSTEM_PROMPT,
         messages: messages,
         config: {
-          temperature: 0.0, // دقة مطلقة لمنع الهلوسة في الردود البنكية
+          temperature: 0.0, // دقة مطلقة
+          safetySettings: [
+            { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+            { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+          ]
         }
       });
 
@@ -76,7 +81,7 @@ export const bankingInquiryFlow = ai.defineFlow(
 
       return { response: response.text };
     } catch (error) {
-      console.error('AI Engine Error Context:', error);
+      console.error('AI Engine Error:', error);
       return { 
         response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء مباشرة." 
       };

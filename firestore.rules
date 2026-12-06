@@ -9,7 +9,6 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      // استخدام getAfter للتعامل مع العمليات المتزامنة بشكل أفضل
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
@@ -27,10 +26,14 @@ service cloud.firestore {
       return isSignedIn() && getRole() in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
     
+    function isManagerOrHigher() {
+      return isSignedIn() && getRole() in ['ADMIN', 'MANAGER', 'TOP_MANAGEMENT'];
+    }
+    
     function isCSorCC() {
       let dept = getDept();
       let data = getUserData();
-      return isStaff() && (dept == 'customer_service' || dept == 'call_center' || (data != null && data.isDeveloper == true) || getRole() == 'ADMIN');
+      return isStaff() && (dept == 'customer_service' || dept == 'call_center' || (data != null && data.isDeveloper == true) || getRole() in ['ADMIN', 'TOP_MANAGEMENT']);
     }
 
     function isOwner(userId) {
@@ -40,8 +43,8 @@ service cloud.firestore {
     // --- قواعد المجموعات ---
 
     match /users/{userId} {
-      allow get: if true; 
-      allow list: if isSignedIn();
+      allow get: if isSignedIn(); 
+      allow list: if isStaff();
       allow create: if isSignedIn();
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';
@@ -50,11 +53,10 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       allow read: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && getDept() == resource.data.assignedDepartment);
       allow create: if isSignedIn(); 
-      allow update: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && request.auth.uid == resource.data.assignedTo);
+      allow update: if isOwner(resource.data.customerId) || isCSorCC() || (isStaff() && (request.auth.uid == resource.data.assignedTo || getDept() == resource.data.assignedDepartment));
       allow delete: if getRole() == 'ADMIN';
 
       match /events/{eventId} {
-        // السماح بالقراءة إذا كان المستخدم هو صاحب البلاغ أو موظف
         allow read: if isSignedIn(); 
         allow create: if isSignedIn();
         allow update, delete: if isStaff() && getRole() in ['ADMIN', 'MANAGER'];
@@ -76,13 +78,13 @@ service cloud.firestore {
 
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      // السماح للعملاء بتحديث عداد البلاغات عند الإنشاء
-      allow write: if (settingId == 'counters' && isSignedIn()) || getRole() == 'ADMIN';
+      // السماح للمدراء ورؤساء الأقسام بتعديل الإعدادات
+      allow write: if (settingId == 'counters' && isSignedIn()) || isManagerOrHigher();
     }
     
-    match /departments/{deptId} { allow read: if isSignedIn(); allow write: if isStaff(); }
+    match /departments/{deptId} { allow read: if isSignedIn(); allow write: if isManagerOrHigher(); }
     match /faqs/{faqId} { allow read: if isSignedIn(); allow write: if isStaff(); }
     match /loginSessions/{id} { allow read: if isStaff(); allow create, update: if isSignedIn(); }
-    match /trash/{id} { allow read, write: if getRole() == 'ADMIN'; }
+    match /trash/{id} { allow read, write: if getRole() in ['ADMIN', 'MANAGER']; }
   }
 }
