@@ -17,8 +17,8 @@ export function Header() {
       <div className="h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border flex items-center justify-between px-4">
         {/* Logo and Identity Container */}
         <div className="flex items-center gap-3">
-          {/* Single Square Logo Box */}
-          <div className="relative w-9 h-9 shrink-0 rounded-lg overflow-hidden bg-white shadow-sm border border-primary/5 flex items-center justify-center p-1.5 transition-transform hover:scale-105">
+          {/* الحاوية المربعة للشعار - تم تعديل الخلفية لتكون بيضاء والزوايا أقل نعومة */}
+          <div className="relative w-9 h-9 shrink-0 rounded-md overflow-hidden bg-white shadow-md border border-border flex items-center justify-center p-1.5 transition-transform hover:scale-105">
             <div className="relative w-full h-full">
               <Image
                 src={placeholderImages.logo.src}
@@ -30,7 +30,7 @@ export function Header() {
             </div>
           </div>
 
-          {/* Textual Identity */}
+          {/* الهوية النصية المحدثة بالتنسيق الفاخر */}
           <div className={cn(
             "flex flex-col justify-center",
             isRtl ? "text-right" : "text-left"
@@ -42,7 +42,6 @@ export function Header() {
                )}>
                  {isRtl ? 'وصال' : 'WISSAL'}
                </span>
-               {/* Decorative dot removed per user request */}
             </div>
             <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none opacity-60">
               {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
@@ -50,7 +49,7 @@ export function Header() {
           </div>
         </div>
         
-        {/* Utilities Container */}
+        {/* أدوات المساعدة (البحث والتنبيهات) */}
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="rounded-md w-8 h-8 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
             <Search className="w-4 h-4" />
