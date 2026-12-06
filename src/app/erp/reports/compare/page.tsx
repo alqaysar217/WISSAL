@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -51,7 +50,7 @@ import { Complaint } from '@/lib/types/wissal';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ComparisonEngine() {
-  const { t, lang, getDeptName } = useERP();
+  const { t, lang, getDeptName, userProfile, normalizeDept } = useERP();
   const firestore = useFirestore();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
@@ -68,11 +67,16 @@ export default function ComparisonEngine() {
     setMounted(true);
   }, []);
 
-  // 1. Fetch Real Data
+  // 1. Fetch Real Data with proper filtering based on role to avoid Permission Denied
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'complaints');
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
+
+    if (isControlCenter) return query(baseCol);
+    return query(baseCol, where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, normalizeDept]);
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 

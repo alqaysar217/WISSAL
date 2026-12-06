@@ -31,9 +31,9 @@ service cloud.firestore {
     }
     
     function isCSorCC() {
-      let dept = getDept();
-      let role = getRole();
       let data = getUserData();
+      let dept = data.department;
+      let role = data.role;
       return isStaff() && (
         dept == 'customer_service' || 
         dept == 'call_center' || 
@@ -93,7 +93,7 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow read: if isSignedIn();
       // السماح للمدراء ورؤساء الأقسام بتعديل الإعدادات
-      allow write: if (settingId == 'counters' && isSignedIn()) || isManagerOrHigher();
+      allow write: if (settingId == 'counters' && isSignedIn()) || isManagerOrHigher() || isCSorCC();
     }
     
     match /departments/{deptId} { allow read: if isSignedIn(); allow write: if isManagerOrHigher(); }

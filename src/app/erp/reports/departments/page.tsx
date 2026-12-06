@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -50,7 +49,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 
 export default function DepartmentEfficiencyReport() {
-  const { t, lang, normalizeDept, getDeptName } = useERP();
+  const { t, lang, normalizeDept, getDeptName, userProfile } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
@@ -64,11 +63,17 @@ export default function DepartmentEfficiencyReport() {
     setMounted(true);
   }, []);
 
-  // 1. Fetch Real Data
+  // 1. Fetch Real Data with proper filtering based on role to avoid Permission Denied
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'complaints');
-  }, [firestore]);
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
+
+    if (isControlCenter) return query(baseCol);
+    return query(baseCol, where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, normalizeDept]);
+
   const { data: complaints, isLoading: isComplaintsLoading } = useCollection<Complaint>(complaintsQuery);
 
   // 2. Real-time Aggregation Logic by Department
