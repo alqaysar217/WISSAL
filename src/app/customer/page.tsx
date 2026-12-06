@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -195,24 +194,27 @@ export default function CustomerHome() {
                {latestComplaints.map(comp => (
                  <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
                     <Card className="bg-card/60 backdrop-blur-sm border border-primary/5 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden">
-                       <CardContent className="p-4 flex items-center justify-between">
-                          <div className="flex items-center gap-4">
+                       <CardContent className="p-4 flex items-center justify-between gap-4">
+                          <div className="flex items-center gap-4 flex-1 min-w-0">
                              <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all">
                                 <Inbox className="w-5 h-5" />
                              </div>
-                             <div className="flex flex-col gap-0.5">
+                             <div className="flex flex-col gap-0.5 flex-1 min-w-0">
                                 <span className="text-[13px] font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{comp.description}</span>
                                 <div className="flex items-center gap-2">
                                    <span className="text-[9px] text-muted-foreground flex items-center gap-1 font-bold uppercase">
                                       <Clock className="w-3 h-3 opacity-40" /> {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
                                    </span>
-                                   <Badge variant="outline" className="text-[7px] font-black border-none bg-primary/5 text-primary px-2 py-0 rounded uppercase">
-                                      {t(`status_${comp.status.toLowerCase()}` as any)}
-                                   </Badge>
                                 </div>
                              </div>
                           </div>
-                          <ChevronLeft className={cn("w-4 h-4 text-muted-foreground/30", !isRtl && "rotate-180")} />
+                          
+                          <div className="flex items-center gap-3 shrink-0">
+                            <Badge variant="outline" className="text-[7px] font-black border-none bg-primary/5 text-primary px-2 py-0.5 rounded uppercase">
+                                {t(`status_${comp.status.toLowerCase()}` as any)}
+                            </Badge>
+                            <ChevronLeft className={cn("w-4 h-4 text-muted-foreground/30", !isRtl && "rotate-180")} />
+                          </div>
                        </CardContent>
                     </Card>
                  </Link>
