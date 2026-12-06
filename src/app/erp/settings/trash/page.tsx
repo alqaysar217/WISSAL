@@ -58,12 +58,16 @@ import { format, differenceInDays } from 'date-fns';
 type ConfirmActionType = 'RESTORE' | 'PURGE' | null;
 
 export default function TrashBin() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
   
+  // Precision Permissions
+  const canRestore = hasPermission('trash_bin', 'u');
+  const canPurge = hasPermission('trash_bin', 'd');
+
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -126,45 +130,32 @@ export default function TrashBin() {
     link.href = url;
     link.setAttribute('download', `trash_export_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
-    toast({
-      title: isRtl ? "تم التصدير" : "Exported",
-      description: isRtl ? "تم تحميل ملف المحذوفات بنجاح." : "Trash export file downloaded successfully."
-    });
   };
 
   const executeAction = async () => {
     if (!firestore || !targetItem || !confirmType) return;
     
+    // Final permission check before execution
+    if (confirmType === 'RESTORE' && !canRestore) return;
+    if (confirmType === 'PURGE' && !canPurge) return;
+
     setIsProcessing(targetItem.id);
     try {
       if (confirmType === 'RESTORE') {
-        // Putting back to original path
         await setDoc(doc(firestore, targetItem.originalPath), {
           ...targetItem.originalData,
           updatedAt: serverTimestamp(),
           restoredAt: serverTimestamp(),
           restoredBy: userProfile?.uid
         });
-
-        // Delete from trash
         await deleteDoc(doc(firestore, 'trash', targetItem.id));
-
-        toast({
-          variant: "success",
-          title: isRtl ? 'تمت الاستعادة' : 'Restored',
-          description: isRtl ? 'تمت إعادة العنصر لمكانه الأصلي بنجاح' : 'Item restored successfully'
-        });
+        toast({ variant: "success", title: isRtl ? 'تمت الاستعادة' : 'Restored' });
       } else if (confirmType === 'PURGE') {
         await deleteDoc(doc(firestore, 'trash', targetItem.id));
-        toast({
-          variant: "success",
-          title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted',
-          description: isRtl ? 'تم تطهير البيانات من النظام تماماً' : 'Item purged from system successfully'
-        });
+        toast({ variant: "success", title: isRtl ? 'تم الحذف النهائي' : 'Permanently Deleted' });
       }
     } catch (e) {
-      console.error(e);
-      toast({ variant: "destructive", title: "Error", description: "Operation failed" });
+      toast({ variant: "destructive", title: "Error" });
     } finally {
       setIsProcessing(null);
       setIsConfirmOpen(false);
@@ -321,11 +312,11 @@ export default function TrashBin() {
                           <Button 
                             variant="ghost" 
                             size="sm" 
-                            disabled={isProcessing === item.id || isExpired}
+                            disabled={isProcessing === item.id || isExpired || !canRestore}
                             onClick={() => { setTargetItem(item); setConfirmType('RESTORE'); setIsConfirmOpen(true); }}
                             className={cn(
                               "h-9 px-4 text-[10px] font-black gap-2 transition-all rounded-lg",
-                              isExpired ? "text-muted-foreground opacity-30 cursor-not-allowed" : "text-green-600 hover:bg-green-50"
+                              (isExpired || !canRestore) ? "text-muted-foreground opacity-30 cursor-not-allowed" : "text-green-600 hover:bg-green-50"
                             )}
                           >
                              {isProcessing === item.id && confirmType === 'RESTORE' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
@@ -335,9 +326,12 @@ export default function TrashBin() {
                           <Button 
                             variant="ghost" 
                             size="sm" 
-                            disabled={isProcessing === item.id}
+                            disabled={isProcessing === item.id || !canPurge}
                             onClick={() => { setTargetItem(item); setConfirmType('PURGE'); setIsConfirmOpen(true); }}
-                            className="h-9 px-4 text-[10px] font-black gap-2 text-destructive hover:bg-destructive/10 transition-all rounded-lg"
+                            className={cn(
+                              "h-9 px-4 text-[10px] font-black gap-2 text-destructive transition-all rounded-lg",
+                              !canPurge ? "opacity-30 cursor-not-allowed" : "hover:bg-destructive/10"
+                            )}
                           >
                              {isProcessing === item.id && confirmType === 'PURGE' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                              {isRtl ? 'حذف نهائي' : 'Delete'}
@@ -361,7 +355,6 @@ export default function TrashBin() {
         </div>
       </Card>
 
-      {/* Confirmation Dialog */}
       <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
         <AlertDialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
            <div className={cn(
@@ -405,4 +398,3 @@ export default function TrashBin() {
     </div>
   );
 }
-

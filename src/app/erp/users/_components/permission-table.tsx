@@ -14,24 +14,25 @@ import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { ShieldCheck, Zap } from 'lucide-react';
 
+// تعريف الميزات مع تحديد العمليات المدعومة تقنياً لكل واحدة
 const featureList = [
-  { id: 'dashboard', labelKey: 'dashboard' },
-  { id: 'all_complaints', labelKey: 'all_complaints' },
-  { id: 'archived_complaints', labelKey: 'archived_complaints' },
-  { id: 'my_operations', labelKey: 'my_operations' },
-  { id: 'customer_accounts', labelKey: 'customer_accounts' },
-  { id: 'login_and_devices', labelKey: 'login_and_devices' },
-  { id: 'staff_team', labelKey: 'staff_team' },
-  { id: 'shifts', labelKey: 'shifts' },
-  { id: 'departments_mgmt', labelKey: 'departments_mgmt' },
-  { id: 'staff_sessions', labelKey: 'staff_sessions' },
-  { id: 'staff_performance', labelKey: 'staff_performance' },
-  { id: 'period_comparison', labelKey: 'period_comparison' },
-  { id: 'general_settings', labelKey: 'general_settings' },
-  { id: 'knowledge_base', labelKey: 'knowledge_base' },
-  { id: 'notification_management', labelKey: 'notification_management' },
-  { id: 'trash_bin', labelKey: 'trash_bin' },
-  { id: 'audit_log', labelKey: 'audit_log' }
+  { id: 'dashboard', labelKey: 'dashboard', ops: ['v'] },
+  { id: 'all_complaints', labelKey: 'all_complaints', ops: ['v', 'c', 'u', 'd'] },
+  { id: 'archived_complaints', labelKey: 'archived_complaints', ops: ['v'] },
+  { id: 'my_operations', labelKey: 'my_operations', ops: ['v'] },
+  { id: 'customer_accounts', labelKey: 'customer_accounts', ops: ['v', 'u', 'd'] },
+  { id: 'login_and_devices', labelKey: 'login_and_devices', ops: ['v'] },
+  { id: 'staff_team', labelKey: 'staff_team', ops: ['v', 'c', 'u', 'd'] },
+  { id: 'shifts', labelKey: 'shifts', ops: ['v', 'c', 'u', 'd'] },
+  { id: 'departments_mgmt', labelKey: 'departments_mgmt', ops: ['v', 'c', 'u', 'd'] },
+  { id: 'staff_sessions', labelKey: 'staff_sessions', ops: ['v'] },
+  { id: 'staff_performance', labelKey: 'staff_performance', ops: ['v'] },
+  { id: 'period_comparison', labelKey: 'period_comparison', ops: ['v'] },
+  { id: 'general_settings', labelKey: 'general_settings', ops: ['v', 'u'] },
+  { id: 'knowledge_base', labelKey: 'knowledge_base', ops: ['v', 'c', 'u', 'd'] },
+  { id: 'notification_management', labelKey: 'notification_management', ops: ['v', 'c', 'u'] },
+  { id: 'trash_bin', labelKey: 'trash_bin', ops: ['v', 'u', 'd'] },
+  { id: 'audit_log', labelKey: 'audit_log', ops: ['v'] }
 ];
 
 interface PermissionTableProps {
@@ -43,31 +44,30 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
   const { t, lang } = useERP();
   const isRtl = lang === 'ar';
 
-  // Toggle everything in the matrix
   const toggleAll = (checked: boolean) => {
     const next: Record<string, boolean> = {};
     featureList.forEach(f => {
-      ['v', 'c', 'u', 'd'].forEach(op => {
+      f.ops.forEach(op => {
         next[`${f.id}-${op}`] = checked;
       });
     });
     setPermissions(next);
   };
 
-  // Toggle specific column (Operation)
   const toggleCol = (op: string, checked: boolean) => {
     const next = { ...permissions };
     featureList.forEach(f => {
-      next[`${f.id}-${op}`] = checked;
+      if (f.ops.includes(op)) {
+        next[`${f.id}-${op}`] = checked;
+      }
     });
     setPermissions(next);
   };
 
-  // Toggle specific row (Feature)
-  const toggleRow = (fid: string, checked: boolean) => {
+  const toggleRow = (feature: any, checked: boolean) => {
     const next = { ...permissions };
-    ['v', 'c', 'u', 'd'].forEach(op => {
-      next[`${fid}-${op}`] = checked;
+    feature.ops.forEach((op: string) => {
+      next[`${feature.id}-${op}`] = checked;
     });
     setPermissions(next);
   };
@@ -78,7 +78,6 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
 
   return (
     <div className="space-y-4">
-       {/* 1. Global Master Toggle Card */}
        <div className="bg-primary/5 border border-primary/10 p-5 rounded-xl flex items-center justify-between group hover:bg-primary/10 transition-all shadow-sm">
           <div className="flex items-center gap-4">
              <div className="w-12 h-12 rounded-xl bg-background shadow-sm flex items-center justify-center text-primary group-hover:scale-110 transition-transform duration-300 border border-primary/5">
@@ -95,7 +94,6 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
           />
        </div>
 
-       {/* 2. Detailed Matrix Table */}
        <div className="bg-background dark:bg-card border border-border/50 rounded-2xl overflow-hidden shadow-sm transition-colors">
           <Table>
              <TableHeader className="bg-muted/30">
@@ -104,7 +102,6 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
                    {t('feature_interface')}
                  </TableHead>
                  
-                 {/* Column Headers with Bulk Toggles */}
                  {[
                    { key: 'v', label: 'perm_view' },
                    { key: 'c', label: 'perm_create' },
@@ -122,7 +119,6 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
                    </TableHead>
                  ))}
                  
-                 {/* Row Master Column */}
                  <TableHead className="p-0 w-24 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 w-full">
                        <span className="font-black text-[10px] uppercase tracking-widest text-primary/60 h-4 flex items-center justify-center">{t('perm_all')}</span>
@@ -139,21 +135,24 @@ export function PermissionTable({ permissions, setPermissions }: PermissionTable
                    {['v', 'c', 'u', 'd'].map((op) => (
                      <TableCell key={op} className="p-0 w-24 text-center">
                        <div className="flex justify-center items-center h-full w-full">
-                          <Checkbox 
-                            className="h-4 w-4 rounded-md border-primary/20 data-[state=checked]:bg-primary shadow-none" 
-                            checked={permissions[`${f.id}-${op}`] || false}
-                            onCheckedChange={(checked) => handleCheck(`${f.id}-${op}`, !!checked)}
-                          />
+                          {f.ops.includes(op) ? (
+                            <Checkbox 
+                              className="h-4 w-4 rounded-md border-primary/20 data-[state=checked]:bg-primary shadow-none" 
+                              checked={permissions[`${f.id}-${op}`] || false}
+                              onCheckedChange={(checked) => handleCheck(`${f.id}-${op}`, !!checked)}
+                            />
+                          ) : (
+                            <div className="w-4 h-4 rounded-full bg-muted/20 border border-border/30 opacity-20" />
+                          )}
                        </div>
                      </TableCell>
                    ))}
 
-                   {/* Row Specific Toggle */}
                    <TableCell className="p-0 w-24 text-center">
                       <div className="flex justify-center items-center h-full w-full">
                         <Checkbox 
                           className="h-4 w-4 rounded-md border-primary/10 bg-muted/40 shadow-none" 
-                          onCheckedChange={(checked) => toggleRow(f.id, !!checked)}
+                          onCheckedChange={(checked) => toggleRow(f, !!checked)}
                         />
                       </div>
                    </TableCell>

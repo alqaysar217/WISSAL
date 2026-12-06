@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -12,7 +13,8 @@ import {
   Loader2,
   AlertTriangle,
   Globe,
-  Check
+  Check,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -38,12 +40,16 @@ import {
 import { logAuditAction } from '@/firebase/non-blocking-updates';
 
 export default function NotificationManagement() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
+
+  // Precision Permissions
+  const canBroadcast = hasPermission('notification_management', 'c');
+  const canUpdatePolicy = hasPermission('notification_management', 'u');
 
   // System Settings State
   const [settings, setSettings] = useState({
@@ -79,6 +85,10 @@ export default function NotificationManagement() {
   }, [firestore, user?.uid]);
 
   const handleToggleSetting = async (key: string, value: boolean) => {
+    if (!canUpdatePolicy) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!firestore || !user?.uid || !userProfile) return;
     try {
       await setDoc(doc(firestore, 'settings', 'system'), {
@@ -97,15 +107,18 @@ export default function NotificationManagement() {
 
       toast({
         variant: "success",
-        title: isRtl ? "تم التحديث" : "Setting Updated",
-        description: isRtl ? "تم تغيير سياسة الإشعارات بنجاح." : "Notification policy changed successfully."
+        title: isRtl ? "تم التحديث" : "Setting Updated"
       });
     } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to update setting" });
+      toast({ variant: "destructive", title: "Error" });
     }
   };
 
   const handleBroadcast = async (target: 'CUSTOMER' | 'STAFF') => {
+    if (!canBroadcast) {
+      toast({ variant: "destructive", title: isRtl ? "لا تملك صلاحية البث" : "Broadcast Permission Denied" });
+      return;
+    }
     if (!firestore || !user?.uid || !userProfile) return;
     
     const isCust = target === 'CUSTOMER';
@@ -115,8 +128,7 @@ export default function NotificationManagement() {
     if (!title || !body) {
       toast({ 
         variant: "warning", 
-        title: isRtl ? "بيانات ناقصة" : "Missing Info",
-        description: isRtl ? "يرجى كتابة العنوان والمحتوى للتعميم." : "Please write title and body for the broadcast."
+        title: isRtl ? "بيانات ناقصة" : "Missing Info"
       });
       return;
     }
@@ -124,7 +136,6 @@ export default function NotificationManagement() {
     isCust ? setIsSendingCustomer(true) : setIsSendingStaff(true);
 
     try {
-      // 1. Fetch Target Users
       const usersRef = collection(firestore, 'users');
       const q = isCust 
         ? query(usersRef, where('role', '==', 'CUSTOMER'))
@@ -136,7 +147,6 @@ export default function NotificationManagement() {
         return;
       }
 
-      // 2. Create Notifications in Batches
       const batch = writeBatch(firestore);
       userSnap.docs.forEach((userDoc) => {
         const notifRef = doc(collection(firestore, 'notifications'));
@@ -154,7 +164,6 @@ export default function NotificationManagement() {
 
       await batch.commit();
 
-      // 3. Audit Logging (Critical for security)
       logAuditAction(
         firestore,
         { uid: user.uid, name: userProfile.name },
@@ -164,21 +173,16 @@ export default function NotificationManagement() {
         'high'
       );
 
-      // 4. Success Feedback
       toast({
         variant: "success",
-        title: isRtl ? "تم البث بنجاح" : "Broadcast Successful",
-        description: isRtl 
-          ? `تم إرسال التعميم إلى ${userSnap.size} مستخدم بنجاح.` 
-          : `Circular sent to ${userSnap.size} users successfully.`
+        title: isRtl ? "تم البث بنجاح" : "Broadcast Successful"
       });
 
       if (isCust) { setCustTitleAr(''); setCustBodyAr(''); }
       else { setStaffTitleAr(''); setStaffBodyAr(''); }
 
     } catch (e: any) {
-      console.error(e);
-      toast({ variant: "destructive", title: "Broadcast Error", description: e.message });
+      toast({ variant: "destructive", title: "Broadcast Error" });
     } finally {
       isCust ? setIsSendingCustomer(false) : setIsSendingStaff(false);
     }
@@ -214,6 +218,7 @@ export default function NotificationManagement() {
                    <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'إرسال تنبيهات تلقائية للعميل عند تغيير حالة البلاغ أو الرد.' : 'Send automatic alerts to customers on status change or reply.'}</p>
                 </div>
                 <Switch 
+                  disabled={!canUpdatePolicy}
                   checked={settings.isCustomerNotificationsEnabled} 
                   onCheckedChange={(v) => handleToggleSetting('isCustomerNotificationsEnabled', v)} 
                 />
@@ -225,6 +230,7 @@ export default function NotificationManagement() {
                    <p className="text-[10px] text-muted-foreground font-medium">{isRtl ? 'تنبيه الموظفين والمشرفين بالبلاغات الجديدة وتجاوز الـ SLA.' : 'Notify staff and supervisors of new complaints and SLA breaches.'}</p>
                 </div>
                 <Switch 
+                  disabled={!canUpdatePolicy}
                   checked={settings.isStaffNotificationsEnabled} 
                   onCheckedChange={(v) => handleToggleSetting('isStaffNotificationsEnabled', v)} 
                 />
@@ -232,7 +238,13 @@ export default function NotificationManagement() {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 relative">
+          {!canBroadcast && (
+            <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] z-20 flex items-center justify-center flex-col gap-2">
+               <Lock className="w-8 h-8 text-muted-foreground/40" />
+               <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'لا تملك صلاحية البث الجماعي' : 'No Broadcast Permission'}</p>
+            </div>
+          )}
           <CardHeader className="bg-muted/10 border-b pb-4">
              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                 <Smartphone className="w-4 h-4" /> {isRtl ? 'إرسال تعميم لتطبيق العملاء' : 'Broadcast to Customer App'}
@@ -244,6 +256,7 @@ export default function NotificationManagement() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'عنوان التعميم' : 'Broadcast Title'}</Label>
                    <Input 
+                     disabled={!canBroadcast}
                      value={custTitleAr}
                      onChange={e => setCustTitleAr(e.target.value)}
                      className="h-11 font-bold text-xs bg-muted/20 border-primary/5 focus:bg-background rounded-lg"
@@ -253,6 +266,7 @@ export default function NotificationManagement() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص الرسالة للعملاء' : 'Message Content'}</Label>
                    <Textarea 
+                     disabled={!canBroadcast}
                      value={custBodyAr}
                      onChange={e => setCustBodyAr(e.target.value)}
                      className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-primary/5 focus:bg-background transition-all rounded-lg" 
@@ -263,7 +277,7 @@ export default function NotificationManagement() {
              <div className="flex justify-end">
                 <Button 
                   onClick={() => handleBroadcast('CUSTOMER')} 
-                  disabled={isSendingCustomer} 
+                  disabled={isSendingCustomer || !canBroadcast} 
                   className="h-10 px-8 gap-2 bg-primary text-white font-black text-[10px] rounded-md shadow-lg shadow-primary/10 active:scale-95 transition-all"
                 >
                    {isSendingCustomer ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-3.5 h-3.5" /> {isRtl ? 'إرسال للعملاء الآن' : 'Send to Customers'}</>}
@@ -272,7 +286,13 @@ export default function NotificationManagement() {
           </CardContent>
         </Card>
 
-        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 relative">
+          {!canBroadcast && (
+            <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] z-20 flex items-center justify-center flex-col gap-2">
+               <Lock className="w-8 h-8 text-muted-foreground/40" />
+               <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'لا تملك صلاحية البث الجماعي' : 'No Broadcast Permission'}</p>
+            </div>
+          )}
           <CardHeader className="bg-muted/10 border-b pb-4">
              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-orange-600">
                 <Users className="w-4 h-4" /> {isRtl ? 'إرسال تعميم لطاقم العمل' : 'Broadcast to Staff Team'}
@@ -284,6 +304,7 @@ export default function NotificationManagement() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'عنوان التنبيه الإداري' : 'Admin Circular Title'}</Label>
                    <Input 
+                     disabled={!canBroadcast}
                      value={staffTitleAr}
                      onChange={e => setStaffTitleAr(e.target.value)}
                      className="h-11 font-bold text-xs bg-muted/20 border-orange-500/10 focus:bg-background rounded-lg"
@@ -293,6 +314,7 @@ export default function NotificationManagement() {
                 <div className="space-y-2">
                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'نص التعميم الإداري' : 'Admin Circular Content'}</Label>
                    <Textarea 
+                     disabled={!canBroadcast}
                      value={staffBodyAr}
                      onChange={e => setStaffBodyAr(e.target.value)}
                      className="min-h-[100px] font-medium text-xs resize-none bg-muted/20 border-orange-500/10 focus:bg-background transition-all rounded-lg" 
@@ -303,7 +325,7 @@ export default function NotificationManagement() {
              <div className="flex justify-end">
                 <Button 
                   onClick={() => handleBroadcast('STAFF')} 
-                  disabled={isSendingStaff} 
+                  disabled={isSendingStaff || !canBroadcast} 
                   className="h-10 px-8 gap-2 bg-orange-600 hover:bg-orange-700 text-white font-black text-[10px] rounded-md shadow-lg shadow-orange-500/10 active:scale-95 transition-all"
                 >
                    {isSendingStaff ? <Loader2 className="w-4 h-4 animate-spin" /> : <><MessageSquare className="w-3.5 h-3.5" /> {isRtl ? 'إرسال للموظفين الآن' : 'Send to Staff'}</>}
