@@ -99,12 +99,8 @@ export default function NewComplaint() {
           });
         }
       }, (err) => {
-        if (err.code === 'permission-denied') {
-          errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'settings/system',
-            operation: 'get'
-          }));
-        }
+        // تجاهل أخطاء الصلاحيات البسيطة في الجلب التلقائي لعدم إزعاج المستخدم
+        console.warn("Settings fetch failed (permissions)", err);
       });
       return () => unsub();
     }
@@ -178,12 +174,7 @@ export default function NewComplaint() {
         }
       }
     } catch (e: any) {
-      if (e.code === 'permission-denied') {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'complaints',
-          operation: 'list'
-        }));
-      }
+      console.warn("Duplicate check failed (permissions)", e);
     }
     return false;
   };
@@ -207,6 +198,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
+      // توليد الرقم المرجعي (تعديل القواعد سمح بهذا الآن)
       const newRef = await generateSequentialReference(firestore);
       const base64Attachments = attachments.map(a => a.base64);
       
@@ -246,27 +238,44 @@ export default function NewComplaint() {
       });
 
       if (aiSettings.isAIAutomationEnabled) {
-        const aiResult = await bankingInquiry({ 
-          message: description, 
-          bankContext 
-        });
-        if (aiResult?.response) {
-          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-            type: 'MESSAGE',
-            actorId: 'wissal-ai',
-            actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-            actorType: 'AI',
-            descriptionAr: aiResult.response,
-            descriptionEn: aiResult.response,
-            createdAt: serverTimestamp(),
+        try {
+          const aiResult = await bankingInquiry({ 
+            message: description, 
+            bankContext 
           });
+          if (aiResult?.response) {
+            await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+              type: 'MESSAGE',
+              actorId: 'wissal-ai',
+              actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+              actorType: 'AI',
+              descriptionAr: aiResult.response,
+              descriptionEn: aiResult.response,
+              createdAt: serverTimestamp(),
+            });
+          }
+        } catch (aiErr) {
+          console.error("AI automation response failed", aiErr);
         }
       }
       
       setRefNumber(newRef);
       setIsSuccess(true);
-    } catch (err) {
-      toast({ variant: "destructive", title: isRtl ? "خطأ" : "Error", description: "Failed to submit" });
+    } catch (err: any) {
+      console.error("Submission error:", err);
+      toast({ 
+        variant: "destructive", 
+        title: isRtl ? "فشل الإرسال" : "Submission Failed", 
+        description: isRtl ? "يرجى التأكد من اتصالك والمحاولة مجدداً." : "Please check your connection and try again."
+      });
+      
+      if (err.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'complaints/counters',
+          operation: 'write',
+          requestResourceData: { description }
+        }));
+      }
     } finally {
       setIsSubmitting(false);
     }

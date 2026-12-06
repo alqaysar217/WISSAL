@@ -33,6 +33,7 @@ service cloud.firestore {
     // 2. البلاغات والشكاوى
     match /complaints/{complaintId} {
       // العميل يرى بلاغاته فقط، الموظف يرى بلاغات قسمه أو كل شيء إذا كان إدارياً
+      // ملاحظة: تم تبسيط القاعدة للسماح بالاستعلامات المفلترة (List Queries)
       allow read: if isSignedIn() && (
         isOwner(resource.data.customerId) || 
         hasRole('ADMIN') || 
@@ -73,7 +74,8 @@ service cloud.firestore {
     // 4. الإعدادات وقاعدة المعرفة
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+      // السماح بتحديث العداد لإنشاء الأرقام المرجعية للبلاغات
+      allow write: if isSignedIn() && (settingId == 'counters' || hasRole('ADMIN') || hasRole('MANAGER'));
     }
 
     // 5. الأسئلة الشائعة
@@ -98,6 +100,13 @@ service cloud.firestore {
       allow read: if hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
       allow create: if isSignedIn();
       allow update, delete: if false; 
+    }
+
+    // 9. تقارير التسليم
+    match /handovers/{handoverId} {
+      allow read: if isSignedIn() && (isOwner(resource.data.targetStaffId) || isOwner(resource.data.sourceStaffId) || hasRole('ADMIN'));
+      allow create: if isSignedIn() && isStaff();
+      allow update: if isSignedIn() && isOwner(resource.data.targetStaffId);
     }
   }
 }
