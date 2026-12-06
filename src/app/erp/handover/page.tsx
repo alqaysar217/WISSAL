@@ -39,6 +39,7 @@ import {
   DialogDescription
 } from "@/components/ui/dialog";
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export default function HandoverManagement() {
   const { t, lang, userProfile } = useERP();
