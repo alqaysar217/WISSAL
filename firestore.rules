@@ -2,10 +2,97 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // فتح كافة الصلاحيات للقراءة والكتابة لضمان عمل النظام بالكامل دون قيود في مرحلة التطوير وحل مشاكل الذكاء الاصطناعي
-    match /{document=**} {
-      allow read, write: if true;
+    // وظائف مساعدة للتحقق من الهوية والأدوار
+    function isSignedIn() {
+      return request.auth != null;
     }
     
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isRole(role) {
+      return isSignedIn() && getUserData().role == role;
+    }
+    
+    function isStaff() {
+      return isSignedIn() && getUserData().role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 1. حسابات المستخدمين
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId) || isRole('ADMIN');
+    }
+
+    // 2. البلاغات والشكاوى
+    match /complaints/{complaintId} {
+      // العميل يرى بلاغاته فقط، الموظف يرى بلاغات قسمه أو كل شيء إذا كان مدير/أدمن
+      allow read: if isOwner(resource.data.customerId) || 
+                  isRole('ADMIN') || 
+                  isRole('TOP_MANAGEMENT') ||
+                  (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
+                  (isStaff() && getUserData().department in ['customer_service', 'call_center']);
+      
+      allow create: if isSignedIn();
+      
+      // التعديل مقيد بالمالك الحالي أو الإدارة
+      allow update: if isRole('ADMIN') || 
+                    isOwner(resource.data.customerId) ||
+                    (isStaff() && resource.data.assignedTo == request.auth.uid) ||
+                    (isStaff() && !resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department);
+      
+      // منع الحذف النهائي للبلاغات (يتم عبر السلة فقط)
+      allow delete: if isRole('ADMIN');
+
+      // السجلات الفرعية للبلاغ (المحادثة والتحويلات)
+      match /events/{eventId} {
+        allow read: if isOwner(get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId) || isStaff();
+        allow create: if isSignedIn();
+      }
+    }
+
+    // 3. التنبيهات
+    match /notifications/{notificationId} {
+      allow read: if isOwner(resource.data.userId) || 
+                  (resource.data.targetDepartment != null && getUserData().department == resource.data.targetDepartment);
+      allow create: if isSignedIn();
+      allow update: if isOwner(resource.data.userId);
+      allow delete: if isOwner(resource.data.userId) || isRole('ADMIN');
+    }
+
+    // 4. الإعدادات وقاعدة المعرفة
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('ADMIN') || isRole('MANAGER');
+    }
+
+    // 5. الأسئلة الشائعة
+    match /faqs/{faqId} {
+      allow read: if isSignedIn();
+      allow write: if isRole('ADMIN') || isRole('MANAGER');
+    }
+
+    // 6. سجلات الدخول (Sessions)
+    match /loginSessions/{sessionId} {
+      allow read: if isRole('ADMIN') || isRole('MANAGER') || isOwner(resource.data.staffId);
+      allow create: if isSignedIn();
+    }
+
+    // 7. سلة المحذوفات
+    match /trash/{itemId} {
+      allow read, write: if isRole('ADMIN') || isRole('MANAGER');
+    }
+
+    // 8. سجل التدقيق والرقابة ( Audit Log ) - محمي من الحذف والتعديل
+    match /auditLogs/{logId} {
+      allow read: if isRole('ADMIN') || isRole('TOP_MANAGEMENT');
+      allow create: if isSignedIn();
+      allow update, delete: if false; // ممنوع التلاعب بالسجلات الرقابية
+    }
   }
 }
