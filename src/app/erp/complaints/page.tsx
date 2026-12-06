@@ -29,7 +29,7 @@ export default function ERPComplaintsList() {
 
     const baseCol = collection(firestore, 'complaints');
     
-    // الأقسام الرقابية التي تملك حق الرؤية الشاملة (Admin, CS, CC)
+    // الأقسام الرقابية التي تملك حق الرؤية الشاملة
     const normalizedUserDept = normalizeDept(userProfile.department || '');
     const isControlCenter = 
       userProfile.isDeveloper || 
@@ -39,10 +39,9 @@ export default function ERPComplaintsList() {
       normalizedUserDept === 'call_center';
 
     if (isControlCenter) {
-      // للمدراء وخدمة العملاء: جلب الكل (مسموح في قواعد الأمان)
       return query(baseCol);
     } else {
-      // للموظف الفني: لا يطلب إلا ما هو موجه لقسمه لضمان قبول الطلب من Firestore Security Rules
+      // للموظف الفني: التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
       return query(baseCol, where('assignedDepartment', '==', normalizedUserDept));
     }
   }, [firestore, userProfile, normalizeDept]);
@@ -53,11 +52,9 @@ export default function ERPComplaintsList() {
     if (!rawData || !userProfile) return [];
     
     let result = rawData.filter(item => {
-      // 1. تصفية "النشطة" فقط (إخفاء الأرشيف تلقائياً)
       const archivedStatuses = ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
       if (archivedStatuses.includes(item.status)) return false;
 
-      // 2. محرك البحث المحلي
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.referenceNumber.toLowerCase().includes(searchLower) || 
@@ -67,7 +64,6 @@ export default function ERPComplaintsList() {
       
       if (!matchesSearch) return false;
 
-      // 3. الفلاتر المتقدمة
       const matchesStatus = status === 'all' || item.status === status;
       const matchesPriority = priority === 'all' || item.priority === priority;
       

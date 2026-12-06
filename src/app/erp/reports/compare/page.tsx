@@ -72,9 +72,16 @@ export default function ComparisonEngine() {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
     const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
+    const isControlCenter = 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'TOP_MANAGEMENT' || 
+      userDept === 'customer_service' || 
+      userDept === 'call_center' || 
+      !!userProfile.isDeveloper;
 
     if (isControlCenter) return query(baseCol);
+    
+    // التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
     return query(baseCol, where('assignedDepartment', '==', userDept));
   }, [firestore, userProfile, normalizeDept]);
 
@@ -109,7 +116,6 @@ export default function ComparisonEngine() {
           const duration = c.updatedAt.toMillis() - c.createdAt.toMillis();
           totalTime += duration;
           
-          // Check SLA against category definitions
           const category = COMPLAINT_CATEGORIES.find(cat => cat.id === c.categoryId);
           const type = category?.types.find(t => t.id === c.typeId);
           if (type && type.slaHours) {
@@ -121,7 +127,6 @@ export default function ComparisonEngine() {
       const avgTimeValue = solved > 0 ? (totalTime / solved / 3600000) : 0;
       const avgTimeStr = avgTimeValue < 1 ? (avgTimeValue * 60).toFixed(0) + 'm' : avgTimeValue.toFixed(1) + 'h';
 
-      // Aggregations for charts
       const statusMap: Record<string, number> = {};
       const deptMap: Record<string, number> = {};
       const monthlyMap: Record<string, number> = {
@@ -152,7 +157,6 @@ export default function ComparisonEngine() {
       return (diff > 0 ? '+' : '') + Math.round(diff) + '%';
     };
 
-    // Combine monthly data for Volume Area Chart
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const volumeChart = months.map(m => ({
       name: m,
@@ -160,7 +164,6 @@ export default function ComparisonEngine() {
       periodB: statsB.monthlyMap[m] || 0
     }));
 
-    // Combine Status for Bar Chart
     const statuses = ['NEW', 'IN_PROGRESS', 'SOLVED', 'TRANSFERRED', 'REJECTED'];
     const statusChart = statuses.map(s => ({
       name: 'status_' + s.toLowerCase(),
@@ -168,7 +171,6 @@ export default function ComparisonEngine() {
       periodB: statsB.statusMap[s] || 0
     }));
 
-    // Combine Depts for Horizontal Bar Chart
     const allDepts = Array.from(new Set([...Object.keys(statsA.deptMap), ...Object.keys(statsB.deptMap)]));
     const deptChart = allDepts.map(d => ({
       name: d,
@@ -207,7 +209,6 @@ export default function ComparisonEngine() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-8 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* 1. Fixed Header Section */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-4 rounded-xl shadow-sm border border-border/50 sticky top-0 z-30 transition-colors">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary border border-primary/10">
@@ -215,7 +216,7 @@ export default function ComparisonEngine() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-xl font-black text-foreground tracking-tight uppercase">{t('period_comparison')}</h1>
-            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter opacity-70">{t('period_comparison_desc' as any)}</p>
+            <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter opacity-70">{isRtl ? 'مقارنة وتحليل كفاءة العمليات بين فترتين زمنيتين مختلفتين' : 'Compare operational efficiency between two periods'}</p>
           </div>
         </div>
         
@@ -230,14 +231,13 @@ export default function ComparisonEngine() {
             </PopoverTrigger>
             <PopoverContent className="w-[450px] p-0 shadow-2xl rounded-xl border-none overflow-hidden bg-card" align={isRtl ? "start" : "end"} sideOffset={10} dir={isRtl ? 'rtl' : 'ltr'}>
               <div className="bg-muted/30 p-4 border-b">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{t('configure_comparison_periods' as any)}</p>
+                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{isRtl ? 'إعداد فترات المقارنة' : 'Configure Comparison Periods'}</p>
               </div>
               <div className="p-6 grid grid-cols-2 gap-6">
-                {/* Period A */}
                 <div className={cn("space-y-4 px-2", isRtl ? "border-l border-border/50" : "border-r border-border/50")}>
                   <div className="flex items-center gap-2 border-b pb-2 border-primary/20">
                     <div className="w-2 h-2 rounded-full bg-primary" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-primary">{t('baseline_period' as any)} (A)</span>
+                    <span className="text-[10px] font-black uppercase tracking-tight text-primary">A</span>
                   </div>
                   <div className="space-y-3">
                     <div className="space-y-1">
@@ -250,12 +250,10 @@ export default function ComparisonEngine() {
                     </div>
                   </div>
                 </div>
-                
-                {/* Period B */}
                 <div className="space-y-4 px-2">
                   <div className="flex items-center gap-2 border-b pb-2 border-purple-200">
                     <div className="w-2 h-2 rounded-full bg-purple-500" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-purple-600">{t('comparison_period' as any)} (B)</span>
+                    <span className="text-[10px] font-black uppercase tracking-tight text-purple-600">B</span>
                   </div>
                   <div className="space-y-3">
                     <div className="space-y-1">
@@ -271,7 +269,7 @@ export default function ComparisonEngine() {
               </div>
               <div className="p-3 bg-muted/30 border-t flex justify-end gap-2">
                  <Button className="h-8 px-8 text-[10px] font-black bg-premium-gradient border-none rounded-md shadow-lg shadow-primary/20 text-white">
-                   {t('save_periods' as any)}
+                   {isRtl ? 'حفظ ومقارنة' : 'Save & Compare'}
                  </Button>
               </div>
             </PopoverContent>
@@ -287,69 +285,29 @@ export default function ComparisonEngine() {
         </div>
       </div>
 
-      {/* 2. Scrollable Body Area */}
       <div className="flex-1 overflow-y-auto min-h-0 space-y-8 pr-1 custom-scrollbar pb-10">
         {comparisonData && (
           <>
-            {/* KPI Comparison Grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-               <CompareKPI 
-                title={t('complaints_count')} 
-                valA={comparisonData.statsA.total.toLocaleString()} 
-                valB={comparisonData.statsB.total.toLocaleString()} 
-                trend={comparisonData.calcTrend(comparisonData.statsA.total, comparisonData.statsB.total)} 
-                isUp={comparisonData.statsB.total >= comparisonData.statsA.total} 
-                t={t} 
-                icon={Target}
-                baselineLabel={t('baseline_period_a' as any)}
-               />
-               <CompareKPI 
-                title={t('solved_count')} 
-                valA={comparisonData.statsA.solved.toLocaleString()} 
-                valB={comparisonData.statsB.solved.toLocaleString()} 
-                trend={comparisonData.calcTrend(comparisonData.statsA.solved, comparisonData.statsB.solved)} 
-                isUp={comparisonData.statsB.solved >= comparisonData.statsA.solved} 
-                t={t} 
-                icon={Star}
-                baselineLabel={t('baseline_period_a' as any)}
-               />
-               <CompareKPI 
-                title={t('avg_resolution_time')} 
-                valA={comparisonData.statsA.avgTimeStr} 
-                valB={comparisonData.statsB.avgTimeStr} 
-                trend={comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} 
-                isUp={comparisonData.statsB.avgTimeValue <= comparisonData.statsA.avgTimeValue} 
-                t={t} 
-                icon={Clock}
-                baselineLabel={t('baseline_period_a' as any)}
-               />
-               <CompareKPI 
-                title={t('sla_breach_count' as any)} 
-                valA={comparisonData.statsA.slaBreaches.toLocaleString()} 
-                valB={comparisonData.statsB.slaBreaches.toLocaleString()} 
-                trend={comparisonData.calcTrend(comparisonData.statsA.slaBreaches, comparisonData.statsB.slaBreaches)} 
-                isUp={comparisonData.statsB.slaBreaches <= comparisonData.statsA.slaBreaches} 
-                t={t} 
-                icon={Zap}
-                baselineLabel={t('baseline_period_a' as any)}
-               />
+               <CompareKPI title={t('complaints_count')} valA={comparisonData.statsA.total.toLocaleString()} valB={comparisonData.statsB.total.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.total, comparisonData.statsB.total)} isUp={comparisonData.statsB.total >= comparisonData.statsA.total} t={t} icon={Target} baselineLabel="A" />
+               <CompareKPI title={t('solved_count')} valA={comparisonData.statsA.solved.toLocaleString()} valB={comparisonData.statsB.solved.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.solved, comparisonData.statsB.solved)} isUp={comparisonData.statsB.solved >= comparisonData.statsA.solved} t={t} icon={Star} baselineLabel="A" />
+               <CompareKPI title={t('avg_resolution_time')} valA={comparisonData.statsA.avgTimeStr} valB={comparisonData.statsB.avgTimeStr} trend={comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} isUp={comparisonData.statsB.avgTimeValue <= comparisonData.statsA.avgTimeValue} t={t} icon={Clock} baselineLabel="A" />
+               <CompareKPI title={isRtl ? 'تجاوزات الـ SLA' : 'SLA Breaches'} valA={comparisonData.statsA.slaBreaches.toLocaleString()} valB={comparisonData.statsB.slaBreaches.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.slaBreaches, comparisonData.statsB.slaBreaches)} isUp={comparisonData.statsB.slaBreaches <= comparisonData.statsA.slaBreaches} t={t} icon={Zap} baselineLabel="A" />
             </div>
 
-            {/* Chart Sections */}
             <div className="grid grid-cols-1 gap-8">
-              {/* 1. Volume Trend */}
               <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-border/50">
                  <CardHeader className="border-b bg-muted/10 pb-4">
                     <div className="flex justify-between items-center">
                        <div>
                           <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                            <BarChart3 className="w-4 h-4 text-primary" /> {t('cumulative_volume_comparison' as any)}
+                            <BarChart3 className="w-4 h-4 text-primary" /> {isRtl ? 'مقارنة حجم البلاغات التراكمي' : 'Cumulative Volume Comparison'}
                           </CardTitle>
                           <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{isRtl ? 'تحليل حجم البلاغات التراكمي بين الفترتين' : 'Cumulative volume analysis between periods'}</CardDescription>
                        </div>
                        <div className="flex items-center gap-4 text-[9px] font-black uppercase">
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> {t('baseline_period' as any)}</div>
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> {t('comparison_period' as any)}</div>
+                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> {isRtl ? 'الفترة A' : 'Period A'}</div>
+                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> {isRtl ? 'الفترة B' : 'Period B'}</div>
                        </div>
                     </div>
                  </CardHeader>
@@ -380,11 +338,10 @@ export default function ComparisonEngine() {
               </Card>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* 2. Status Comparison */}
                 <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                     <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <Target className="w-4 h-4 text-primary" /> {t('status_comparison' as any)}
+                      <Target className="w-4 h-4 text-primary" /> {isRtl ? 'تحليل الحالات للفترتين' : 'Status Distribution Comparison'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-8">
@@ -403,11 +360,10 @@ export default function ComparisonEngine() {
                   </CardContent>
                 </Card>
 
-                {/* 3. Total Dept Load Comparison */}
                 <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                     <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <LayoutGrid className="w-4 h-4 text-primary" /> {t('total_load_comparison' as any)}
+                      <LayoutGrid className="w-4 h-4 text-primary" /> {isRtl ? 'مقارنة ضغط العمل الكلي للأقسام' : 'Total Dept Workload Comparison'}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="pt-8">
@@ -437,7 +393,6 @@ export default function ComparisonEngine() {
               </div>
             </div>
 
-            {/* Insight Section */}
             <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary transition-all hover:shadow-primary/10">
                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
                   <div className="flex items-center gap-5">
@@ -445,7 +400,7 @@ export default function ComparisonEngine() {
                         <TrendingUp className="w-8 h-8 text-primary" />
                      </div>
                      <div className="flex flex-col gap-1">
-                        <h3 className="text-lg font-black uppercase tracking-widest">{t('growth_operational_analysis' as any)}</h3>
+                        <h3 className="text-lg font-black uppercase tracking-widest">{isRtl ? 'تحليل الأداء والنمو التشغيلي' : 'Performance & Growth Analysis'}</h3>
                         <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
                            {comparisonData.statsB.avgTimeValue < comparisonData.statsA.avgTimeValue 
                              ? (isRtl ? `تظهر البيانات تحسناً ملحوظاً في زمن حل البلاغات بنسبة ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} في الفترة الحالية، مما يشير إلى زيادة الكفاءة.` : `Data shows a significant improvement in resolution time by ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)}, indicating higher efficiency.`)
@@ -453,9 +408,6 @@ export default function ComparisonEngine() {
                         </p>
                      </div>
                   </div>
-                  <Button onClick={handleExport} className="bg-white/10 hover:bg-white/20 text-white font-black border-white/20 px-8 h-11 text-[10px] rounded-md backdrop-blur-md transition-all active:scale-95">
-                     {t('download_detailed_analysis' as any)}
-                  </Button>
                </div>
                <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32 opacity-10" />
             </div>

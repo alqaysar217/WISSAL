@@ -68,9 +68,16 @@ export default function DepartmentEfficiencyReport() {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
     const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
+    const isControlCenter = 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'TOP_MANAGEMENT' || 
+      userDept === 'customer_service' || 
+      userDept === 'call_center' || 
+      !!userProfile.isDeveloper;
 
     if (isControlCenter) return query(baseCol);
+    
+    // التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
     return query(baseCol, where('assignedDepartment', '==', userDept));
   }, [firestore, userProfile, normalizeDept]);
 
@@ -80,9 +87,7 @@ export default function DepartmentEfficiencyReport() {
   const deptData = useMemo(() => {
     if (!complaints) return [];
 
-    // Filter complaints by date and status if selected
     const filteredComplaints = complaints.filter(c => {
-      // Exclude deleted items
       if (c.status === 'DELETED_BY_CUSTOMER') return false;
 
       const itemDate = c.createdAt?.toDate();
@@ -95,7 +100,6 @@ export default function DepartmentEfficiencyReport() {
       return matchesFrom && matchesTo && matchesStatus;
     });
 
-    // We aggregate data for each category defined in our system
     return COMPLAINT_CATEGORIES.map(cat => {
       const deptComplaints = filteredComplaints.filter(c => normalizeDept(c.assignedDepartment || c.categoryId) === normalizeDept(cat.id));
       
@@ -121,7 +125,6 @@ export default function DepartmentEfficiencyReport() {
       
       const efficiency = total > 0 ? Math.round((solved / total) * 100) : 0;
 
-      // Color mapping based on category
       const colors: Record<string, string> = {
         'bank-accounts': '#8b5cf6',
         'banking-app': '#ef4444',
@@ -171,7 +174,6 @@ export default function DepartmentEfficiencyReport() {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-700 pb-10">
-      {/* Header Area */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-colors">
@@ -189,7 +191,6 @@ export default function DepartmentEfficiencyReport() {
         </div>
       </div>
 
-      {/* 1. Department Breakdown Grid (Only show depts with activity) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {deptData.filter(d => d.total > 0).map((dept, i) => (
           <Card key={i} className="border-none shadow-sm overflow-hidden bg-card hover:shadow-md transition-all rounded-xl border border-border/50">
@@ -237,13 +238,11 @@ export default function DepartmentEfficiencyReport() {
         )}
       </div>
 
-      {/* 2. Graphical Analysis Area */}
       <Card className="border-none shadow-sm bg-card overflow-hidden rounded-xl border border-border/50">
          <CardHeader className="border-b bg-muted/20 pb-4">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5 p-1 bg-background/50 rounded-lg border border-border/50 shadow-inner">
-                   {/* Calendar Popover (Period Filter) */}
                    <Popover>
                       <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" className={cn("h-7 w-7 rounded-md transition-all", (dateFrom || dateTo) ? "bg-primary text-white" : "hover:bg-primary/10 text-primary")}>
@@ -269,7 +268,6 @@ export default function DepartmentEfficiencyReport() {
                       </PopoverContent>
                    </Popover>
 
-                   {/* Filter Popover (Status Filter) */}
                    <Popover>
                       <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" className={cn("h-7 w-7 rounded-md transition-all", statusFilter !== 'all' ? "bg-primary text-white" : "hover:bg-primary/10 text-primary")}>
@@ -331,7 +329,6 @@ export default function DepartmentEfficiencyReport() {
          </CardContent>
       </Card>
 
-      {/* 3. Operational Insight Section */}
       <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary transition-all hover:shadow-primary/10">
          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-5">
@@ -339,7 +336,7 @@ export default function DepartmentEfficiencyReport() {
                   <TrendingDown className="w-8 h-8 text-primary" />
                </div>
                <div className="flex flex-col gap-1">
-                  <h3 className="text-lg font-black uppercase tracking-widest">{t('revenue_impact' as any) || (isRtl ? "تحليل الكفاءة التشغيلية" : "Operational Efficiency Analysis")}</h3>
+                  <h3 className="text-lg font-black uppercase tracking-widest">{isRtl ? "تحليل الكفاءة التشغيلية" : "Operational Efficiency Analysis"}</h3>
                   <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
                      {isRtl 
                        ? "يقوم النظام بمراقبة أداء الأقسام لحظياً. الأقسام ذات الكفاءة العالية تساهم في رفع رضا العملاء وتقليل التكاليف التشغيلية الناتجة عن تأخير حل المشكلات المالية والتقنية."

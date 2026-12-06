@@ -79,11 +79,10 @@ export default function StaffPerformanceReport() {
   // 1. Fetch Staff Members
   const staffQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
-    const baseStaff = query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']));
+    const baseStaff = query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT']));
     
-    // Privacy Logic for staff list
     const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service';
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
     
     if (isControlCenter) return baseStaff;
     return query(baseStaff, where('department', '==', userDept));
@@ -96,7 +95,7 @@ export default function StaffPerformanceReport() {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
     const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center';
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service' || userDept === 'call_center' || !!userProfile.isDeveloper;
 
     if (isControlCenter) return query(baseCol);
     return query(baseCol, where('assignedDepartment', '==', userDept));
@@ -122,7 +121,7 @@ export default function StaffPerformanceReport() {
       });
 
       const solved = staffActions.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length;
-      const inProgress = staffActions.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'].includes(c.status)).length;
+      const inProgress = staffActions.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED'].includes(c.status)).length;
       const rejected = staffActions.filter(c => c.status === 'REJECTED').length;
       const referred = staffActions.filter(c => c.status === 'TRANSFERRED').length;
       
