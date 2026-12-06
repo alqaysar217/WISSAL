@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCustomer } from '@/context/customer-context';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { doc, onSnapshot } from 'firebase/firestore';
 import Link from 'next/link';
 
@@ -51,6 +51,7 @@ const ALL_SUGGESTIONS_EN = [
 
 export default function AIChat() {
   const { lang, t } = useCustomer();
+  const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
   
@@ -74,14 +75,13 @@ export default function AIChat() {
 
   const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
 
-  // Sync settings with Firestore - معالجة الصلاحيات
+  // Sync settings with Firestore - Guarded by user auth
   useEffect(() => {
-    if (!firestore) {
+    if (!firestore || !user?.uid) {
       setIsCheckingSettings(false);
       return;
     }
     
-    // استخدام try/catch للتعامل مع أي تأخر في الصلاحيات
     try {
       const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
         if (snap.exists()) {
@@ -91,7 +91,6 @@ export default function AIChat() {
       }, (error) => {
         console.warn("Settings Read Error (Permission):", error);
         setIsCheckingSettings(false);
-        // Fallback to true if permissions are tight initially
         setIsAiEnabled(true);
       });
       return () => unsub();
@@ -99,7 +98,7 @@ export default function AIChat() {
       setIsCheckingSettings(false);
       setIsAiEnabled(true);
     }
-  }, [firestore]);
+  }, [firestore, user?.uid]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -134,7 +133,6 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      // بناء التاريخ للمحرك
       const history = messages.filter(m => m.id !== '1').map(m => ({
         role: m.sender === 'AI' ? 'assistant' : 'user' as 'assistant' | 'user',
         content: m.text

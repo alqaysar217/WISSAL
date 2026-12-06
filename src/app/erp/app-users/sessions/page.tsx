@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -35,7 +34,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { format } from 'date-fns';
 
@@ -49,7 +48,8 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 };
 
 export default function LoginSessions() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [search, setSearch] = useState('');
@@ -63,10 +63,11 @@ export default function LoginSessions() {
     setMounted(true);
   }, []);
 
+  // جلب جلسات العملاء - Guarded by userProfile
   const sessionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'loginSessions'), where('role', '==', 'CUSTOMER'));
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 

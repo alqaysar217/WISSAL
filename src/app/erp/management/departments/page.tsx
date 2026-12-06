@@ -77,7 +77,11 @@ export default function DepartmentsManagement() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
 
-  const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const deptsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, 'departments');
+  }, [firestore, userProfile]);
+
   const { data: dynamicDepartments, isLoading } = useCollection(deptsQuery);
 
   const [staffCounts, setStaffCounts] = useState<Record<string, number>>({});
@@ -120,7 +124,7 @@ export default function DepartmentsManagement() {
   }, [dynamicDepartments]);
 
   useEffect(() => {
-    if (allDepts.length > 0 && firestore) {
+    if (allDepts.length > 0 && firestore && userProfile) {
       const fetchCounts = async () => {
         const counts: Record<string, number> = {};
         for (const dept of allDepts) {
@@ -136,7 +140,7 @@ export default function DepartmentsManagement() {
       };
       fetchCounts();
     }
-  }, [allDepts, firestore]);
+  }, [allDepts, firestore, userProfile]);
 
   const filteredDepts = useMemo(() => {
     return allDepts.filter(d => {

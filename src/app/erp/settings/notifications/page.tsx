@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-import { useFirestore, useMemoFirebase } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { 
   doc, 
   onSnapshot, 
@@ -39,6 +38,7 @@ import {
 
 export default function NotificationManagement() {
   const { t, lang } = useERP();
+  const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -63,7 +63,7 @@ export default function NotificationManagement() {
 
   useEffect(() => {
     setMounted(true);
-    if (firestore) {
+    if (firestore && user?.uid) {
       const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
         if (snap.exists()) {
           const data = snap.data();
@@ -75,10 +75,10 @@ export default function NotificationManagement() {
       });
       return () => unsub();
     }
-  }, [firestore]);
+  }, [firestore, user?.uid]);
 
   const handleToggleSetting = async (key: string, value: boolean) => {
-    if (!firestore) return;
+    if (!firestore || !user?.uid) return;
     try {
       await setDoc(doc(firestore, 'settings', 'system'), {
         [key]: value,
@@ -96,7 +96,7 @@ export default function NotificationManagement() {
   };
 
   const handleBroadcast = async (target: 'CUSTOMER' | 'STAFF') => {
-    if (!firestore) return;
+    if (!firestore || !user?.uid) return;
     
     const isCust = target === 'CUSTOMER';
     const title = isCust ? custTitleAr : staffTitleAr;
@@ -126,14 +126,14 @@ export default function NotificationManagement() {
         return;
       }
 
-      // 2. Create Notifications in Batches (Firestore limit 500)
+      // 2. Create Notifications in Batches
       const batch = writeBatch(firestore);
       userSnap.docs.forEach((userDoc) => {
         const notifRef = doc(collection(firestore, 'notifications'));
         batch.set(notifRef, {
           userId: userDoc.id,
           titleAr: title,
-          titleEn: title, // Simplified: using same for both for prototype
+          titleEn: title,
           bodyAr: body,
           bodyEn: body,
           type: isCust ? 'SYSTEM' : 'SECURITY',
@@ -153,7 +153,6 @@ export default function NotificationManagement() {
           : `Circular sent to ${userSnap.size} users successfully.`
       });
 
-      // Clear form
       if (isCust) { setCustTitleAr(''); setCustBodyAr(''); }
       else { setStaffTitleAr(''); setStaffBodyAr(''); }
 
@@ -169,7 +168,6 @@ export default function NotificationManagement() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 max-w-5xl mx-auto pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -183,7 +181,6 @@ export default function NotificationManagement() {
       </div>
 
       <div className="grid grid-cols-1 gap-6">
-        {/* Section 1: Activation Toggles */}
         <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="bg-muted/30 border-b pb-4">
              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
@@ -215,7 +212,6 @@ export default function NotificationManagement() {
           </CardContent>
         </Card>
 
-        {/* Section 2: Broadcast to Customers */}
         <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="bg-muted/10 border-b pb-4">
              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-primary">
@@ -256,7 +252,6 @@ export default function NotificationManagement() {
           </CardContent>
         </Card>
 
-        {/* Section 3: Broadcast to Staff */}
         <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="bg-muted/10 border-b pb-4">
              <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2 text-orange-600">
@@ -298,7 +293,6 @@ export default function NotificationManagement() {
         </Card>
       </div>
 
-      {/* Security Footer Note */}
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm mt-4">
          <div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
             <AlertTriangle className="w-5 h-5 text-orange-500" />

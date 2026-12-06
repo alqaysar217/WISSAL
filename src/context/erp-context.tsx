@@ -60,9 +60,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('wissal_erp_theme', newTheme);
   };
 
-  // 2. Sync AI settings with Firestore
+  // 2. Sync AI settings with Firestore (Guarded by user auth)
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore || !user?.uid) return;
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
@@ -71,10 +71,10 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       }
     });
     return () => unsub();
-  }, [firestore]);
+  }, [firestore, user?.uid]);
 
   const updateSetting = async (key: string, value: boolean) => {
-    if (!firestore) return;
+    if (!firestore || !user?.uid) return;
     await setDoc(doc(firestore, 'settings', 'system'), {
       [key]: value,
       updatedAt: serverTimestamp()
@@ -90,13 +90,16 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   , [user?.uid, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
-  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام
-  const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام (Guarded by user auth)
+  const deptsQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return collection(firestore, 'departments');
+  }, [firestore, user?.uid]);
+  
   const { data: dynamicDepartments } = useCollection(deptsQuery);
 
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    // Standardize to underscores to match Firestore Rules expectations
     const cleanId = id.toLowerCase().trim().replace(/-/g, '_');
     const legacyMap: Record<string, string> = {
       'cards': 'bank_cards',

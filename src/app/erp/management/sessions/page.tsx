@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -51,7 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
 import { format, formatDistance } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -66,7 +65,8 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 };
 
 export default function StaffSessions() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
@@ -82,15 +82,15 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
-  // Fetch only Staff Sessions (exclude CUSTOMER)
+  // Fetch only Staff Sessions (exclude CUSTOMER) - Guarded by userProfile
   const sessionsQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'loginSessions'), where('role', '!=', 'CUSTOMER'));
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
-  // In-memory sorting and filtering to avoid complex composite index errors
+  // In-memory sorting and filtering
   const filteredSessions = useMemo(() => {
     if (!rawSessions) return [];
 
@@ -113,7 +113,7 @@ export default function StaffSessions() {
       .sort((a, b) => {
         const dateA = a.loginTime?.toMillis() || 0;
         const dateB = b.loginTime?.toMillis() || 0;
-        return dateB - dateA; // Newest first
+        return dateB - dateA;
       });
   }, [rawSessions, search, osFilter, dateFrom, dateTo]);
 
@@ -158,7 +158,6 @@ export default function StaffSessions() {
     }
   };
 
-  // Helper to format OS and Browser names correctly
   const formatTechName = (name: string) => {
     if (!name) return t('unknown_device');
     const clean = name.toLowerCase().trim().replace(/\s+/g, '_');
@@ -170,7 +169,6 @@ export default function StaffSessions() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header Area */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-colors">
@@ -183,7 +181,6 @@ export default function StaffSessions() {
         </div>
       </div>
 
-      {/* Info Banner */}
       <div className="shrink-0 p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
          <div className="p-2.5 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
             <ShieldCheck className="w-5 h-5" />
@@ -196,7 +193,6 @@ export default function StaffSessions() {
          </div>
       </div>
 
-      {/* Filter Bar */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[250px] group">
@@ -266,7 +262,6 @@ export default function StaffSessions() {
         </div>
       </div>
 
-      {/* Sessions Table */}
       <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50 transition-colors flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">

@@ -76,7 +76,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser } from '@/firebase';
 import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -84,7 +84,8 @@ import { useToast } from '@/hooks/use-toast';
 type ConfirmAction = 'BAN' | 'ACTIVATE' | 'VERIFY' | 'UNVERIFY' | 'DELETE' | null;
 
 export default function CustomerAccounts() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   
@@ -109,11 +110,11 @@ export default function CustomerAccounts() {
     setMounted(true);
   }, []);
 
-  // جلب كافة المستخدمين بدور "عميل"
+  // جلب كافة المستخدمين بدور "عميل" - Guarded by userProfile
   const customersQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'CUSTOMER'));
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   const { data: customers, isLoading } = useCollection(customersQuery);
 
@@ -404,7 +405,6 @@ export default function CustomerAccounts() {
         </div>
       </Card>
 
-      {/* بطاقة بيانات العميل التقنية المنظمة */}
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
         <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-2xl bg-card transition-colors">
           <div className="bg-premium-gradient p-8 text-white relative">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -75,32 +74,45 @@ import {
   useMemoFirebase, 
   addDocumentNonBlocking, 
   updateDocumentNonBlocking,
-  moveToTrash 
+  moveToTrash,
+  useUser 
 } from '@/firebase';
 import { collection, query, where, serverTimestamp, doc } from 'firebase/firestore';
 import { format } from 'date-fns';
 
 export default function ShiftsManagement() {
   const { t, lang, userProfile, getDeptName } = useERP();
+  const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. Data Fetching (Real-time)
-  const shiftsQuery = useMemoFirebase(() => collection(firestore, 'shifts'), [firestore]);
+  // 1. Data Fetching (Real-time) - Guarded by userProfile
+  const shiftsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, 'shifts');
+  }, [firestore, userProfile]);
+  
   const { data: shifts, isLoading: isShiftsLoading } = useCollection(shiftsQuery);
 
-  const assignmentsQuery = useMemoFirebase(() => collection(firestore, 'shiftAssignments'), [firestore]);
+  const assignmentsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, 'shiftAssignments');
+  }, [firestore, userProfile]);
+  
   const { data: assignments, isLoading: isAssignmentsLoading } = useCollection(assignmentsQuery);
 
-  const staffQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']))
-  , [firestore]);
+  const staffQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return query(collection(firestore, 'users'), where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'SUPPORT', 'TOP_MANAGEMENT']));
+  }, [firestore, userProfile]);
+  
   const { data: staffList } = useCollection(staffQuery);
 
   // 2. Local UI State
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isEditAssignOpen, setIsEditAssignOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
@@ -126,7 +138,7 @@ export default function ShiftsManagement() {
 
   // 3. Logic Handlers
   const handleAddShift = () => {
-    if (!newShiftNameAr || !newShiftNameEn) return;
+    if (!newShiftNameAr || !newShiftNameEn || !firestore) return;
     
     addDocumentNonBlocking(collection(firestore, 'shifts'), {
       nameAr: newShiftNameAr,
@@ -147,7 +159,7 @@ export default function ShiftsManagement() {
   };
 
   const handleAssignStaff = () => {
-    if (!selectedStaff || !selectedShift) return;
+    if (!selectedStaff || !selectedShift || !firestore) return;
 
     addDocumentNonBlocking(collection(firestore, 'shiftAssignments'), {
       staffId: selectedStaff.id,
@@ -174,7 +186,7 @@ export default function ShiftsManagement() {
   };
 
   const handleUpdateAssignment = () => {
-    if (!editingAssignment || !selectedShift || !selectedStaff) return;
+    if (!editingAssignment || !selectedShift || !selectedStaff || !firestore) return;
 
     const docRef = doc(firestore, 'shiftAssignments', editingAssignment.id);
     updateDocumentNonBlocking(docRef, {
@@ -311,7 +323,6 @@ export default function ShiftsManagement() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-8 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header Area */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -334,7 +345,6 @@ export default function ShiftsManagement() {
         </div>
       </div>
 
-      {/* 1. Shifts Grid (Settings) */}
       <div className="shrink-0 grid grid-cols-1 lg:grid-cols-2 gap-4">
         {shifts && shifts.length > 0 ? shifts.map((shift) => {
           const currentStaffCount = assignments?.filter(a => a.shiftId === shift.id).length || 0;
@@ -381,7 +391,6 @@ export default function ShiftsManagement() {
         )}
       </div>
 
-      {/* 2. Assignments Log (Activity) */}
       <div className="flex-1 flex flex-col min-h-0 space-y-4">
          <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
@@ -389,7 +398,6 @@ export default function ShiftsManagement() {
             </h2>
          </div>
 
-         {/* Activity Filter Bar */}
          <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[250px] group">
                <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
@@ -536,7 +544,6 @@ export default function ShiftsManagement() {
          </Card>
       </div>
 
-      {/* Dialogs */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-premium-gradient p-6 text-white relative">
@@ -589,7 +596,6 @@ export default function ShiftsManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog: Assign Staff to Shift */}
       <Dialog open={isAssignOpen} onOpenChange={setIsAssignOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-premium-gradient p-6 text-white relative">
@@ -676,7 +682,6 @@ export default function ShiftsManagement() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Confirmation Alert */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent 
           className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
@@ -717,4 +722,3 @@ export default function ShiftsManagement() {
     </div>
   );
 }
-

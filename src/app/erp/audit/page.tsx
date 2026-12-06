@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -49,11 +48,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { format } from 'date-fns';
 
-// أنواع العمليات الرقابية المعتمة في النظام
 const actionTypes = [
   'LOGIN', 
   'UPDATE_COMPLAINT', 
@@ -66,7 +64,8 @@ const actionTypes = [
 ];
 
 export default function AuditLog() {
-  const { t, lang } = useERP();
+  const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
@@ -80,11 +79,11 @@ export default function AuditLog() {
     setMounted(true);
   }, []);
 
-  // جلب سجلات الرقابة الحقيقية من Firestore
+  // جلب سجلات الرقابة - Guarded by userProfile
   const auditQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'auditLogs'), orderBy('createdAt', 'desc'));
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   const { data: rawLogs, isLoading } = useCollection(auditQuery);
 
@@ -149,7 +148,6 @@ export default function AuditLog() {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-colors">
@@ -164,7 +162,6 @@ export default function AuditLog() {
         </div>
       </div>
 
-      {/* Unified Filters Bar */}
       <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           
@@ -246,7 +243,6 @@ export default function AuditLog() {
         </div>
       </div>
 
-      {/* Audit Table */}
       <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl border border-border/50 transition-colors flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">

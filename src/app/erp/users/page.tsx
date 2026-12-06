@@ -25,7 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
-import { useFirestore, useCollection, useMemoFirebase, moveToTrash, useAuth } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, moveToTrash, useAuth, useUser } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -57,6 +57,7 @@ import { format } from 'date-fns';
 
 export default function UsersManagement() {
   const { t, lang, getDeptName, userProfile } = useERP();
+  const { user } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
   const { toast } = useToast();
@@ -75,12 +76,12 @@ export default function UsersManagement() {
   const [userToDelete, setUserToDelete] = useState<any>(null);
 
   const staffQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
+    if (!firestore || !userProfile) return null;
     return query(
       collection(firestore, 'users'), 
       where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
     );
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   const { data: staff, isLoading } = useCollection(staffQuery);
 

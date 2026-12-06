@@ -72,7 +72,8 @@ import {
   setDocumentNonBlocking,
   addDocumentNonBlocking,
   updateDocumentNonBlocking,
-  moveToTrash
+  moveToTrash,
+  useUser
 } from '@/firebase';
 import { doc, collection, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -90,6 +91,7 @@ type ConfirmActionType = 'DELETE' | 'ACTIVATE' | 'DEACTIVATE' | null;
 
 export default function KnowledgeBase() {
   const { t, lang, userProfile } = useERP();
+  const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -115,8 +117,11 @@ export default function KnowledgeBase() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Firestore Sync
-  const sourceRef = useMemoFirebase(() => doc(firestore, 'settings', 'knowledge'), [firestore]);
+  // Firestore Sync - Guarded by userProfile
+  const sourceRef = useMemoFirebase(() => 
+    (firestore && userProfile) ? doc(firestore, 'settings', 'knowledge') : null
+  , [firestore, userProfile]);
+  
   const { data: sourceData, isLoading: isSourceLoading } = useDoc(sourceRef);
   const [localSourceText, setLocalSourceText] = useState('');
 
@@ -126,9 +131,11 @@ export default function KnowledgeBase() {
     }
   }, [sourceData]);
 
-  const faqsQuery = useMemoFirebase(() => 
-    query(collection(firestore, 'faqs'), orderBy('createdAt', 'desc'))
-  , [firestore]);
+  const faqsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return query(collection(firestore, 'faqs'), orderBy('createdAt', 'desc'));
+  }, [firestore, userProfile]);
+
   const { data: realFaqs, isLoading: isFaqsLoading } = useCollection<FAQItem>(faqsQuery);
 
   useEffect(() => {
@@ -151,7 +158,7 @@ export default function KnowledgeBase() {
   }, [realFaqs, searchTerm, dateFrom, dateTo]);
 
   const handleSaveKnowledge = async () => {
-    if (!firestore) return;
+    if (!firestore || !sourceRef) return;
     setIsSavingSource(true);
     try {
       await setDocumentNonBlocking(sourceRef, {
@@ -230,7 +237,6 @@ export default function KnowledgeBase() {
       className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" 
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      {/* Header (Sticky) */}
       <div className="shrink-0 bg-background z-50 border-b border-border/50 pb-3">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
@@ -256,7 +262,6 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* Control Toolbar (Sticky) */}
       <div className="shrink-0 bg-card/80 backdrop-blur-md border-b sticky top-0 z-40 py-2">
         <div className="flex flex-col md:flex-row items-center gap-3">
           <div className={cn("flex items-center gap-2 flex-1 w-full", isRtl ? "order-1" : "order-2")}>
@@ -319,7 +324,6 @@ export default function KnowledgeBase() {
         </div>
       </div>
 
-      {/* Content Area */}
       <div className="flex-1 overflow-hidden min-h-0 bg-muted/5 relative h-full">
         <TabsContent value="faq" forceMount className="m-0 h-full border-none outline-none focus-visible:ring-0 flex flex-col data-[state=inactive]:hidden">
           <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
@@ -408,7 +412,6 @@ export default function KnowledgeBase() {
         </TabsContent>
       </div>
 
-      {/* FAQ Editor Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-xl rounded-md border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white relative">
@@ -435,7 +438,6 @@ export default function KnowledgeBase() {
         </DialogContent>
       </Dialog>
 
-      {/* Confirmation Dialog */}
       <AlertDialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
         <AlertDialogContent className="max-w-[340px] rounded-xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
            <div className={cn("p-6 text-white flex flex-col items-center text-center gap-4", confirmType === 'DELETE' ? "bg-gradient-to-br from-red-600 to-red-800" : "bg-premium-gradient")}>
