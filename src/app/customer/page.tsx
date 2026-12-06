@@ -114,8 +114,14 @@ export default function CustomerHome() {
           <Link href="/customer/ai">
             <Card className="bg-white/80 dark:bg-card/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
-                <div className="relative w-14 h-14">
-                  <Image src={placeholderImages.aiChatIcon.src} alt="Wissal AI" fill className="object-contain" />
+                <div className="relative w-16 h-16">
+                  <Image 
+                    src={placeholderImages.aiChatIcon.src} 
+                    alt="Wissal AI" 
+                    fill 
+                    unoptimized 
+                    className="object-contain" 
+                  />
                 </div>
                 <h3 className="font-bold text-[13px]">{t('wissal_ai_nav')}</h3>
               </CardContent>
@@ -124,8 +130,14 @@ export default function CustomerHome() {
           <Link href="/customer/complaints">
             <Card className="bg-white/80 dark:bg-card/80 backdrop-blur-sm border-none shadow-sm hover:shadow-md transition-all h-full active:scale-[0.97] overflow-hidden rounded-md border border-primary/5">
               <CardContent className="p-4 flex flex-col items-center gap-3 text-center">
-                <div className="relative w-14 h-14">
-                  <Image src={placeholderImages.callCenterIcon.src} alt="Complaints List" fill className="object-contain" />
+                <div className="relative w-16 h-16">
+                  <Image 
+                    src={placeholderImages.callCenterIcon.src} 
+                    alt="Complaints List" 
+                    fill 
+                    unoptimized 
+                    className="object-contain" 
+                  />
                 </div>
                 <h3 className="font-bold text-[13px]">{t('follow_up_complaints')}</h3>
               </CardContent>

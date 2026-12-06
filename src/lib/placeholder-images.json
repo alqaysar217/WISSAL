@@ -12,16 +12,16 @@
     "hint": "bank logo landscape"
   },
   "aiChatIcon": {
-    "src": "/ai-chat.png",
+    "src": "/ai.gif",
     "width": 512,
     "height": 512,
-    "hint": "ai robot chat icon"
+    "hint": "animated ai robot chat icon"
   },
   "callCenterIcon": {
-    "src": "/call-center.png",
+    "src": "/complaints.gif",
     "width": 512,
     "height": 512,
-    "hint": "call center support icon"
+    "hint": "animated complaints tracking icon"
   },
   "logo": {
     "src": "/logo.png",
