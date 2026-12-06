@@ -31,46 +31,23 @@ type Message = {
   time: string;
 };
 
-const ALL_SUGGESTIONS = [
+// الأسئلة الاحتياطية في حال كانت قاعدة البيانات فارغة تماماً
+const FALLBACK_SUGGESTIONS = [
   "كيف أفتح حساباً بنكياً جديداً؟",
   "ما هي أنواع البطاقات المتوفرة؟",
-  "كيف أحمي حسابي من الاحتيال؟",
   "ما هي مواعيد عمل الفروع؟",
   "كيف أحصل على تمويل شخصي؟",
   "ما هي خدمة بن دول باي؟",
-  "كيف أحول مبالغ دولياً؟",
-  "ما هي شروط التمويل العقاري؟",
-  "كيف أفعل بطاقتي الصراف؟",
-  "أريد كشف حساب إلكتروني.",
-  "ما هي مميزات الحساب الجاري؟",
-  "كيف أتواصل مع خدمة العملاء؟",
-  "هل يوجد فرع في المكلا؟",
-  "ما هي رسوم التحويل المحلي؟",
-  "كيف أحدث بياناتي الشخصية؟",
-  "ما هي خدمة الرسائل القصيرة؟",
-  "أريد حجز موعد في الفرع.",
-  "كيف أطلب دفتر شيكات؟"
+  "كيف أتواصل مع خدمة العملاء؟"
 ];
 
-const ALL_SUGGESTIONS_EN = [
+const FALLBACK_SUGGESTIONS_EN = [
   "How can I open a new bank account?",
   "What types of cards are available?",
-  "How do I protect my account from fraud?",
   "What are the branch working hours?",
   "How can I get a personal loan?",
   "What is Bin Dowal Pay service?",
-  "How do I transfer money internationally?",
-  "What are the real estate finance conditions?",
-  "How do I activate my ATM card?",
-  "I want an electronic bank statement.",
-  "What are the features of a current account?",
-  "How do I contact customer service?",
-  "Is there a branch in Mukalla?",
-  "What are the local transfer fees?",
-  "How do I update my personal info?",
-  "What is the SMS notification service?",
-  "I want to book a branch appointment.",
-  "How can I order a checkbook?"
+  "How do I contact customer service?"
 ];
 
 export default function AIChat() {
@@ -104,11 +81,19 @@ export default function AIChat() {
   const faqsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'faqs'), where('status', '==', 'active')) : null, [firestore]);
   const { data: faqs } = useCollection(faqsQuery);
 
+  // استخراج الأسئلة فقط من قاعدة البيانات لتظهر في الاقتراحات السريعة
+  const dynamicSuggestions = useMemo(() => {
+    if (faqs && faqs.length > 0) {
+      return faqs.map(f => f.question);
+    }
+    return isRtl ? FALLBACK_SUGGESTIONS : FALLBACK_SUGGESTIONS_EN;
+  }, [faqs, isRtl]);
+
   const bankContext = useMemo(() => {
     let ctx = "";
     if (knowledge?.sourceText) ctx += `\n[سياسات البنك]:\n${knowledge.sourceText}\n`;
     if (faqs && faqs.length > 0) {
-      ctx += `\n[الأسئلة الشائعة]:\n`;
+      ctx += `\n[الأسئلة الشائعة من قاعدة البيانات]:\n`;
       faqs.forEach(f => ctx += `- س: ${f.question}\n  ج: ${f.answer}\n`);
     }
     return ctx;
@@ -175,7 +160,6 @@ export default function AIChat() {
         content: m.text
       }));
 
-      // استدعاء المحرك المباشر مع تمرير سياق البنك الحقيقي
       const { response } = await bankingInquiry({ 
         message: textToSend, 
         history,
@@ -203,8 +187,6 @@ export default function AIChat() {
       setIsLoading(false);
     }
   };
-
-  const currentSuggestions = isRtl ? ALL_SUGGESTIONS : ALL_SUGGESTIONS_EN;
 
   if (isCheckingSettings) {
     return (
@@ -288,13 +270,13 @@ export default function AIChat() {
             <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
                <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
             </p>
-            {currentSuggestions.slice(0, visibleCount).map((s) => (
+            {dynamicSuggestions.slice(0, visibleCount).map((s) => (
               <button key={s} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
                 <span className="flex-1">{s}</span>
                 <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
               </button>
             ))}
-            {visibleCount < currentSuggestions.length && (
+            {visibleCount < dynamicSuggestions.length && (
               <button 
                 onClick={() => setVisibleCount(prev => prev + 6)}
                 className="flex items-center justify-center p-3.5 text-[11px] font-black text-primary hover:bg-primary/5 rounded-xl border border-dashed border-primary/20 mt-2 transition-all active:scale-[0.98] gap-2 uppercase tracking-widest"
