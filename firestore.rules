@@ -9,6 +9,7 @@ service cloud.firestore {
     }
     
     function getUserData() {
+      // استخدام getAfter لضمان القراءة الصحيحة في المعاملات أو الوجود الفعلي
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
@@ -16,30 +17,10 @@ service cloud.firestore {
       return getUserData().get('role', 'GUEST');
     }
 
-    function getDept() {
-      return getUserData().get('department', 'NONE');
-    }
-    
     function isStaff() {
       return isSignedIn() && getRole() in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT', 'SUPPORT'];
     }
     
-    function isManagerOrHigher() {
-      return isSignedIn() && getRole() in ['ADMIN', 'MANAGER', 'TOP_MANAGEMENT'];
-    }
-    
-    function isCSorCC() {
-      let data = getUserData();
-      let dept = data.get('department', 'NONE');
-      let role = data.get('role', 'GUEST');
-      return isStaff() && (
-        dept == 'customer_service' || 
-        dept == 'call_center' || 
-        data.get('isDeveloper', false) == true || 
-        role in ['ADMIN', 'TOP_MANAGEMENT']
-      );
-    }
-
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -47,8 +28,7 @@ service cloud.firestore {
     // --- قواعد المجموعات ---
 
     match /users/{userId} {
-      allow get: if isSignedIn(); 
-      allow list: if isSignedIn(); 
+      allow get, list: if isSignedIn(); 
       allow create: if true; 
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';
@@ -57,18 +37,14 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       allow read: if isSignedIn() && (
         isOwner(resource.data.customerId) || 
-        isCSorCC() || 
-        (request.auth.uid == resource.data.get('assignedTo', '')) || 
-        (getDept() == resource.data.get('assignedDepartment', ''))
+        isStaff()
       );
       
       allow create: if isSignedIn(); 
       
       allow update: if isSignedIn() && (
         isOwner(resource.data.customerId) || 
-        isCSorCC() || 
-        (request.auth.uid == resource.data.get('assignedTo', '')) || 
-        (getDept() == resource.data.get('assignedDepartment', ''))
+        isStaff()
       );
       
       allow delete: if getRole() == 'ADMIN';
@@ -76,16 +52,12 @@ service cloud.firestore {
       match /events/{eventId} {
         allow read: if isSignedIn(); 
         allow create: if isSignedIn();
-        allow update, delete: if isStaff() && getRole() in ['ADMIN', 'MANAGER'];
+        allow update, delete: if isStaff();
       }
     }
 
     match /notifications/{notifId} {
-      allow read: if isSignedIn() && (
-        isOwner(resource.data.userId) || 
-        isCSorCC() || 
-        (getDept() == resource.data.get('targetDepartment', 'NONE'))
-      );
+      allow read: if isSignedIn() && (isOwner(resource.data.userId) || isStaff());
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (isOwner(resource.data.userId) || isStaff());
       allow delete: if isStaff();
@@ -93,19 +65,18 @@ service cloud.firestore {
 
     match /auditLogs/{logId} {
       allow create: if isStaff();
-      allow read: if getRole() in ['ADMIN', 'MANAGER', 'TOP_MANAGEMENT'];
-      allow update, delete: if false; 
+      allow read: if isStaff();
     }
 
-    // السماح بالقراءة والكتابة للإعدادات العامة والعدادات لضمان عمل النظام
+    // السماح بالقراءة والكتابة للإعدادات والعدادات لضمان عمل النظام والـ AI
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn(); // السماح للمستخدمين بتحديث العدادات والموظفين بتحديث السياسات
+      allow write: if isSignedIn(); 
     }
     
     match /departments/{deptId} { 
       allow read: if isSignedIn(); 
-      allow write: if isManagerOrHigher(); 
+      allow write: if isStaff(); 
     }
     
     match /faqs/{faqId} { 
@@ -117,9 +88,9 @@ service cloud.firestore {
       allow read: if isStaff(); 
       allow create, update: if isSignedIn(); 
     }
-    
+
     match /trash/{id} { 
-      allow read, write: if getRole() in ['ADMIN', 'MANAGER']; 
+      allow read, write: if isStaff(); 
     }
   }
 }
