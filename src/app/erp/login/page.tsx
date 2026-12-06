@@ -14,8 +14,7 @@ import {
   ShieldCheck,
   Sun,
   Moon,
-  AlertCircle,
-  Terminal
+  AlertCircle
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -29,7 +28,6 @@ import { logAuditAction } from '@/firebase/non-blocking-updates';
 export default function ERPLoginPage() {
   const router = useRouter();
   const { theme, toggleTheme, userProfile } = useERP();
-  const { user: authUser } = useUser();
   const auth = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -118,23 +116,6 @@ export default function ERPLoginPage() {
         setError(err.message || 'حدث خطأ أثناء تسجيل الدخول.');
       }
       setLoading(false);
-    }
-  };
-
-  const handleDeveloperAccess = async () => {
-    if (!authUser || !firestore) {
-      setError('يرجى تسجيل الدخول أولاً كمسؤول.');
-      return;
-    }
-    
-    const userDoc = await getDoc(doc(firestore, 'users', authUser.uid));
-    const userData = userDoc.data();
-
-    if (userData?.role === 'ADMIN' || userData?.isDeveloper) {
-      await recordLoginSession(authUser.uid, userData);
-      router.replace('/erp');
-    } else {
-      setError('حسابك الحالي لا يملك صلاحية المطور.');
     }
   };
 
@@ -236,20 +217,6 @@ export default function ERPLoginPage() {
                   className="w-full h-12 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>دخول الموظفين <ShieldCheck className="w-5 h-5" /></>}
-                </Button>
-
-                <div className="relative py-2">
-                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border opacity-20" /></div>
-                  <div className="relative flex justify-center text-[10px] uppercase"><span className={cn("px-4 font-black tracking-widest", isDark ? "bg-slate-900 text-muted-foreground" : "bg-white text-muted-foreground")}>خيار المطور</span></div>
-                </div>
-
-                <Button 
-                  type="button"
-                  onClick={handleDeveloperAccess}
-                  variant="outline"
-                  className="w-full h-12 border-primary/20 text-primary font-black text-xs rounded-xl hover:bg-primary/5 gap-2 uppercase"
-                >
-                  <Terminal className="w-4 h-4" /> الدخول عبر صلاحيات المطور
                 </Button>
               </div>
             </form>
