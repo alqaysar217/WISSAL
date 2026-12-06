@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Search, RotateCcw } from 'lucide-react';
+import { Bell, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -35,13 +35,16 @@ export function Header() {
             "flex flex-col justify-center",
             isRtl ? "text-right" : "text-left"
           )}>
-            <span className={cn(
-              "text-[18px] font-black tracking-tight leading-none uppercase text-primary",
-              !isRtl && "font-sans"
-            )}>
-              {isRtl ? 'وصال' : 'WISSAL'}
-            </span>
-            <span className="text-[7px] font-bold text-muted-foreground uppercase tracking-widest leading-none mt-1 opacity-60">
+            <div className="flex items-end gap-1.5 leading-none mb-1">
+               <span className={cn(
+                 "text-[18px] font-black tracking-tight text-primary",
+                 !isRtl && "font-sans"
+               )}>
+                 {isRtl ? 'وصال' : 'WISSAL'}
+               </span>
+               <span className="w-1.5 h-1.5 bg-primary rounded-full mb-1 opacity-20" />
+            </div>
+            <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none opacity-60">
               {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
             </span>
           </div>
@@ -49,14 +52,6 @@ export function Header() {
         
         {/* Utilities Container */}
         <div className="flex items-center gap-1">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="rounded-md w-8 h-8 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors"
-            onClick={() => window.location.reload()}
-          >
-            <RotateCcw className="w-4 h-4" />
-          </Button>
           <Button variant="ghost" size="icon" className="rounded-md w-8 h-8 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
             <Search className="w-4 h-4" />
           </Button>
