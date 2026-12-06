@@ -24,6 +24,7 @@ type Message = {
   sender: 'AI' | 'USER';
   text: string;
   time: string;
+  isError?: boolean;
 };
 
 export default function AIChat() {
@@ -40,15 +41,17 @@ export default function AIChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    // الترحيب الأولي
+    // الترحيب الأولي الاحترافي
     setMessages([{
       id: 'welcome',
       sender: 'AI',
-      text: isRtl ? "مرحباً بك في **وصال الذكي**! أنا مساعدك المصرفي الرسمي لبنك بن دول. كيف يمكنني خدمتك اليوم؟" : "Welcome to **Wissal AI**! How can I help you today?",
+      text: isRtl 
+        ? "مرحباً بك في **وصال الذكي**! أنا مساعدك المصرفي الرسمي لـ بنك بن دول. يسعدني الإجابة على استفساراتك بناءً على سياسات البنك المعتمدة. كيف يمكنني خدمتك اليوم؟" 
+        : "Welcome to **Wissal AI**! I am your official banking assistant for Bin Dowal Bank. How can I help you today?",
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }]);
 
-    // فحص حالة النظام
+    // مراقبة حالة تفعيل المساعد من الإعدادات
     if (!firestore) return;
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
@@ -81,7 +84,7 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      const history = messages.filter(m => m.id !== 'welcome').map(m => ({
+      const history = messages.filter(m => m.id !== 'welcome' && !m.isError).map(m => ({
         role: (m.sender === 'AI' ? 'model' : 'user') as any,
         content: m.text
       }));
@@ -92,15 +95,19 @@ export default function AIChat() {
         id: (Date.now() + 1).toString(),
         sender: 'AI',
         text: result.response,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isError: result.isError
       };
       setMessages(prev => [...prev, aiMsg]);
     } catch (e: any) {
       setMessages(prev => [...prev, {
         id: 'err',
         sender: 'AI',
-        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة. يرجى المحاولة لاحقاً.' : '**Error:** Connection issue.',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        text: isRtl 
+          ? `**معذرة:** حدث خطأ تقني غير متوقع. \n\n التفاصيل: ${e.message || 'فشل الاتصال'}` 
+          : `**Error:** An unexpected error occurred. \n\n Details: ${e.message}`,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isError: true
       }]);
     } finally {
       setIsLoading(false);
@@ -126,7 +133,7 @@ export default function AIChat() {
     <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden transition-colors" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="bg-hex-pattern" />
 
-      {/* Chat Header inside the page */}
+      {/* Header */}
       <div className="shrink-0 p-3 border-b bg-card/50 backdrop-blur-md flex items-center justify-between z-20">
          <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-premium-gradient flex items-center justify-center shadow-lg shadow-primary/20">
@@ -142,7 +149,8 @@ export default function AIChat() {
          </Button>
       </div>
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-6 pb-32 pt-4 relative z-10 custom-scrollbar">
+      {/* Chat Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-6 pb-32 pt-4 relative z-10 custom-scrollbar">
         {messages.map((msg) => (
           <div key={msg.id} className={cn("flex items-start gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300", msg.sender === 'USER' ? "flex-row-reverse" : "")}>
             <div className={cn(
@@ -152,10 +160,14 @@ export default function AIChat() {
               {msg.sender === 'USER' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
             </div>
             <div className={cn(
-              "p-4 rounded-2xl shadow-sm max-w-[85%] border",
-              msg.sender === 'USER' ? "bg-primary text-white border-transparent rounded-tl-none rtl:rounded-tr-none ltr:rounded-tl-none" : "bg-card border-border text-foreground rounded-tr-none rtl:rounded-tl-none ltr:rounded-tr-none"
+              "p-4 rounded-2xl shadow-sm max-w-[85%] border transition-all",
+              msg.sender === 'USER' 
+                ? "bg-primary text-white border-transparent rounded-tl-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
+                : msg.isError 
+                  ? "bg-red-50 border-red-200 text-red-900 rounded-tr-none rtl:rounded-tl-none ltr:rounded-tr-none"
+                  : "bg-card border-border text-foreground rounded-tr-none rtl:rounded-tl-none ltr:rounded-tr-none"
             )}>
-              <div className="markdown-body">
+              <div className="markdown-body text-[13px] sm:text-[14px]">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
               </div>
               <span className={cn("text-[9px] mt-2 block opacity-40 font-bold", msg.sender === 'USER' ? "text-white/70" : "text-muted-foreground")}>{msg.time}</span>
@@ -173,8 +185,10 @@ export default function AIChat() {
             </div>
           </div>
         )}
+        <div ref={scrollRef} />
       </div>
 
+      {/* Input Form */}
       <div className="fixed bottom-0 left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-xl z-[70]">
         <div className="max-w-md mx-auto">
           <div className="flex gap-2 p-1.5 bg-card border border-primary/10 rounded-2xl h-14 items-center shadow-xl shadow-primary/5 focus-within:border-primary/40 transition-all">
