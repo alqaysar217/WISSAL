@@ -1,62 +1,76 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - بنية Genkit 1.x الرسمية (Flow + Prompt).
+ * @fileOverview محرك "وصال الذكي" - بنية Genkit 1.x المُصلحة لتعمل مع Gemma ومفتاح ديناميكي.
  */
 
-import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { genkit, z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const BankingInquiryInputSchema = z.object({
   message: z.string(),
-  history: z.array(z.object({
-    role: z.enum(['user', 'model']),
-    content: z.string()
-  })).optional()
+  apiKey: z.string().optional(),
+  modelName: z.string().optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'model']),
+        content: z.string(),
+      })
+    )
+    .optional(),
 });
 
-const BankingInquiryOutputSchema = z.object({
-  response: z.string()
-});
+export async function bankingInquiry(input: z.infer<typeof BankingInquiryInputSchema>) {
+  // تنقية المفتاح من أي شوائب (علامات تنصيص أو مسافات) بشكل عدواني
+  const rawKey = (input.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || '').trim();
+  const activeKey = rawKey.replace(/['"\s\t\n\r]/g, '').trim();
 
-/**
- * تعريف الـ Prompt باستخدام Handlebars لضمان استقرار Gemma.
- */
-const inquiryPrompt = ai.definePrompt({
-  name: 'bankingInquiryPrompt',
-  input: { schema: BankingInquiryInputSchema },
-  output: { schema: BankingInquiryOutputSchema },
-  prompt: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول. 
+  if (!activeKey) {
+    return {
+      response: '[خطأ في الإعداد]: يرجى التأكد من وجود مفتاح Google AI Studio في الإعدادات.',
+    };
+  }
+
+  try {
+    // تهيئة Genkit بالمفتاح المنظف وبالمكتبة الصحيحة
+    const dynamicAi = genkit({
+      plugins: [googleAI({ apiKey: activeKey })],
+    });
+
+    const selectedModel = input.modelName || 'googleai/gemma-2-9b-it';
+
+    const historyText =
+      input.history && input.history.length > 0
+        ? `سجل المحادثة السابق:\n${input.history
+            .map((m) => `- ${m.role === 'user' ? 'العميل' : 'وصال'}: ${m.content}`)
+            .join('\n')}\n\n`
+        : '';
+
+    const fullPrompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول.
 مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
 أجب دائماً باللغة العربية بأسلوب واضح ومبسط ومختصر.
+ممنوع استخدام الرموز التعبيرية (الإيموجي) نهائياً في الرد.
 
-{{#if history}}
-سجل المحادثة السابق:
-{{#each history}}
-- {{role}}: {{content}}
-{{/each}}
-{{/if}}
+${historyText}سؤال العميل الحالي: ${input.message}`;
 
-سؤال العميل الحالي: {{message}}`
-});
+    const { text } = await dynamicAi.generate({
+      model: selectedModel,
+      prompt: fullPrompt,
+      config: {
+        temperature: 0.1,
+        maxOutputTokens: 2000,
+      },
+    });
 
-/**
- * الدالة الرئيسية المستدعاة من الواجهات.
- */
-export async function bankingInquiry(input: z.infer<typeof BankingInquiryInputSchema>) {
-  try {
-    // استدعاء الموديل مباشرة لضمان أقل قدر من التعقيد البرمجي
-    const { output } = await inquiryPrompt(input);
-    
-    if (!output || !output.response) {
-      throw new Error("الموديل لم يرجع أي إجابة نصية.");
+    if (!text || !text.trim()) {
+      throw new Error('الموديل لم يرجع أي إجابة نصية.');
     }
 
-    return output;
+    return { response: text.trim() };
   } catch (error: any) {
     console.error('AI Request Failed:', error);
-    // إرجاع الخطأ التقني الصريح لصفحة الاختبار للتشخيص
-    return { 
-      response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك جيما'}` 
+    return {
+      response: `[خطأ تقني للتشخيص]: ${error.message || 'فشل الاتصال بمحرك الذكاء الاصطناعي'}`,
     };
   }
 }
