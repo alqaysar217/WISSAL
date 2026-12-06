@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - متوافق تماماً مع Gemma و Genkit 1.x.
+ * @fileOverview محرك "وصال الذكي" - نسخة تشخيصية لنموذج جيما.
  */
 
 import { ai } from '@/ai/genkit';
@@ -9,7 +9,7 @@ import { z } from 'genkit';
 const BankingInquiryInputSchema = z.object({
   message: z.string(),
   history: z.array(z.object({
-    role: z.enum(['user', 'assistant', 'model']), // قبول assistant للتحويل
+    role: z.enum(['user', 'model']),
     content: z.string()
   })).optional()
 });
@@ -31,37 +31,37 @@ const bankingInquiryFlow = ai.defineFlow(
     outputSchema: BankingInquiryOutputSchema,
   },
   async (input) => {
-    // تحويل سجل المحادثة لتنسيق Gemma المعتمد (user/model)
-    // CRITICAL: Gemma only accepts 'user' and 'model'
+    // تنسيق الرسائل لنموذج جيما (Gemma)
     const messages: any[] = (input.history || []).map(m => ({
-      role: m.role === 'assistant' ? 'model' : m.role,
+      role: m.role,
       content: [{ text: m.content }]
     }));
 
     try {
+      // استخدام توليد مباشر بدون 'system' instructions إذا كان الموديل يتحسس منها
       const result = await ai.generate({
         model: 'googleai/gemma-2-9b-it',
-        system: `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". 
-مهمتك مساعدة العملاء بمعلومات دقيقة حول الحسابات، البطاقات، الحوالات، ومواقع الفروع.
-قواعد صارمة:
-- لا تعطي وعوداً مالية.
-- لا تؤكد حالة الحوالات الحية.
-- في حالات الاختراق، اطلب انتظار الفريق البشري.
-- الإجابة يجب أن تكون باللغة العربية بلهجة مهذبة ومختصرة.`,
         messages: [
+          { role: 'user', content: [{ text: 'أنت مساعد بنك بن دول الإسلامي. أجب باختصار.' }] },
+          { role: 'model', content: [{ text: 'مفهوم، أنا في الخدمة.' }] },
           ...messages,
           { role: 'user', content: [{ text: input.message }] }
         ],
         config: {
-          temperature: 0.1,
+          temperature: 0.0, // دقة مطلقة
         }
       });
 
-      return { response: result.text || "لم أتمكن من استيعاب طلبك حالياً." };
+      if (!result.text) {
+        throw new Error("الموديل أعاد استجابة فارغة (Empty Response)");
+      }
+
+      return { response: result.text };
     } catch (error: any) {
-      console.error('Gemma Execution Error:', error);
+      console.error('Gemma Detailed Error:', error);
+      // إعادة الخطأ الحقيقي للواجهة للتشخيص
       return { 
-        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. تم إخطار فريق الدعم لمراجعة استفسارك يدوياً." 
+        response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'خطأ غير معروف في Genkit'}` 
       };
     }
   }
