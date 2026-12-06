@@ -16,7 +16,8 @@ service cloud.firestore {
     }
     
     function isStaff() {
-      return isSignedIn() && getUserData().role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
+      let role = getUserData().role;
+      return isSignedIn() && (role == 'EMPLOYEE' || role == 'MANAGER' || role == 'ADMIN' || role == 'TOP_MANAGEMENT');
     }
 
     function isOwner(userId) {
@@ -25,49 +26,53 @@ service cloud.firestore {
 
     // 1. حسابات المستخدمين
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn(); // الموظفون يقرأون الكل والعميل يقرأ نفسه (يتم الفلترة في الكود)
       allow write: if isOwner(userId) || isRole('ADMIN');
     }
 
     // 2. البلاغات والشكاوى
     match /complaints/{complaintId} {
-      // العميل يرى بلاغاته فقط، الموظف يرى بلاغات قسمه أو كل شيء إذا كان مدير/أدمن
-      allow read: if isOwner(resource.data.customerId) || 
-                  isRole('ADMIN') || 
-                  isRole('TOP_MANAGEMENT') ||
-                  (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
-                  (isStaff() && getUserData().department in ['customer_service', 'call_center']);
+      // العميل يرى بلاغاته فقط، الموظف يرى بلاغات قسمه أو كل شيء إذا كان إدارياً
+      allow read: if isSignedIn() && (
+        isOwner(resource.data.customerId) || 
+        isRole('ADMIN') || 
+        isRole('TOP_MANAGEMENT') ||
+        (isStaff() && resource.data.assignedDepartment == getUserData().department) ||
+        (isStaff() && getUserData().department in ['customer_service', 'call_center'])
+      );
       
       allow create: if isSignedIn();
       
-      // التعديل مقيد بالمالك الحالي أو الإدارة
-      allow update: if isRole('ADMIN') || 
-                    isOwner(resource.data.customerId) ||
-                    (isStaff() && resource.data.assignedTo == request.auth.uid) ||
-                    (isStaff() && !resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department);
+      // التعديل مقيد بالمالك الحالي أو الإدارة أو صاحب البلاغ في حالات محددة
+      allow update: if isSignedIn() && (
+        isRole('ADMIN') || 
+        isOwner(resource.data.customerId) ||
+        (isStaff() && resource.data.assignedTo == request.auth.uid) ||
+        (isStaff() && !resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department)
+      );
       
-      // منع الحذف النهائي للبلاغات (يتم عبر السلة فقط)
       allow delete: if isRole('ADMIN');
 
-      // السجلات الفرعية للبلاغ (المحادثة والتحويلات)
       match /events/{eventId} {
-        allow read: if isOwner(get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId) || isStaff();
+        allow read: if isSignedIn(); 
         allow create: if isSignedIn();
       }
     }
 
     // 3. التنبيهات
     match /notifications/{notificationId} {
-      allow read: if isOwner(resource.data.userId) || 
-                  (resource.data.targetDepartment != null && getUserData().department == resource.data.targetDepartment);
+      allow read: if isSignedIn() && (
+        isOwner(resource.data.userId) || 
+        (resource.data.targetDepartment != null && getUserData().department == resource.data.targetDepartment)
+      );
       allow create: if isSignedIn();
-      allow update: if isOwner(resource.data.userId);
-      allow delete: if isOwner(resource.data.userId) || isRole('ADMIN');
+      allow update: if isSignedIn() && isOwner(resource.data.userId);
+      allow delete: if isSignedIn() && (isOwner(resource.data.userId) || isRole('ADMIN'));
     }
 
     // 4. الإعدادات وقاعدة المعرفة
     match /settings/{settingId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn(); // السماح لجميع المستخدمين الموثقين بقراءة المعرفة لتشغيل الـ AI
       allow write: if isRole('ADMIN') || isRole('MANAGER');
     }
 
@@ -88,11 +93,11 @@ service cloud.firestore {
       allow read, write: if isRole('ADMIN') || isRole('MANAGER');
     }
 
-    // 8. سجل التدقيق والرقابة ( Audit Log ) - محمي من الحذف والتعديل
+    // 8. سجل التدقيق والرقابة ( Audit Log )
     match /auditLogs/{logId} {
       allow read: if isRole('ADMIN') || isRole('TOP_MANAGEMENT');
       allow create: if isSignedIn();
-      allow update, delete: if false; // ممنوع التلاعب بالسجلات الرقابية
+      allow update, delete: if false; 
     }
   }
 }
