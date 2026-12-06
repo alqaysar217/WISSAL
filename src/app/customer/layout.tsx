@@ -1,4 +1,3 @@
-
 'use client';
 
 import { BottomNav } from '@/components/wissal/BottomNav';
@@ -135,7 +134,7 @@ export default function CustomerLayout({
           <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px] pointer-events-none" />
 
           <Header />
-          <main className="flex-1 w-full overflow-x-hidden relative z-10">
+          <main className="flex-1 w-full overflow-x-hidden relative z-10 pt-16">
             {children}
           </main>
           <BottomNav />
