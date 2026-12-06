@@ -1,6 +1,6 @@
 'use client';
 
-import { Bell, Search } from 'lucide-react';
+import { Bell, Search, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,33 +14,33 @@ export function Header() {
 
   return (
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
-      {/* Logo and Bank Info Container */}
+      {/* Logo and Identity Container */}
       <div className="flex items-center gap-3">
-        {/* Square Logo Box */}
-        <div className="relative w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-white/5 border border-primary/10 shadow-sm flex items-center justify-center">
-          <div className="relative w-9 h-9">
+        {/* Single Square Logo Box */}
+        <div className="relative w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-white shadow-sm border border-primary/5 flex items-center justify-center p-1.5 transition-transform hover:scale-105">
+          <div className="relative w-full h-full">
             <Image
               src={placeholderImages.logo.src}
-              alt="Wissal Logo"
+              alt="Bin Dowal Logo"
               fill
-              className="object-contain dark:brightness-110"
+              className="object-contain"
               priority
             />
           </div>
         </div>
 
-        {/* Textual Identity - Balanced Vertical Layout */}
+        {/* Textual Identity - Premium Stacked Layout */}
         <div className={cn(
-          "flex flex-col justify-center gap-0",
+          "flex flex-col justify-center gap-0.5",
           isRtl ? "text-right" : "text-left"
         )}>
           <span className={cn(
-            "text-[19px] font-black tracking-tighter leading-none uppercase bg-premium-gradient bg-clip-text text-transparent py-0.5",
+            "text-[21px] font-black tracking-tighter leading-none uppercase bg-premium-gradient bg-clip-text text-transparent",
             isRtl ? "font-body" : ""
           )}>
             {isRtl ? 'وصال' : 'WISSAL'}
           </span>
-          <span className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.05em] leading-none mt-0.5 opacity-80">
+          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.1em] leading-none opacity-60">
             {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
           </span>
         </div>
@@ -48,6 +48,14 @@ export function Header() {
       
       {/* Utilities Container */}
       <div className="flex items-center gap-1">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors"
+          onClick={() => window.location.reload()}
+        >
+          <RotateCcw className="w-4.5 h-4.5" />
+        </Button>
         <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
           <Search className="w-4.5 h-4.5" />
         </Button>
