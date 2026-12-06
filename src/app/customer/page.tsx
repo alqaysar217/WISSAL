@@ -134,7 +134,7 @@ export default function CustomerHome() {
                 {/* الدائرة المتوهجة للأيقونة */}
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-1 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-3 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
                     <Image 
                       src={placeholderImages.aiChatIcon.src} 
                       alt="Wissal AI" 
@@ -158,7 +158,7 @@ export default function CustomerHome() {
                 {/* الدائرة المتوهجة للأيقونة */}
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-1 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-3 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
                     <Image 
                       src={placeholderImages.callCenterIcon.src} 
                       alt="Complaints" 
