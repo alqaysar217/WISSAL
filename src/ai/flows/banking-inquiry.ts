@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - متوافق مع Genkit 1.x ونموذج جيما 2.
+ * @fileOverview محرك "وصال الذكي" - النسخة الأكثر استقراراً لنموذج جيما 2.
  */
 
 import { ai } from '@/ai/genkit';
@@ -21,8 +21,8 @@ const BankingInquiryOutputSchema = z.object({
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * دالة الاستفسار المصرفي الذكي باستخدام نموذج جيما.
- * تم تبسيط الرسائل لضمان قبول مفتاح الـ API وتوافق الأدوار.
+ * دالة الاستفسار المصرفي الذكي.
+ * تستخدم نموذج جيما مع تنسيق رسائل مبسط جداً لضمان قبول مفتاح الـ API.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   try {
@@ -31,8 +31,8 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
       content: [{ text: m.content }]
     }));
 
-    // دمج تعليمات النظام في المحادثة لضمان استقرار جيما
-    const systemInstruction = "أنت مساعد ذكي لبنك بن دول الإسلامي. أجب باختصار ومهنية باللغة العربية.";
+    // دمج تعليمات النظام كرسالة تمهيدية لضمان استقرار Gemma
+    const systemInstruction = "أنت مساعد ذكي لبنك بن دول الإسلامي. أجب باختصار ومهنية وباللغة العربية فقط.";
 
     const result = await ai.generate({
       model: 'googleai/gemma-2-9b-it',
@@ -43,18 +43,19 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
         { role: 'user', content: [{ text: input.message }] }
       ],
       config: {
-        temperature: 0.3,
+        temperature: 0.4,
+        topP: 0.9,
       }
     });
 
-    if (!result.text) {
-      throw new Error("لم يتم استلام نص من الموديل");
+    if (!result || !result.text) {
+      throw new Error("الموديل لم يرجع أي نص. يرجى التحقق من توفر الخدمة.");
     }
 
     return { response: result.text };
   } catch (error: any) {
-    console.error('Gemma AI Error:', error);
-    // إرجاع تفاصيل الخطأ للتشخيص في صفحة الاختبار
+    console.error('AI Processing Error:', error);
+    // إرجاع رسالة خطأ تفصيلية لصفحة الاختبار
     return { 
       response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك جيما'}` 
     };
