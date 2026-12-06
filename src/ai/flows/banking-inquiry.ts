@@ -50,6 +50,7 @@ export const bankingInquiryFlow = ai.defineFlow(
   async (input) => {
     try {
       // بناء التاريخ الكامل للمحادثة بما في ذلك الرسالة الحالية
+      // في Genkit 1.x، يفضل استخدام format متوافق مع Gemini
       const messages = (input.history || []).map(m => ({
         role: (m.role === 'assistant' ? 'model' : 'user') as 'user' | 'model',
         content: [{ text: m.content }]

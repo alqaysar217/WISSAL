@@ -76,7 +76,12 @@ export default function AIChat() {
 
   // Sync settings with Firestore - معالجة الصلاحيات
   useEffect(() => {
-    if (!firestore) return;
+    if (!firestore) {
+      setIsCheckingSettings(false);
+      return;
+    }
+    
+    // استخدام try/catch للتعامل مع أي تأخر في الصلاحيات
     try {
       const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
         if (snap.exists()) {
@@ -84,14 +89,15 @@ export default function AIChat() {
         }
         setIsCheckingSettings(false);
       }, (error) => {
-        console.error("Settings Read Error:", error);
+        console.warn("Settings Read Error (Permission):", error);
         setIsCheckingSettings(false);
-        // Fallback to true if permissions are tight
+        // Fallback to true if permissions are tight initially
         setIsAiEnabled(true);
       });
       return () => unsub();
     } catch (e) {
       setIsCheckingSettings(false);
+      setIsAiEnabled(true);
     }
   }, [firestore]);
 
@@ -147,7 +153,7 @@ export default function AIChat() {
       const errorMsg: Message = {
         id: (Date.now() + 2).toString(),
         sender: 'AI',
-        text: isRtl ? '**خطأ تقني:** عذراً، واجهت مشكلة في الاتصال بمحرك الذكاء الاصطناعي حالياً.' : '**Technical Error:** Sorry, issue connecting to AI engine.',
+        text: isRtl ? '**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء.' : '**Technical Error:** Sorry, issue connecting to AI engine.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, errorMsg]);
