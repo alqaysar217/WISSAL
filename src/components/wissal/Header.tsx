@@ -17,8 +17,8 @@ export function Header() {
       <div className="h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border flex items-center justify-between px-4">
         {/* Logo and Identity Container */}
         <div className="flex items-center gap-3">
-          {/* الحاوية المربعة للشعار - تم تعديل الخلفية لتكون بيضاء والزوايا أقل نعومة */}
-          <div className="relative w-9 h-9 shrink-0 rounded-md overflow-hidden bg-white shadow-md border border-border flex items-center justify-center p-1.5 transition-transform hover:scale-105">
+          {/* الحاوية المربعة للشعار - خلفية بيضاء ثابتة وزوايا حادة (غير منحنية بقوة) */}
+          <div className="relative w-9 h-9 shrink-0 rounded-sm overflow-hidden bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-border flex items-center justify-center p-1.5 transition-transform hover:scale-105 z-10">
             <div className="relative w-full h-full">
               <Image
                 src={placeholderImages.logo.src}
@@ -35,16 +35,16 @@ export function Header() {
             "flex flex-col justify-center",
             isRtl ? "text-right" : "text-left"
           )}>
-            <div className="flex items-end gap-1.5 leading-none mb-1">
+            <div className="flex items-end gap-1.5 leading-none mb-0.5">
                <span className={cn(
-                 "text-[18px] font-black tracking-tight text-primary",
+                 "text-[17px] font-black tracking-tight text-primary",
                  !isRtl && "font-sans"
                )}>
                  {isRtl ? 'وصال' : 'WISSAL'}
                </span>
             </div>
-            <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none opacity-60">
-              {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
+            <span className="text-[7.5px] font-bold text-muted-foreground uppercase tracking-widest leading-none opacity-70">
+              {isRtl ? 'بنك بن دول الإسلامي' : 'BIN DOWAL ISLAMIC BANK'}
             </span>
           </div>
         </div>
