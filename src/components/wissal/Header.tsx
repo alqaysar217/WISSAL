@@ -17,8 +17,8 @@ export function Header() {
       <div className="h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border flex items-center justify-between px-4">
         {/* Logo and Identity Container */}
         <div className="flex items-center gap-3">
-          {/* الحاوية المربعة للشعار - خلفية بيضاء ثابتة وزوايا حادة (غير منحنية بقوة) */}
-          <div className="relative w-9 h-9 shrink-0 rounded-sm overflow-hidden bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-border flex items-center justify-center p-1.5 transition-transform hover:scale-105 z-10">
+          {/* الحاوية المربعة للشعار - خلفية بيضاء ثابتة وزوايا حادة - تم تقليل البادنج لتكبير اللوجو */}
+          <div className="relative w-9 h-9 shrink-0 rounded-sm overflow-hidden bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-border flex items-center justify-center p-0.5 transition-transform hover:scale-105 z-10">
             <div className="relative w-full h-full">
               <Image
                 src={placeholderImages.logo.src}
