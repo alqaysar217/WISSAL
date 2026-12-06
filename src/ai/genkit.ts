@@ -2,9 +2,8 @@ import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 /**
- * جلب وتنظيف مفتاح الـ API من متغيرات البيئة بشكل عدواني.
- * يقوم هذا المنطق بإزالة أي علامات تنصيص (مفردة أو مزدوجة) أو مسافات 
- * قد تسبب خطأ [400 Bad Request] API key not valid.
+ * جلب وتنظيف مفتاح الـ API بشكل عدواني جداً.
+ * يزيل كافة أنواع علامات التنصيص والمسافات والرموز التي قد تتسبب في رفض المفتاح من طرف جوجل.
  */
 const getCleanKey = () => {
   const rawKey = process.env.GOOGLE_GENAI_API_KEY || 
@@ -12,8 +11,8 @@ const getCleanKey = () => {
                  process.env.GEMINI_API_KEY || 
                  "";
   
-  // إزالة علامات التنصيص والمساحات الفارغة تماماً
-  return rawKey.replace(/['"\s]/g, '').trim();
+  // تنظيف شامل: إزالة علامات التنصيص ('' "") والمسافات وأي فراغات مخفية
+  return rawKey.replace(/['"\s\t\n\r]/g, '').trim();
 };
 
 const apiKey = getCleanKey();
@@ -26,3 +25,6 @@ export const ai = genkit({
   ],
   model: 'googleai/gemma-2-9b-it',
 });
+
+// متغير تشخيصي للتحقق من وجود المفتاح بعد التنظيف
+export const hasValidKeyFormat = apiKey.length > 10;

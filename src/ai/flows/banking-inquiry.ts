@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - النسخة الأكثر استقراراً لنموذج جيما 2.
+ * @fileOverview محرك "وصال الذكي" - بنية Genkit 1.x الرسمية (Flow + Prompt).
  */
 
 import { ai } from '@/ai/genkit';
@@ -13,49 +13,48 @@ const BankingInquiryInputSchema = z.object({
     content: z.string()
   })).optional()
 });
-export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 
 const BankingInquiryOutputSchema = z.object({
   response: z.string()
 });
-export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * دالة الاستفسار المصرفي الذكي.
- * تستخدم نموذج جيما مع تنسيق رسائل مبسط جداً لضمان التوافق التام.
+ * تعريف الـ Prompt باستخدام Handlebars لضمان استقرار Gemma.
  */
-export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
+const inquiryPrompt = ai.definePrompt({
+  name: 'bankingInquiryPrompt',
+  input: { schema: BankingInquiryInputSchema },
+  output: { schema: BankingInquiryOutputSchema },
+  prompt: `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول. 
+مهمتك مساعدة العملاء في استفساراتهم البنكية العامة بمهنية وود.
+أجب دائماً باللغة العربية بأسلوب واضح ومبسط ومختصر.
+
+{{#if history}}
+سجل المحادثة السابق:
+{{#each history}}
+- {{role}}: {{content}}
+{{/each}}
+{{/if}}
+
+سؤال العميل الحالي: {{message}}`
+});
+
+/**
+ * الدالة الرئيسية المستدعاة من الواجهات.
+ */
+export async function bankingInquiry(input: z.infer<typeof BankingInquiryInputSchema>) {
   try {
-    const history = (input.history || []).map(m => ({
-      role: m.role,
-      content: [{ text: m.content }]
-    }));
-
-    // دمج تعليمات النظام كرسالة تمهيدية لضمان استقرار Gemma
-    const systemInstruction = "أنت مساعد ذكي لبنك بن دول الإسلامي. أجب باختصار ومهنية وباللغة العربية فقط.";
-
-    const result = await ai.generate({
-      model: 'googleai/gemma-2-9b-it',
-      messages: [
-        { role: 'user', content: [{ text: systemInstruction }] },
-        { role: 'model', content: [{ text: "فهمت، أنا جاهز لمساعدة عملاء بنك بن دول." }] },
-        ...history,
-        { role: 'user', content: [{ text: input.message }] }
-      ],
-      config: {
-        temperature: 0.4,
-        topP: 0.9,
-      }
-    });
-
-    if (!result || !result.text) {
-      throw new Error("الموديل لم يرجع أي نص. يرجى التحقق من توفر الخدمة.");
+    // استدعاء الموديل مباشرة لضمان أقل قدر من التعقيد البرمجي
+    const { output } = await inquiryPrompt(input);
+    
+    if (!output || !output.response) {
+      throw new Error("الموديل لم يرجع أي إجابة نصية.");
     }
 
-    return { response: result.text };
+    return output;
   } catch (error: any) {
-    console.error('AI Processing Error:', error);
-    // إرجاع رسالة خطأ تفصيلية لصفحة الاختبار
+    console.error('AI Request Failed:', error);
+    // إرجاع الخطأ التقني الصريح لصفحة الاختبار للتشخيص
     return { 
       response: `[خطأ تقني حقيقي للتشخيص]: ${error.message || 'فشل الاتصال بمحرك جيما'}` 
     };

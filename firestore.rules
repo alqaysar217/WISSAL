@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- فتح كافة الصلاحيات (Full Access) لغرض التطوير وحل كافة مشاكل الصلاحيات نهائياً ---
+    // --- فتح كافة الصلاحيات (Absolute Full Access) لغرض التطوير وحل كافة مشاكل الصلاحيات نهائياً ---
     // تحذير: يرجى إعادة تقييد هذه القواعد قبل الإطلاق الفعلي للبنك
     
     match /{document=**} {
