@@ -16,8 +16,8 @@ export function Header() {
     <header className="sticky top-0 left-0 right-0 h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border z-50 flex items-center justify-between px-4 transition-colors">
       {/* Logo and Identity Container */}
       <div className="flex items-center gap-3">
-        {/* Single Square Logo Box */}
-        <div className="relative w-11 h-11 shrink-0 rounded-xl overflow-hidden bg-white shadow-sm border border-primary/5 flex items-center justify-center p-1.5 transition-transform hover:scale-105">
+        {/* Single Square Logo Box - Refined size and roundness */}
+        <div className="relative w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-white shadow-sm border border-primary/5 flex items-center justify-center p-1.5 transition-transform hover:scale-105">
           <div className="relative w-full h-full">
             <Image
               src={placeholderImages.logo.src}
@@ -29,18 +29,18 @@ export function Header() {
           </div>
         </div>
 
-        {/* Textual Identity - Premium Stacked Layout */}
+        {/* Textual Identity - Balanced and Elegant Stacked Layout */}
         <div className={cn(
-          "flex flex-col justify-center gap-0",
+          "flex flex-col justify-center",
           isRtl ? "text-right" : "text-left"
         )}>
           <span className={cn(
-            "text-[22px] font-black tracking-tighter leading-none uppercase text-primary",
+            "text-[19px] font-black tracking-tight leading-none uppercase text-primary",
             !isRtl && "font-sans"
           )}>
             {isRtl ? 'وصال' : 'WISSAL'}
           </span>
-          <span className="text-[9px] font-black text-muted-foreground uppercase tracking-[0.1em] leading-tight opacity-70">
+          <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none mt-1 opacity-60">
             {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
           </span>
         </div>
@@ -54,14 +54,14 @@ export function Header() {
           className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors"
           onClick={() => window.location.reload()}
         >
-          <RotateCcw className="w-4.5 h-4.5" />
+          <RotateCcw className="w-4 h-4" />
         </Button>
         <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
-          <Search className="w-4.5 h-4.5" />
+          <Search className="w-4 h-4" />
         </Button>
         <Link href="/customer/notifications">
           <Button variant="ghost" size="icon" className="rounded-md w-9 h-9 relative hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
-            <Bell className="w-4.5 h-4.5" />
+            <Bell className="w-4 h-4" />
             <span className={cn(
               "absolute top-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-background shadow-sm",
               isRtl ? "right-2.5" : "left-2.5"
