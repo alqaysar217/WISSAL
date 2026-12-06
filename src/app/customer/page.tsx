@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -108,8 +109,14 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   <div className="w-14 h-14 bg-white/10 rounded-2xl backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-inner transform group-hover:rotate-12 transition-transform duration-500">
-                      <PlusCircle className="w-8 h-8 text-white" />
+                   <div className="w-14 h-14 bg-white/10 rounded-2xl backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-inner transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden">
+                      <Image 
+                        src={placeholderImages.newComplaintIcon.src} 
+                        alt="New" 
+                        fill 
+                        unoptimized 
+                        className="object-contain p-2" 
+                      />
                    </div>
                 </div>
               </div>
