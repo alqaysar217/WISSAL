@@ -50,8 +50,8 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isSignedIn(); 
-      allow list: if isSignedIn(); // السماح بالبحث للمستخدمين المسجلين فقط
-      allow create: if true; // السماح بإنشاء ملف تعريف عند التسجيل
+      allow list: if isSignedIn(); 
+      allow create: if true; 
       allow update: if isOwner(userId) || isStaff();
       allow delete: if getRole() == 'ADMIN';
     }
@@ -99,14 +99,29 @@ service cloud.firestore {
       allow update, delete: if false; 
     }
 
+    // تمكين قراءة الإعدادات للجميع وتعديلها للطاقم المصرح له
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if (settingId == 'counters' && isSignedIn()) || isManagerOrHigher() || isCSorCC();
+      allow write: if isStaff();
     }
     
-    match /departments/{deptId} { allow read: if isSignedIn(); allow write: if isManagerOrHigher(); }
-    match /faqs/{faqId} { allow read: if isSignedIn(); allow write: if isStaff(); }
-    match /loginSessions/{id} { allow read: if isStaff(); allow create, update: if isSignedIn(); }
-    match /trash/{id} { allow read, write: if getRole() in ['ADMIN', 'MANAGER']; }
+    match /departments/{deptId} { 
+      allow read: if isSignedIn(); 
+      allow write: if isManagerOrHigher(); 
+    }
+    
+    match /faqs/{faqId} { 
+      allow read: if isSignedIn(); 
+      allow write: if isStaff(); 
+    }
+    
+    match /loginSessions/{id} { 
+      allow read: if isStaff(); 
+      allow create, update: if isSignedIn(); 
+    }
+    
+    match /trash/{id} { 
+      allow read, write: if getRole() in ['ADMIN', 'MANAGER']; 
+    }
   }
 }

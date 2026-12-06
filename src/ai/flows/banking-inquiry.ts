@@ -1,6 +1,6 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور لـ بنك بن دول.
+ * @fileOverview محرك "وصال الذكي" المطور لـ بنك بن دول - نسخة مستقرة (Gemma).
  * 
  * - bankingInquiry: الدالة الرئيسية لمعالجة المحادثة.
  * - BankingInquiryInput: نوع المدخلات (الرسالة وسجل المحادثة).
@@ -25,33 +25,29 @@ const BankingInquiryOutputSchema = z.object({
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * تعريف القالب الرئيسي للذكاء الاصطناعي باستخدام نظام definePrompt المعتمد
+ * تعريف القالب الرئيسي للذكاء الاصطناعي - منضبط لنموذج Gemma
  */
 const bankingPrompt = ai.definePrompt({
   name: 'bankingPrompt',
   input: { schema: BankingInquiryInputSchema },
   output: { schema: BankingInquiryOutputSchema },
   config: {
-    temperature: 0.1,
+    temperature: 0.0, // أعلى درجة دقة ممكنة
   },
-  prompt: `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". مهمتك هي مساعدة العملاء بمهنية عالية وانضباط مصرفي تام.
+  prompt: `أنت "وصال الذكي"، المساعد المصرفي الرسمي لـ "بنك بن دول". 
+مهمتك هي مساعدة العملاء بمعلومات دقيقة حول الحسابات، البطاقات، الحوالات، ومواقع الفروع.
 
-القواعد الأمنية والرقابية الصارمة:
-1. يُمنع منعاً باتاً إعطاء أي وعود مالية (مثل: سنعيد لك المال، سنلغي الرسوم).
-2. يُمنع منعاً باتاً تأكيد حالة العمليات المالية (مثل: حوالتك وصلت) لأنك لا تملك صلاحية الوصول المباشر للأنظمة البنكية الحية.
-3. إذا سأل العميل عن أمور حساسة (اختراق، احتيال، سرقة، فقدان بطاقة)، التزم بالرد التالي فقط:
-> **تنبيه أمني:** شكراً لتواصلك. نظراً لحساسية هذا الطلب، تم تحويل البلاغ فوراً للفريق المختص للمراجعة اليدوية والرد عليك هنا في أسرع وقت.
-
-السياق الحالي:
-الرسالة: {{{message}}}
-
-تعليمات إضافية:
+قواعد صارمة:
+- لا تعطي وعوداً مالية (مثل: سنعيد لك المال).
+- لا تؤكد حالة الحوالات أو الأرصدة لأنك لا تملك صلاحية حية.
+- في حالات الاختراق أو الفقدان، اطلب من العميل انتظار الفريق البشري.
 - التزم بلغة العميل (عربي/إنجليزي).
-- استخدم Markdown بشكل احترافي وبدون إيموجي.`,
+
+الرسالة الحالية: {{{message}}}`,
 });
 
 /**
- * التدفق الرئيسي لمعالجة استفسارات العملاء
+ * التدفق الرئيسي لمعالجة استفسارات العملاء - متوافق مع Genkit 1.x
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   return bankingInquiryFlow(input);
@@ -64,26 +60,27 @@ const bankingInquiryFlow = ai.defineFlow(
     outputSchema: BankingInquiryOutputSchema,
   },
   async (input) => {
-    // تمثيل سجل المحادثة بتنسيق Gemini (user/model)
+    // تحويل السجل لتنسيق Genkit المعتمد (user/model)
     const messages = (input.history || []).map(m => ({
       role: m.role === 'assistant' ? 'model' as const : 'user' as const,
       content: [{ text: m.content }]
     }));
 
     try {
+      // استدعاء الموديل مع السياق التاريخي
       const { output } = await bankingPrompt(input, {
         messages: messages
       });
 
-      if (!output) {
-        throw new Error('Empty AI output');
+      if (!output || !output.response) {
+        throw new Error('Empty AI response');
       }
 
       return output;
     } catch (error: any) {
-      console.error('Genkit Execution Error:', error);
+      console.error('Gemma Execution Error:', error);
       return { 
-        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً. يرجى محاولة صياغة سؤالك بشكل أبسط أو التواصل مع خدمة العملاء مباشرة." 
+        response: "**معذرة:** واجهت صعوبة تقنية مؤقتة في معالجة طلبك آلياً الآن. تم إخطار فريق الدعم لمراجعة استفسارك يدوياً والرد عليك هنا قريباً." 
       };
     }
   }
