@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -107,7 +108,7 @@ export function Sidebar() {
     }
   };
 
-  // مصفوفة القوائم مع ربطها بمعرفات الصلاحيات
+  // Define Menu Groups with accurate permission IDs
   const menuGroups = [
     { 
       group: t('main'), 
@@ -158,6 +159,7 @@ export function Sidebar() {
           subItems: [
             { icon: Users, label: t('staff_team'), href: '/erp/users', permissionId: 'staff_team' },
             { icon: Clock, label: t('shifts'), href: '/erp/shifts', permissionId: 'shifts' },
+            { icon: ArrowRightLeft, label: t('handover'), href: '/erp/handover', permissionId: 'handover' },
             { icon: LayoutGrid, label: t('departments_mgmt'), href: '/erp/management/departments', permissionId: 'departments_mgmt' },
             { icon: History, label: t('staff_sessions'), href: '/erp/management/sessions', permissionId: 'staff_sessions' },
           ]
@@ -228,8 +230,15 @@ export function Sidebar() {
 
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuGroups.map((group) => {
-          // فلترة المجموعات: إذا لم يملك الموظف صلاحية "عرض" لأي بند في المجموعة، يتم إخفاء المجموعة كاملة
-          const visibleItems = group.items.filter(item => hasPermission(item.permissionId, 'v'));
+          // Robust Filtering: Check if parent OR any child is allowed
+          const visibleItems = group.items.filter(item => {
+            const hasSubItems = item.subItems && item.subItems.length > 0;
+            if (hasSubItems) {
+              return item.subItems!.some(sub => hasPermission(sub.permissionId, 'v'));
+            }
+            return hasPermission(item.permissionId, 'v');
+          });
+
           if (visibleItems.length === 0) return null;
 
           return (
@@ -238,7 +247,7 @@ export function Sidebar() {
                 {visibleItems.map((item) => {
                   const isExactActive = pathname === item.href;
                   
-                  // فلترة البنود الفرعية حسب الصلاحيات
+                  // Filter sub-items based on actual matrix
                   const visibleSubItems = item.subItems?.filter(sub => hasPermission(sub.permissionId, 'v')) || [];
                   const isAnySubActive = visibleSubItems.some(sub => pathname === sub.href);
                   

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { 
@@ -23,6 +24,7 @@ const featureList = [
   { id: 'staff_team', labelKey: 'staff_team' },
   { id: 'shifts', labelKey: 'shifts' },
   { id: 'handover', labelKey: 'handover' },
+  { id: 'departments_mgmt', labelKey: 'departments_mgmt' },
   { id: 'staff_sessions', labelKey: 'staff_sessions' },
   { id: 'staff_performance', labelKey: 'staff_performance' },
   { id: 'period_comparison', labelKey: 'period_comparison' },

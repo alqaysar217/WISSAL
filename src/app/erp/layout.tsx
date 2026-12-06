@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -22,7 +23,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 
   const isLoginPage = pathname === '/erp/login';
 
-  // مراقبة الدخول
+  // Access monitoring
   useEffect(() => {
     if (mounted && !isProfileLoading && !isLoginPage) {
       if (!userProfile) {
@@ -31,12 +32,11 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isProfileLoading, userProfile, router, isLoginPage]);
 
-  // حارس الصلاحيات الديناميكي (Dynamic Access Guard)
-  // يمنع الموظف من الدخول لأي صفحة عبر الرابط المباشر إذا لم يملك صلاحية الرؤية لها
+  // Dynamic Access Guard (Accuracy Component)
   const isAccessAllowed = useMemo(() => {
     if (isLoginPage || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
     
-    // خريطة الروابط ومعرفات الصلاحيات المقابلة لها في المصفوفة
+    // Exact mapping of URLs to Permission Matrix keys
     const permissionMap: Record<string, string> = {
       '/erp/complaints': 'all_complaints',
       '/erp/complaints/archived': 'archived_complaints',
@@ -45,6 +45,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp/app-users/sessions': 'login_and_devices',
       '/erp/users': 'staff_team',
       '/erp/shifts': 'shifts',
+      '/erp/handover': 'handover',
       '/erp/management/departments': 'departments_mgmt',
       '/erp/management/sessions': 'staff_sessions',
       '/erp/reports/performance': 'staff_performance',
@@ -56,7 +57,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp/audit': 'audit_log',
     };
 
-    // البحث عن أطول مطابقة للمسار الحالي
+    // Find best match for current path
     const matchingKey = Object.keys(permissionMap)
       .sort((a, b) => b.length - a.length)
       .find(key => pathname.startsWith(key));
@@ -65,7 +66,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       return hasPermission(permissionMap[matchingKey], 'v');
     }
 
-    return true; // السماح للصفحات العامة (مثل الصفحة الرئيسية للداشبورد)
+    return true; // Allow general pages
   }, [pathname, userProfile, isProfileLoading, isLoginPage, hasPermission]);
 
   if (!mounted || isProfileLoading) {
@@ -78,7 +79,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // 1. منع العملاء من دخول واجهة الموظفين
+  // 1. Prevent Customers from entering ERP
   if (userProfile?.role === 'CUSTOMER' && !isLoginPage) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
@@ -103,7 +104,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // 2. معالجة الوصول المقيد حسب مصفوفة الصلاحيات
+  // 2. Restricted Access Guard
   if (!isAccessAllowed && !isLoginPage) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
@@ -111,9 +112,9 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
           <ShieldAlert className="w-10 h-10 text-orange-500" />
         </div>
         <div className="space-y-2">
-          <h2 className="text-xl font-black text-foreground">{isRtl ? 'صلاحيات محدودة' : 'Restricted Access'}</h2>
+          <h2 className="text-xl font-black text-foreground">{lang === 'ar' ? 'صلاحيات محدودة' : 'Restricted Access'}</h2>
           <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">
-            {isRtl 
+            {lang === 'ar' 
               ? 'عذراً، لا تملك صلاحية الوصول لهذه الواجهة. يرجى مراجعة مدير النظام لتحديث مصفوفة صلاحياتك.' 
               : 'Sorry, you do not have permission to view this interface. Please contact the administrator.'}
           </p>
