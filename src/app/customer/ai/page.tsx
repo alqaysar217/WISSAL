@@ -78,13 +78,18 @@ export default function AIChat() {
   const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
   const { data: knowledge } = useDoc(knowledgeRef);
 
-  const faqsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'faqs'), where('status', '==', 'active')) : null, [firestore]);
-  const { data: faqs } = useCollection(faqsQuery);
+  // جلب كافة الأسئلة بدون شرط قاسي لضمان ظهور كل ما أضافه المستخدم
+  const faqsRef = useMemoFirebase(() => firestore ? collection(firestore, 'faqs') : null, [firestore]);
+  const { data: faqs } = useCollection(faqsRef);
 
   // استخراج الأسئلة فقط من قاعدة البيانات لتظهر في الاقتراحات السريعة
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
-      return faqs.map(f => f.question);
+      // إظهار الأسئلة النشطة أو التي لا تملك حقل حالة (المضافة يدوياً)
+      return faqs
+        .filter(f => !f.status || f.status === 'active')
+        .map(f => f.question)
+        .filter(Boolean); // إزالة الفراغات
     }
     return isRtl ? FALLBACK_SUGGESTIONS : FALLBACK_SUGGESTIONS_EN;
   }, [faqs, isRtl]);
@@ -94,7 +99,11 @@ export default function AIChat() {
     if (knowledge?.sourceText) ctx += `\n[سياسات البنك]:\n${knowledge.sourceText}\n`;
     if (faqs && faqs.length > 0) {
       ctx += `\n[الأسئلة الشائعة من قاعدة البيانات]:\n`;
-      faqs.forEach(f => ctx += `- س: ${f.question}\n  ج: ${f.answer}\n`);
+      faqs.forEach(f => {
+        if (f.question && f.answer) {
+          ctx += `- س: ${f.question}\n  ج: ${f.answer}\n`;
+        }
+      });
     }
     return ctx;
   }, [knowledge, faqs]);
@@ -270,8 +279,8 @@ export default function AIChat() {
             <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
                <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
             </p>
-            {dynamicSuggestions.slice(0, visibleCount).map((s) => (
-              <button key={s} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
+            {dynamicSuggestions.slice(0, visibleCount).map((s, idx) => (
+              <button key={`${s}-${idx}`} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
                 <span className="flex-1">{s}</span>
                 <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
               </button>
