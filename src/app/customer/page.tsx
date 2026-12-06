@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -116,7 +115,7 @@ export default function CustomerHome() {
                         alt="New" 
                         fill 
                         unoptimized 
-                        className="object-contain p-2" 
+                        className="object-contain p-1" 
                       />
                    </div>
                 </div>
