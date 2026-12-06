@@ -25,12 +25,14 @@ import { useCustomer } from '@/context/customer-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
 
 export default function Profile() {
   const router = useRouter();
   const auth = useAuth();
+  const firestore = useFirestore();
   const { lang, setLang, theme, setTheme, t, userProfile, isProfileLoading } = useCustomer();
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
@@ -52,8 +54,29 @@ export default function Profile() {
   };
 
   const handleLogout = async () => {
-    if (auth) {
-      await signOut(auth);
+    try {
+      if (auth && firestore && userProfile) {
+        // إغلاق جلسة العميل في Firestore
+        const sessionsRef = collection(firestore, 'loginSessions');
+        const q = query(
+          sessionsRef, 
+          where('staffId', '==', userProfile.uid), 
+          where('status', '==', 'active')
+        );
+        const querySnapshot = await getDocs(q);
+        
+        for (const sessionDoc of querySnapshot.docs) {
+          await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
+            logoutTime: serverTimestamp(),
+            status: 'completed'
+          });
+        }
+
+        await signOut(auth);
+      }
+      router.push('/login');
+    } catch (error) {
+      console.error("Logout Error:", error);
       router.push('/login');
     }
   };

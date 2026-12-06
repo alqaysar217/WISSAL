@@ -35,6 +35,7 @@ import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { logAuditAction } from '@/firebase/non-blocking-updates';
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -74,18 +75,33 @@ export function Sidebar() {
   const handleLogout = async () => {
     try {
       if (auth && firestore && userProfile) {
-        // البحث عن آخر جلسة نشطة للموظف وإغلاقها
+        // 1. إغلاق الجلسة النشطة في Firestore
         const sessionsRef = collection(firestore, 'loginSessions');
-        const q = query(sessionsRef, where('staffId', '==', userProfile.uid), where('status', '==', 'active'));
+        const q = query(
+          sessionsRef, 
+          where('staffId', '==', userProfile.uid), 
+          where('status', '==', 'active')
+        );
         const querySnapshot = await getDocs(q);
         
-        querySnapshot.forEach(async (sessionDoc) => {
+        for (const sessionDoc of querySnapshot.docs) {
           await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
             logoutTime: serverTimestamp(),
             status: 'completed'
           });
-        });
+        }
 
+        // 2. توثيق عملية الخروج في سجل الرقابة
+        logAuditAction(
+          firestore,
+          { uid: userProfile.uid, name: userProfile.name },
+          'تسجيل خروج آمن من النظام الإداري',
+          'LOGOUT',
+          `User: ${userProfile.name}`,
+          'low'
+        );
+
+        // 3. خروج من Firebase Auth
         await signOut(auth);
       }
       router.push('/erp/login');

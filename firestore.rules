@@ -87,6 +87,8 @@ service cloud.firestore {
     match /loginSessions/{sessionId} {
       allow read: if hasRole('ADMIN') || hasRole('MANAGER') || isOwner(resource.data.staffId);
       allow create: if isSignedIn();
+      // السماح للمستخدم بتحديث جلسته الخاصة (لتسجيل وقت الخروج)
+      allow update: if isSignedIn() && isOwner(resource.data.staffId);
     }
 
     // 7. سلة المحذوفات
