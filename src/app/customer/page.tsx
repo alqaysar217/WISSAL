@@ -14,7 +14,6 @@ import {
   Loader2,
   Inbox,
   CheckCircle2,
-  Sparkles,
   Layers
 } from 'lucide-react';
 import Link from 'next/link';
@@ -91,7 +90,6 @@ export default function CustomerHome() {
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
             <div className="flex items-center gap-2">
                <h1 className="text-xl font-black tracking-tight text-foreground">{t('welcome_back')}</h1>
-               <Sparkles className="w-4 h-4 text-primary animate-bounce" />
             </div>
             <p className="text-muted-foreground text-xs font-bold opacity-70">{userProfile?.name || '...'}</p>
           </div>
