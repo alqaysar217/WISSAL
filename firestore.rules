@@ -107,5 +107,11 @@ service cloud.firestore {
       allow create: if isSignedIn() && isStaff();
       allow update: if isSignedIn() && isOwner(resource.data.targetStaffId);
     }
+
+    // 10. الأقسام المصرفية
+    match /departments/{deptId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+    }
   }
 }

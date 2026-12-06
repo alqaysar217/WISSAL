@@ -90,11 +90,12 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   , [user?.uid, firestore]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc(profileRef);
 
-  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام (Guarded by user auth)
+  // جلب الأقسام الديناميكية لضمان المزامنة في كل النظام (Guarded by user auth & profile role)
   const deptsQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
+    // Prevent fetching for customers or before profile is loaded to avoid permission errors
+    if (!firestore || !user?.uid || !userProfile || userProfile.role === 'CUSTOMER') return null;
     return collection(firestore, 'departments');
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, userProfile]);
   
   const { data: dynamicDepartments } = useCollection(deptsQuery);
 
