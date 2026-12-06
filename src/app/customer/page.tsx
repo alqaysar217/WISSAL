@@ -108,8 +108,8 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   {/* الحاوية البيضاء - تمت إزالة البادنج لتكبير الصورة لأقصى حد */}
-                   <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden">
+                   {/* الحاوية البيضاء - زوايا حادة - تم تقليل البادنج لتكبير الصورة */}
+                   <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden p-0">
                       <Image 
                         src={placeholderImages.newComplaintIcon.src} 
                         alt="New" 
@@ -134,7 +134,7 @@ export default function CustomerHome() {
                 {/* الدائرة المتوهجة للأيقونة */}
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-3 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-4 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
                     <Image 
                       src={placeholderImages.aiChatIcon.src} 
                       alt="Wissal AI" 
@@ -158,7 +158,7 @@ export default function CustomerHome() {
                 {/* الدائرة المتوهجة للأيقونة */}
                 <div className="relative">
                   <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
-                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-3 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                  <div className="w-16 h-16 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-4 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
                     <Image 
                       src={placeholderImages.callCenterIcon.src} 
                       alt="Complaints" 
@@ -215,7 +215,7 @@ export default function CustomerHome() {
                           </div>
                           
                           <div className="flex items-center gap-2 shrink-0">
-                            <Badge variant="outline" className="text-[6.5px] font-black border-none bg-primary/5 text-primary px-1.5 py-0.5 rounded uppercase">
+                            <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary px-1.5 py-0.5 rounded uppercase">
                                 {t(`status_${comp.status.toLowerCase()}` as any)}
                             </Badge>
                             <ChevronLeft className={cn("w-3.5 h-3.5 text-muted-foreground/30", !isRtl && "rotate-180")} />
