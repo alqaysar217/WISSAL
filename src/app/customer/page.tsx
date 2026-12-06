@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -13,7 +14,9 @@ import {
   Clock,
   Loader2,
   Inbox,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles,
+  Layers
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -68,135 +71,163 @@ export default function CustomerHome() {
   );
 
   return (
-    <div className="flex flex-col gap-4 p-4 pt-2 pb-24 relative min-h-full overflow-hidden transition-colors">
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0 opacity-[0.04]" 
+    <div className="flex flex-col gap-5 p-4 pt-2 pb-24 relative min-h-full overflow-hidden transition-colors">
+      {/* 1. الخلفية الهندسية المتطورة (Grid & Lines) */}
+      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+        {/* خطوط الشبكة التقنية */}
+        <div className="absolute inset-0 opacity-[0.05] dark:opacity-[0.1]" 
           style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='%230c46b1' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
+            backgroundImage: `linear-gradient(#0c46b1 1px, transparent 1px), linear-gradient(90deg, #0c46b1 1px, transparent 1px)`,
+            backgroundSize: '40px 40px'
           }} 
         />
+        {/* الوهج الديكوري */}
+        <div className="absolute -top-[10%] -right-[20%] w-[300px] h-[300px] bg-primary/10 rounded-full blur-[100px] animate-pulse" />
+        <div className="absolute top-[40%] -left-[10%] w-[200px] h-[200px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
-      <div className="relative z-10 flex flex-col gap-4">
-        <div className={cn("flex items-center justify-between", isRtl ? "flex-row" : "flex-row-reverse")}>
+      <div className="relative z-10 flex flex-col gap-6">
+        {/* ترحيب المستخدم */}
+        <div className={cn("flex items-center justify-between px-1", isRtl ? "flex-row" : "flex-row-reverse")}>
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-            <h1 className="text-lg font-bold tracking-tight">{t('welcome_back')}</h1>
-            <p className="text-muted-foreground text-xs">{userProfile?.name || '...'}</p>
+            <div className="flex items-center gap-2">
+               <h1 className="text-xl font-black tracking-tight text-foreground">{t('welcome_back')}</h1>
+               <Sparkles className="w-4 h-4 text-primary animate-bounce" />
+            </div>
+            <p className="text-muted-foreground text-xs font-bold opacity-70">{userProfile?.name || '...'}</p>
           </div>
         </div>
 
+        {/* بطاقة تقديم بلاغ جديد (Hero) */}
         <Link href="/customer/complaints/new">
-          <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-200 shadow-lg shadow-primary/20 rounded-xl">
-            <CardContent className="p-5">
-              <div className="flex justify-between items-center relative z-10">
-                <div className={cn("flex flex-col gap-1", isRtl ? "text-right" : "text-left")}>
-                  <h2 className="text-base font-bold">{t('submit_new_complaint')}</h2>
-                  <p className="text-white/80 text-[10px] max-w-[160px]">{t('tell_us_details')}</p>
-                  <div className="mt-2 inline-flex items-center gap-1 bg-white/20 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-wider">
-                    {t('start_now')} <ArrowRight className={cn("w-3 h-3", isRtl ? "" : "rotate-180")} />
+          <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-300 shadow-2xl shadow-primary/20 rounded-2xl min-h-[140px]">
+            <CardContent className="p-6">
+              <div className="flex justify-between items-center relative z-10 h-full">
+                <div className={cn("flex flex-col gap-1.5 flex-1", isRtl ? "text-right" : "text-left")}>
+                  <h2 className="text-lg font-black leading-none">{t('submit_new_complaint')}</h2>
+                  <p className="text-white/70 text-[10px] max-w-[200px] leading-relaxed font-medium">{t('tell_us_details')}</p>
+                  <div className="mt-3 inline-flex items-center gap-2 bg-white/15 backdrop-blur-md px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border border-white/10 hover:bg-white/20 transition-all">
+                    {t('start_now')} <ArrowRight className={cn("w-3.5 h-3.5 transition-transform group-hover:translate-x-1", isRtl ? "rotate-180 group-hover:-translate-x-1" : "")} />
                   </div>
                 </div>
-                <div className="bg-white/15 p-3 rounded-xl backdrop-blur-md border border-white/10 shadow-inner group-hover:scale-105 transition-transform duration-500">
-                  <PlusCircle className="w-8 h-8" />
+                <div className="relative shrink-0">
+                   <div className="w-16 h-16 bg-white/10 rounded-2xl backdrop-blur-xl border border-white/20 flex items-center justify-center shadow-inner transform group-hover:rotate-12 transition-transform duration-500">
+                      <PlusCircle className="w-9 h-9 text-white" />
+                   </div>
                 </div>
               </div>
             </CardContent>
+            {/* زخرفة داخلية */}
+            <div className="absolute -bottom-6 -right-6 w-24 h-24 bg-white/5 rounded-full blur-xl" />
           </Card>
         </Link>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Link href="/customer/ai" className="block h-full">
-            <Card className="bg-white/90 dark:bg-card/90 backdrop-blur-md border border-primary/10 shadow-lg shadow-primary/5 hover:shadow-primary/10 transition-all active:scale-[0.96] rounded-xl overflow-hidden h-full group">
-              <CardContent className="p-4 flex flex-col items-center gap-3 text-center h-full justify-center">
-                <div className="relative w-14 h-14 group-hover:scale-110 transition-transform duration-500">
-                  <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <Image 
-                    src={placeholderImages.aiChatIcon.src} 
-                    alt="Wissal AI" 
-                    fill 
-                    unoptimized 
-                    className="object-contain relative z-10" 
-                  />
+        {/* شبكة البطاقات الإبداعية (وصال الذكي ومتابعة البلاغات) */}
+        <div className="grid grid-cols-2 gap-4">
+          <Link href="/customer/ai" className="block">
+            <Card className="bg-card/40 backdrop-blur-md border border-primary/10 shadow-xl shadow-primary/5 hover:shadow-primary/15 transition-all active:scale-[0.95] rounded-2xl overflow-hidden group border-b-4 border-b-primary/40 h-full">
+              <CardContent className="p-5 flex flex-col items-center gap-4 text-center h-full justify-between">
+                {/* الدائرة المتوهجة للأيقونة */}
+                <div className="relative">
+                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
+                  <div className="w-20 h-20 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-2 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                    <Image 
+                      src={placeholderImages.aiChatIcon.src} 
+                      alt="Wissal AI" 
+                      fill 
+                      unoptimized 
+                      className="object-contain p-2" 
+                    />
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <h3 className="font-black text-[13px] text-primary leading-tight uppercase tracking-tight">{t('wissal_ai_nav')}</h3>
-                  <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-widest opacity-50 ltr">Smart Engine</p>
+                <div className="space-y-1">
+                  <h3 className="font-black text-sm text-primary uppercase tracking-tight">{t('wissal_ai_nav')}</h3>
+                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">AI Assistant</p>
                 </div>
               </CardContent>
             </Card>
           </Link>
 
-          <Link href="/customer/complaints" className="block h-full">
-            <Card className="bg-white/90 dark:bg-card/90 backdrop-blur-md border border-primary/10 shadow-lg shadow-primary/5 hover:shadow-primary/10 transition-all active:scale-[0.96] rounded-xl overflow-hidden h-full group">
-              <CardContent className="p-4 flex flex-col items-center gap-3 text-center h-full justify-center">
-                <div className="relative w-14 h-14 group-hover:scale-110 transition-transform duration-500">
-                   <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                   <Image 
-                    src={placeholderImages.callCenterIcon.src} 
-                    alt="Complaints List" 
-                    fill 
-                    unoptimized 
-                    className="object-contain relative z-10" 
-                  />
+          <Link href="/customer/complaints" className="block">
+            <Card className="bg-card/40 backdrop-blur-md border border-primary/10 shadow-xl shadow-primary/5 hover:shadow-primary/15 transition-all active:scale-[0.95] rounded-2xl overflow-hidden group border-b-4 border-b-primary/40 h-full">
+              <CardContent className="p-5 flex flex-col items-center gap-4 text-center h-full justify-between">
+                {/* الدائرة المتوهجة للأيقونة */}
+                <div className="relative">
+                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl group-hover:blur-2xl transition-all scale-110" />
+                  <div className="w-20 h-20 bg-background/80 rounded-full border-2 border-primary/10 shadow-xl flex items-center justify-center p-2 relative z-10 overflow-hidden group-hover:scale-105 transition-transform">
+                    <Image 
+                      src={placeholderImages.callCenterIcon.src} 
+                      alt="Complaints" 
+                      fill 
+                      unoptimized 
+                      className="object-contain p-2" 
+                    />
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <h3 className="font-black text-[13px] text-primary leading-tight uppercase tracking-tight">{t('follow_up_complaints')}</h3>
-                  <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-widest opacity-50 ltr">Track Status</p>
+                <div className="space-y-1">
+                  <h3 className="font-black text-sm text-primary uppercase tracking-tight">{t('follow_up_complaints')}</h3>
+                  <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest opacity-60">Track Status</p>
                 </div>
               </CardContent>
             </Card>
           </Link>
         </div>
 
-        <div className="flex flex-col gap-2.5 mt-2">
+        {/* النشاط الأخير بتصميم نقي */}
+        <div className="flex flex-col gap-3 mt-2">
           <div className="flex justify-between items-center px-1">
-            <h3 className="font-black text-[14px] tracking-tight">{t('recent_activity')}</h3>
-            <Link href="/customer/complaints" className="text-primary text-[10px] flex items-center gap-0.5 font-black uppercase tracking-tighter">
+            <div className="flex items-center gap-2">
+               <Layers className="w-4 h-4 text-primary/60" />
+               <h3 className="font-black text-[15px] tracking-tight">{t('recent_activity')}</h3>
+            </div>
+            <Link href="/customer/complaints" className="text-primary text-[10px] flex items-center gap-0.5 font-black uppercase tracking-tighter hover:underline">
               {t('view_history')}
               <ChevronLeft className={cn("w-3 h-3", !isRtl && "rotate-180")} />
             </Link>
           </div>
           
           {isLoading ? (
-            <div className="p-8 flex justify-center opacity-30">
-               <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <div className="p-10 flex justify-center opacity-30">
+               <Loader2 className="w-6 h-6 animate-spin text-primary" />
             </div>
           ) : latestComplaints && latestComplaints.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3">
                {latestComplaints.map(comp => (
                  <Link href={`/customer/complaints/${comp.id}`} key={comp.id}>
-                    <Card className="bg-white/60 dark:bg-card/60 backdrop-blur-sm border border-primary/5 rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99]">
-                       <CardContent className="p-3.5 flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                             <div className="w-8 h-8 rounded-md bg-primary/5 flex items-center justify-center border border-primary/10">
-                                <Inbox className="w-4 h-4 text-primary" />
+                    <Card className="bg-card/60 backdrop-blur-sm border border-primary/5 rounded-xl shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden">
+                       <CardContent className="p-4 flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                             <div className="w-10 h-10 rounded-xl bg-primary/5 flex items-center justify-center border border-primary/10 text-primary group-hover:bg-primary group-hover:text-white transition-all">
+                                <Inbox className="w-5 h-5" />
                              </div>
                              <div className="flex flex-col gap-0.5">
-                                <span className="text-[12px] font-bold text-foreground line-clamp-1">{comp.description}</span>
-                                <span className="text-[9px] text-muted-foreground flex items-center gap-1 font-medium">
-                                   <Clock className="w-2.5 h-2.5 text-primary/40" /> {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
-                                </span>
+                                <span className="text-[13px] font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{comp.description}</span>
+                                <div className="flex items-center gap-2">
+                                   <span className="text-[9px] text-muted-foreground flex items-center gap-1 font-bold uppercase">
+                                      <Clock className="w-3 h-3 opacity-40" /> {comp.createdAt ? format(comp.createdAt.toDate(), 'yyyy-MM-dd') : '...'}
+                                   </span>
+                                   <Badge variant="outline" className="text-[7px] font-black border-none bg-primary/5 text-primary px-2 py-0 rounded uppercase">
+                                      {t(`status_${comp.status.toLowerCase()}` as any)}
+                                   </Badge>
+                                </div>
                              </div>
                           </div>
-                          <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary px-2 py-0.5 rounded uppercase tracking-tight">
-                             {t(`status_${comp.status.toLowerCase()}` as any)}
-                          </Badge>
+                          <ChevronLeft className={cn("w-4 h-4 text-muted-foreground/30", !isRtl && "rotate-180")} />
                        </CardContent>
                     </Card>
                  </Link>
                ))}
             </div>
           ) : (
-            <Card className="border-dashed border-2 bg-secondary/20 dark:bg-secondary/5 backdrop-blur-sm rounded-xl">
-              <CardContent className="p-6 flex flex-col items-center text-center gap-3">
-                <div className="w-10 h-10 bg-white dark:bg-card rounded-lg flex items-center justify-center shadow-md">
-                  <AlertCircle className="w-5 h-5 text-muted-foreground/40" />
+            <Card className="border-dashed border-2 bg-muted/20 backdrop-blur-sm rounded-2xl border-primary/10">
+              <CardContent className="p-10 flex flex-col items-center text-center gap-4">
+                <div className="w-14 h-14 bg-background rounded-2xl flex items-center justify-center shadow-lg border border-primary/5">
+                  <AlertCircle className="w-7 h-7 text-muted-foreground/20" />
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <p className="font-bold text-[13px]">{t('no_active_requests')}</p>
-                  <p className="text-[10px] text-muted-foreground px-4 leading-relaxed font-medium">
-                    {isRtl ? 'سيظهر سجل تفاعلك الحقيقي هنا عند تقديم أول بلاغ.' : 'Your actual interaction history will appear here once you submit your first complaint.'}
+                <div className="flex flex-col gap-1">
+                  <p className="font-black text-sm">{t('no_active_requests')}</p>
+                  <p className="text-[11px] text-muted-foreground px-6 leading-relaxed font-medium">
+                    {isRtl ? 'سجل تفاعلك سيظهر هنا بمجرد البدء في استخدام خدماتنا.' : 'Your interaction history will appear here once you start using our services.'}
                   </p>
                 </div>
               </CardContent>
@@ -204,18 +235,20 @@ export default function CustomerHome() {
           )}
         </div>
 
-        <Card className="bg-primary/5 border-none mt-2 rounded-xl border border-primary/10">
-          <CardContent className="p-3.5 flex gap-3 items-center">
-            <div className="p-2.5 bg-white dark:bg-card rounded-lg shadow-md shrink-0 border border-primary/5">
-              <ShieldCheck className="w-4 h-4 text-primary" />
+        {/* تنبيه أمني بتصميم مميز */}
+        <Card className="bg-primary/5 border-none mt-2 rounded-2xl border border-primary/10 relative overflow-hidden">
+          <CardContent className="p-4 flex gap-4 items-center relative z-10">
+            <div className="p-3 bg-background rounded-xl shadow-xl shadow-primary/5 shrink-0 border border-primary/5">
+              <ShieldCheck className="w-5 h-5 text-primary" />
             </div>
             <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
-              <h4 className="text-[11px] font-black uppercase tracking-tight text-primary">{t('security_important')}</h4>
-              <p className="text-[9px] text-muted-foreground leading-relaxed font-medium">
+              <h4 className="text-[12px] font-black uppercase tracking-tight text-primary">{t('security_important')}</h4>
+              <p className="text-[10px] text-muted-foreground leading-relaxed font-medium opacity-80">
                 {t('security_desc')}
               </p>
             </div>
           </CardContent>
+          <div className="absolute top-0 right-0 w-2 h-full bg-primary/20" />
         </Card>
       </div>
     </div>
