@@ -42,7 +42,7 @@ export function Header() {
                )}>
                  {isRtl ? 'وصال' : 'WISSAL'}
                </span>
-               <span className="w-1.5 h-1.5 bg-primary rounded-full mb-1 opacity-20" />
+               {/* Decorative dot removed per user request */}
             </div>
             <span className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none opacity-60">
               {isRtl ? 'بنك بن دول' : 'BIN DOWAL BANK'}
