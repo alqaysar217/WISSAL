@@ -46,13 +46,16 @@ export default function AboutPage() {
           </div>
           
           <div className="relative z-10 flex flex-col items-center text-center gap-4">
-            <div className="relative w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl p-3 border border-white/20 shadow-2xl">
-              <Image 
-                src={placeholderImages.logo.src} 
-                alt="Wissal Logo" 
-                fill 
-                className="object-contain brightness-0 invert"
-              />
+            {/* الشعار المصلح: بدون فلاتر تبييض وبحجم أفضل */}
+            <div className="relative w-28 h-28 bg-white rounded-2xl p-1 shadow-2xl border border-white/20 overflow-hidden">
+              <div className="relative w-full h-full">
+                <Image 
+                  src={placeholderImages.logo.src} 
+                  alt="Wissal Logo" 
+                  fill 
+                  className="object-contain"
+                />
+              </div>
             </div>
             <p className="text-white/80 text-sm max-w-xs leading-relaxed font-medium">
               {t('about_desc' as any)}
