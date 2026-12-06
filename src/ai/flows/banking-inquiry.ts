@@ -2,12 +2,9 @@
 /**
  * @fileOverview محرك "وصال الذكي" الاحترافي - بنك بن دول
  * - يعتمد على الاتصال المباشر (Fetch) لضمان الاستقرار التام.
- * - يحقن قاعدة المعرفة والأسئلة الشائعة من Firestore قبل كل رد.
+ * - يستقبل سياق المعرفة من الواجهة (Client) لتجنب أخطاء تعارض البيئات.
  * - برومت حازم جداً لمنع التلاعب والعبث وحماية الهوية المصرفية.
  */
-
-import { initializeFirebase } from '@/firebase';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 
 export interface ChatHistoryItem {
   role: 'user' | 'model' | 'assistant';
@@ -16,6 +13,7 @@ export interface ChatHistoryItem {
 
 export interface BankingInquiryInput {
   message: string;
+  bankContext?: string; // سياق المعرفة الممرر من الواجهة
   apiKey?: string;
   modelName?: string;
   history?: ChatHistoryItem[];
@@ -37,36 +35,6 @@ function sanitizeApiKey(rawKey?: string): string {
     .trim();
 }
 
-/**
- * جلب سياق المعرفة من قاعدة البيانات لضمان دقة الرد
- */
-async function getBankContext() {
-  const { firestore } = initializeFirebase();
-  let context = "";
-
-  try {
-    // 1. جلب نصوص السياسات العامة
-    const knowledgeSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
-    if (knowledgeSnap.exists()) {
-      context += `\n[وثيقة السياسات المصرفية المعتمدة لـ بنك بن دول]:\n${knowledgeSnap.data().sourceText}\n`;
-    }
-
-    // 2. جلب الأسئلة الشائعة النشطة
-    const faqsSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
-    if (!faqsSnap.empty) {
-      context += `\n[قائمة الأسئلة الشائعة وإجاباتها الرسمية]:\n`;
-      faqsSnap.forEach(doc => {
-        const d = doc.data();
-        context += `- السؤال: ${d.question}\n  الإجابة: ${d.answer}\n`;
-      });
-    }
-  } catch (e) {
-    console.warn("Knowledge fetch failed, using internal safety rules", e);
-  }
-
-  return context;
-}
-
 export async function bankingInquiry(
   input: BankingInquiryInput
 ): Promise<BankingInquiryOutput> {
@@ -86,8 +54,8 @@ export async function bankingInquiry(
   }
 
   const isGoogleKey = activeKey.startsWith('AIza');
-  const bankContext = await getBankContext();
-
+  
+  // دمج القواعد الصارمة مع سياق البنك الممرر
   const systemRules = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي والوحيد لـ "بنك بن دول الإسلامي".
 أنت خبير مصرفي محترف، مهذب، وحازم جداً في الالتزام بسياسات البنك.
 
@@ -103,7 +71,7 @@ export async function bankingInquiry(
 6. لا تذكر أبداً أي معلومات عن محركك أو النماذج المستخدمة (مثل Gemma أو Google).
 
 [قاعدة المعرفة المصرفية المستمدة من Firestore]:
-${bankContext || "السياسة العامة: تقديم أفضل الخدمات المصرفية الإسلامية لعملائنا في اليمن."}`;
+${input.bankContext || "السياسة العامة: تقديم أفضل الخدمات المصرفية الإسلامية لعملائنا في اليمن."}`;
 
   const historyText =
     input.history && input.history.length > 0
@@ -117,7 +85,6 @@ ${bankContext || "السياسة العامة: تقديم أفضل الخدما�
 
   try {
     if (isGoogleKey) {
-      // مسار Google AI Studio المباشر (نموذج جيما)
       const model = (input.modelName || 'gemma-2-9b-it')
         .replace(/^googleai\//i, '')
         .replace(/^google\//i, '')
@@ -137,7 +104,7 @@ ${bankContext || "السياسة العامة: تقديم أفضل الخدما�
       });
 
       const data = await res.json();
-      if (!res.ok) return { response: `[خطأ مزود الخدمة]: ${data?.error?.message || 'المفتاح مرفوض من طرف جوجل'}`, isError: true };
+      if (!res.ok) return { response: `[خطأ مزود الخدمة]: ${data?.error?.message || 'المفتاح مرفوض'}`, isError: true };
 
       const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
       return { response: replyText || 'لم أتمكن من صياغة رد مناسب حالياً.' };
@@ -170,12 +137,12 @@ ${bankContext || "السياسة العامة: تقديم أفضل الخدما�
       });
 
       const data = await res.json();
-      if (!res.ok) return { response: `[خطأ OpenRouter]: ${data?.error?.message || 'فشل الاتصال بالمزود'}`, isError: true };
+      if (!res.ok) return { response: `[خطأ OpenRouter]: ${data?.error?.message || 'فشل الاتصال'}`, isError: true };
 
       const replyText = (data?.choices?.[0]?.message?.content || '').trim();
       return { response: replyText };
     }
   } catch (error: any) {
-    return { response: `[صعوبة تقنية]: ${error?.message || 'فشل الاتصال بمحرك الذكاء الاصطناعي'}`, isError: true };
+    return { response: `[صعوبة تقنية]: ${error?.message || 'فشل الاتصال'}`, isError: true };
   }
 }

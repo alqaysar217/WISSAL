@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // فتح كافة الصلاحيات للقراءة والكتابة لضمان عمل النظام بالكامل دون قيود
+    // فتح كافة الصلاحيات للقراءة والكتابة لضمان عمل النظام بالكامل دون قيود في مرحلة التطوير
     match /{document=**} {
       allow read, write: if true;
     }

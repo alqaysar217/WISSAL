@@ -2,8 +2,8 @@
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, addDoc, onSnapshot } from 'firebase/firestore';
+import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
+import { collection, serverTimestamp, doc, addDoc, onSnapshot, query, where } from 'firebase/firestore';
 import { addDocumentNonBlocking, generateSequentialReference } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,22 @@ export default function NewComplaint() {
   }, [firestore, user?.uid]);
 
   const { data: profile } = useDoc(userProfileRef);
+
+  // جلب سياق المعرفة للرد الآلي
+  const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
+  const { data: knowledge } = useDoc(knowledgeRef);
+
+  const faqsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'faqs'), where('status', '==', 'active')) : null, [firestore]);
+  const { data: faqs } = useCollection(faqsQuery);
+
+  const bankContext = useMemo(() => {
+    let ctx = "";
+    if (knowledge?.sourceText) ctx += `\n[سياسات البنك]:\n${knowledge.sourceText}\n`;
+    if (faqs && faqs.length > 0) {
+      faqs.forEach(f => ctx += `- س: ${f.question}\n  ج: ${f.answer}\n`);
+    }
+    return ctx;
+  }, [knowledge, faqs]);
 
   const [description, setDescription] = useState('');
   const [attachments, setAttachments] = useState<{ id: string, name: string, preview: string, isImage: boolean, base64: string }[]>([]);
@@ -159,7 +175,11 @@ export default function NewComplaint() {
           });
 
           if (aiSettings.isAIAutomationEnabled) {
-            const aiResult = await bankingInquiry({ message: description });
+            // تمرير سياق المعرفة للرد الآلي
+            const aiResult = await bankingInquiry({ 
+              message: description, 
+              bankContext 
+            });
             if (aiResult?.response) {
               await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
                 type: 'MESSAGE',

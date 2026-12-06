@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   Send, 
@@ -15,8 +15,8 @@ import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCustomer } from '@/context/customer-context';
-import { useFirestore, useUser } from '@/firebase';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { useFirestore, useUser, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import Link from 'next/link';
 
 type Message = {
@@ -40,8 +40,25 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // 1. جلب قاعدة المعرفة والأسئلة الشائعة من العميل (Client Side)
+  const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
+  const { data: knowledge } = useDoc(knowledgeRef);
+
+  const faqsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'faqs'), where('status', '==', 'active')) : null, [firestore]);
+  const { data: faqs } = useCollection(faqsQuery);
+
+  // بناء نص السياق الموحد
+  const bankContext = useMemo(() => {
+    let ctx = "";
+    if (knowledge?.sourceText) ctx += `\n[سياسات البنك]:\n${knowledge.sourceText}\n`;
+    if (faqs && faqs.length > 0) {
+      ctx += `\n[الأسئلة الشائعة]:\n`;
+      faqs.forEach(f => ctx += `- س: ${f.question}\n  ج: ${f.answer}\n`);
+    }
+    return ctx;
+  }, [knowledge, faqs]);
+
   useEffect(() => {
-    // الترحيب الأولي الاحترافي
     setMessages([{
       id: 'welcome',
       sender: 'AI',
@@ -51,7 +68,6 @@ export default function AIChat() {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }]);
 
-    // مراقبة حالة تفعيل المساعد من الإعدادات
     if (!firestore) return;
     const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
       if (snap.exists()) {
@@ -89,7 +105,12 @@ export default function AIChat() {
         content: m.text
       }));
 
-      const result = await bankingInquiry({ message: textToSend, history });
+      // تمرير السياق المجلوب من العميل إلى السيرفر
+      const result = await bankingInquiry({ 
+        message: textToSend, 
+        history, 
+        bankContext 
+      });
 
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -104,8 +125,8 @@ export default function AIChat() {
         id: 'err',
         sender: 'AI',
         text: isRtl 
-          ? `**معذرة:** حدث خطأ تقني غير متوقع. \n\n التفاصيل: ${e.message || 'فشل الاتصال'}` 
-          : `**Error:** An unexpected error occurred. \n\n Details: ${e.message}`,
+          ? `**معذرة:** واجهت صعوبة تقنية مؤقتة. \n\n التفاصيل: ${e.message || 'فشل الاتصال'}` 
+          : `**Error:** Technical difficulty. \n\n Details: ${e.message}`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isError: true
       }]);
