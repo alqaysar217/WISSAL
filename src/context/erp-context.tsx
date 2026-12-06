@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
@@ -38,7 +39,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>('ar');
   const [theme, setThemeState] = useState<'light' | 'dark'>('light');
   
-  // AI Settings (Now synced with Firestore)
   const [isAIAutomationEnabledLocal, setIsAIAutomationEnabledLocal] = useState(true);
   const [isAIChatEnabledLocal, setIsAIChatEnabledLocal] = useState(true);
 
@@ -80,9 +80,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     }, { merge: true });
   };
 
-  const setIsAIAutomationEnabled = (v: boolean) => updateSetting('isAIAutomationEnabled', v);
-  const setIsAIChatEnabled = (v: boolean) => updateSetting('isAIChatEnabled', v);
-
   const profileRef = useMemoFirebase(() => 
     (user?.uid && firestore) ? doc(firestore, 'users', user.uid) : null
   , [user?.uid, firestore]);
@@ -100,20 +97,11 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     const cleanId = id.toLowerCase().trim().replace(/-/g, '_');
     const legacyMap: Record<string, string> = {
       'cards': 'bank_cards',
-      'bank_cards': 'bank_cards',
       'accounts': 'bank_accounts',
-      'bank_accounts': 'bank_accounts',
       'app': 'banking_app',
-      'banking_app': 'banking_app',
       'pay': 'bindowal_pay',
-      'bindowal_pay': 'bindowal_pay',
       'finance': 'finance_fees',
-      'finance_fees': 'finance_fees',
       'security': 'security_privacy',
-      'security_privacy': 'security_privacy',
-      'transfers': 'transfers',
-      'customer_service': 'customer_service',
-      'call_center': 'call_center'
     };
     return legacyMap[cleanId] || cleanId;
   };
@@ -122,27 +110,21 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     if (!id) return '';
     const normalized = normalizeDept(id);
     const dept = dynamicDepartments?.find(d => d.id === normalized || d.id === id);
-    if (dept) {
-      return lang === 'ar' ? dept.nameAr : dept.nameEn;
-    }
-    const translated = t(id as any);
-    if (translated && translated !== id) return translated;
-    return id;
+    if (dept) return lang === 'ar' ? dept.nameAr : dept.nameEn;
+    return t(id as any) || id;
   };
 
   /**
-   * محرك فحص الصلاحيات الفعلي (Accuracy Component)
-   * يفحص المصفوفة المخزنة في قاعدة البيانات لكل ميزة
+   * محرك فحص الصلاحيات الفعلي (Accuracy Engine)
+   * مبني على مبدأ "الحظر الافتراضي" لضمان أقصى درجات الدقة
    */
   const hasPermission = (feature: string, action: 'v' | 'c' | 'u' | 'd'): boolean => {
     if (userProfile?.isDeveloper) return true;
-    if (!userProfile?.permissions) {
-      // السماح بالرؤية الأساسية للموظفين إذا لم تكن المصفوفة معرفة بعد (تجنباً للتعطل الفوري)
-      return userProfile?.role !== 'CUSTOMER';
-    }
+    if (!userProfile?.permissions) return false; // حظر افتراضي إذا لم توجد مصفوفة
     return !!userProfile.permissions[`${feature}-${action}`];
   };
 
+  // صلاحيات عامة لصفحة البلاغات (السياق الافتراضي)
   const permissions = {
     canCreate: hasPermission('all_complaints', 'c'),
     canUpdate: hasPermission('all_complaints', 'u'),
@@ -167,9 +149,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     <ERPContext.Provider value={{ 
       lang, setLang, theme, toggleTheme, t, permissions, 
       isAIAutomationEnabled: isAIAutomationEnabledLocal,
-      setIsAIAutomationEnabled,
+      setIsAIAutomationEnabled: (v) => updateSetting('isAIAutomationEnabled', v),
       isAIChatEnabled: isAIChatEnabledLocal,
-      setIsAIChatEnabled,
+      setIsAIChatEnabled: (v) => updateSetting('isAIChatEnabled', v),
       userProfile,
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
