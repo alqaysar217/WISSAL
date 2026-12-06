@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -205,6 +204,7 @@ export default function ERPLoginPage() {
                   </Label>
                   <Input 
                     required
+                    suppressHydrationWarning
                     type="email"
                     placeholder="admin@bindowal.com"
                     value={email}
@@ -219,6 +219,7 @@ export default function ERPLoginPage() {
                   </Label>
                    <Input 
                     required
+                    suppressHydrationWarning
                     type="password"
                     placeholder="••••••••"
                     value={password}

@@ -132,8 +132,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
 
-    // في هذا النموذج التجريبي، سننتقل لخطوة الـ OTP مباشرة لتجنب أخطاء الصلاحيات قبل تسجيل الدخول
-    // سيتم التحقق من الحساب فعلياً في خطوة handleLogin
     const dynamicOtp = getDynamicOtp();
     
     setTimeout(() => {
@@ -177,14 +175,12 @@ export default function LoginPage() {
         if (userSnap.exists()) {
           const userData = userSnap.data();
           
-          // منع الموظفين من دخول واجهة العميل
           if (userData.role !== 'CUSTOMER') {
             setIsStaffAccess(true);
             setLoading(false);
             return;
           }
 
-          // التحقق من حالة الحساب
           if (userData.status === 'inactive') {
             toast({
               variant: "destructive",
@@ -312,6 +308,7 @@ export default function LoginPage() {
                         </PopoverContent>
                       </Popover>
                       <input
+                        suppressHydrationWarning
                         type="tel"
                         placeholder="7XXXXXXXX"
                         className="flex h-12 w-full border-input bg-background px-3 py-2 ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 pr-24 pl-4 text-right ltr rounded-md font-bold text-base border"
@@ -333,7 +330,15 @@ export default function LoginPage() {
               <div className="space-y-5">
                 <div className="flex justify-between gap-2 ltr">
                   {otp.map((digit, i) => (
-                    <input key={i} id={`otp-${i}`} type="number" className="flex h-14 w-12 border-input ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 border text-center text-2xl font-bold rounded-md bg-slate-50" value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} />
+                    <input 
+                      key={i} 
+                      id={`otp-${i}`} 
+                      type="number" 
+                      suppressHydrationWarning
+                      className="flex h-14 w-12 border-input ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 border text-center text-2xl font-bold rounded-md bg-slate-50" 
+                      value={digit} 
+                      onChange={(e) => handleOtpChange(i, e.target.value)} 
+                    />
                   ))}
                 </div>
                 <div className="space-y-3">

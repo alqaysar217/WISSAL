@@ -190,6 +190,7 @@ export default function RegisterPage() {
                   </Label>
                   <Input 
                     id="name"
+                    suppressHydrationWarning
                     placeholder="أدخل اسمك الكامل"
                     className="h-11 rounded-md bg-white border-input focus:border-primary focus:ring-4 focus:ring-primary/5 text-xs font-bold"
                     value={name}
@@ -257,6 +258,7 @@ export default function RegisterPage() {
                     <Input
                       id="phone"
                       type="tel"
+                      suppressHydrationWarning
                       placeholder="7XXXXXXXXX"
                       className="h-11 pr-24 pl-4 text-right ltr rounded-md bg-white border-input focus:border-primary font-bold text-sm"
                       value={phone}
