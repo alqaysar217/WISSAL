@@ -39,6 +39,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -96,6 +98,13 @@ export default function NewComplaint() {
             isAIAutomationEnabled: snap.data().isAIAutomationEnabled ?? true
           });
         }
+      }, (err) => {
+        if (err.code === 'permission-denied') {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'settings/system',
+            operation: 'get'
+          }));
+        }
       });
       return () => unsub();
     }
@@ -143,29 +152,37 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // ميزة كشف التكرار الذكي
+  // ميزة كشف التكرار الذكي مع معالجة الصلاحيات
   const checkDuplicate = async () => {
     if (!firestore || !user?.uid) return false;
     
-    // البحث عن بلاغات مفتوحة لنفس العميل
-    const q = query(
-      collection(firestore, 'complaints'),
-      where('customerId', '==', user.uid),
-      where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'])
-    );
-    
-    const snap = await getDocs(q);
-    const words = description.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-    
-    for (const doc of snap.docs) {
-      const data = doc.data();
-      const existingDesc = (data.description || '').toLowerCase();
+    try {
+      const q = query(
+        collection(firestore, 'complaints'),
+        where('customerId', '==', user.uid),
+        where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'])
+      );
       
-      // إذا كان هناك تشابه كبير في الكلمات (أكثر من 3 كلمات مشتركة)
-      const matches = words.filter(w => existingDesc.includes(w)).length;
-      if (matches >= 3) {
-        setDuplicateComplaint({ id: doc.id, ...data });
-        return true;
+      const snap = await getDocs(q);
+      const words = description.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+      
+      for (const doc of snap.docs) {
+        const data = doc.data();
+        const existingDesc = (data.description || '').toLowerCase();
+        
+        // إذا كان هناك تشابه كبير في الكلمات (أكثر من 3 كلمات مشتركة)
+        const matches = words.filter(w => existingDesc.includes(w)).length;
+        if (matches >= 3) {
+          setDuplicateComplaint({ id: doc.id, ...data });
+          return true;
+        }
+      }
+    } catch (e: any) {
+      if (e.code === 'permission-denied') {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'complaints',
+          operation: 'list'
+        }));
       }
     }
     return false;
