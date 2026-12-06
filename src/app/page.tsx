@@ -14,7 +14,7 @@ export default function SplashPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       // Always redirect to login first in a real scenario
-      router.push('/login');
+      router.push('/customer');
     }, 2500);
 
     return () => clearTimeout(timer);
@@ -23,13 +23,14 @@ export default function SplashPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-premium-gradient text-white p-6 overflow-hidden relative">
       <div className="z-10 flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-1000">
-        <div className="w-32 h-32 flex items-center justify-center relative p-4 bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 shadow-2xl">
+        {/* تم تعديل الحاوية لتكون مربعة rounded-sm وبدون هوامش كبيرة لملء الحجم */}
+        <div className="w-32 h-32 flex items-center justify-center relative p-1 bg-white rounded-sm shadow-2xl overflow-hidden border border-white/20">
           <div className="relative w-full h-full">
             <Image
               src={placeholderImages.logo.src}
               alt="Wissal Logo"
               fill
-              className="object-contain brightness-110"
+              className="object-contain"
               priority
             />
           </div>
