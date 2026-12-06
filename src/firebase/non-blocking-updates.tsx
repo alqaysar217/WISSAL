@@ -14,8 +14,7 @@ import {
   Firestore,
   runTransaction,
   arrayUnion,
-  doc,
-  increment
+  doc
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
@@ -35,7 +34,6 @@ export async function generateSequentialReference(db: Firestore): Promise<string
       let count = 1;
       if (counterDoc.exists()) {
         const data = counterDoc.data();
-        // إعادة تصقير العداد إذا بدأت سنة جديدة (اختياري حسب سياسة البنك)
         if (data.lastYear === currentYear) {
           count = (data.complaintsCount || 0) + 1;
         }
@@ -50,7 +48,6 @@ export async function generateSequentialReference(db: Firestore): Promise<string
       return count;
     });
 
-    // تنسيق الرقم: WD-2026-0001
     const paddedCount = newCount.toString().padStart(4, '0');
     return `WD-${currentYear}-${paddedCount}`;
   } catch (e) {
@@ -82,7 +79,6 @@ export async function takeOwnershipTransaction(
         throw "Already assigned to another staff!";
       }
 
-      // 1. تحديث البلاغ
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
@@ -90,7 +86,6 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث
       transaction.set(eventRef, {
         type: 'STATUS_CHANGE',
         actorId: userId,
@@ -126,9 +121,6 @@ export async function updateStatusTransaction(
 
   try {
     await runTransaction(db, async (transaction) => {
-      const sfDoc = await transaction.get(complaintRef);
-      const data = sfDoc.data();
-
       transaction.update(complaintRef, {
         status: newStatus,
         updatedAt: serverTimestamp()
@@ -213,16 +205,20 @@ export function logAuditAction(
   target: string, 
   severity: 'low' | 'medium' | 'high' | 'critical'
 ) {
+  if (!db || !actor?.uid) return;
+  
+  // Use a simplified addDoc directly to minimize conflicts
   addDoc(collection(db, 'auditLogs'), {
     actorId: actor.uid,
-    actorName: actor.name,
+    actorName: actor.name || 'Unknown',
     action,
     type,
     target,
     severity,
     createdAt: serverTimestamp()
   }).catch(err => {
-    console.error("Audit Logging Failed:", err);
+    // If it already exists or any other error, we log to console but don't crash
+    console.warn("Audit Logging Non-Critical Failure:", err.message);
   });
 }
 
@@ -247,7 +243,6 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
       reason
     });
 
-    // Log the deletion action
     logAuditAction(db, actor, `نقل عنصر لسلة المحذوفات (${entityType})`, 'DELETE_ITEM', originalPath, 'medium');
 
     await deleteDoc(docRef);

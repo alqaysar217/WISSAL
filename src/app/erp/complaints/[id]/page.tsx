@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -84,6 +83,9 @@ export default function ComplaintDetails() {
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Guard to prevent duplicate logging on re-renders
+  const hasLoggedView = useRef<string | null>(null);
 
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(true); 
@@ -111,9 +113,10 @@ export default function ComplaintDetails() {
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // بروتوكول الأمان: تسجيل محاولة الاطلاع على بيانات حساسة
+  // بروتوكول الأمان: تسجيل محاولة الاطلاع مرة واحدة فقط لكل عملية فتح للصفحة
   useEffect(() => {
-    if (complaint && user && firestore && userProfile) {
+    if (complaint && user && firestore && userProfile && hasLoggedView.current !== complaintId) {
+      hasLoggedView.current = complaintId;
       logAuditAction(
         firestore,
         { uid: user.uid, name: userProfile.name },
@@ -338,7 +341,6 @@ export default function ComplaintDetails() {
     );
 
     if (res.success) {
-      // Notify CS/CC if a technical staff takes it
       if (!isCSorCC) {
         ['customer_service', 'call_center'].forEach(async (dept) => {
           await addDoc(collection(firestore, 'notifications'), {
@@ -355,7 +357,6 @@ export default function ComplaintDetails() {
         });
       }
 
-      // Notify customer
       await addDoc(collection(firestore, 'notifications'), {
         userId: complaint.customerId,
         titleAr: `بدء معالجة بلاغك: ${complaint.referenceNumber}`,
