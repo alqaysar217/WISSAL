@@ -5,7 +5,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useFirestore, useDoc, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, where, getDocs } from 'firebase/firestore';
-import { takeOwnershipTransaction, updateStatusTransaction } from '@/firebase/non-blocking-updates';
+import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   User, 
@@ -110,6 +110,20 @@ export default function ComplaintDetails() {
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
+
+  // بروتوكول الأمان: تسجيل محاولة الاطلاع على بيانات حساسة
+  useEffect(() => {
+    if (complaint && user && firestore && userProfile) {
+      logAuditAction(
+        firestore,
+        { uid: user.uid, name: userProfile.name },
+        `معاينة تفاصيل البلاغ والبيانات الحساسة للعميل: ${complaint.customerName}`,
+        'VIEW_SENSITIVE',
+        `Complaint ID: ${complaintId} (Ref: ${complaint.referenceNumber})`,
+        'low'
+      );
+    }
+  }, [complaint, user, firestore, userProfile, complaintId]);
 
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null

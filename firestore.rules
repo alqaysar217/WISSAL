@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -73,7 +74,6 @@ service cloud.firestore {
     // 4. الإعدادات وقاعدة المعرفة
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      // السماح بتحديث العداد لإنشاء الأرقام المرجعية للبلاغات
       allow write: if isSignedIn() && (settingId == 'counters' || hasRole('ADMIN') || hasRole('MANAGER'));
     }
 
