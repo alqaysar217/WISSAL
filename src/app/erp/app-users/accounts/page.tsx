@@ -26,7 +26,11 @@ import {
   ArrowRight,
   UserMinus,
   AlertTriangle,
-  Lock
+  Lock,
+  Smartphone,
+  Globe,
+  MapPin,
+  Terminal
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -480,6 +484,46 @@ export default function CustomerAccounts() {
           </div>
           <div className="p-8 md:p-10" dir={isRtl ? 'rtl' : 'ltr'}>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                {/* 1. Device Info & Browser */}
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Smartphone className="w-3.5 h-3.5 text-primary" /> {t('device_type')}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.deviceInfo?.platform || (isRtl ? 'جهاز غير معروف' : 'Unknown Device')}
+                      </p>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Globe className="w-3.5 h-3.5 text-primary" /> {t('browser')}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.deviceInfo?.browser || viewUser?.browser || (isRtl ? 'متصفح غير محدد' : 'Unknown Browser')}
+                      </p>
+                   </div>
+                </div>
+
+                {/* 2. Location & IP Address */}
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <MapPin className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الموقع الجغرافي' : 'Location'}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.location || (isRtl ? 'اليمن' : 'Yemen')}
+                      </p>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Terminal className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'عنوان IP' : 'IP Address'}
+                      </Label>
+                      <p className="font-mono text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 ltr text-left">
+                        {viewUser?.ip || '---.---.---.---'}
+                      </p>
+                   </div>
+                </div>
+
                 <div className="space-y-6">
                    <div className="space-y-1.5">
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
