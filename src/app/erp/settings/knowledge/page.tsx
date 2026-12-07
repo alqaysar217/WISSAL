@@ -23,7 +23,8 @@ import {
   ChevronDown,
   ShieldCheck,
   Power,
-  PowerOff
+  PowerOff,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,12 +91,17 @@ type FAQItem = {
 type ConfirmActionType = 'DELETE' | 'ACTIVATE' | 'DEACTIVATE' | null;
 
 export default function KnowledgeBase() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const isRtl = lang === 'ar';
+
+  // Precision Access Enforcement
+  const canCreate = hasPermission('knowledge_base', 'c');
+  const canUpdate = hasPermission('knowledge_base', 'u');
+  const canDelete = hasPermission('knowledge_base', 'd');
 
   const [activeTab, setActiveTab] = useState<'faq' | 'source'>('faq');
   const [isSavingSource, setIsSavingSource] = useState(false);
@@ -117,7 +123,7 @@ export default function KnowledgeBase() {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Firestore Sync - Guarded by userProfile
+  // Firestore Sync
   const sourceRef = useMemoFirebase(() => 
     (firestore && userProfile) ? doc(firestore, 'settings', 'knowledge') : null
   , [firestore, userProfile]);
@@ -158,6 +164,10 @@ export default function KnowledgeBase() {
   }, [realFaqs, searchTerm, dateFrom, dateTo]);
 
   const handleSaveKnowledge = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!firestore || !sourceRef) return;
     setIsSavingSource(true);
     try {
@@ -174,7 +184,10 @@ export default function KnowledgeBase() {
   };
 
   const handleSaveFaq = async () => {
+    if (editingFaq && !canUpdate) return;
+    if (!editingFaq && !canCreate) return;
     if (!tempQuestion.trim() || !tempAnswer.trim() || !firestore) return;
+    
     setIsFaqSaving(true);
     try {
       if (editingFaq) {
@@ -202,6 +215,11 @@ export default function KnowledgeBase() {
 
   const executeConfirmAction = async () => {
     if (!targetItem || !confirmType || !firestore || !userProfile) return;
+    
+    // Permission Guard
+    if (confirmType === 'DELETE' && !canDelete) return;
+    if ((confirmType === 'ACTIVATE' || confirmType === 'DEACTIVATE') && !canUpdate) return;
+
     setIsProcessing(true);
     try {
       const docRef = doc(firestore, 'faqs', targetItem.id);
@@ -213,8 +231,7 @@ export default function KnowledgeBase() {
         
         toast({
           variant: "success",
-          title: isRtl ? "تم النقل لسلة المحذوفات" : "Moved to Trash",
-          description: isRtl ? "يمكنك استعادة السؤال خلال 30 يوماً من إعدادات النظام." : "You can restore it within 30 days from system settings."
+          title: isRtl ? "تم النقل لسلة المحذوفات" : "Moved to Trash"
         });
       } else {
         const newStatus = confirmType === 'ACTIVATE' ? 'active' : 'inactive';
@@ -276,14 +293,22 @@ export default function KnowledgeBase() {
             </div>
 
             {activeTab === 'faq' && (
-              <Button onClick={() => { setEditingFaq(null); setTempQuestion(''); setTempAnswer(''); setIsDialogOpen(true); }} className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs">
-                <Plus className="w-4 h-4" /> {t('add_faq')}
+              <Button 
+                disabled={!canCreate}
+                onClick={() => { setEditingFaq(null); setTempQuestion(''); setTempAnswer(''); setIsDialogOpen(true); }} 
+                className="h-10 px-6 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md hover:scale-[1.02] active:scale-95 transition-all text-xs"
+              >
+                {!canCreate ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />} {t('add_faq')}
               </Button>
             )}
             
             {activeTab === 'source' && (
-              <Button onClick={handleSaveKnowledge} disabled={isSavingSource} className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md active:scale-95 transition-all text-xs">
-                {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {isRtl ? 'حفظ المرجع' : 'Save Source'}</>}
+              <Button 
+                disabled={isSavingSource || !canUpdate} 
+                onClick={handleSaveKnowledge} 
+                className="h-10 px-8 bg-premium-gradient border-none font-black text-white gap-2 shadow-lg shadow-primary/20 rounded-md active:scale-95 transition-all text-xs"
+              >
+                {isSavingSource ? <Loader2 className="w-4 h-4 animate-spin" /> : !canUpdate ? <><Lock className="w-4 h-4" /> {isRtl ? 'محمي' : 'Locked'}</> : <><Save className="w-4 h-4" /> {isRtl ? 'حفظ المرجع' : 'Save Source'}</>}
               </Button>
             )}
           </div>
@@ -366,15 +391,27 @@ export default function KnowledgeBase() {
                           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold border-primary/5 shadow-2xl rounded-md p-1.5 bg-card">
-                          <DropdownMenuItem onClick={() => { setEditingFaq(faq); setTempQuestion(faq.question); setTempAnswer(faq.answer); setIsDialogOpen(true); }} className="gap-2 text-[11px] py-3 cursor-pointer rounded-md hover:bg-primary/5">
+                          <DropdownMenuItem 
+                            disabled={!canUpdate}
+                            onClick={() => { setEditingFaq(faq); setTempQuestion(faq.question); setTempAnswer(faq.answer); setIsDialogOpen(true); }} 
+                            className="gap-2 text-[11px] py-3 cursor-pointer rounded-md hover:bg-primary/5"
+                          >
                             <Edit className="w-4 h-4 text-blue-500" /> {t('edit')}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => { setTargetItem(faq); setConfirmActionType(faq.status === 'active' ? 'DEACTIVATE' : 'ACTIVATE'); setIsConfirmOpen(true); }} className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-md", faq.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}>
+                          <DropdownMenuItem 
+                            disabled={!canUpdate}
+                            onClick={() => { setTargetItem(faq); setConfirmActionType(faq.status === 'active' ? 'DEACTIVATE' : 'ACTIVATE'); setIsConfirmOpen(true); }} 
+                            className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-md", faq.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
+                          >
                             {faq.status === 'active' ? <PowerOff className="w-4 h-4" /> : <Power className="w-4 h-4" />}
                             {faq.status === 'active' ? (isRtl ? 'إلغاء التنشيط' : 'Deactivate') : (isRtl ? 'تنشيط السؤال' : 'Activate')}
                           </DropdownMenuItem>
                           <div className="h-px bg-muted my-1" />
-                          <DropdownMenuItem onClick={() => { setTargetItem(faq); setConfirmActionType('DELETE'); setIsConfirmOpen(true); }} className="gap-2 text-[11px] py-3 rounded-md text-destructive hover:bg-destructive/5 font-black">
+                          <DropdownMenuItem 
+                            disabled={!canDelete}
+                            onClick={() => { setTargetItem(faq); setConfirmActionType('DELETE'); setIsConfirmOpen(true); }} 
+                            className="gap-2 text-[11px] py-3 rounded-md text-destructive hover:bg-destructive/5 font-black"
+                          >
                             <Trash2 className="w-4 h-4" /> {t('delete')}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -394,6 +431,7 @@ export default function KnowledgeBase() {
             <CardHeader className="bg-muted/10 border-b pb-4 shrink-0">
                <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
                  <Sparkles className="w-4 h-4" /> {t('knowledge_source')}
+                 {!canUpdate && <Badge variant="outline" className="text-[8px] border-none bg-orange-500/10 text-orange-600 gap-1"><Lock className="w-2.5 h-2.5" /> للقراءة فقط</Badge>}
                </CardTitle>
             </CardHeader>
             <CardContent className="p-0 flex-1 min-h-0">
@@ -401,7 +439,8 @@ export default function KnowledgeBase() {
                  <div className="h-full flex items-center justify-center opacity-20"><Loader2 className="w-12 h-12 animate-spin text-primary" /></div>
                ) : (
                  <Textarea 
-                    className={cn("h-full min-h-[400px] resize-none text-[13px] font-medium leading-relaxed bg-transparent border-none focus-visible:ring-0 p-8", isRtl ? "text-right" : "text-left")}
+                    readOnly={!canUpdate}
+                    className={cn("h-full min-h-[400px] resize-none text-[13px] font-medium leading-relaxed bg-transparent border-none focus-visible:ring-0 p-8", isRtl ? "text-right" : "text-left", !canUpdate && "opacity-70 cursor-not-allowed")}
                     placeholder="أدخل نصوص السياسات والتعليمات المصرفية هنا..."
                     value={localSourceText}
                     onChange={(e) => setLocalSourceText(e.target.value)}

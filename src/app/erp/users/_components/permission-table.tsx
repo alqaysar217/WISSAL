@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -14,7 +13,7 @@ import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { ShieldCheck, Zap } from 'lucide-react';
 
-// تعريف الميزات مع تحديد العمليات المدعومة تقنياً لكل واحدة
+// تعريف الميزات مع تحديد العمليات المدعومة تقنياً لكل واحدة لضمان دقة المصفوفة
 const featureList = [
   { id: 'dashboard', labelKey: 'dashboard', ops: ['v'] },
   { id: 'all_complaints', labelKey: 'all_complaints', ops: ['v', 'c', 'u', 'd'] },
