@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -47,7 +48,7 @@ export default function StaffNotificationsPage() {
   const [typeFilter, setTypeFilter] = useState('all');
 
   // Precision Permissions based on 18-interface matrix
-  const canUpdate = hasPermission('staff_notifications', 'u');
+  const canUpdateGlobal = hasPermission('staff_notifications', 'u');
 
   useEffect(() => {
     setMounted(true);
@@ -98,16 +99,24 @@ export default function StaffNotificationsPage() {
       });
   }, [rawNotifications, searchQuery, typeFilter, isRtl]);
 
-  const handleMarkAsRead = async (id: string, complaintId?: string) => {
+  const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
-    // Individual notifications can always be marked as read by the recipient staff
-    const ref = doc(firestore, 'notifications', id);
-    updateDoc(ref, { isRead: true });
-    if (complaintId) router.push(`/erp/complaints/${complaintId}`);
+    
+    // الموظف يمكنه دائماً قراءة تنبيهاته الفردية أو الخاصة بقسمه
+    if (!isRead) {
+      const ref = doc(firestore, 'notifications', id);
+      updateDoc(ref, { isRead: true }).catch(err => {
+        console.warn("Update Read Status Failed:", err.message);
+      });
+    }
+    
+    if (complaintId) {
+      router.push(`/erp/complaints/${complaintId}`);
+    }
   };
 
   const handleMarkAllRead = async () => {
-    if (!canUpdate) return;
+    if (!canUpdateGlobal) return;
     if (!firestore || !notifications) return;
     const batch = writeBatch(firestore);
     notifications.forEach(n => {
@@ -155,7 +164,7 @@ export default function StaffNotificationsPage() {
 
   const typeOptions = [
     { value: 'all', label: t('all_types') },
-    { value: 'SYSTEM', label: t('not_found' as any) }, // Fallback to category name logic
+    { value: 'SYSTEM', label: t('not_found' as any) }, 
     { value: 'MESSAGE', label: t('notif_customer_reply') },
     { value: 'TRANSFER', label: t('notif_dept_transfer') },
     { value: 'STATUS', label: t('notif_status_update') },
@@ -178,14 +187,14 @@ export default function StaffNotificationsPage() {
              </div>
           </div>
           <button 
-            disabled={!canUpdate}
+            disabled={!canUpdateGlobal}
             onClick={handleMarkAllRead} 
             className={cn(
               "flex items-center gap-2 px-4 py-2 rounded-md transition-all active:scale-95 group font-bold text-xs",
-              canUpdate ? "bg-primary/5 hover:bg-primary/10 text-primary" : "opacity-30 cursor-not-allowed bg-muted text-muted-foreground"
+              canUpdateGlobal ? "bg-primary/5 hover:bg-primary/10 text-primary" : "opacity-30 cursor-not-allowed bg-muted text-muted-foreground"
             )}
           >
-            {canUpdate ? <CheckCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+            {canUpdateGlobal ? <CheckCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
             <span className="uppercase tracking-tight">{t('mark_all_read')}</span>
           </button>
         </div>
@@ -220,7 +229,7 @@ export default function StaffNotificationsPage() {
               return (
                 <Card 
                   key={notif.id} 
-                  onClick={() => handleMarkAsRead(notif.id, notif.complaintId)} 
+                  onClick={() => handleMarkAsRead(notif.id, notif.isRead, notif.complaintId)} 
                   className={cn(
                     "border-none shadow-sm transition-all active:scale-[0.99] relative overflow-hidden rounded-md border border-border cursor-pointer group", 
                     !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 backdrop-blur-sm opacity-80"

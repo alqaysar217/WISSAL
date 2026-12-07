@@ -77,7 +77,14 @@ service cloud.firestore {
         ))
       );
       allow create: if isSignedIn();
-      allow update: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
+      
+      // السماح بالتحديث إذا كان المستخدم هو صاحب التنبيه أو موظف في القسم المستهدف
+      allow update: if isSignedIn() && (
+        isOwner(resource.data.userId) || 
+        hasRole('ADMIN') ||
+        (isStaff() && resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
+      );
+      
       allow delete: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
     }
 
