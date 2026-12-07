@@ -65,13 +65,16 @@ service cloud.firestore {
       }
     }
 
-    // 3. التنبيهات - تم الإصلاح للسماح بالـ List للمخولين
+    // 3. التنبيهات
     match /notifications/{notificationId} {
       allow read: if isSignedIn() && (
         isOwner(resource.data.userId) || 
         hasRole('ADMIN') || 
         hasRole('TOP_MANAGEMENT') ||
-        (isStaff() && resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
+        (isStaff() && (
+          resource.data.userId == request.auth.uid ||
+          (resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
+        ))
       );
       allow create: if isSignedIn();
       allow update: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
@@ -119,6 +122,17 @@ service cloud.firestore {
     // 10. الأقسام المصرفية
     match /departments/{deptId} {
       allow read: if isSignedIn();
+      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+    }
+
+    // 11. الورديات وتكليفات العمل
+    match /shifts/{shiftId} {
+      allow read: if isStaff();
+      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+    }
+
+    match /shiftAssignments/{assignmentId} {
+      allow read: if isStaff();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
     }
   }
