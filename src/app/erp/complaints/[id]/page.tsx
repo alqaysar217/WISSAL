@@ -4,7 +4,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, where, getDocs } from 'firebase/firestore';
-import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction } from '@/firebase/non-blocking-updates';
+import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction, moveToTrash } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   User, 
@@ -34,7 +34,8 @@ import {
   XCircle,
   RefreshCcw,
   Building2,
-  FileText
+  FileText,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +67,16 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from '@/hooks/use-toast';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -91,6 +102,7 @@ export default function ComplaintDetails() {
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
@@ -102,12 +114,14 @@ export default function ComplaintDetails() {
   const [isSending, setIsSending] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isHandingOver, setIsHandingOver] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   const [editDesc, setEditDesc] = useState('');
   const [editPriority, setEditPriority] = useState<ComplaintPriority>('MEDIUM');
 
   const canUpdate = hasPermission('all_complaints', 'u');
+  const canDelete = hasPermission('all_complaints', 'd');
 
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
@@ -538,6 +552,27 @@ export default function ComplaintDetails() {
     router.push('/erp/complaints');
   };
 
+  const handleDelete = async () => {
+    if (!complaintRef || !firestore || !userProfile || !canDelete) return;
+    setIsDeleting(true);
+    try {
+      await moveToTrash(
+        firestore, 
+        complaintRef, 
+        'COMPLAINT', 
+        { uid: userProfile.uid, name: userProfile.name }, 
+        `حذف بلاغ مصرفي: ${complaint?.referenceNumber}`
+      );
+      toast({ variant: "success", title: isRtl ? "تم النقل للسلة" : "Moved to Trash" });
+      router.push('/erp/complaints');
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error deleting complaint" });
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
+    }
+  };
+
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
     return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW'))).map(e => ({
@@ -771,6 +806,17 @@ export default function ComplaintDetails() {
                     <Archive className="w-4 h-4 text-orange-500" /> {isRtl ? 'أرشفة البلاغ' : 'Archive'}
                   </DropdownMenuItem>
                 )}
+                {canDelete && (
+                  <>
+                    <div className="h-px bg-muted my-1" />
+                    <DropdownMenuItem 
+                      onClick={() => setIsDeleteDialogOpen(true)} 
+                      className="gap-2 py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 font-bold"
+                    >
+                      <Trash2 className="w-4 h-4" /> {t('delete')}
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -907,6 +953,22 @@ export default function ComplaintDetails() {
            </div>
         </div>
       </div>
+
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500"><Trash2 className="w-6 h-6 text-white" /></div>
+          <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">{t('delete_confirm_title')}</AlertDialogTitle>
+            <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
+              {isRtl ? 'سيتم نقل هذا البلاغ لسلة المحذوفات. يمكنك استعادته خلال 30 يوماً من إعدادات النظام.' : 'This complaint will be moved to the recycle bin. You can restore it within 30 days.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="w-full flex flex-col gap-2 mt-2">
+            <Button onClick={handleDelete} disabled={isDeleting} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg border-none active:scale-95">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'حذف (نقل للسلة)' : 'Delete (Move to Trash)')}</Button>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
