@@ -1,9 +1,8 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useFirestore, useDoc, useCollection, useMemoFirebase, useUser } from '@/firebase';
+import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, where, getDocs } from 'firebase/firestore';
 import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction } from '@/firebase/non-blocking-updates';
 import { 
@@ -85,7 +84,6 @@ export default function ComplaintDetails() {
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Guard to prevent duplicate logging on re-renders
   const hasLoggedView = useRef<string | null>(null);
 
   const [msgInput, setMsgInput] = useState('');
@@ -109,16 +107,13 @@ export default function ComplaintDetails() {
   const [editDesc, setEditDesc] = useState('');
   const [editPriority, setEditPriority] = useState<ComplaintPriority>('MEDIUM');
 
-  // Precision Permissions
   const canUpdate = hasPermission('all_complaints', 'u');
-  const canDelete = hasPermission('all_complaints', 'd');
 
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // بروتوكول الأمان: تسجيل محاولة الاطلاع مرة واحدة فقط لكل عملية فتح للصفحة
   useEffect(() => {
     if (complaint && user && firestore && userProfile && hasLoggedView.current !== complaintId) {
       hasLoggedView.current = complaintId;
@@ -161,7 +156,6 @@ export default function ComplaintDetails() {
     return complaint.assignedTo === user.uid;
   }, [complaint, user]);
 
-  // تعزيز الحماية: لا يكفي أن تكون المهمة لي، يجب أن أملك صلاحية التحديث في المصفوفة أيضاً
   const canPerformActions = useMemo(() => {
     if (!!userProfile?.isDeveloper) return true;
     if (!canUpdate) return false;
@@ -496,7 +490,7 @@ export default function ComplaintDetails() {
       return;
     }
     if (!complaintRef || !selectedDept || isFinalized || !complaint || !canPerformActions) return;
-    const targetDeptObj = allRealDepts.find(d => d.id === selectedDept);
+    const targetDeptObj = allRealDepts?.find(d => d.id === selectedDept);
     
     await updateDoc(complaintRef, { 
       assignedDepartment: selectedDept, 
@@ -740,7 +734,7 @@ export default function ComplaintDetails() {
                         </Label>
                         <select className="w-full h-12 bg-muted/30 border-primary/5 rounded-xl px-4 font-bold text-xs outline-none appearance-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
                             <option value="">{isRtl ? '-- اختر القسم المصرفي --' : '-- Select Banking Dept --'}</option>
-                            {allRealDepts.filter(d => d.id !== userProfile?.department).map(d => (
+                            {allRealDepts?.filter(d => d.id !== userProfile?.department).map(d => (
                               <option key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</option>
                             ))}
                         </select>

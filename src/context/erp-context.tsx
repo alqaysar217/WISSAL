@@ -1,7 +1,6 @@
-
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { Language, translations } from '@/lib/translations';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { doc, collection, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -19,6 +18,7 @@ interface ERPContextType {
   userProfile: any;
   isProfileLoading: boolean;
   dynamicDepartments: any[] | null;
+  allRealDepts: any[];
   normalizeDept: (id: string) => string;
   getDeptName: (id: string) => string;
   hasPermission: (feature: string, action: 'v' | 'c' | 'u' | 'd') => boolean;
@@ -92,6 +92,19 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   
   const { data: dynamicDepartments } = useCollection(deptsQuery);
 
+  // حساب كافة الأقسام المتاحة (النظامية والديناميكية) بشكل مركزي
+  const allRealDepts = useMemo(() => {
+    const system = [
+      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
+      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+    ];
+    const dynamic = dynamicDepartments || [];
+    const merged = new Map();
+    system.forEach(s => merged.set(s.id, s));
+    dynamic.forEach(d => merged.set(d.id, d));
+    return Array.from(merged.values());
+  }, [dynamicDepartments]);
+
   const normalizeDept = (id: string) => {
     if (!id) return '';
     const cleanId = id.toLowerCase().trim().replace(/-/g, '_');
@@ -109,22 +122,17 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   const getDeptName = (id: string) => {
     if (!id) return '';
     const normalized = normalizeDept(id);
-    const dept = dynamicDepartments?.find(d => d.id === normalized || d.id === id);
+    const dept = allRealDepts.find(d => d.id === normalized || d.id === id);
     if (dept) return lang === 'ar' ? dept.nameAr : dept.nameEn;
     return t(id as any) || id;
   };
 
-  /**
-   * محرك فحص الصلاحيات الفعلي (Accuracy Engine)
-   * مبني على مبدأ "الحظر الافتراضي" لضمان أقصى درجات الدقة
-   */
   const hasPermission = (feature: string, action: 'v' | 'c' | 'u' | 'd'): boolean => {
     if (userProfile?.isDeveloper) return true;
-    if (!userProfile?.permissions) return false; // حظر افتراضي إذا لم توجد مصفوفة
+    if (!userProfile?.permissions) return false;
     return !!userProfile.permissions[`${feature}-${action}`];
   };
 
-  // صلاحيات عامة لصفحة البلاغات (السياق الافتراضي)
   const permissions = {
     canCreate: hasPermission('all_complaints', 'c'),
     canUpdate: hasPermission('all_complaints', 'u'),
@@ -155,6 +163,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       userProfile,
       isProfileLoading: isUserLoading || isProfileLoading,
       dynamicDepartments,
+      allRealDepts,
       normalizeDept,
       getDeptName,
       hasPermission
