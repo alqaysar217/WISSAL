@@ -258,6 +258,22 @@ export default function ShiftsManagement() {
   const handleConfirmDelete = async () => {
     if (!itemToDelete || !firestore || !userProfile || !canDelete) return;
     
+    // بروتوكول سلامة البيانات: منع حذف وردية مرتبطة بموظفين
+    if (deleteType === 'SHIFT') {
+      const hasAssignments = assignments?.some(a => a.shiftId === itemToDelete.id);
+      if (hasAssignments) {
+        toast({
+          variant: "destructive",
+          title: isRtl ? "فشل الحذف" : "Deletion Failed",
+          description: isRtl 
+            ? "لا يمكن حذف هذه الوردية لوجود موظفين مجدولين عليها. يرجى إلغاء التكليفات أولاً." 
+            : "Cannot delete this shift because it has assigned staff. Please remove assignments first."
+        });
+        setIsDeleteDialogOpen(false);
+        return;
+      }
+    }
+    
     try {
       const collectionName = deleteType === 'SHIFT' ? 'shifts' : 'shiftAssignments';
       const docRef = doc(firestore, collectionName, itemToDelete.id);
