@@ -13,7 +13,13 @@ import { useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { ShieldCheck, Zap } from 'lucide-react';
 
-// تعريف الميزات مع تحديد العمليات المدعومة تقنياً لكل واحدة لضمان دقة المصفوفة
+/**
+ * قائمة الميزات مع تحديد العمليات الممكنة تقنياً لكل واجهة.
+ * v: View (عرض)
+ * c: Create (إضافة)
+ * u: Update (تعديل)
+ * d: Delete (حذف)
+ */
 const featureList = [
   { id: 'dashboard', labelKey: 'dashboard', ops: ['v'] },
   { id: 'all_complaints', labelKey: 'all_complaints', ops: ['v', 'c', 'u', 'd'] },
@@ -27,10 +33,10 @@ const featureList = [
   { id: 'staff_sessions', labelKey: 'staff_sessions', ops: ['v'] },
   { id: 'staff_performance', labelKey: 'staff_performance', ops: ['v'] },
   { id: 'period_comparison', labelKey: 'period_comparison', ops: ['v'] },
-  { id: 'general_settings', labelKey: 'general_settings', ops: ['v', 'u'] },
+  { id: 'general_settings', labelKey: 'general_settings', ops: ['v', 'u'] }, // فقط عرض وتعديل
   { id: 'knowledge_base', labelKey: 'knowledge_base', ops: ['v', 'c', 'u', 'd'] },
-  { id: 'notification_management', labelKey: 'notification_management', ops: ['v', 'c', 'u'] },
-  { id: 'trash_bin', labelKey: 'trash_bin', ops: ['v', 'u', 'd'] },
+  { id: 'notification_management', labelKey: 'notification_management', ops: ['v', 'c', 'u'] }, // عرض وبث (إضافة) وتعديل سياسات
+  { id: 'trash_bin', labelKey: 'trash_bin', ops: ['v', 'u', 'd'] }, // عرض واسترجاع (تعديل) وحذف نهائي
   { id: 'audit_log', labelKey: 'audit_log', ops: ['v'] }
 ];
 

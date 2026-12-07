@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -14,7 +13,8 @@ import {
   Cpu,
   MessageSquare,
   ShieldCheck,
-  Loader2
+  Loader2,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -45,15 +45,28 @@ export default function GeneralSettings() {
     setIsAIAutomationEnabled,
     isAIChatEnabled,
     setIsAIChatEnabled,
-    userProfile
+    userProfile,
+    hasPermission
   } = useERP();
   const { toast } = useToast();
   const firestore = useFirestore();
   const [isSaving, setIsSaving] = useState(false);
 
   const isRtl = lang === 'ar';
+  
+  // التحقق الدقيق من صلاحية التحديث (Editing)
+  const canUpdate = hasPermission('general_settings', 'u');
 
   const handleSaveNotify = async () => {
+    if (!canUpdate) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "صلاحيات محدودة" : "Permission Denied",
+        description: isRtl ? "لا تملك صلاحية تعديل الإعدادات العامة." : "You do not have permission to update general settings."
+      });
+      return;
+    }
+    
     if (!firestore || !userProfile) return;
     setIsSaving(true);
     
@@ -107,7 +120,7 @@ export default function GeneralSettings() {
                    {t('language_desc')}
                 </p>
               </div>
-              <Select value={lang} onValueChange={(v: any) => setLang(v)}>
+              <Select disabled={!canUpdate} value={lang} onValueChange={(v: any) => setLang(v)}>
                 <SelectTrigger className="w-[160px] h-10 font-bold border-primary/10 bg-muted/20">
                   <SelectValue />
                 </SelectTrigger>
@@ -124,8 +137,9 @@ export default function GeneralSettings() {
                 <Label className="text-xs font-black">{t('app_theme')}</Label>
                 <p className="text-[10px] text-muted-foreground font-medium">{t('app_theme_desc')}</p>
               </div>
-              <div className="flex bg-muted/40 p-1 rounded-lg border border-border/50 shadow-inner">
+              <div className={cn("flex bg-muted/40 p-1 rounded-lg border border-border/50 shadow-inner", !canUpdate && "opacity-50 pointer-events-none")}>
                   <button 
+                    disabled={!canUpdate}
                     onClick={() => theme !== 'light' && toggleTheme()}
                     className={cn(
                       "flex items-center gap-2 px-4 py-1.5 rounded-md text-[11px] font-black transition-all",
@@ -135,6 +149,7 @@ export default function GeneralSettings() {
                     <Sun className="w-3.5 h-3.5" /> {t('light_mode')}
                   </button>
                   <button 
+                    disabled={!canUpdate}
                     onClick={() => theme !== 'dark' && toggleTheme()}
                     className={cn(
                       "flex items-center gap-2 px-4 py-1.5 rounded-md text-[11px] font-black transition-all",
@@ -168,7 +183,7 @@ export default function GeneralSettings() {
                   {t('ai_chat_enabled_desc')}
                 </p>
               </div>
-              <Switch checked={isAIChatEnabled} onCheckedChange={setIsAIChatEnabled} />
+              <Switch disabled={!canUpdate} checked={isAIChatEnabled} onCheckedChange={setIsAIChatEnabled} />
             </div>
 
             {/* 2. AI Automation & Response (Merged Option) */}
@@ -182,7 +197,7 @@ export default function GeneralSettings() {
                   {t('ai_automation_desc')}
                 </p>
               </div>
-              <Switch checked={isAIAutomationEnabled} onCheckedChange={setIsAIAutomationEnabled} />
+              <Switch disabled={!canUpdate} checked={isAIAutomationEnabled} onCheckedChange={setIsAIAutomationEnabled} />
             </div>
           </CardContent>
         </Card>
@@ -205,8 +220,14 @@ export default function GeneralSettings() {
 
       {/* Footer Actions */}
       <div className="flex justify-end gap-3 pt-6 border-t border-border/50">
-        <Button onClick={handleSaveNotify} disabled={isSaving} className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-98 transition-all text-white rounded-md text-xs">
-          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4" /> {t('save_settings')}</>}
+        <Button onClick={handleSaveNotify} disabled={isSaving || !canUpdate} className="bg-premium-gradient border-none font-black gap-2 px-12 h-12 shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-98 transition-all text-white rounded-md text-xs">
+          {isSaving ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : !canUpdate ? (
+            <><Lock className="w-4 h-4" /> {isRtl ? 'محمي من التعديل' : 'ReadOnly'}</>
+          ) : (
+            <><Save className="w-4 h-4" /> {t('save_settings')}</>
+          )}
         </Button>
       </div>
     </div>
