@@ -253,11 +253,11 @@ export default function StaffPerformanceReport() {
         {/* Compact KPI Stats Strip */}
         <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-4 flex flex-wrap gap-x-8 gap-y-4 justify-between items-center shadow-sm border-border/50">
           <div className="flex flex-wrap gap-x-8 gap-y-4">
-            <CompactStat label={t('solved')} value={globalTotals.solved.toString()} color="text-green-600" icon={CheckCircle2} />
-            <CompactStat label={t('in_progress')} value={globalTotals.inProgress.toString()} color="text-blue-500" icon={Clock} />
-            <CompactStat label={t('rejected')} value={globalTotals.rejected.toString()} color="text-destructive" icon={XCircle} />
-            <CompactStat label={t('referred')} value={globalTotals.referred.toString()} color="text-orange-500" icon={ArrowRightLeft} />
-            <CompactStat label={t('avg_response_time')} value={globalTotals.avgTime} color="text-primary" icon={Timer} />
+            <CompactStat label={t('solved')} value={globalTotals.solved.toString()} color="text-green-600" icon={CheckCircle2} isRtl={isRtl} />
+            <CompactStat label={t('in_progress')} value={globalTotals.inProgress.toString()} color="text-blue-500" icon={Clock} isRtl={isRtl} />
+            <CompactStat label={t('rejected')} value={globalTotals.rejected.toString()} color="text-destructive" icon={XCircle} isRtl={isRtl} />
+            <CompactStat label={t('referred')} value={globalTotals.referred.toString()} color="text-orange-500" icon={ArrowRightLeft} isRtl={isRtl} />
+            <CompactStat label={t('avg_response_time')} value={globalTotals.avgTime} color="text-primary" icon={Timer} isRtl={isRtl} />
           </div>
         </div>
 
@@ -474,14 +474,16 @@ export default function StaffPerformanceReport() {
   );
 }
 
-function CompactStat({ label, value, color, icon: Icon }: any) {
+function CompactStat({ label, value, color, icon: Icon, isRtl }: any) {
   return (
     <div className="flex items-center gap-2.5">
        <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}>
          <Icon className={cn("w-4 h-4", color)} />
        </div>
        <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span>
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
+            {label}{isRtl ? ' :' : ':'}
+          </span>
           <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
        </div>
     </div>
