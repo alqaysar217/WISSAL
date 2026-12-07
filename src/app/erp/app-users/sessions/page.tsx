@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -21,7 +22,8 @@ import {
   Inbox,
   Check,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Lock
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,7 +50,7 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 };
 
 export default function LoginSessions() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -145,7 +147,7 @@ export default function LoginSessions() {
       </div>
 
       <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex gap-4 items-start shadow-sm">
-         <div className="p-2 bg-background rounded-lg shadow-sm text-primary border border-border/50 shrink-0"><ShieldCheck className="w-5 h-5" /></div>
+         <div className="p-2.5 bg-background rounded-lg shadow-sm text-primary border border-border/50 shrink-0"><ShieldCheck className="w-5 h-5" /></div>
          <div className="space-y-1">
             <p className="text-xs font-black uppercase tracking-tight">{t('session_protection')}</p>
             <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">

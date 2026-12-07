@@ -25,7 +25,8 @@ import {
   XCircle,
   ArrowRight,
   UserMinus,
-  AlertTriangle
+  AlertTriangle,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,11 +86,15 @@ import { useToast } from '@/hooks/use-toast';
 type ConfirmAction = 'BAN' | 'ACTIVATE' | 'VERIFY' | 'UNVERIFY' | 'DELETE' | null;
 
 export default function CustomerAccounts() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, hasPermission } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
   
+  // Precision Permissions
+  const canUpdate = hasPermission('customer_accounts', 'u');
+  const canDelete = hasPermission('customer_accounts', 'd');
+
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
@@ -143,6 +148,16 @@ export default function CustomerAccounts() {
   }, [customers, search, statusFilter, dateFrom, dateTo]);
 
   const openConfirm = (user: any, action: ConfirmAction) => {
+    // Permission Guard for UI actions
+    if ((action === 'BAN' || action === 'ACTIVATE' || action === 'VERIFY' || action === 'UNVERIFY') && !canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
+    if (action === 'DELETE' && !canDelete) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
+
     setTargetUser(user);
     setActiveAction(action);
     setIsConfirmOpen(true);
@@ -155,11 +170,11 @@ export default function CustomerAccounts() {
     const userDocRef = doc(firestore, 'users', targetUser.id);
 
     try {
-      if (activeAction === 'DELETE') {
+      if (activeAction === 'DELETE' && canDelete) {
         deleteDocumentNonBlocking(userDocRef);
         logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, `حذف حساب عميل نهائياً: ${targetUser.name}`, 'DELETE_USER', targetUser.id, 'high');
         toast({ variant: "success", title: t('delete'), description: t('account_deleted_toast') });
-      } else if (activeAction === 'BAN' || activeAction === 'ACTIVATE') {
+      } else if ((activeAction === 'BAN' || activeAction === 'ACTIVATE') && canUpdate) {
         const newStatus = activeAction === 'BAN' ? 'inactive' : 'active';
         updateDocumentNonBlocking(userDocRef, { status: newStatus, updatedAt: serverTimestamp() });
         
@@ -177,7 +192,7 @@ export default function CustomerAccounts() {
           title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'), 
           description: t('status_updated_desc') 
         });
-      } else if (activeAction === 'VERIFY' || activeAction === 'UNVERIFY') {
+      } else if ((activeAction === 'VERIFY' || activeAction === 'UNVERIFY') && canUpdate) {
         const newVerified = activeAction === 'VERIFY';
         updateDocumentNonBlocking(userDocRef, { verified: newVerified, updatedAt: serverTimestamp() });
         
@@ -386,28 +401,31 @@ export default function CustomerAccounts() {
                          </DropdownMenuItem>
                          
                          <DropdownMenuItem 
+                           disabled={!canUpdate}
                            onClick={() => openConfirm(u, u.verified ? 'UNVERIFY' : 'VERIFY')}
-                           className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors"
+                           className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", !canUpdate ? "opacity-50 grayscale" : "hover:bg-primary/5")}
                           >
-                            <UserCheck className="w-4 h-4 text-green-600" /> 
+                            {canUpdate ? <UserCheck className="w-4 h-4 text-green-600" /> : <Lock className="w-4 h-4 opacity-40" />} 
                             {u.verified ? t('unverify') : t('verify_account')}
                          </DropdownMenuItem>
 
                          <DropdownMenuItem 
+                           disabled={!canUpdate}
                            onClick={() => openConfirm(u, u.status === 'active' ? 'BAN' : 'ACTIVATE')}
-                           className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", u.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
+                           className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", !canUpdate ? "opacity-50 grayscale" : u.status === 'active' ? "text-orange-600 hover:bg-orange-50" : "text-green-600 hover:bg-green-50")}
                           >
-                            {u.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                            {!canUpdate ? <Lock className="w-4 h-4 opacity-40" /> : u.status === 'active' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                             {u.status === 'active' ? t('ban_account') : t('activate_account')}
                          </DropdownMenuItem>
 
                          <div className="h-px bg-muted my-1" />
                          
                          <DropdownMenuItem 
+                           disabled={!canDelete}
                            onClick={() => openConfirm(u, 'DELETE')}
-                           className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors"
+                           className={cn("gap-2 text-[11px] py-3 cursor-pointer rounded-lg transition-colors", !canDelete ? "opacity-50 grayscale" : "text-destructive hover:bg-destructive/5")}
                          >
-                            <Trash2 className="w-4 h-4" /> 
+                            {canDelete ? <Trash2 className="w-4 h-4" /> : <Lock className="w-4 h-4 opacity-40" />} 
                             {t('delete_account')}
                          </DropdownMenuItem>
                       </DropdownMenuContent>
