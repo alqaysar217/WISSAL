@@ -22,9 +22,9 @@ export default function SplashPage() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-premium-gradient text-white p-6 overflow-hidden relative">
-      <div className="z-10 flex flex-col items-center gap-6 animate-in fade-in zoom-in duration-1000">
-        {/* تم تعديل الحاوية لتكون مربعة rounded-sm وبدون هوامش كبيرة لملء الحجم */}
-        <div className="w-32 h-32 flex items-center justify-center relative p-1 bg-white rounded-sm shadow-2xl overflow-hidden border border-white/20">
+      <div className="z-10 flex flex-col items-center gap-4 animate-in fade-in zoom-in duration-1000">
+        {/* تصغير حجم الحاوية لتناسب شاشات الموبايل */}
+        <div className="w-20 h-20 flex items-center justify-center relative p-1 bg-white rounded-md shadow-2xl overflow-hidden border border-white/20">
           <div className="relative w-full h-full">
             <Image
               src={placeholderImages.logo.src}
@@ -36,17 +36,18 @@ export default function SplashPage() {
           </div>
         </div>
         <div className="text-center space-y-1">
-          <h2 className="text-2xl font-black tracking-tight uppercase">وصال – WISSAL</h2>
-          <p className="text-white/40 font-bold tracking-[0.3em] text-[9px] uppercase">نظام إدارة الشكاوى والاستفسارات</p>
+          {/* تصغير حجم الخط للعنوان */}
+          <h2 className="text-lg font-black tracking-tight uppercase">وصال – WISSAL</h2>
+          <p className="text-white/40 font-bold tracking-[0.2em] text-[8px] uppercase">نظام إدارة الشكاوى والاستفسارات</p>
         </div>
       </div>
       
       {/* Decorative elements */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] -z-0" />
       
-      <div className="absolute bottom-16 flex flex-col items-center gap-3 w-full max-w-[200px]">
-        <p className="text-[10px] text-white/30 font-black tracking-[0.2em] uppercase">بنك بن دول</p>
-        <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+      <div className="absolute bottom-12 flex flex-col items-center gap-3 w-full max-w-[160px]">
+        <p className="text-[9px] text-white/30 font-black tracking-[0.2em] uppercase">بنك بن دول</p>
+        <div className="w-full h-0.5 bg-white/10 rounded-full overflow-hidden">
           <div className="w-full h-full bg-primary animate-[loading_1.5s_ease-in-out_infinite]" />
         </div>
       </div>
