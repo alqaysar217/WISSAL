@@ -30,7 +30,8 @@ import {
   Smartphone,
   Globe,
   MapPin,
-  Terminal
+  Terminal,
+  Activity
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -452,8 +453,8 @@ export default function CustomerAccounts() {
       </Card>
 
       <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-        <DialogContent className="max-w-2xl border-none shadow-2xl p-0 overflow-hidden rounded-2xl bg-card transition-colors">
-          <div className="bg-premium-gradient p-8 text-white relative">
+        <DialogContent className="max-w-2xl max-h-[90vh] border-none shadow-2xl p-0 overflow-hidden rounded-2xl bg-card transition-colors flex flex-col">
+          <div className="bg-premium-gradient p-8 text-white relative shrink-0">
             <div className="absolute top-0 right-0 w-48 h-48 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
             <div className="relative z-10">
               <div className="flex items-center gap-6">
@@ -482,48 +483,10 @@ export default function CustomerAccounts() {
               </div>
             </div>
           </div>
-          <div className="p-8 md:p-10" dir={isRtl ? 'rtl' : 'ltr'}>
+          
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-8 md:p-10" dir={isRtl ? 'rtl' : 'ltr'}>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
-                {/* 1. Device Info & Browser */}
-                <div className="space-y-6">
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
-                         <Smartphone className="w-3.5 h-3.5 text-primary" /> {t('device_type')}
-                      </Label>
-                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
-                        {viewUser?.deviceInfo?.platform || (isRtl ? 'جهاز غير معروف' : 'Unknown Device')}
-                      </p>
-                   </div>
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
-                         <Globe className="w-3.5 h-3.5 text-primary" /> {t('browser')}
-                      </Label>
-                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
-                        {viewUser?.deviceInfo?.browser || viewUser?.browser || (isRtl ? 'متصفح غير محدد' : 'Unknown Browser')}
-                      </p>
-                   </div>
-                </div>
-
-                {/* 2. Location & IP Address */}
-                <div className="space-y-6">
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
-                         <MapPin className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الموقع الجغرافي' : 'Location'}
-                      </Label>
-                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
-                        {viewUser?.location || (isRtl ? 'اليمن' : 'Yemen')}
-                      </p>
-                   </div>
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
-                         <Terminal className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'عنوان IP' : 'IP Address'}
-                      </Label>
-                      <p className="font-mono text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 ltr text-left">
-                        {viewUser?.ip || '---.---.---.---'}
-                      </p>
-                   </div>
-                </div>
-
+                {/* 1. Basic Info (First Section) */}
                 <div className="space-y-6">
                    <div className="space-y-1.5">
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
@@ -535,19 +498,11 @@ export default function CustomerAccounts() {
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
                          <Mail className="w-3.5 h-3.5 text-primary" /> {t('email')}
                       </Label>
-                      <p className="font-bold text-sm ltr text-left text-primary bg-muted/30 p-3 rounded-lg border border-primary/5">{viewUser?.email}</p>
+                      <p className="font-bold text-sm ltr text-left text-primary bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">{viewUser?.email}</p>
                    </div>
                 </div>
 
                 <div className="space-y-6">
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
-                         <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
-                      </Label>
-                      <div className="bg-muted/30 p-3 rounded-lg border border-primary/5">
-                        <p className="font-bold text-sm text-foreground">{viewUser?.createdAt ? format(viewUser.createdAt.toDate(), 'yyyy-MM-dd') : '---'}</p>
-                      </div>
-                   </div>
                    <div className="space-y-1.5">
                       <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
                          <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {t('account_security_status')}
@@ -565,8 +520,72 @@ export default function CustomerAccounts() {
                          )}
                       </div>
                    </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Activity className="w-3.5 h-3.5 text-primary" /> {t('account_status')}
+                      </Label>
+                      <div className="bg-muted/30 p-3 rounded-lg border border-primary/5 flex items-center justify-between">
+                         <span className="text-xs font-bold">{isRtl ? 'حالة الحساب:' : 'Account Status:'}</span>
+                         <Badge className={cn("text-[9px] font-black border-none uppercase px-2 py-0.5", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
+                            {viewUser?.status === 'active' ? t('status_active') : t('status_inactive')}
+                         </Badge>
+                      </div>
+                   </div>
                 </div>
 
+                {/* Divider */}
+                <div className="md:col-span-2 h-px bg-border/50 my-2" />
+
+                {/* 2. Technical & Context Info (Second Section) */}
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Smartphone className="w-3.5 h-3.5 text-primary" /> {t('device_type')}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.deviceInfo?.platform || (isRtl ? 'جهاز غير معروف' : 'Unknown Device')}
+                      </p>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Calendar className="w-3.5 h-3.5 text-primary" /> {t('joined_date')}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5">
+                        {viewUser?.createdAt ? format(viewUser.createdAt.toDate(), 'yyyy-MM-dd') : '---'}
+                      </p>
+                   </div>
+                </div>
+
+                <div className="space-y-6">
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <MapPin className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الموقع الجغرافي' : 'Location'}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.location || (isRtl ? 'اليمن' : 'Yemen')}
+                      </p>
+                   </div>
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                         <Globe className="w-3.5 h-3.5 text-primary" /> {t('browser')}
+                      </Label>
+                      <p className="font-bold text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 truncate">
+                        {viewUser?.deviceInfo?.browser || viewUser?.browser || (isRtl ? 'متصفح غير محدد' : 'Unknown Browser')}
+                      </p>
+                   </div>
+                </div>
+
+                {/* Full Width IP */}
+                <div className="md:col-span-2 space-y-1.5">
+                   <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-2">
+                      <Terminal className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'عنوان IP الأخير' : 'Last IP Address'}
+                   </Label>
+                   <p className="font-mono text-sm bg-muted/30 p-3 rounded-lg border border-primary/5 ltr text-left">
+                     {viewUser?.ip || '---.---.---.---'}
+                   </p>
+                </div>
+
+                {/* 3. Compliance Note */}
                 <div className="md:col-span-2 pt-6 border-t border-dashed">
                    <div className="bg-primary/5 p-5 rounded-xl border border-primary/10 flex gap-4 items-start shadow-inner transition-all hover:bg-primary/10">
                       <div className="p-2.5 bg-background rounded-xl shadow-sm text-primary shrink-0 border border-border/50">
@@ -584,7 +603,7 @@ export default function CustomerAccounts() {
                 </div>
              </div>
              
-             <div className="mt-8 flex justify-end">
+             <div className="mt-8 flex justify-end sticky bottom-0 bg-background/50 backdrop-blur-sm py-4 border-t border-dashed">
                 <Button variant="outline" className="h-10 px-8 rounded-lg font-black text-xs gap-2 border-primary/10 hover:bg-primary/5" onClick={() => setIsViewOpen(false)}>
                    <XCircle className="w-4 h-4" /> {isRtl ? 'إغلاق البطاقة' : 'Close Card'}
                 </Button>
