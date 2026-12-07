@@ -206,10 +206,10 @@ export function Sidebar() {
       className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
     >
       <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden px-4">
-        <div className="flex items-center gap-3 overflow-hidden w-full justify-center transition-all duration-300 group-data-[collapsible=icon]:justify-center">
+        <div className="flex items-center gap-3 overflow-hidden w-full justify-start transition-all duration-300 group-data-[collapsible=icon]:justify-center">
           <div className="relative w-10 h-10 shrink-0">
              <Image 
-                src="/logo.png" 
+                src="/logo.png?v=2" 
                 alt="Logo" 
                 fill 
                 className="object-contain" 
