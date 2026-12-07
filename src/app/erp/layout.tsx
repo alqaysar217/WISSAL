@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -32,7 +31,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isProfileLoading, userProfile, router, isLoginPage]);
 
-  // Dynamic Access Guard (Accuracy Component)
+  // Dynamic Access Guard (Accuracy Component - 18 Interfaces Mapping)
   const isAccessAllowed = useMemo(() => {
     if (isLoginPage || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
     
@@ -41,6 +40,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp/complaints': 'all_complaints',
       '/erp/complaints/archived': 'archived_complaints',
       '/erp/complaints/my-ops': 'my_operations',
+      '/erp/notifications': 'staff_notifications', // Corrected to staff_notifications
       '/erp/app-users/accounts': 'customer_accounts',
       '/erp/app-users/sessions': 'login_and_devices',
       '/erp/users': 'staff_team',
@@ -54,12 +54,13 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp/settings/notifications': 'notification_management',
       '/erp/settings/trash': 'trash_bin',
       '/erp/audit': 'audit_log',
+      '/erp': 'dashboard',
     };
 
     // Find best match for current path
     const matchingKey = Object.keys(permissionMap)
       .sort((a, b) => b.length - a.length)
-      .find(key => pathname.startsWith(key));
+      .find(key => pathname === key || pathname.startsWith(key + '/'));
 
     if (matchingKey) {
       return hasPermission(permissionMap[matchingKey], 'v');

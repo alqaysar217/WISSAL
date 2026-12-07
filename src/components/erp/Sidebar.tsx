@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -108,7 +107,7 @@ export function Sidebar() {
     }
   };
 
-  // Define Menu Groups with accurate permission IDs
+  // Define Menu Groups with accurate permission IDs (Total 18 interfaces mapping)
   const menuGroups = [
     { 
       group: t('main'), 
@@ -128,7 +127,7 @@ export function Sidebar() {
             { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints' },
             { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' },
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
-            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'all_complaints' },
+            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications' },
           ]
         },
       ]

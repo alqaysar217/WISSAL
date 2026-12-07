@@ -1,4 +1,3 @@
-
 'use client';
 
 import { 
@@ -15,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { ShieldCheck, Zap } from 'lucide-react';
 
 /**
- * قائمة الميزات مع تحديد العمليات الممكنة تقنياً لكل واجهة.
+ * قائمة الميزات الكاملة (18 واجهة) مع تحديد العمليات الممكنة تقنياً لكل واجهة.
  * v: View (عرض)
  * c: Create (إضافة)
  * u: Update (تعديل)
@@ -26,6 +25,7 @@ const featureList = [
   { id: 'all_complaints', labelKey: 'all_complaints', ops: ['v', 'c', 'u', 'd'] },
   { id: 'archived_complaints', labelKey: 'archived_complaints', ops: ['v'] },
   { id: 'my_operations', labelKey: 'my_operations', ops: ['v'] },
+  { id: 'staff_notifications', labelKey: 'staff_notifications', ops: ['v', 'u'] },
   { id: 'customer_accounts', labelKey: 'customer_accounts', ops: ['v', 'u', 'd'] },
   { id: 'login_and_devices', labelKey: 'login_and_devices', ops: ['v'] },
   { id: 'staff_team', labelKey: 'staff_team', ops: ['v', 'c', 'u', 'd'] },

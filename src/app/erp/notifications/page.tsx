@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -47,8 +46,8 @@ export default function StaffNotificationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
-  // Precision Permissions
-  const canUpdate = hasPermission('staff_notifications' as any, 'u');
+  // Precision Permissions based on new 18-interface matrix
+  const canUpdate = hasPermission('staff_notifications', 'u');
 
   useEffect(() => {
     setMounted(true);
