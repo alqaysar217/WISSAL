@@ -20,7 +20,8 @@ import {
   Filter,
   Check,
   Zap,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Lock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
@@ -36,7 +37,7 @@ import {
 import { Input } from '@/components/ui/input';
 
 export default function StaffNotificationsPage() {
-  const { t, lang, userProfile, normalizeDept } = useERP();
+  const { t, lang, userProfile, normalizeDept, hasPermission } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -45,6 +46,9 @@ export default function StaffNotificationsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+
+  // Precision Permissions
+  const canUpdate = hasPermission('staff_notifications' as any, 'u');
 
   useEffect(() => {
     setMounted(true);
@@ -97,6 +101,10 @@ export default function StaffNotificationsPage() {
   }, [rawNotifications, searchQuery, typeFilter, isRtl]);
 
   const handleMarkAsRead = async (id: string, complaintId?: string) => {
+    if (!canUpdate) {
+      if (complaintId) router.push(`/erp/complaints/${complaintId}`);
+      return;
+    }
     if (!firestore) return;
     const ref = doc(firestore, 'notifications', id);
     updateDoc(ref, { isRead: true });
@@ -104,6 +112,7 @@ export default function StaffNotificationsPage() {
   };
 
   const handleMarkAllRead = async () => {
+    if (!canUpdate) return;
     if (!firestore || !notifications) return;
     const batch = writeBatch(firestore);
     notifications.forEach(n => {
@@ -173,8 +182,15 @@ export default function StaffNotificationsPage() {
                <p className="text-muted-foreground text-xs font-medium">{t('staff_notifications_desc')}</p>
              </div>
           </div>
-          <button onClick={handleMarkAllRead} className="flex items-center gap-2 px-4 py-2 bg-primary/5 hover:bg-primary/10 text-primary rounded-md transition-all active:scale-95 group font-bold text-xs">
-            <CheckCheck className="w-4 h-4" />
+          <button 
+            disabled={!canUpdate}
+            onClick={handleMarkAllRead} 
+            className={cn(
+              "flex items-center gap-2 px-4 py-2 rounded-md transition-all active:scale-95 group font-bold text-xs",
+              canUpdate ? "bg-primary/5 hover:bg-primary/10 text-primary" : "opacity-30 cursor-not-allowed bg-muted text-muted-foreground"
+            )}
+          >
+            {canUpdate ? <CheckCheck className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
             <span className="uppercase tracking-tight">{t('mark_all_read')}</span>
           </button>
         </div>
@@ -207,7 +223,14 @@ export default function StaffNotificationsPage() {
               const Icon = getIcon(notif.type);
               const timeAgo = notif.createdAt ? formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true, locale: isRtl ? ar : enUS }) : '';
               return (
-                <Card key={notif.id} onClick={() => handleMarkAsRead(notif.id, notif.complaintId)} className={cn("border-none shadow-sm transition-all active:scale-[0.99] relative overflow-hidden rounded-md border border-border cursor-pointer group", !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 backdrop-blur-sm opacity-80")}>
+                <Card 
+                  key={notif.id} 
+                  onClick={() => handleMarkAsRead(notif.id, notif.complaintId)} 
+                  className={cn(
+                    "border-none shadow-sm transition-all active:scale-[0.99] relative overflow-hidden rounded-md border border-border cursor-pointer group", 
+                    !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 backdrop-blur-sm opacity-80"
+                  )}
+                >
                   <div className={cn("absolute top-0 w-1 h-full", isRtl ? "right-0" : "left-0", getSideBorderColor(notif.type))} />
                   <CardContent className="p-4 flex gap-4">
                     <div className={cn("shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative shadow-sm", getColorClass(notif.type, notif.isRead))}>

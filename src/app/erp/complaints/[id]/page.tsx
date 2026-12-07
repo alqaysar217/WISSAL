@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -78,7 +79,7 @@ export default function ComplaintDetails() {
   const complaintId = params.id as string;
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, normalizeDept, getDeptName, dynamicDepartments } = useERP();
+  const { t, lang, userProfile, normalizeDept, getDeptName, allRealDepts, hasPermission } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -107,6 +108,10 @@ export default function ComplaintDetails() {
 
   const [editDesc, setEditDesc] = useState('');
   const [editPriority, setEditPriority] = useState<ComplaintPriority>('MEDIUM');
+
+  // Precision Permissions
+  const canUpdate = hasPermission('all_complaints', 'u');
+  const canDelete = hasPermission('all_complaints', 'd');
 
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
@@ -138,18 +143,6 @@ export default function ComplaintDetails() {
   const isFinalized = complaint && ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'].includes(complaint.status);
   const isStaffOriginated = complaint && complaint.entryChannel && complaint.entryChannel !== 'APP';
 
-  const allRealDepts = useMemo(() => {
-    const system = [
-      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
-      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
-    ];
-    const dynamic = dynamicDepartments || [];
-    const merged = new Map();
-    system.forEach(s => merged.set(s.id, s));
-    dynamic.forEach(d => merged.set(d.id, d));
-    return Array.from(merged.values());
-  }, [dynamicDepartments]);
-
   const isCSorCC = useMemo(() => {
     if (!userProfile) return false;
     const dept = normalizeDept(userProfile.department || '');
@@ -168,11 +161,13 @@ export default function ComplaintDetails() {
     return complaint.assignedTo === user.uid;
   }, [complaint, user]);
 
+  // تعزيز الحماية: لا يكفي أن تكون المهمة لي، يجب أن أملك صلاحية التحديث في المصفوفة أيضاً
   const canPerformActions = useMemo(() => {
     if (!!userProfile?.isDeveloper) return true;
+    if (!canUpdate) return false;
     if (!complaint?.assignedTo) return true;
     return isMyTask;
-  }, [userProfile, complaint, isMyTask]);
+  }, [userProfile, complaint, isMyTask, canUpdate]);
 
   useEffect(() => {
     if (complaint) {
@@ -260,6 +255,10 @@ export default function ComplaintDetails() {
   };
 
   const handleSendMessage = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || isDeleted || !complaint) return;
     setIsSending(true);
     try {
@@ -329,6 +328,10 @@ export default function ComplaintDetails() {
   };
 
   const handleTakeOwnership = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!firestore || !user || isHandledByOthers || !complaint) return;
     setIsUpdating(true);
     
@@ -377,6 +380,10 @@ export default function ComplaintDetails() {
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!firestore || !user || isDeleted || !complaint || !canPerformActions) return;
     if (complaint.status === newStatus) return;
 
@@ -438,6 +445,10 @@ export default function ComplaintDetails() {
   };
 
   const handleHandover = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!complaintRef || !selectedStaffToHandover || !user || isFinalized || !complaint || !canPerformActions) return;
     setIsHandingOver(true);
     try {
@@ -480,6 +491,10 @@ export default function ComplaintDetails() {
   };
 
   const handleTransfer = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!complaintRef || !selectedDept || isFinalized || !complaint || !canPerformActions) return;
     const targetDeptObj = allRealDepts.find(d => d.id === selectedDept);
     
@@ -519,6 +534,10 @@ export default function ComplaintDetails() {
   };
 
   const handleArchive = async () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!complaintRef || !canPerformActions) return;
     await updateDoc(complaintRef, { status: 'CLOSED', updatedAt: serverTimestamp() });
     toast({ title: isRtl ? "تمت الأرشفة" : "Archived" });
@@ -570,10 +589,10 @@ export default function ComplaintDetails() {
                 variant="outline" 
                 size="sm" 
                 onClick={handleTakeOwnership} 
-                disabled={isUpdating}
+                disabled={isUpdating || !canUpdate}
                 className="h-8 text-[10px] font-black rounded-lg gap-1.5 px-3 shadow-sm border-blue-500/20 text-blue-600 hover:bg-blue-50"
               >
-                {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'استلام وبدء العمل' : 'Take & Start'}</>}
+                {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : !canUpdate ? <><Lock className="w-3 h-3" /> {isRtl ? 'محمي' : 'Locked'}</> : <><PlayCircle className="w-3.5 h-3.5" /> {isRtl ? 'استلام وبدء العمل' : 'Take & Start'}</>}
               </Button>
             )}
 
@@ -591,8 +610,13 @@ export default function ComplaintDetails() {
                 
                 <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
                   <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm">
-                        <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      disabled={!canUpdate}
+                      className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm"
+                    >
+                        {!canUpdate ? <Lock className="w-3 h-3" /> : <ArrowRightLeft className="w-3.5 h-3.5" />} {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
@@ -648,10 +672,10 @@ export default function ComplaintDetails() {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    disabled={isUpdating}
+                    disabled={isUpdating || !canUpdate}
                     className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm transition-all"
                   >
-                    {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><RefreshCcw className="w-3.5 h-3.5" /> {isRtl ? 'تغيير الحالة' : 'Change Status'}</>}
+                    {isUpdating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : !canUpdate ? <><Lock className="w-3 h-3" /> {isRtl ? 'محمي' : 'Locked'}</> : <><RefreshCcw className="w-3.5 h-3.5" /> {isRtl ? 'تغيير الحالة' : 'Change Status'}</>}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold rounded-xl shadow-2xl p-1.5 bg-card">
@@ -684,8 +708,13 @@ export default function ComplaintDetails() {
             {canPerformActions && isCSorCC && !isFinalized && (
               <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm">
-                    <ArrowRightLeft className="w-3.5 h-3.5" /> {isRtl ? 'تحويل القسم' : 'Transfer'}
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    disabled={!canUpdate}
+                    className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm"
+                  >
+                    {!canUpdate ? <Lock className="w-3 h-3" /> : <ArrowRightLeft className="w-3.5 h-3.5" />} {isRtl ? 'تحويل القسم' : 'Transfer'}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden">
@@ -874,11 +903,11 @@ export default function ComplaintDetails() {
                       </div>
                     )}
                     <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isFinalized && !isInternalMode) && "opacity-50 pointer-events-none")}>
-                        <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة داخلية..." : "Internal note...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isFinalized && !isInternalMode) || isSending} />
-                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending}><Paperclip className="w-4 h-4" /></Button>
+                        <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة داخلية..." : "Internal note...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isFinalized && !isInternalMode) || isSending || !canUpdate} />
+                        <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending || !canUpdate}><Paperclip className="w-4 h-4" /></Button>
                         <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleReplyFileChange} />
                     </div>
-                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600" : "bg-premium-gradient")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode) || isSending}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
+                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600" : "bg-premium-gradient")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode) || isSending || !canUpdate}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
                  </div>
               </div>
            </div>
