@@ -21,7 +21,8 @@ import {
   AlertCircle,
   Filter,
   Download,
-  RotateCcw
+  RotateCcw,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -81,11 +82,16 @@ import { collection, query, where, serverTimestamp, doc } from 'firebase/firesto
 import { format } from 'date-fns';
 
 export default function ShiftsManagement() {
-  const { t, lang, userProfile, getDeptName } = useERP();
+  const { t, lang, userProfile, getDeptName, hasPermission } = useERP();
   const { user } = useUser();
   const { toast } = useToast();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
+
+  // Precision Access Checks
+  const canCreate = hasPermission('shifts', 'c');
+  const canUpdate = hasPermission('shifts', 'u');
+  const canDelete = hasPermission('shifts', 'd');
 
   // 1. Data Fetching (Real-time) - Guarded by userProfile
   const shiftsQuery = useMemoFirebase(() => {
@@ -112,7 +118,6 @@ export default function ShiftsManagement() {
   // 2. Local UI State
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isEditAssignOpen, setIsEditAssignOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
@@ -136,8 +141,17 @@ export default function ShiftsManagement() {
   const [activityDateFrom, setActivityDateFrom] = useState('');
   const [activityDateTo, setActivityDateTo] = useState('');
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // 3. Logic Handlers
   const handleAddShift = () => {
+    if (!canCreate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!newShiftNameAr || !newShiftNameEn || !firestore) return;
     
     addDocumentNonBlocking(collection(firestore, 'shifts'), {
@@ -159,6 +173,10 @@ export default function ShiftsManagement() {
   };
 
   const handleAssignStaff = () => {
+    if (!canCreate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!selectedStaff || !selectedShift || !firestore) return;
 
     addDocumentNonBlocking(collection(firestore, 'shiftAssignments'), {
@@ -186,6 +204,10 @@ export default function ShiftsManagement() {
   };
 
   const handleUpdateAssignment = () => {
+    if (!canUpdate) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     if (!editingAssignment || !selectedShift || !selectedStaff || !firestore) return;
 
     const docRef = doc(firestore, 'shiftAssignments', editingAssignment.id);
@@ -214,19 +236,27 @@ export default function ShiftsManagement() {
   };
 
   const handleOpenDeleteShift = (shift: any) => {
+    if (!canDelete) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     setItemToDelete(shift);
     setDeleteType('SHIFT');
     setIsDeleteDialogOpen(true);
   };
 
   const handleOpenDeleteAssignment = (item: any) => {
+    if (!canDelete) {
+      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
+      return;
+    }
     setItemToDelete(item);
     setDeleteType('ASSIGNMENT');
     setIsDeleteDialogOpen(true);
   };
 
   const handleConfirmDelete = async () => {
-    if (!itemToDelete || !firestore || !userProfile) return;
+    if (!itemToDelete || !firestore || !userProfile || !canDelete) return;
     
     try {
       const collectionName = deleteType === 'SHIFT' ? 'shifts' : 'shiftAssignments';
@@ -336,11 +366,20 @@ export default function ShiftsManagement() {
           </div>
         </div>
         <div className="flex gap-2 w-full md:w-auto">
-           <Button variant="outline" className="flex-1 md:flex-none font-bold border-primary/10 h-11 px-6 shadow-sm gap-2 bg-card hover:bg-muted" onClick={() => setIsAssignOpen(true)}>
-              <UserPlus className="w-4 h-4" /> {t('assign_staff_to_shift')}
+           <Button 
+             disabled={!canCreate}
+             variant="outline" 
+             className="flex-1 md:flex-none font-bold border-primary/10 h-11 px-6 shadow-sm gap-2 bg-card hover:bg-muted" 
+             onClick={() => setIsAssignOpen(true)}
+           >
+              {!canCreate ? <Lock className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />} {t('assign_staff_to_shift')}
            </Button>
-           <Button className="flex-1 md:flex-none bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white" onClick={() => setIsAddOpen(true)}>
-              <Plus className="w-4 h-4" /> {t('add_new_shift')}
+           <Button 
+             disabled={!canCreate}
+             className="flex-1 md:flex-none bg-premium-gradient border-none font-black gap-2 h-11 px-8 shadow-xl shadow-primary/20 text-white" 
+             onClick={() => setIsAddOpen(true)}
+           >
+              {!canCreate ? <Lock className="w-4 h-4" /> : <Plus className="w-4 h-4" />} {t('add_new_shift')}
            </Button>
         </div>
       </div>
@@ -372,12 +411,13 @@ export default function ShiftsManagement() {
 
                   <div className={cn("flex items-center gap-1 shrink-0", isRtl ? "border-r pr-2 ml-0" : "border-l pl-2 mr-0", "border-border/50")}>
                      <Button 
+                        disabled={!canDelete}
                         variant="ghost" 
                         size="icon" 
                         className="h-9 w-9 text-muted-foreground hover:text-destructive rounded-md transition-colors" 
                         onClick={() => handleOpenDeleteShift(shift)}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {!canDelete ? <Lock className="w-4 h-4 opacity-30" /> : <Trash2 className="w-4 h-4" />}
                      </Button>
                   </div>
                </CardContent>
@@ -507,8 +547,9 @@ export default function ShiftsManagement() {
                               <MoreVertical className="w-4 h-4 text-muted-foreground" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-48 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
                             <DropdownMenuItem 
+                              disabled={!canUpdate}
                               onClick={() => {
                                 setEditingAssignment(item);
                                 setSelectedShift(shifts?.find(s => s.id === item.shiftId));
@@ -522,6 +563,7 @@ export default function ShiftsManagement() {
                             </DropdownMenuItem>
                             <div className="h-px bg-muted my-1" />
                             <DropdownMenuItem 
+                              disabled={!canDelete}
                               onClick={() => handleOpenDeleteAssignment(item)}
                               className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 cursor-pointer"
                             >
@@ -546,85 +588,56 @@ export default function ShiftsManagement() {
 
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
-           <div className="bg-premium-gradient p-6 text-white relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-              <DialogHeader className="relative z-10">
-                 <DialogTitle className="text-xl font-black uppercase tracking-tight">{t('add_new_shift')}</DialogTitle>
-                 <DialogDescription className="text-white/70 font-medium">
-                   {isRtl ? 'تحديد مسمى وفترة الوردية الجديدة المعتمدة في النظام' : 'Define new shift name and approved period'}
-                 </DialogDescription>
-              </DialogHeader>
+           <div className="bg-premium-gradient p-6 text-white shrink-0">
+              <DialogHeader><DialogTitle className="text-xl font-black uppercase tracking-tight">{t('add_new_shift')}</DialogTitle></DialogHeader>
            </div>
            <div className="p-6 space-y-6">
               <div className="grid grid-cols-1 gap-4">
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الاسم بالعربية' : 'Name in Arabic'}</Label>
-                    <Input 
-                      value={newShiftNameAr} 
-                      onChange={e => setNewShiftNameAr(e.target.value)} 
-                      placeholder="مثلاً: الوردية الصباحية" 
-                      className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all"
-                    />
+                    <Input value={newShiftNameAr} onChange={e => setNewShiftNameAr(e.target.value)} placeholder="مثلاً: الوردية الصباحية" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl" />
                  </div>
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الاسم بالإنجليزية' : 'Name in English'}</Label>
-                    <Input 
-                      value={newShiftNameEn} 
-                      onChange={e => setNewShiftNameEn(e.target.value)} 
-                      placeholder="e.g. Morning Shift" 
-                      className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl focus:bg-background transition-all ltr"
-                    />
+                    <Input value={newShiftNameEn} onChange={e => setNewShiftNameEn(e.target.value)} placeholder="e.g. Morning Shift" className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl ltr" />
                  </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('start_time')}</Label>
-                    <Input type="time" value={newShiftStart} onChange={e => setNewShiftStart(e.target.value)} className="h-12 font-black bg-muted/20 border-none rounded-xl focus:bg-background transition-all text-center" />
+                    <Input type="time" value={newShiftStart} onChange={e => setNewShiftStart(e.target.value)} className="h-12 font-black bg-muted/20 border-none rounded-xl" />
                  </div>
                  <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('end_time')}</Label>
-                    <Input type="time" value={newShiftEnd} onChange={e => setNewShiftEnd(e.target.value)} className="h-12 font-black bg-muted/20 border-none rounded-xl focus:bg-background transition-all text-center" />
+                    <Input type="time" value={newShiftEnd} onChange={e => setNewShiftEnd(e.target.value)} className="h-12 font-black bg-muted/20 border-none rounded-xl" />
                  </div>
               </div>
            </div>
-           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
-              <Button variant="ghost" onClick={() => setIsAddOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAddShift} disabled={!newShiftNameAr || !newShiftNameEn}>
-                 {t('save')}
-              </Button>
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
+              <Button variant="ghost" onClick={() => setIsAddOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl">{t('cancel')}</Button>
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg text-white rounded-xl active:scale-95" onClick={handleAddShift} disabled={!newShiftNameAr || !newShiftNameEn}>{t('save')}</Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isAssignOpen} onOpenChange={setIsAssignOpen}>
         <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
-           <div className="bg-premium-gradient p-6 text-white relative">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
-              <DialogHeader className="relative z-10">
-                 <DialogTitle className="text-xl font-black uppercase tracking-tight">{t('assign_staff_to_shift')}</DialogTitle>
-                 <DialogDescription className="text-white/70 font-medium">
-                   {isRtl ? 'إسناد الموظف لفترة مناوبة محددة لضمان استمرارية الخدمة' : 'Assign staff to a specific shift to ensure service continuity'}
-                 </DialogDescription>
-              </DialogHeader>
+           <div className="bg-premium-gradient p-6 text-white shrink-0">
+              <DialogHeader><DialogTitle className="text-xl font-black uppercase tracking-tight">{t('assign_staff_to_shift')}</DialogTitle></DialogHeader>
            </div>
            <div className="p-6 space-y-6">
               <div className="space-y-2">
                  <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_staff')}</Label>
                  <Popover>
                     <PopoverTrigger asChild>
-                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
+                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl px-4">
                           {selectedStaff ? selectedStaff.name : t('select_staff')}
                           <Search className="w-4 h-4 opacity-40" />
                        </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
                        <div className="p-2 border-b bg-muted/10 mb-1">
-                          <Input 
-                            className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" 
-                            placeholder={t('search_placeholder')} 
-                            value={staffSearch}
-                            onChange={e => setStaffSearch(e.target.value)}
-                          />
+                          <Input className="h-8 text-[11px] font-bold rounded-lg border-none bg-muted/20" placeholder={t('search_placeholder')} value={staffSearch} onChange={e => setStaffSearch(e.target.value)} />
                        </div>
                        <div className="max-h-60 overflow-y-auto custom-scrollbar">
                           {filteredStaffForSearch.map(s => (
@@ -642,7 +655,7 @@ export default function ShiftsManagement() {
                  <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_shift')}</Label>
                  <Popover>
                     <PopoverTrigger asChild>
-                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl shadow-sm hover:bg-background transition-all px-4">
+                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl px-4">
                           {selectedShift ? (isRtl ? selectedShift.nameAr : selectedShift.nameEn) : t('select_shift')}
                           <Clock className="w-4 h-4 opacity-40" />
                        </Button>
@@ -673,52 +686,85 @@ export default function ShiftsManagement() {
                  </Select>
               </div>
            </div>
-           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 shrink-0 flex flex-row justify-end">
-              <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl hover:bg-muted/50 transition-all">{t('cancel')}</Button>
-              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg shadow-primary/20 h-11 text-xs text-white rounded-xl active:scale-95 transition-all" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShift}>
-                 {t('save_and_complete')}
-              </Button>
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
+              <Button variant="ghost" onClick={() => setIsAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl">{t('cancel')}</Button>
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg text-white rounded-xl active:scale-95" onClick={handleAssignStaff} disabled={!selectedStaff || !selectedShift}>{t('save_and_complete')}</Button>
+           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditAssignOpen} onOpenChange={setIsEditAssignOpen}>
+        <DialogContent className="max-w-md rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+           <div className="bg-premium-gradient p-6 text-white shrink-0">
+              <DialogHeader><DialogTitle className="text-xl font-black uppercase tracking-tight">{isRtl ? 'تعديل بيانات الجدولة' : 'Edit Schedule'}</DialogTitle></DialogHeader>
+           </div>
+           <div className="p-6 space-y-6">
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{t('select_shift')}</Label>
+                 <Popover>
+                    <PopoverTrigger asChild>
+                       <Button variant="outline" className="w-full h-12 justify-between font-bold text-xs bg-muted/20 border-primary/5 rounded-xl px-4">
+                          {selectedShift ? (isRtl ? selectedShift.nameAr : selectedShift.nameEn) : t('select_shift')}
+                          <Clock className="w-4 h-4 opacity-40" />
+                       </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[300px] p-1 shadow-2xl rounded-xl border-border bg-card" align="start">
+                       <div className="max-h-60 overflow-y-auto custom-scrollbar">
+                          {shifts?.map(s => (
+                            <button key={s.id} onClick={() => setSelectedShift(s)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", selectedShift?.id === s.id && "text-primary bg-primary/5")}>
+                               <span>{isRtl ? s.nameAr : s.nameEn}</span>
+                               <span className="text-[9px] text-muted-foreground opacity-60 font-mono tracking-tighter">({s.startTime} - {s.endTime})</span>
+                            </button>
+                          ))}
+                       </div>
+                    </PopoverContent>
+                 </Popover>
+              </div>
+
+              <div className="space-y-2">
+                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">{isRtl ? 'الحالة التشغيلية' : 'Operational Status'}</Label>
+                 <Select value={selectedStatus} onValueChange={(v: any) => setSelectedStatus(v)}>
+                    <SelectTrigger className="h-12 font-bold bg-muted/20 border-primary/5 rounded-xl">
+                       <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-bold">
+                       <SelectItem value="active">{isRtl ? 'نشط حالياً' : 'Active Now'}</SelectItem>
+                       <SelectItem value="inactive">{isRtl ? 'غير نشط' : 'Inactive'}</SelectItem>
+                    </SelectContent>
+                 </Select>
+              </div>
+           </div>
+           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
+              <Button variant="ghost" onClick={() => setIsEditAssignOpen(false)} className="font-bold text-xs h-11 px-6 rounded-xl">{t('cancel')}</Button>
+              <Button className="bg-premium-gradient px-10 font-black border-none shadow-lg text-white rounded-xl active:scale-95" onClick={handleUpdateAssignment}>{t('save')}</Button>
            </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent 
-          className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card backdrop-blur-xl animate-in fade-in zoom-in-95 duration-300" 
-          dir={isRtl ? 'rtl' : 'ltr'}
-        >
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500">
-            <Trash2 className="w-6 h-6 text-white" />
-          </div>
-
+        <AlertDialogContent className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500"><Trash2 className="w-6 h-6 text-white" /></div>
           <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
-            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">
-              {t('delete_confirm_title')}
-            </AlertDialogTitle>
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">{t('delete_confirm_title')}</AlertDialogTitle>
             <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">
-              {isRtl 
-                ? 'هل أنت متأكد من نقل هذا السجل لسلة المحذوفات؟ يمكنك استعادته خلال 30 يوماً من إعدادات النظام.' 
-                : 'Are you sure you want to move this record to the recycle bin? You can restore it within 30 days from system settings.'}
+              {isRtl ? 'هل أنت متأكد من نقل هذا السجل لسلة المحذوفات؟ يمكنك استعادته خلال 30 يوماً من إعدادات النظام.' : 'Are you sure you want to move this record to the recycle bin? You can restore it within 30 days.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
-
           <div className="w-full flex flex-col gap-2 mt-2">
-            <Button 
-              onClick={handleConfirmDelete} 
-              className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg shadow-red-900/10 border-none transition-all active:scale-95"
-            >
-              {isRtl ? 'نقل للسلة الآن' : 'Move to Trash'}
-            </Button>
-            <Button 
-              variant="ghost" 
-              onClick={() => setIsDeleteDialogOpen(false)}
-              className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground transition-all"
-            >
-              {t('cancel')}
-            </Button>
+            <Button onClick={handleConfirmDelete} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg border-none active:scale-95">{isRtl ? 'نقل للسلة الآن' : 'Move to Trash'}</Button>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function CompactStat({ label, value, color, icon: Icon }: any) {
+  return (
+    <div className="flex items-center gap-2.5">
+       <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}><Icon className={cn("w-4 h-4", color)} /></div>
+       <div className="flex items-center gap-1.5"><span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span><span className="text-sm font-black font-mono tracking-tighter">{value}</span></div>
     </div>
   );
 }

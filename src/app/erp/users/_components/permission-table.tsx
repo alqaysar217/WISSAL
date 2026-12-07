@@ -33,10 +33,10 @@ const featureList = [
   { id: 'staff_sessions', labelKey: 'staff_sessions', ops: ['v'] },
   { id: 'staff_performance', labelKey: 'staff_performance', ops: ['v'] },
   { id: 'period_comparison', labelKey: 'period_comparison', ops: ['v'] },
-  { id: 'general_settings', labelKey: 'general_settings', ops: ['v', 'u'] }, // فقط عرض وتعديل
+  { id: 'general_settings', labelKey: 'general_settings', ops: ['v', 'u'] },
   { id: 'knowledge_base', labelKey: 'knowledge_base', ops: ['v', 'c', 'u', 'd'] },
-  { id: 'notification_management', labelKey: 'notification_management', ops: ['v', 'c', 'u'] }, // عرض وبث (إضافة) وتعديل سياسات
-  { id: 'trash_bin', labelKey: 'trash_bin', ops: ['v', 'u', 'd'] }, // عرض واسترجاع (تعديل) وحذف نهائي
+  { id: 'notification_management', labelKey: 'notification_management', ops: ['v', 'c', 'u'] },
+  { id: 'trash_bin', labelKey: 'trash_bin', ops: ['v', 'u', 'd'] },
   { id: 'audit_log', labelKey: 'audit_log', ops: ['v'] }
 ];
 
