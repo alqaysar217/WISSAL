@@ -46,7 +46,7 @@ export default function StaffNotificationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
-  // Precision Permissions based on new 18-interface matrix
+  // Precision Permissions based on 18-interface matrix
   const canUpdate = hasPermission('staff_notifications', 'u');
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export default function StaffNotificationsPage() {
     const base = collection(firestore, 'notifications');
     const role = userProfile.role;
     
-    // 1. للمديرين: يسمح بجلب الكل (القواعد الآن تسمح بذلك)
+    // 1. للمديرين: يسمح بجلب الكل
     if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base);
     }
@@ -83,7 +83,6 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
-        // فلاتر البحث في الذاكرة
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
@@ -100,11 +99,8 @@ export default function StaffNotificationsPage() {
   }, [rawNotifications, searchQuery, typeFilter, isRtl]);
 
   const handleMarkAsRead = async (id: string, complaintId?: string) => {
-    if (!canUpdate) {
-      if (complaintId) router.push(`/erp/complaints/${complaintId}`);
-      return;
-    }
     if (!firestore) return;
+    // Individual notifications can always be marked as read by the recipient staff
     const ref = doc(firestore, 'notifications', id);
     updateDoc(ref, { isRead: true });
     if (complaintId) router.push(`/erp/complaints/${complaintId}`);
@@ -159,7 +155,7 @@ export default function StaffNotificationsPage() {
 
   const typeOptions = [
     { value: 'all', label: t('all_types') },
-    { value: 'SYSTEM', label: t('notif_new_complaint') },
+    { value: 'SYSTEM', label: t('not_found' as any) }, // Fallback to category name logic
     { value: 'MESSAGE', label: t('notif_customer_reply') },
     { value: 'TRANSFER', label: t('notif_dept_transfer') },
     { value: 'STATUS', label: t('notif_status_update') },
@@ -208,7 +204,7 @@ export default function StaffNotificationsPage() {
             <PopoverContent className="w-60 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
                <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</span></div>
                {typeOptions.map((opt) => (
-                 <button key={opt.value} onClick={() => setTypeFilter(opt.value)} className={cn("w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold rounded-lg transition-all mb-0.5 last:mb-0", typeFilter === opt.value ? "bg-primary/10 text-primary" : "hover:bg-primary/5 text-foreground")}>{opt.label}{typeFilter === opt.value && <Check className="w-3.5 h-3.5" />}</button>
+                 <button key={opt.value} onClick={() => setTypeFilter(opt.value)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-all mb-0.5 last:mb-0", typeFilter === opt.value ? "bg-primary/10 text-primary" : "hover:bg-primary/5 text-foreground")}>{opt.label}{typeFilter === opt.value && <Check className="w-3.5 h-3.5" />}</button>
                ))}
             </PopoverContent>
           </Popover>
