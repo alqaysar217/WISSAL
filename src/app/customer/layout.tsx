@@ -6,13 +6,14 @@ import { CustomerProvider, useCustomer } from '@/context/customer-context';
 import { ShieldAlert, LogOut, Loader2, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { cn } from '@/lib/utils';
 import { useState, useEffect } from 'react';
 
 function AccessGuard({ children }: { children: React.ReactNode }) {
   const { userProfile, isProfileLoading, t, lang } = useCustomer();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
   const auth = useAuth();
   const isRtl = lang === 'ar';
@@ -21,6 +22,13 @@ function AccessGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // توجيه المستخدم لصفحة الدخول إذا لم تكن هناك جلسة نشطة بعد انتهاء التحميل
+  useEffect(() => {
+    if (mounted && !isUserLoading && !user) {
+      router.replace('/login');
+    }
+  }, [mounted, isUserLoading, user, router]);
 
   const handleLogout = async () => {
     if (auth) {
@@ -33,16 +41,20 @@ function AccessGuard({ children }: { children: React.ReactNode }) {
     router.push('/erp');
   };
 
-  if (!mounted || isProfileLoading) {
+  // عرض شاشة التحميل أثناء التحقق من الجلسة أو جلب الملف الشخصي
+  if (!mounted || isUserLoading || (user && isProfileLoading)) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
         <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">
-          {isRtl ? 'جاري التحميل...' : 'Loading Data...'}
+          {isRtl ? 'جاري التحقق من الجلسة...' : 'Verifying Session...'}
         </p>
       </div>
     );
   }
+
+  // إذا لم يكن هناك مستخدم بعد التحميل، نتوقف عن العرض (سيقوم useEffect بالتوجيه)
+  if (!user) return null;
 
   // 1. فحص الحظر الإداري
   if (userProfile?.status === 'inactive') {
@@ -126,10 +138,7 @@ export default function CustomerLayout({
     <CustomerProvider>
       <div className="mobile-container min-h-screen flex flex-col bg-background transition-colors duration-500 overflow-hidden relative">
         <AccessGuard>
-          {/* الخلفية السداسية العالمية */}
           <div className="bg-hex-pattern" />
-          
-          {/* وهج ديكوري */}
           <div className="absolute top-[-10%] left-[-10%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[80px] pointer-events-none" />
           <div className="absolute bottom-[10%] right-[-5%] w-[250px] h-[250px] bg-primary/5 rounded-full blur-[80px] pointer-events-none" />
 

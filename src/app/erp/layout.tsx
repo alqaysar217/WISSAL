@@ -9,9 +9,11 @@ import { useState, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, ShieldAlert, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useUser } from '@/firebase';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   const { lang, theme, userProfile, isProfileLoading, t, hasPermission } = useERP();
+  const { user, isUserLoading } = useUser();
   const pathname = usePathname();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -22,25 +24,24 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 
   const isLoginPage = pathname === '/erp/login';
 
-  // Access monitoring
+  // مراقبة الوصول وتوجيه المستخدمين غير المسجلين
   useEffect(() => {
-    if (mounted && !isProfileLoading && !isLoginPage) {
-      if (!userProfile) {
+    if (mounted && !isUserLoading && !isLoginPage) {
+      if (!user) {
         router.replace('/erp/login');
       }
     }
-  }, [mounted, isProfileLoading, userProfile, router, isLoginPage]);
+  }, [mounted, isUserLoading, user, router, isLoginPage]);
 
-  // Dynamic Access Guard (Accuracy Component - 18 Interfaces Mapping)
+  // مصفوفة حماية الواجهات (18 واجهة)
   const isAccessAllowed = useMemo(() => {
-    if (isLoginPage || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
+    if (isLoginPage || isUserLoading || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
     
-    // Exact mapping of URLs to Permission Matrix keys
     const permissionMap: Record<string, string> = {
       '/erp/complaints': 'all_complaints',
       '/erp/complaints/archived': 'archived_complaints',
       '/erp/complaints/my-ops': 'my_operations',
-      '/erp/notifications': 'staff_notifications', // Corrected to staff_notifications
+      '/erp/notifications': 'staff_notifications',
       '/erp/app-users/accounts': 'customer_accounts',
       '/erp/app-users/sessions': 'login_and_devices',
       '/erp/users': 'staff_team',
@@ -57,7 +58,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       '/erp': 'dashboard',
     };
 
-    // Find best match for current path
     const matchingKey = Object.keys(permissionMap)
       .sort((a, b) => b.length - a.length)
       .find(key => pathname === key || pathname.startsWith(key + '/'));
@@ -66,10 +66,11 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       return hasPermission(permissionMap[matchingKey], 'v');
     }
 
-    return true; // Allow general pages
-  }, [pathname, userProfile, isProfileLoading, isLoginPage, hasPermission]);
+    return true; 
+  }, [pathname, userProfile, isUserLoading, isProfileLoading, isLoginPage, hasPermission]);
 
-  if (!mounted || isProfileLoading) {
+  // شاشة التحميل لمنع الوميض وفقدان المسار عند التحديث
+  if (!mounted || isUserLoading || (user && isProfileLoading)) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
@@ -79,8 +80,11 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // 1. Prevent Customers from entering ERP
-  if (userProfile?.role === 'CUSTOMER' && !isLoginPage) {
+  if (isLoginPage) return <div className="w-full h-full">{children}</div>;
+  if (!user) return null;
+
+  // 1. منع العملاء من دخول واجهة الموظفين
+  if (userProfile?.role === 'CUSTOMER') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
         <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center shadow-xl">
@@ -104,8 +108,8 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // 2. Restricted Access Guard
-  if (!isAccessAllowed && !isLoginPage) {
+  // 2. التحقق من صلاحية الوصول للواجهة المحددة
+  if (!isAccessAllowed) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
         <div className="w-20 h-20 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl border border-orange-500/20">
@@ -129,9 +133,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-
-  if (isLoginPage) return <div className="w-full h-full">{children}</div>;
-  if (!userProfile) return null;
 
   return (
     <SidebarProvider defaultOpen={true}>

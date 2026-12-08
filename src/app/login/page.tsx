@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/popover";
 
 // Firebase Imports
-import { useFirestore, useAuth } from '@/firebase';
+import { useFirestore, useAuth, useUser } from '@/firebase';
 import { collection, query, where, getDocs, serverTimestamp, doc, addDoc, getDoc } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
@@ -48,6 +48,7 @@ export default function LoginPage() {
   const router = useRouter();
   const firestore = useFirestore();
   const auth = useAuth();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const isRtl = true; 
 
@@ -59,6 +60,13 @@ export default function LoginPage() {
   const [openPopover, setOpenPopover] = useState(false);
   
   const [isStaffAccess, setIsStaffAccess] = useState(false);
+
+  // تخطي صفحة تسجيل الدخول إذا كانت الجلسة نشطة بالفعل
+  useEffect(() => {
+    if (!isUserLoading && user) {
+      router.replace('/customer');
+    }
+  }, [user, isUserLoading, router]);
 
   const getDynamicOtp = () => {
     const clean = phone.replace(/\D/g, '');
@@ -246,6 +254,15 @@ export default function LoginPage() {
            </div>
         </div>
       </main>
+    );
+  }
+
+  // منع وميض واجهة الدخول إذا كانت الجلسة نشطة
+  if (isUserLoading || user) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary opacity-20" />
+      </div>
     );
   }
 
