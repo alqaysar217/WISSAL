@@ -47,7 +47,7 @@ function AccessGuard({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
         <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">
-          {isRtl ? 'جاري التحقق من الجلسة...' : 'Verifying Session...'}
+          {mounted ? (isRtl ? 'جاري التحقق من الجلسة...' : 'Verifying Session...') : 'جاري التحميل...'}
         </p>
       </div>
     );
