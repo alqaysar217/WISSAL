@@ -28,35 +28,53 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- 1. حسابات المستخدمين (الأمان والخصوصية) ---
+    // التحقق من أن الحقل هو توقيت خادم حقيقي
+    function isServerTimestamp(field) {
+      return request.resource.data[field] == request.time;
+    }
+
+    // --- 1. حسابات المستخدمين ---
     match /users/{userId} {
-      // إغلاق ثغرة IDOR: القراءة لصاحب الحساب أو الإدارة فقط
       allow read: if isOwner(userId) || hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
       
-      // إغلاق ثغرة ترقية الصلاحيات عند الإنشاء
       allow create: if isSignedIn() && (
-        (request.resource.data.role == 'CUSTOMER') || 
+        (request.resource.data.role == 'CUSTOMER' && isServerTimestamp('createdAt')) || 
         hasRole('ADMIN')
       );
       
-      // إغلاق ثغرة ترقية الصلاحيات عند التحديث
       allow update: if (
         isOwner(userId) && 
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'permissions', 'isDeveloper'])
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'permissions', 'isDeveloper']) &&
+        isServerTimestamp('updatedAt')
       ) || hasRole('ADMIN');
       
       allow delete: if hasRole('ADMIN');
     }
 
-    // --- 2. البلاغات والشكاوى (فحص سلامة البيانات) ---
+    // --- 2. البلاغات والشكاوى (منطق آلة الحالات) ---
     match /complaints/{complaintId} {
-      // منع فيضان البيانات: التحقق من طول الوصف وصحة الحالات
+      
+      // دالة التحقق من منطق الانتقال بين الحالات
+      function isValidStatusTransition() {
+        let oldStatus = resource.data.status;
+        let newStatus = request.resource.data.status;
+        
+        return oldStatus == newStatus || (
+          (oldStatus == 'NEW' && newStatus in ['IN_PROGRESS', 'TRANSFERRED', 'CANCELLED']) ||
+          (oldStatus == 'IN_PROGRESS' && newStatus in ['IN_REVIEW', 'SOLVED', 'TRANSFERRED']) ||
+          (oldStatus == 'TRANSFERRED' && newStatus in ['IN_PROGRESS']) ||
+          (oldStatus == 'IN_REVIEW' && newStatus in ['SOLVED', 'REJECTED', 'IN_PROGRESS']) ||
+          (oldStatus == 'SOLVED' && newStatus in ['CLOSED']) ||
+          (newStatus == 'DELETED_BY_CUSTOMER') // السماح للعميل بالإخفاء دائماً
+        );
+      }
+
       function isValidComplaint() {
         let data = request.resource.data;
         return data.description is string && 
                data.description.size() >= 10 && 
                data.description.size() <= 5000 &&
-               data.status in ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'TRANSFERRED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
+               isValidStatusTransition();
       }
 
       allow read: if isSignedIn() && (
@@ -69,27 +87,31 @@ service cloud.firestore {
         ))
       );
       
-      allow create: if isSignedIn() && isValidComplaint() && request.resource.data.status == 'NEW';
+      allow create: if isSignedIn() && 
+                      isValidComplaint() && 
+                      request.resource.data.status == 'NEW' &&
+                      isServerTimestamp('createdAt') &&
+                      isServerTimestamp('updatedAt');
       
-      allow update: if isSignedIn() && isValidComplaint() && (
-        hasRole('ADMIN') || 
-        isOwner(resource.data.customerId) ||
-        (isStaff() && (
-          resource.data.assignedTo == request.auth.uid ||
-          (getUserData().department in ['customer_service', 'call_center']) ||
-          (!resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department)
-        ))
-      );
+      allow update: if isSignedIn() && 
+                      isValidComplaint() && 
+                      isServerTimestamp('updatedAt') &&
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'referenceNumber']) &&
+                      (
+                        hasRole('ADMIN') || 
+                        isOwner(resource.data.customerId) ||
+                        (isStaff() && (
+                          resource.data.assignedTo == request.auth.uid ||
+                          (getUserData().department in ['customer_service', 'call_center']) ||
+                          (!resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department)
+                        ))
+                      );
       
       allow delete: if hasRole('ADMIN');
 
       match /events/{eventId} {
         allow read: if isSignedIn(); 
-        allow create: if isSignedIn() && (
-          request.resource.data.descriptionAr is string &&
-          request.resource.data.descriptionAr.size() > 0 && 
-          request.resource.data.descriptionAr.size() <= 5000
-        );
+        allow create: if isSignedIn() && isServerTimestamp('createdAt');
       }
     }
 
@@ -103,12 +125,12 @@ service cloud.firestore {
           (resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
         ))
       );
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && isServerTimestamp('createdAt');
       allow update: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
       allow delete: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
     }
 
-    // --- 4. الإعدادات وسجل الرقابة (محمي) ---
+    // --- 4. سجل الرقابة والإعدادات ---
     match /settings/{settingId} {
       allow read: if isSignedIn();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
@@ -116,11 +138,11 @@ service cloud.firestore {
 
     match /auditLogs/{logId} {
       allow read: if hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
-      allow create: if isSignedIn();
-      allow update, delete: if false; // السجل غير قابل للتعديل نهائياً
+      allow create: if isSignedIn() && isServerTimestamp('createdAt');
+      allow update, delete: if false; 
     }
 
-    // --- 5. الأسئلة الشائعة (متاحة للجميع للاطلاع) ---
+    // --- 5. الأسئلة الشائعة ---
     match /faqs/{faqId} {
       allow read: if isSignedIn();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
@@ -129,7 +151,9 @@ service cloud.firestore {
     // --- 6. جلسات الدخول ---
     match /loginSessions/{sessionId} {
       allow read: if isStaff() || (isSignedIn() && resource.data.staffId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.staffId == request.auth.uid;
+      allow create: if isSignedIn() && 
+                      request.resource.data.staffId == request.auth.uid &&
+                      isServerTimestamp('loginTime');
       allow update: if isSignedIn() && (resource.data.staffId == request.auth.uid || hasRole('ADMIN'));
       allow delete: if hasRole('ADMIN');
     }
