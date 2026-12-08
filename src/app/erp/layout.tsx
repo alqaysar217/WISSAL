@@ -70,7 +70,6 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   }, [pathname, userProfile, isUserLoading, isProfileLoading, isLoginPage, hasPermission]);
 
   // شاشة التحميل لمنع الوميض وفقدان المسار عند التحديث
-  // استخدام نص ثابت "جاري التحميل..." لمنع أخطاء Hydration
   if (!mounted || isUserLoading || (user && isProfileLoading)) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
@@ -164,7 +163,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
 export default function ERPLayout({ children }: { children: React.ReactNode }) {
   return (
     <ERPProvider>
-      <ERPLayoutContent>{children}</ERPProvider>
+      <ERPLayoutContent>{children}</ERPLayoutContent>
     </ERPProvider>
   );
 }
