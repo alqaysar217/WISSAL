@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -120,20 +121,24 @@ export default function LoginPage() {
         }
       }
     } catch (e) {
-      console.warn("Geo detection failed");
+      // silent catch for geo
     }
 
-    await addDoc(collection(firestore, 'loginSessions'), {
-      staffId: uid,
-      staffName: userData.name,
-      role: userData.role || 'CUSTOMER',
-      loginTime: serverTimestamp(),
-      status: 'active',
-      deviceInfo: device,
-      location: location,
-      ip: ip,
-      browser: device.browser
-    });
+    try {
+      await addDoc(collection(firestore, 'loginSessions'), {
+        staffId: uid,
+        staffName: userData.name,
+        role: userData.role || 'CUSTOMER',
+        loginTime: serverTimestamp(),
+        status: 'active',
+        deviceInfo: device,
+        location: location,
+        ip: ip,
+        browser: device.browser
+      });
+    } catch (e) {
+      // silent catch
+    }
   };
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
@@ -209,7 +214,6 @@ export default function LoginPage() {
 
       router.push('/customer');
     } catch (error: any) {
-      console.error(error);
       toast({
         variant: "destructive",
         title: "فشل الدخول",

@@ -81,7 +81,7 @@ export default function ERPLoginPage() {
         ip = geo.ip;
       }
     } catch (e) {
-      console.warn("Geo/IP detection restricted by browser or network");
+      // Geo/IP detection restricted by browser or network
     }
 
     try {
@@ -110,7 +110,7 @@ export default function ERPLoginPage() {
       );
 
     } catch (e) {
-      console.error("Session Recording Error:", e);
+      // Session recording errors handled silently for the UI
     }
   };
 
@@ -143,8 +143,7 @@ export default function ERPLoginPage() {
       
       router.replace('/erp');
     } catch (err: any) {
-      console.error(err);
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
       } else {
         setError('واجهنا مشكلة في الاتصال. يرجى التأكد من شبكة الإنترنت.');
