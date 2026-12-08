@@ -35,10 +35,16 @@ service cloud.firestore {
 
     // --- 1. حسابات المستخدمين ---
     match /users/{userId} {
-      allow read: if isOwner(userId) || hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
+      // السماح بقراءة المستند للمالك أو الطاقم الإداري
+      allow get: if isOwner(userId) || isStaff();
       
-      allow create: if isSignedIn() && (
-        (request.resource.data.role == 'CUSTOMER' && isServerTimestamp('createdAt')) || 
+      // السماح بالبحث (Query) للتأكد من عدم تكرار الهاتف أو البريد
+      // تم تقييد الحد لمنع سحب البيانات الجماعي
+      allow list: if isStaff() || (request.query.limit <= 1);
+      
+      allow create: if (
+        // السماح للعميل بإنشاء ملفه الخاص برتبة عميل فقط
+        (isOwner(userId) && request.resource.data.role == 'CUSTOMER' && isServerTimestamp('createdAt')) || 
         hasRole('ADMIN')
       );
       
@@ -54,7 +60,6 @@ service cloud.firestore {
     // --- 2. البلاغات والشكاوى (منطق آلة الحالات) ---
     match /complaints/{complaintId} {
       
-      // دالة التحقق من منطق الانتقال بين الحالات
       function isValidStatusTransition() {
         let oldStatus = resource.data.status;
         let newStatus = request.resource.data.status;
@@ -65,7 +70,7 @@ service cloud.firestore {
           (oldStatus == 'TRANSFERRED' && newStatus in ['IN_PROGRESS']) ||
           (oldStatus == 'IN_REVIEW' && newStatus in ['SOLVED', 'REJECTED', 'IN_PROGRESS']) ||
           (oldStatus == 'SOLVED' && newStatus in ['CLOSED']) ||
-          (newStatus == 'DELETED_BY_CUSTOMER') // السماح للعميل بالإخفاء دائماً
+          (newStatus == 'DELETED_BY_CUSTOMER')
         );
       }
 
