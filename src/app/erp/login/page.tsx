@@ -15,7 +15,10 @@ import {
   ShieldCheck,
   Sun,
   Moon,
-  AlertCircle
+  AlertCircle,
+  ShieldAlert,
+  Zap,
+  Activity
 } from 'lucide-react';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
@@ -36,7 +39,8 @@ export default function ERPLoginPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [errorType, setErrorType] = useState<'AUTH' | 'PERMISSION' | 'BANNED' | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const isDark = theme === 'dark';
 
@@ -73,20 +77,16 @@ export default function ERPLoginPage() {
     let ip = "---.---.---.---";
     
     try {
-      // محاولة جلب البيانات الجغرافية الحقيقية (بشكل آمن)
       const res = await fetch('https://ipapi.co/json/');
       if (res.ok) {
         const geo = await res.json();
         location = `${geo.city}، ${geo.country_name}`;
         ip = geo.ip;
       }
-    } catch (e) {
-      // Geo/IP detection restricted by browser or network
-    }
+    } catch (e) {}
 
     try {
       const device = getEnhancedDeviceInfo();
-      // 1. التوثيق في سجل الجلسات
       await addDoc(collection(firestore, 'loginSessions'), {
         staffId: uid,
         staffName: userData.name,
@@ -99,7 +99,6 @@ export default function ERPLoginPage() {
         browser: device.browser
       });
 
-      // 2. التوثيق في سجل الرقابة العام (Audit Log)
       logAuditAction(
         firestore, 
         { uid, name: userData.name }, 
@@ -108,10 +107,7 @@ export default function ERPLoginPage() {
         `Device: ${device.platform} | IP: ${ip}`, 
         'low'
       );
-
-    } catch (e) {
-      // Session recording errors handled silently for the UI
-    }
+    } catch (e) {}
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -119,7 +115,8 @@ export default function ERPLoginPage() {
     if (!auth || !firestore) return;
     
     setLoading(true);
-    setError('');
+    setErrorType(null);
+    setErrorMessage('');
 
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -129,7 +126,16 @@ export default function ERPLoginPage() {
       const userData = userDoc.data();
 
       if (!userDoc.exists() || userData?.role === 'CUSTOMER') {
-        setError('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
+        setErrorType('PERMISSION');
+        setErrorMessage('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
+        setLoading(false);
+        return;
+      }
+
+      // التحقق من حالة الحظر (نظام الحظر)
+      if (userData.status === 'inactive') {
+        setErrorType('BANNED');
+        setErrorMessage('هذا الحساب موقف إدارياً. يرجى مراجعة إدارة تقنية المعلومات أو الموارد البشرية.');
         setLoading(false);
         return;
       }
@@ -143,11 +149,8 @@ export default function ERPLoginPage() {
       
       router.replace('/erp');
     } catch (err: any) {
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
-      } else {
-        setError('واجهنا مشكلة في الاتصال. يرجى التأكد من شبكة الإنترنت.');
-      }
+      setErrorType('AUTH');
+      setErrorMessage('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
       setLoading(false);
     }
   };
@@ -171,19 +174,12 @@ export default function ERPLoginPage() {
         </Button>
       </div>
 
-      <div className="absolute inset-0 z-0 pointer-events-none opacity-20">
-        <div className="absolute inset-0" 
-          style={{ 
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='52' height='45' viewBox='0 0 52 45' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M26 0L51.9615 15V45L26 60L0.0384757 45V15L26 0Z' fill='none' stroke='${isDark ? '%233b82f6' : '%230c46b1'}' stroke-width='1'/%3E%3C/svg%3E")`,
-            backgroundSize: '52px 45px'
-          }} 
-        />
-      </div>
+      <div className="bg-hex-pattern opacity-10" />
 
       <div className="w-full max-w-md flex flex-col gap-8 z-10">
         <Card className={cn(
-          "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500",
-          isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/90 backdrop-blur-md border-black/5"
+          "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500 animate-in fade-in zoom-in-95",
+          isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/95 backdrop-blur-md border-black/5"
         )}>
           <div className="h-2 w-full bg-premium-gradient" />
           <CardContent className="p-0">
@@ -199,14 +195,25 @@ export default function ERPLoginPage() {
               </div>
               <div className="space-y-1">
                 <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>بوابة الإدارة والرقابة</h1>
-                <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>نظام وصال – الموثوقية والأمان</p>
+                <div className="flex items-center justify-center gap-2">
+                   <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black uppercase px-2 py-0.5 animate-pulse">نظام وصال</Badge>
+                   <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>الموثوقية والأمان المصرفي</p>
+                </div>
               </div>
             </div>
 
-            {error && (
-              <div className="mx-8 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-3 text-destructive text-xs font-bold animate-in shake-in-1">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span className="leading-relaxed">{error}</span>
+            {errorMessage && (
+              <div className={cn(
+                "mx-8 p-4 border rounded-xl flex items-start gap-3 animate-in shake-in-1 duration-300",
+                errorType === 'BANNED' 
+                  ? "bg-destructive/10 border-destructive/20 text-destructive" 
+                  : "bg-orange-500/10 border-orange-500/20 text-orange-600"
+              )}>
+                {errorType === 'BANNED' ? <ShieldAlert className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
+                <div className="flex flex-col gap-0.5">
+                   <span className="text-[10px] font-black uppercase tracking-widest">{errorType === 'BANNED' ? 'تنبيه أمني' : 'خطأ في الدخول'}</span>
+                   <span className="text-xs font-bold leading-relaxed">{errorMessage}</span>
+                </div>
               </div>
             )}
 
@@ -214,15 +221,15 @@ export default function ERPLoginPage() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest px-1 flex items-center gap-2">
-                    <User className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني
+                    <User className="w-3.5 h-3.5 text-primary" /> البريد الإلكتروني الوظيفي
                   </Label>
                   <Input 
                     required
                     type="email"
-                    placeholder="admin@bindowal.com"
+                    placeholder="staff@bindowal.bank"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner transition-all", isDark ? "bg-white/5 text-white focus:bg-white/10" : "bg-slate-100 text-foreground focus:bg-white")}
                   />
                 </div>
 
@@ -236,7 +243,7 @@ export default function ERPLoginPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner", isDark ? "bg-white/5 text-white" : "bg-slate-100 text-foreground")}
+                    className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner transition-all", isDark ? "bg-white/5 text-white focus:bg-white/10" : "bg-slate-100 text-foreground focus:bg-white")}
                   />
                 </div>
               </div>
@@ -245,14 +252,30 @@ export default function ERPLoginPage() {
                 <Button 
                   type="submit" 
                   disabled={loading}
-                  className="w-full h-12 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all rounded-xl gap-3"
+                  className="w-full h-14 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/30 hover:scale-[1.01] active:scale-95 transition-all rounded-xl gap-3"
                 >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <>دخول الموظفين <ShieldCheck className="w-5 h-5" /></>}
+                  {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>دخول طاقم العمل <ShieldCheck className="w-5 h-5" /></>}
                 </Button>
+              </div>
+
+              <div className="flex items-center justify-center gap-4 pt-4 border-t border-border/50 opacity-40">
+                 <div className="flex items-center gap-1.5">
+                    <Activity className="w-3 h-3" />
+                    <span className="text-[8px] font-bold uppercase tracking-wider">سجل الرقابة نشط</span>
+                 </div>
+                 <div className="w-1 h-1 bg-border rounded-full" />
+                 <div className="flex items-center gap-1.5">
+                    <Zap className="w-3 h-3" />
+                    <span className="text-[8px] font-bold uppercase tracking-wider">تشفير AES-256</span>
+                 </div>
               </div>
             </form>
           </CardContent>
         </Card>
+      </div>
+      
+      <div className="mt-8 text-center opacity-20 hover:opacity-50 transition-opacity cursor-default select-none">
+         <p className="text-[10px] font-black uppercase tracking-[0.4em]">Bin Dowal Bank • Secure Gateway</p>
       </div>
     </main>
   );
