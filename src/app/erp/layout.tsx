@@ -70,13 +70,14 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   }, [pathname, userProfile, isUserLoading, isProfileLoading, isLoginPage, hasPermission]);
 
   // شاشة التحميل لمنع الوميض وفقدان المسار عند التحديث
+  // استخدام نص ثابت "جاري التحميل..." لمنع أخطاء Hydration
   if (!mounted || isUserLoading || (user && isProfileLoading)) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center p-6">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
         <p className="text-xs font-bold animate-pulse uppercase tracking-widest opacity-50">
-          {mounted ? (lang === 'ar' ? 'تجهيز بيئة العمل...' : 'Preparing Workspace...') : 'جاري التحميل...'}
+          جاري التحميل...
         </p>
       </div>
     );
