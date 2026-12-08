@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 import { 
   Check, 
   Upload, 
@@ -271,7 +272,6 @@ export default function NewComplaint() {
       
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md border border-primary/5 space-y-6 shadow-sm">
-          {/* تم تحسين عرض بيانات العميل بلمسة مصرفية احترافية */}
           <div className="p-3 bg-primary/5 rounded-xl flex items-center gap-4 border border-primary/10">
             <div className="relative">
               <Avatar className="w-12 h-12 rounded-xl border-2 border-background shadow-md">
