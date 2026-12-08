@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { 
   Lock, 
   User, 
@@ -23,7 +22,7 @@ import {
 import placeholderImages from '@/lib/placeholder-images.json';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
-import { useAuth, useFirestore, useUser } from '@/firebase';
+import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
@@ -39,10 +38,35 @@ export default function ERPLoginPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errorType, setErrorType] = useState<'AUTH' | 'PERMISSION' | 'BANNED' | null>(null);
+  const [errorType, setErrorType] = useState<'AUTH' | 'PERMISSION' | 'BANNED' | 'LOCKOUT' | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  
+  // Security Logic States
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number | null>(null);
+  const [isClientMounted, setIsClientMounted] = useState(false);
 
   const isDark = theme === 'dark';
+
+  // Load security state from localStorage
+  useEffect(() => {
+    setIsClientMounted(true);
+    const savedAttempts = localStorage.getItem('wissal_failed_attempts');
+    const savedLockout = localStorage.getItem('wissal_lockout_until');
+    
+    if (savedAttempts) setFailedAttempts(parseInt(savedAttempts));
+    if (savedLockout) {
+      const until = parseInt(savedLockout);
+      if (until > Date.now()) {
+        setLockoutUntil(until);
+        setErrorType('LOCKOUT');
+        const remaining = Math.ceil((until - Date.now()) / 60000);
+        setErrorMessage(`تم قفل النظام مؤقتاً بسبب محاولات خاطئة مكررة. يرجى الانتظار ${remaining} دقيقة.`);
+      } else {
+        localStorage.removeItem('wissal_lockout_until');
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.role === 'MANAGER' || userProfile?.role === 'EMPLOYEE') {
@@ -113,6 +137,13 @@ export default function ERPLoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth || !firestore) return;
+
+    // Check Lockout
+    if (lockoutUntil && Date.now() < lockoutUntil) {
+      const remaining = Math.ceil((lockoutUntil - Date.now()) / 60000);
+      setErrorMessage(`الحساب مقفل مؤقتاً. يرجى الانتظار ${remaining} دقيقة.`);
+      return;
+    }
     
     setLoading(true);
     setErrorType(null);
@@ -126,19 +157,20 @@ export default function ERPLoginPage() {
       const userData = userDoc.data();
 
       if (!userDoc.exists() || userData?.role === 'CUSTOMER') {
-        setErrorType('PERMISSION');
-        setErrorMessage('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
-        setLoading(false);
-        return;
+        throw new Error('PERMISSION_DENIED');
       }
 
-      // التحقق من حالة الحظر (نظام الحظر)
       if (userData.status === 'inactive') {
         setErrorType('BANNED');
         setErrorMessage('هذا الحساب موقف إدارياً. يرجى مراجعة إدارة تقنية المعلومات أو الموارد البشرية.');
         setLoading(false);
         return;
       }
+
+      // Reset failed attempts on success
+      setFailedAttempts(0);
+      localStorage.removeItem('wissal_failed_attempts');
+      localStorage.removeItem('wissal_lockout_until');
 
       await recordLoginSession(user.uid, userData);
 
@@ -149,8 +181,31 @@ export default function ERPLoginPage() {
       
       router.replace('/erp');
     } catch (err: any) {
-      setErrorType('AUTH');
-      setErrorMessage('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
+      if (err.message === 'PERMISSION_DENIED') {
+        setErrorType('PERMISSION');
+        setErrorMessage('عذراً، هذا الحساب لا يملك صلاحيات وصول للنظام الإداري.');
+      } else {
+        const nextFailed = failedAttempts + 1;
+        setFailedAttempts(nextFailed);
+        localStorage.setItem('wissal_failed_attempts', nextFailed.toString());
+
+        if (nextFailed >= 5) {
+          setErrorType('LOCKOUT');
+          let minutes = 1;
+          if (nextFailed === 6) minutes = 2;
+          else if (nextFailed === 7) minutes = 5;
+          else if (nextFailed === 8) minutes = 60;
+          else if (nextFailed >= 9) minutes = 120;
+
+          const until = Date.now() + (minutes * 60000);
+          setLockoutUntil(until);
+          localStorage.setItem('wissal_lockout_until', until.toString());
+          setErrorMessage(`تم تجاوز المحاولات المسموحة. تم حظر الدخول لمدة ${minutes} دقيقة لدواعي الأمان.`);
+        } else {
+          setErrorType('AUTH');
+          setErrorMessage(`البريد أو كلمة المرور غير صحيحة. متبقي لك ${5 - nextFailed} محاولات.`);
+        }
+      }
       setLoading(false);
     }
   };
@@ -181,9 +236,9 @@ export default function ERPLoginPage() {
           "border-none shadow-2xl overflow-hidden rounded-2xl transition-all duration-500 animate-in fade-in zoom-in-95",
           isDark ? "bg-white/5 backdrop-blur-2xl border-white/5" : "bg-white/95 backdrop-blur-md border-black/5"
         )}>
-          <div className="h-2 w-full bg-premium-gradient" />
+          <div className="h-1.5 w-full bg-premium-gradient" />
           <CardContent className="p-0">
-            <div className="flex flex-col items-center gap-4 text-center p-8 pb-6">
+            <div className="flex flex-col items-center gap-4 text-center p-8 pb-4">
               <div className="relative w-48 h-20">
                  <Image 
                     src={placeholderImages.appLogo.src} 
@@ -193,25 +248,26 @@ export default function ERPLoginPage() {
                     priority
                   />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h1 className={cn("text-xl font-black tracking-tight uppercase", isDark ? "text-white" : "text-primary")}>بوابة الإدارة والرقابة</h1>
-                <div className="flex items-center justify-center gap-2">
-                   <Badge className="bg-primary/10 text-primary border-none text-[8px] font-black uppercase px-2 py-0.5 animate-pulse">نظام وصال</Badge>
-                   <p className={cn("text-[9px] font-bold uppercase tracking-[0.2em]", isDark ? "text-blue-400/60" : "text-muted-foreground")}>الموثوقية والأمان المصرفي</p>
-                </div>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest leading-none">
+                  نظام وصال • الموثوقية والأمان المصرفي
+                </p>
               </div>
             </div>
 
             {errorMessage && (
               <div className={cn(
                 "mx-8 p-4 border rounded-xl flex items-start gap-3 animate-in shake-in-1 duration-300",
-                errorType === 'BANNED' 
+                (errorType === 'BANNED' || errorType === 'LOCKOUT')
                   ? "bg-destructive/10 border-destructive/20 text-destructive" 
                   : "bg-orange-500/10 border-orange-500/20 text-orange-600"
               )}>
-                {errorType === 'BANNED' ? <ShieldAlert className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
+                {(errorType === 'BANNED' || errorType === 'LOCKOUT') ? <ShieldAlert className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
                 <div className="flex flex-col gap-0.5">
-                   <span className="text-[10px] font-black uppercase tracking-widest">{errorType === 'BANNED' ? 'تنبيه أمني' : 'خطأ في الدخول'}</span>
+                   <span className="text-[10px] font-black uppercase tracking-widest">
+                     {errorType === 'LOCKOUT' ? 'تنبيه الأمان' : errorType === 'BANNED' ? 'دخول مرفوض' : 'خطأ في الدخول'}
+                   </span>
                    <span className="text-xs font-bold leading-relaxed">{errorMessage}</span>
                 </div>
               </div>
@@ -229,6 +285,7 @@ export default function ERPLoginPage() {
                     placeholder="staff@bindowal.bank"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading || (!!lockoutUntil && Date.now() < lockoutUntil)}
                     className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner transition-all", isDark ? "bg-white/5 text-white focus:bg-white/10" : "bg-slate-100 text-foreground focus:bg-white")}
                   />
                 </div>
@@ -243,6 +300,7 @@ export default function ERPLoginPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    disabled={loading || (!!lockoutUntil && Date.now() < lockoutUntil)}
                     className={cn("h-12 font-bold text-right rounded-xl border-none shadow-inner transition-all", isDark ? "bg-white/5 text-white focus:bg-white/10" : "bg-slate-100 text-foreground focus:bg-white")}
                   />
                 </div>
@@ -251,7 +309,7 @@ export default function ERPLoginPage() {
               <div className="flex flex-col gap-3">
                 <Button 
                   type="submit" 
-                  disabled={loading}
+                  disabled={loading || (!!lockoutUntil && Date.now() < lockoutUntil)}
                   className="w-full h-14 bg-premium-gradient border-none text-white font-black text-sm shadow-2xl shadow-primary/30 hover:scale-[1.01] active:scale-95 transition-all rounded-xl gap-3"
                 >
                   {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <>دخول طاقم العمل <ShieldCheck className="w-5 h-5" /></>}
