@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -30,7 +29,7 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth, useUser } from '@/firebase';
-import { collection, query, where, getDocs, serverTimestamp, doc, addDoc, getDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, serverTimestamp, doc, addDoc, getDoc, limit } from 'firebase/firestore';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -51,7 +50,6 @@ export default function LoginPage() {
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
   const { toast } = useToast();
-  const isRtl = true; 
 
   const [step, setStep] = useState<'PHONE' | 'OTP'>('PHONE');
   const [phone, setPhone] = useState('');
@@ -139,18 +137,46 @@ export default function LoginPage() {
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!firestore) return;
+
     setLoading(true);
 
-    const dynamicOtp = getDynamicOtp();
-    
-    setTimeout(() => {
+    const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
+
+    try {
+      // التحقق من وجود الحساب قبل طلب الكود
+      const q = query(
+        collection(firestore, 'users'), 
+        where('phone', '==', fullPhone),
+        limit(1)
+      );
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        toast({
+          variant: "destructive",
+          title: "حساب غير موجود",
+          description: "رقم الهاتف هذا غير مسجل مسبقاً. يرجى إنشاء حساب جديد.",
+        });
+        setLoading(false);
+        return;
+      }
+
+      const dynamicOtp = getDynamicOtp();
       setStep('OTP');
       setLoading(false);
       toast({
         title: "تم إرسال الرمز",
         description: `أدخل رمز التحقق: ${dynamicOtp}`,
       });
-    }, 800);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "فشل التحقق",
+        description: "واجهنا مشكلة في الاتصال. يرجى المحاولة لاحقاً.",
+      });
+      setLoading(false);
+    }
   };
 
   const handleLogin = async () => {
@@ -213,7 +239,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "فشل الدخول",
-        description: "رقم الهاتف غير مسجل. يرجى إنشاء حساب جديد.",
+        description: "حدث خطأ غير متوقع أثناء تسجيل الدخول.",
       });
       setLoading(false);
     }

@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -39,8 +38,8 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId) || isStaff();
       
-      // السماح بالبحث المحدود للتأكد من عدم تكرار الهاتف قبل التسجيل
-      // تم تمكين هذا للجميع بشرط وجود limit(1) لضمان الأداء والأمان
+      // السماح بالبحث المحدود للتأكد من عدم تكرار الهاتف قبل التسجيل أو التحقق قبل الدخول
+      // تم تمكين هذا للجميع بشرط وجود limit(1) لضمان الأداء والأمان ومنع استخراج البيانات
       allow list: if (request.query.limit <= 1) || isStaff();
       
       allow create: if (
