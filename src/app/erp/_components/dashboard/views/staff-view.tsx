@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from 'react';
@@ -18,7 +17,8 @@ import {
   Zap,
   TrendingUp,
   Loader2,
-  Calendar
+  Calendar,
+  Users
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
