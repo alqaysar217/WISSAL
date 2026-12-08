@@ -99,7 +99,7 @@ export default function RegisterPage() {
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
     try {
-      // تعديل هام: إضافة limit(1) للامتثال لقواعد الحماية
+      // 1. التحقق من تكرار الرقم باستخدام استعلام متوافق مع قواعد الحماية
       const q = query(
         collection(firestore, 'users'), 
         where('phone', '==', fullPhone),
@@ -117,12 +117,14 @@ export default function RegisterPage() {
         return;
       }
 
+      // 2. إنشاء الحساب في Firebase Auth
       const email = `${fullPhone}@wissal.bank`;
       const password = `pass_${fullPhone}`; 
 
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
+      // 3. إنشاء ملف المستخدم في Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
       setDocumentNonBlocking(userDocRef, {
         uid: user.uid,
@@ -144,11 +146,12 @@ export default function RegisterPage() {
 
       router.push('/customer');
     } catch (error: any) {
-      // إزالة console.error لمنع شاشة الخطأ السوداء في البيئة التطويرية
       toast({
         variant: "destructive",
-        title: "خطأ في التسجيل",
-        description: error.message || "حدث خطأ غير متوقع.",
+        title: "فشل إنشاء الحساب",
+        description: error.code === 'auth/email-already-in-use' 
+          ? "رقم الهاتف هذا مسجل مسبقاً." 
+          : "حدث خطأ أثناء التسجيل، يرجى المحاولة لاحقاً.",
       });
     } finally {
       setLoading(false);

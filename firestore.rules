@@ -9,18 +9,20 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
-      return userDoc != null ? userDoc.data : null;
+      // التحقق من وجود الجلسة قبل محاولة جلب البيانات لمنع أخطاء الصلاحيات
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data 
+        : null;
     }
     
     function hasRole(role) {
       let data = getUserData();
-      return isSignedIn() && data != null && data.role == role;
+      return data != null && data.role == role;
     }
     
     function isStaff() {
       let data = getUserData();
-      return isSignedIn() && data != null && 
+      return data != null && 
              data.role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
     }
 
@@ -35,12 +37,11 @@ service cloud.firestore {
 
     // --- 1. حسابات المستخدمين ---
     match /users/{userId} {
-      // السماح بقراءة المستند للمالك أو الطاقم الإداري
       allow get: if isOwner(userId) || isStaff();
       
       // السماح بالبحث المحدود للتأكد من عدم تكرار الهاتف قبل التسجيل
       // تم تمكين هذا للجميع بشرط وجود limit(1) لضمان الأداء والأمان
-      allow list: if isStaff() || (request.query.limit <= 1);
+      allow list: if (request.query.limit <= 1) || isStaff();
       
       allow create: if (
         // السماح للعميل بإنشاء ملفه الخاص برتبة عميل فقط

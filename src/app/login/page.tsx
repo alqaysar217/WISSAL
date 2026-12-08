@@ -120,9 +120,7 @@ export default function LoginPage() {
           ip = geo.ip;
         }
       }
-    } catch (e) {
-      // silent catch for geo
-    }
+    } catch (e) {}
 
     try {
       await addDoc(collection(firestore, 'loginSessions'), {
@@ -136,9 +134,7 @@ export default function LoginPage() {
         ip: ip,
         browser: device.browser
       });
-    } catch (e) {
-      // silent catch
-    }
+    } catch (e) {}
   };
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
@@ -217,7 +213,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "فشل الدخول",
-        description: "رقم الهاتف غير مسجل أو البيانات غير صحيحة.",
+        description: "رقم الهاتف غير مسجل. يرجى إنشاء حساب جديد.",
       });
       setLoading(false);
     }
