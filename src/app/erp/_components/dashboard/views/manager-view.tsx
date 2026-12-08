@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useERP } from '@/context/erp-context';
@@ -58,7 +57,7 @@ export function ManagerDashboardView() {
              <CardContent>
                <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
                  {isRtl 
-                  ? "يُرجى التأكد من استكمال كافة "تقارير تسليم الوردية" من قبل موظفي قسمك قبل نهاية الفترة الحالية لضمان استمرارية الخدمة."
+                  ? 'يُرجى التأكد من استكمال كافة "تقارير تسليم الوردية" من قبل موظفي قسمك قبل نهاية الفترة الحالية لضمان استمرارية الخدمة.'
                   : "Please ensure all 'Shift Handovers' are completed by your staff before current shift ends."}
                </p>
              </CardContent>
