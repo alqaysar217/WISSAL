@@ -29,7 +29,7 @@ import {
 
 // Firebase Imports
 import { useFirestore, useAuth } from '@/firebase';
-import { collection, query, where, getDocs, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, serverTimestamp, limit } from 'firebase/firestore';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -99,7 +99,12 @@ export default function RegisterPage() {
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
     try {
-      const q = query(collection(firestore, 'users'), where('phone', '==', fullPhone));
+      // تعديل هام: إضافة limit(1) للامتثال لقواعد الحماية
+      const q = query(
+        collection(firestore, 'users'), 
+        where('phone', '==', fullPhone),
+        limit(1)
+      );
       const querySnapshot = await getDocs(q);
       
       if (!querySnapshot.empty) {
@@ -139,6 +144,7 @@ export default function RegisterPage() {
 
       router.push('/customer');
     } catch (error: any) {
+      // إزالة console.error لمنع شاشة الخطأ السوداء في البيئة التطويرية
       toast({
         variant: "destructive",
         title: "خطأ في التسجيل",

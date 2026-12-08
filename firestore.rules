@@ -38,8 +38,8 @@ service cloud.firestore {
       // السماح بقراءة المستند للمالك أو الطاقم الإداري
       allow get: if isOwner(userId) || isStaff();
       
-      // السماح بالبحث (Query) للتأكد من عدم تكرار الهاتف أو البريد
-      // تم تقييد الحد لمنع سحب البيانات الجماعي
+      // السماح بالبحث المحدود للتأكد من عدم تكرار الهاتف قبل التسجيل
+      // تم تمكين هذا للجميع بشرط وجود limit(1) لضمان الأداء والأمان
       allow list: if isStaff() || (request.query.limit <= 1);
       
       allow create: if (
@@ -108,7 +108,7 @@ service cloud.firestore {
                         (isStaff() && (
                           resource.data.assignedTo == request.auth.uid ||
                           (getUserData().department in ['customer_service', 'call_center']) ||
-                          (!resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department)
+                          (!request.resource.data.assignedTo && request.resource.data.assignedDepartment == getUserData().department)
                         ))
                       );
       
