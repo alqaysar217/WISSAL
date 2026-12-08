@@ -50,10 +50,13 @@ service cloud.firestore {
 
     // --- 2. البلاغات والشكاوى (فحص سلامة البيانات) ---
     match /complaints/{complaintId} {
-      // منع فيضان البيانات: التحقق من طول الوصف
-      function isValidDescription() {
-        let desc = request.resource.data.description;
-        return desc is string && desc.size() >= 10 && desc.size() <= 5000;
+      // منع فيضان البيانات: التحقق من طول الوصف وصحة الحالات
+      function isValidComplaint() {
+        let data = request.resource.data;
+        return data.description is string && 
+               data.description.size() >= 10 && 
+               data.description.size() <= 5000 &&
+               data.status in ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'SOLVED', 'CLOSED', 'TRANSFERRED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'];
       }
 
       allow read: if isSignedIn() && (
@@ -66,11 +69,9 @@ service cloud.firestore {
         ))
       );
       
-      // فرض طول النص عند الإنشاء
-      allow create: if isSignedIn() && isValidDescription();
+      allow create: if isSignedIn() && isValidComplaint() && request.resource.data.status == 'NEW';
       
-      // فرض طول النص عند التحديث
-      allow update: if isSignedIn() && (
+      allow update: if isSignedIn() && isValidComplaint() && (
         hasRole('ADMIN') || 
         isOwner(resource.data.customerId) ||
         (isStaff() && (
@@ -78,10 +79,6 @@ service cloud.firestore {
           (getUserData().department in ['customer_service', 'call_center']) ||
           (!resource.data.assignedTo && resource.data.assignedDepartment == getUserData().department)
         ))
-      ) && (
-        !('description' in request.resource.data) || 
-        request.resource.data.description == resource.data.description || 
-        isValidDescription()
       );
       
       allow delete: if hasRole('ADMIN');
@@ -89,8 +86,9 @@ service cloud.firestore {
       match /events/{eventId} {
         allow read: if isSignedIn(); 
         allow create: if isSignedIn() && (
-          !('descriptionAr' in request.resource.data) || 
-          (request.resource.data.descriptionAr.size() > 0 && request.resource.data.descriptionAr.size() <= 3000)
+          request.resource.data.descriptionAr is string &&
+          request.resource.data.descriptionAr.size() > 0 && 
+          request.resource.data.descriptionAr.size() <= 5000
         );
       }
     }
@@ -100,75 +98,30 @@ service cloud.firestore {
       allow read: if isSignedIn() && (
         isOwner(resource.data.userId) || 
         hasRole('ADMIN') || 
-        hasRole('TOP_MANAGEMENT') ||
         (isStaff() && (
           resource.data.userId == request.auth.uid ||
           (resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
         ))
       );
       allow create: if isSignedIn();
-      
-      allow update: if isSignedIn() && (
-        isOwner(resource.data.userId) || 
-        hasRole('ADMIN') ||
-        (isStaff() && resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
-      );
-      
+      allow update: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
       allow delete: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
     }
 
-    // --- 4. الإعدادات وقاعدة المعرفة ---
+    // --- 4. الإعدادات وسجل الرقابة (محمي) ---
     match /settings/{settingId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn() && (settingId == 'counters' || hasRole('ADMIN') || hasRole('MANAGER'));
-    }
-
-    // --- 5. الأسئلة الشائعة ---
-    match /faqs/{faqId} {
       allow read: if isSignedIn();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
     }
 
-    // --- 6. سجلات الدخول (Sessions) ---
-    match /loginSessions/{sessionId} {
-      allow read: if hasRole('ADMIN') || hasRole('MANAGER') || isOwner(resource.data.staffId);
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && isOwner(resource.data.staffId);
-    }
-
-    // --- 7. سلة المحذوفات ---
-    match /trash/{itemId} {
-      allow read, write: if hasRole('ADMIN') || hasRole('MANAGER');
-    }
-
-    // --- 8. سجل التدقيق والرقابة (Immutable) ---
     match /auditLogs/{logId} {
       allow read: if hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
       allow create: if isSignedIn();
-      allow update: if false; 
-      allow delete: if false; 
+      allow update, delete: if false; // السجل غير قابل للتعديل نهائياً
     }
 
-    // --- 9. تقارير التسليم ---
-    match /handovers/{handoverId} {
-      allow read: if isSignedIn() && (isOwner(resource.data.targetStaffId) || isOwner(resource.data.sourceStaffId) || hasRole('ADMIN'));
-      allow create: if isSignedIn() && isStaff();
-      allow update: if isSignedIn() && isOwner(resource.data.targetStaffId);
-    }
-
-    // --- 10. الأقسام المصرفية ---
-    match /departments/{deptId} {
-      allow read: if isSignedIn();
-      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
-    }
-
-    // --- 11. الورديات وتكليفات العمل ---
-    match /shifts/{shiftId} {
-      allow read: if isStaff();
-      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
-    }
-
-    match /shiftAssignments/{assignmentId} {
+    // --- 5. سلة المحذوفات وباقي المجموعات ---
+    match /{path=**} {
       allow read: if isStaff();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
     }

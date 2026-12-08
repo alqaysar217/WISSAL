@@ -51,7 +51,6 @@ export default function NewComplaint() {
     isAIAutomationEnabled: true 
   });
 
-  // حالة "كشف التكرار"
   const [isDuplicateAlertOpen, setIsDuplicateAlertOpen] = useState(false);
   const [duplicateComplaint, setDuplicateComplaint] = useState<any>(null);
 
@@ -123,6 +122,8 @@ export default function NewComplaint() {
           isImage: file.type.startsWith('image/'),
           base64: res.base64
         });
+      } else if (res.error === 'FILE_TOO_LARGE') {
+        toast({ variant: "destructive", title: isRtl ? "الملف كبير جداً" : "File Too Large", description: isRtl ? "يجب ألا يتجاوز حجم الملف 5 ميجابايت." : "File must be under 5MB." });
       }
     }
     
@@ -134,11 +135,6 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  /**
-   * تحسين كفاءة استهلاك الموارد:
-   * تم تحديد الاستعلام ليجلب آخر 5 بلاغات فقط بدلاً من كافة السجلات،
-   * مما يقلل عدد "قراءات Firestore" ويحسن الأداء.
-   */
   const checkDuplicate = async () => {
     if (!firestore || !user?.uid) return false;
     
@@ -164,7 +160,7 @@ export default function NewComplaint() {
         }
       }
     } catch (e) {
-      console.warn("Duplicate check skipped due to permissions or missing index", e);
+      console.warn("Duplicate check skipped", e);
     }
     return false;
   };
@@ -172,7 +168,6 @@ export default function NewComplaint() {
   const handleInitialSubmit = async () => {
     if (!description.trim() || isSubmitting) return;
 
-    // فحص فيضان البيانات (Interface Level)
     if (description.trim().length < 10) {
       toast({
         variant: "destructive",
@@ -206,7 +201,6 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. توليد الرقم المرجعي
       const newRef = await generateSequentialReference(firestore);
       const base64Attachments = attachments.map(a => a.base64);
       
@@ -231,7 +225,6 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 2. إنشاء البلاغ
       const compDocRef = await addDoc(collection(firestore, 'complaints'), complaintData);
       
       await addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
@@ -244,7 +237,6 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
-      // 3. استدعاء الذكاء الاصطناعي بشكل منفصل (Non-blocking) لتجنب أخطاء السيرفر
       if (aiSettings.isAIAutomationEnabled) {
         (async () => {
           try {
@@ -261,7 +253,7 @@ export default function NewComplaint() {
               });
             }
           } catch (aiErr) {
-            console.warn("AI auto-reply failed, but complaint was saved.", aiErr);
+            console.warn("AI auto-reply failed", aiErr);
           }
         })();
       }
@@ -270,7 +262,6 @@ export default function NewComplaint() {
       setIsSuccess(true);
     } catch (err: any) {
       console.error("Submission error:", err);
-      // تحسين معالجة الأخطاء: إظهار رسالة واضحة عند انقطاع الاتصال
       const isNetworkError = err.code === 'unavailable' || !navigator.onLine;
       toast({ 
         variant: "destructive", 
@@ -306,12 +297,12 @@ export default function NewComplaint() {
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md border border-primary/5 space-y-6 shadow-sm">
           <div className="p-3 bg-primary/5 rounded-lg flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-premium-gradient flex items-center justify-center text-white"><User className="w-5 h-5" /></div><div className="flex flex-col"><span className="text-xs font-black">{profile?.name || '...'}</span><span className="text-[10px] font-mono ltr">{profile?.phone || '...'}</span></div></div>
-          <div className="space-y-2"><Label className="text-xs font-black">{t('problem_description_label')}</Label><Textarea className="min-h-[200px] text-xs font-medium bg-muted/20" placeholder={t('description_detail_placeholder')} value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <div className="space-y-2"><Label className="text-xs font-black">{t('problem_description_label')}</Label><Textarea className="min-h-[200px] text-xs font-medium bg-muted/20" placeholder={t('description_detail_placeholder')} value={description} onChange={(e) => setDescription(e.target.value)} disabled={isSubmitting} /></div>
         </div>
         
         <div className="space-y-3">
           <Label className="text-xs font-black flex items-center gap-2"><Upload className="w-4 h-4" /> {t('attachments_label')}</Label>
-          <button onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/20 rounded-md gap-2 hover:bg-primary/5 transition-all">
+          <button onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles || isSubmitting} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/20 rounded-md gap-2 hover:bg-primary/5 transition-all disabled:opacity-50">
             {isProcessingFiles ? <Loader2 className="w-8 h-8 animate-spin text-primary" /> : <Camera className="w-8 h-8 text-primary/40" />}
             <span className="text-sm font-black">{t('upload_files_title')}</span>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
@@ -322,7 +313,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-md overflow-hidden border border-border">
                   {a.isImage ? <img src={a.preview} className="w-full h-full object-cover" /> : <div className="w-full h-full flex flex-col items-center justify-center bg-muted text-primary/40"><FileIcon className="w-8 h-8" /><span className="text-[8px] font-bold px-1 truncate w-full text-center">{a.name}</span></div>}
-                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} disabled={isSubmitting} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md disabled:opacity-50"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
@@ -331,7 +322,7 @@ export default function NewComplaint() {
         
         <div className="pt-2">
           <Button className="w-full h-14 bg-premium-gradient border-none rounded-md font-black shadow-xl" onClick={handleInitialSubmit} disabled={isSubmitting || isProcessingFiles || !description.trim()}>
-            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('submit_btn')}
+            {isSubmitting ? <><Loader2 className="w-5 h-5 animate-spin ml-2" /> جاري الإرسال...</> : t('submit_btn')}
           </Button>
           <p className="text-[9px] text-center text-muted-foreground mt-4 opacity-70">{t('agreement_text')}</p>
         </div>

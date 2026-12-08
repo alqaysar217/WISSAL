@@ -1,3 +1,4 @@
+
 /**
  * @fileOverview أدوات معالجة الصور والمرفقات المصرفية المتقدمة
  */
@@ -5,6 +6,9 @@
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
+/**
+ * فحص ومعالجة الملفات لضمان النزاهة الرقمية
+ */
 export async function validateAndProcessFile(file: File): Promise<{ success: boolean; error?: string; base64?: string }> {
   // 1. التحقق من الحجم
   if (file.size > MAX_FILE_SIZE) {
@@ -30,6 +34,10 @@ export async function validateAndProcessFile(file: File): Promise<{ success: boo
     } else {
       // ملفات PDF والأنواع الأخرى المسموحة تُحول لـ Base64 عادي
       const base64 = await fileToBase64(file);
+      // فحص الحجم بعد التحويل لـ Base64 (لأن Firestore لديه حد 1MB للوثيقة الواحدة)
+      if (base64.length > 800000) { 
+        return { success: false, error: 'BASE64_TOO_LARGE' };
+      }
       return { success: true, base64 };
     }
   } catch (err) {
@@ -46,7 +54,7 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
-export async function compressImage(file: File, maxWidth = 1200, quality = 0.7): Promise<string> {
+export async function compressImage(file: File, maxWidth = 1000, quality = 0.6): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -79,7 +87,7 @@ export async function compressImage(file: File, maxWidth = 1200, quality = 0.7):
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        // استخدام JPEG للضغط المثالي
+        // استخدام JPEG للضغط المثالي لتقليل حجم الوثيقة في Firestore
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         resolve(dataUrl);
       };

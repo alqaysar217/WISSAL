@@ -129,7 +129,6 @@ export default function ComplaintDetails() {
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // بروتوكول الرقابة المصرفية: توثيق معاينة البلاغ والبيانات الحساسة
   useEffect(() => {
     if (complaint && user && firestore && userProfile && hasLoggedView.current !== complaintId) {
       hasLoggedView.current = complaintId;
@@ -265,11 +264,9 @@ export default function ComplaintDetails() {
   };
 
   const handleSendMessage = async () => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isSending) return;
     if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || isDeleted || !complaint) return;
+    
     setIsSending(true);
     try {
       const base64List = replyAttachments.map(a => a.base64);
@@ -338,14 +335,10 @@ export default function ComplaintDetails() {
   };
 
   const handleTakeOwnership = async () => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isUpdating) return;
     if (!firestore || !user || isHandledByOthers || !complaint) return;
-    setIsUpdating(true);
     
-    // استخدام المعاملات الذرية (Transactions) لضمان النزاهة في الاستلام
+    setIsUpdating(true);
     const res = await takeOwnershipTransaction(
       firestore, 
       complaintId, 
@@ -391,21 +384,16 @@ export default function ComplaintDetails() {
   };
 
   const handleStatusChange = async (newStatus: ComplaintStatus, label: string) => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isUpdating) return;
     if (!firestore || !user || isDeleted || !complaint || !canPerformActions) return;
     if (complaint.status === newStatus) return;
 
-    // النزاهة الإجرائية: التحقق من تسلسل الحالات المنطقي
     if (newStatus === 'SOLVED' && !['IN_PROGRESS', 'IN_REVIEW', 'ASSIGNED'].includes(complaint.status)) {
        toast({ variant: "warning", title: isRtl ? "خطأ إجرائي" : "Procedural Error", description: isRtl ? "يجب بدء العمل على البلاغ أولاً قبل تحديد أنه تم الحل." : "Must start working on ticket before marking as solved." });
        return;
     }
 
     setIsUpdating(true);
-    
     let statusToUpdate = newStatus;
     let actualLabelAr = label;
     let actualLabelEn = label;
@@ -462,11 +450,9 @@ export default function ComplaintDetails() {
   };
 
   const handleHandover = async () => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isHandingOver) return;
     if (!complaintRef || !selectedStaffToHandover || !user || isFinalized || !complaint || !canPerformActions) return;
+    
     setIsHandingOver(true);
     try {
       await updateDoc(complaintRef, {
@@ -508,61 +494,70 @@ export default function ComplaintDetails() {
   };
 
   const handleTransfer = async () => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isUpdating) return;
     if (!complaintRef || !selectedDept || isFinalized || !complaint || !canPerformActions) return;
-    const targetDeptObj = allRealDepts?.find(d => d.id === selectedDept);
     
-    await updateDoc(complaintRef, { 
-      assignedDepartment: selectedDept, 
-      status: 'TRANSFERRED', 
-      assignedTo: null,
-      updatedAt: serverTimestamp() 
-    });
-    
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-      type: 'TRANSFER', 
-      actorId: user?.uid || '', 
-      actorName: userProfile?.name || 'Staff', 
-      actorType: 'EMPLOYEE', 
-      descriptionAr: `تم توجيه البلاغ إلى قسم: ${isRtl ? targetDeptObj?.nameAr : targetDeptObj?.nameEn}`, 
-      descriptionEn: `Routed to: ${targetDeptObj?.nameEn}`, 
-      createdAt: serverTimestamp(), 
-      metadata: { targetDept: selectedDept, reason: transferReason }
-    });
+    setIsUpdating(true);
+    try {
+      const targetDeptObj = allRealDepts?.find(d => d.id === selectedDept);
+      
+      await updateDoc(complaintRef, { 
+        assignedDepartment: selectedDept, 
+        status: 'TRANSFERRED', 
+        assignedTo: null,
+        updatedAt: serverTimestamp() 
+      });
+      
+      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+        type: 'TRANSFER', 
+        actorId: user?.uid || '', 
+        actorName: userProfile?.name || 'Staff', 
+        actorType: 'EMPLOYEE', 
+        descriptionAr: `تم توجيه البلاغ إلى قسم: ${isRtl ? targetDeptObj?.nameAr : targetDeptObj?.nameEn}`, 
+        descriptionEn: `Routed to: ${targetDeptObj?.nameEn}`, 
+        createdAt: serverTimestamp(), 
+        metadata: { targetDept: selectedDept, reason: transferReason }
+      });
 
-    await addDoc(collection(firestore, 'notifications'), {
-      targetDepartment: selectedDept,
-      titleAr: `بلاغ فني جديد محول لقسمكم: ${complaint.referenceNumber}`,
-      titleEn: `New Complaint Routed: ${complaint.referenceNumber}`,
-      bodyAr: `تم تحويل بلاغ لقسمكم للمراجعة الفنية واستلامه من قبل الموظف المتاح.`,
-      bodyEn: `Complaint routed to your department for technical review.`,
-      type: 'TRANSFER',
-      complaintId: complaintId,
-      isRead: false,
-      createdAt: serverTimestamp()
-    });
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: selectedDept,
+        titleAr: `بلاغ فني جديد محول لقسمكم: ${complaint.referenceNumber}`,
+        titleEn: `New Complaint Routed: ${complaint.referenceNumber}`,
+        bodyAr: `تم تحويل بلاغ لقسمكم للمراجعة الفنية واستلامه من قبل الموظف المتاح.`,
+        bodyEn: `Complaint routed to your department for technical review.`,
+        type: 'TRANSFER',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
 
-    setIsTransferOpen(false);
-    setTransferReason('');
-    toast({ title: isRtl ? "تم التحويل للقسم" : "Transferred to Dept" });
+      setIsTransferOpen(false);
+      setTransferReason('');
+      toast({ title: isRtl ? "تم التحويل للقسم" : "Transferred to Dept" });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Transfer Error" });
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleArchive = async () => {
-    if (!canUpdate) {
-      toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
-      return;
-    }
+    if (!canUpdate || isUpdating) return;
     if (!complaintRef || !canPerformActions) return;
-    await updateDoc(complaintRef, { status: 'CLOSED', updatedAt: serverTimestamp() });
-    toast({ title: isRtl ? "تمت الأرشفة" : "Archived" });
-    router.push('/erp/complaints');
+    setIsUpdating(true);
+    try {
+      await updateDoc(complaintRef, { status: 'CLOSED', updatedAt: serverTimestamp() });
+      toast({ title: isRtl ? "تمت الأرشفة" : "Archived" });
+      router.push('/erp/complaints');
+    } catch (e) {
+      toast({ variant: "destructive", title: "Archive Error" });
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   const handleDelete = async () => {
-    if (!complaintRef || !firestore || !userProfile || !canDelete) return;
+    if (!complaintRef || !firestore || !userProfile || !canDelete || isDeleting) return;
     setIsDeleting(true);
     try {
       await moveToTrash(
@@ -651,7 +646,7 @@ export default function ComplaintDetails() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      disabled={!canUpdate}
+                      disabled={!canUpdate || isHandingOver}
                       className="h-8 text-[10px] font-black border-primary/20 text-primary hover:bg-primary/5 rounded-lg gap-1.5 px-3 shadow-sm"
                     >
                         {!canUpdate ? <Lock className="w-3 h-3" /> : <ArrowRightLeft className="w-3.5 h-3.5" />} {isRtl ? 'تسليم الوردية' : 'Shift Handover'}
@@ -749,7 +744,7 @@ export default function ComplaintDetails() {
                   <Button 
                     variant="outline" 
                     size="sm" 
-                    disabled={!canUpdate}
+                    disabled={!canUpdate || isUpdating}
                     className="h-8 text-[10px] font-black border-orange-500/20 text-orange-600 hover:bg-orange-50 rounded-lg gap-1.5 px-3 shadow-sm"
                   >
                     {!canUpdate ? <Lock className="w-3 h-3" /> : <ArrowRightLeft className="w-3.5 h-3.5" />} {isRtl ? 'تحويل القسم' : 'Transfer'}
@@ -776,7 +771,7 @@ export default function ComplaintDetails() {
                         <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-1">
                           <Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم الفني المستهدف' : 'Target Technical Dept'}
                         </Label>
-                        <select className="w-full h-12 bg-muted/30 border-primary/5 rounded-xl px-4 font-bold text-xs outline-none appearance-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)}>
+                        <select className="w-full h-12 bg-muted/30 border-primary/5 rounded-xl px-4 font-bold text-xs outline-none appearance-none" value={selectedDept} onChange={e => setSelectedDept(e.target.value)} disabled={isUpdating}>
                             <option value="">{isRtl ? '-- اختر القسم المصرفي --' : '-- Select Banking Dept --'}</option>
                             {allRealDepts?.filter(d => d.id !== userProfile?.department).map(d => (
                               <option key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</option>
@@ -787,12 +782,14 @@ export default function ComplaintDetails() {
                         <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2 mb-1">
                            <FileText className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'ملاحظة التحويل (السبب)' : 'Transfer Reason'}
                         </Label>
-                        <Textarea className="w-full min-h-[120px] bg-muted/30 border-primary/5 rounded-xl p-4 font-medium text-xs resize-none outline-none shadow-inner" placeholder={isRtl ? 'وضح هنا سبب تحويل البلاغ...' : 'Explain why...'} value={transferReason} onChange={e => setTransferReason(e.target.value)} />
+                        <Textarea className="w-full min-h-[120px] bg-muted/30 border-primary/5 rounded-xl p-4 font-medium text-xs resize-none outline-none shadow-inner" placeholder={isRtl ? 'وضح هنا سبب تحويل البلاغ...' : 'Explain why...'} value={transferReason} onChange={e => setTransferReason(e.target.value)} disabled={isUpdating} />
                       </div>
                   </div>
                   <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end">
                       <Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold text-xs h-11 px-8 rounded-xl">{t('cancel')}</Button>
-                      <Button onClick={handleTransfer} disabled={!selectedDept || !transferReason.trim()} className="bg-premium-gradient border-none font-black px-12 h-11 text-xs text-white rounded-xl shadow-lg active:scale-95 transition-all">{isRtl ? 'تأكيد وتحويل الآن' : 'Confirm & Route'}</Button>
+                      <Button onClick={handleTransfer} disabled={!selectedDept || !transferReason.trim() || isUpdating} className="bg-premium-gradient border-none font-black px-12 h-11 text-xs text-white rounded-xl shadow-lg active:scale-95 transition-all">
+                        {isUpdating ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'تأكيد وتحويل الآن' : 'Confirm & Route')}
+                      </Button>
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
@@ -938,7 +935,7 @@ export default function ComplaintDetails() {
                      {replyAttachments.map(a => (
                        <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md bg-muted">
                          <img src={a.preview} className="w-full h-full object-cover" />
-                         <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"><X className="w-3.5 h-3.5" /></button>
+                         <button onClick={() => removeReplyAttachment(a.id)} disabled={isSending} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform disabled:opacity-50"><X className="w-3.5 h-3.5" /></button>
                        </div>
                      ))}
                    </div>
@@ -947,16 +944,18 @@ export default function ComplaintDetails() {
                  <div className="flex items-center gap-2">
                     {!isStaffOriginated && (
                       <div className="flex bg-muted/60 p-1 rounded-lg border border-border/50 shrink-0">
-                          <button onClick={() => canChatWithCustomer && setIsInternalMode(false)} className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isFinalized) && "opacity-30 cursor-not-allowed")} disabled={!canChatWithCustomer || isFinalized}><MessageSquare className="w-4 h-4" /></button>
-                          <button onClick={() => setIsInternalMode(true)} className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted")}><Lock className="w-4 h-4" /></button>
+                          <button onClick={() => canChatWithCustomer && setIsInternalMode(false)} className={cn("p-2 rounded-md transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-muted", (!canChatWithCustomer || isFinalized || isSending) && "opacity-30 cursor-not-allowed")} disabled={!canChatWithCustomer || isFinalized || isSending}><MessageSquare className="w-4 h-4" /></button>
+                          <button onClick={() => setIsInternalMode(true)} className={cn("p-2 rounded-md transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-muted", isSending && "opacity-30")} disabled={isSending}><Lock className="w-4 h-4" /></button>
                       </div>
                     )}
-                    <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", (isFinalized && !isInternalMode) && "opacity-50 pointer-events-none")}>
+                    <div className={cn("flex-1 flex gap-2 p-1 border rounded-xl transition-all items-center shadow-inner h-10", isInternalMode ? "bg-orange-500/5 border-orange-500/20" : "bg-muted/10 border-border focus-within:border-primary/40", ((isFinalized && !isInternalMode) || isSending) && "opacity-50 pointer-events-none")}>
                         <Input className="border-none shadow-none focus-visible:ring-0 text-xs font-bold bg-transparent h-8" placeholder={isInternalMode ? (isRtl ? "اكتب ملاحظة داخلية..." : "Internal note...") : (isRtl ? "رد مباشر للعميل..." : "Customer Reply...")} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} disabled={(isFinalized && !isInternalMode) || isSending || !canUpdate} />
                         <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-muted-foreground hover:text-primary" onClick={() => fileInputRef.current?.click()} disabled={isSending || !canUpdate}><Paperclip className="w-4 h-4" /></Button>
                         <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*,application/pdf" onChange={handleReplyFileChange} />
                     </div>
-                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600" : "bg-premium-gradient")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode) || isSending || !canUpdate}><Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} /></Button>
+                    <Button size="icon" className={cn("w-10 h-10 rounded-xl shadow-lg active:scale-90 shrink-0 border-none", isInternalMode ? "bg-orange-600" : "bg-premium-gradient")} onClick={handleSendMessage} disabled={(!msgInput.trim() && replyAttachments.length === 0) || (isFinalized && !isInternalMode) || isSending || !canUpdate}>
+                      {isSending ? <Loader2 className="w-4.5 h-4.5 animate-spin text-white" /> : <Send className={cn("w-4.5 h-4.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+                    </Button>
                  </div>
               </div>
            </div>
@@ -974,7 +973,7 @@ export default function ComplaintDetails() {
           </AlertDialogHeader>
           <div className="w-full flex flex-col gap-2 mt-2">
             <Button onClick={handleDelete} disabled={isDeleting} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg border-none active:scale-95">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'حذف (نقل للسلة)' : 'Delete (Move to Trash)')}</Button>
-            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} disabled={isDeleting} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
