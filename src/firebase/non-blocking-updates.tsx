@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -58,6 +59,7 @@ export async function generateSequentialReference(db: Firestore): Promise<string
 
 /**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
+ * النزاهة الإجرائية: يمنع استلام نفس البلاغ من قبل موظفين في نفس الوقت
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -75,6 +77,7 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
+      // التحقق من عدم وجود مالك حالي قبل التنفيذ
       if (data.assignedTo) {
         throw "Already assigned to another staff!";
       }
@@ -91,8 +94,8 @@ export async function takeOwnershipTransaction(
         actorId: userId,
         actorName: userName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه (نظام المعاملات)`,
-        descriptionEn: `Taking ownership (Transaction Verified)`,
+        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه (نظام المعاملات الذرية)`,
+        descriptionEn: `Taking ownership (Atomic Transaction Verified)`,
         createdAt: serverTimestamp(),
         metadata: { status: 'IN_PROGRESS', assignedTo: userId }
       });
@@ -140,6 +143,61 @@ export async function updateStatusTransaction(
     return { success: true };
   } catch (e) {
     return { success: false, error: e };
+  }
+}
+
+/**
+ * تسجيل حدث في سجل الرقابة (Append-only Audit Log)
+ */
+export function logAuditAction(
+  db: Firestore, 
+  actor: { uid: string, name: string }, 
+  action: string, 
+  type: string, 
+  target: string, 
+  severity: 'low' | 'medium' | 'high' | 'critical'
+) {
+  if (!db || !actor?.uid) return;
+  
+  addDoc(collection(db, 'auditLogs'), {
+    actorId: actor.uid,
+    actorName: actor.name || 'Unknown',
+    action,
+    type,
+    target,
+    severity,
+    createdAt: serverTimestamp()
+  }).catch(err => {
+    console.warn("Audit Logging Failure:", err.message);
+  });
+}
+
+/**
+ * Moves a document to the trash collection instead of permanent deletion.
+ */
+export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
+  try {
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return;
+
+    const originalData = snap.data();
+    const originalPath = docRef.path;
+
+    await addDoc(collection(db, 'trash'), {
+      originalData,
+      originalPath,
+      entityType,
+      deletedBy: actor.uid,
+      deletedByName: actor.name,
+      deletedAt: serverTimestamp(),
+      reason
+    });
+
+    logAuditAction(db, actor, `نقل عنصر لسلة المحذوفات (${entityType})`, 'DELETE_ITEM', originalPath, 'medium');
+
+    await deleteDoc(docRef);
+  } catch (error) {
+    console.error("Move to Trash Error:", error);
   }
 }
 
@@ -192,63 +250,6 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
         })
       )
     });
-}
-
-/**
- * Logs an administrative action to the audit log.
- */
-export function logAuditAction(
-  db: Firestore, 
-  actor: { uid: string, name: string }, 
-  action: string, 
-  type: string, 
-  target: string, 
-  severity: 'low' | 'medium' | 'high' | 'critical'
-) {
-  if (!db || !actor?.uid) return;
-  
-  // Use a simplified addDoc directly to minimize conflicts
-  addDoc(collection(db, 'auditLogs'), {
-    actorId: actor.uid,
-    actorName: actor.name || 'Unknown',
-    action,
-    type,
-    target,
-    severity,
-    createdAt: serverTimestamp()
-  }).catch(err => {
-    // If it already exists or any other error, we log to console but don't crash
-    console.warn("Audit Logging Non-Critical Failure:", err.message);
-  });
-}
-
-/**
- * Moves a document to the trash collection instead of permanent deletion.
- */
-export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
-  try {
-    const snap = await getDoc(docRef);
-    if (!snap.exists()) return;
-
-    const originalData = snap.data();
-    const originalPath = docRef.path;
-
-    await addDoc(collection(db, 'trash'), {
-      originalData,
-      originalPath,
-      entityType,
-      deletedBy: actor.uid,
-      deletedByName: actor.name,
-      deletedAt: serverTimestamp(),
-      reason
-    });
-
-    logAuditAction(db, actor, `نقل عنصر لسلة المحذوفات (${entityType})`, 'DELETE_ITEM', originalPath, 'medium');
-
-    await deleteDoc(docRef);
-  } catch (error) {
-    console.error("Move to Trash Error:", error);
-  }
 }
 
 /**

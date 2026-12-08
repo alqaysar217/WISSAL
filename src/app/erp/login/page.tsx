@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -45,10 +46,46 @@ export default function ERPLoginPage() {
     }
   }, [userProfile, router]);
 
+  const getEnhancedDeviceInfo = () => {
+    if (typeof window === 'undefined') return {};
+    const ua = navigator.userAgent;
+    let platform = "Web";
+    
+    if (/iphone|ipad|ipod/i.test(ua)) platform = "iOS";
+    else if (/android/i.test(ua)) platform = "Android";
+    else if (/win/i.test(ua)) platform = "Windows";
+    else if (/mac/i.test(ua)) platform = "MacOS";
+
+    return {
+      userAgent: ua,
+      platform: platform,
+      browser: navigator.vendor || 'Standard Browser',
+      language: navigator.language,
+      screen: `${window.screen.width}x${window.screen.height}`,
+      timestamp: new Date().toISOString()
+    };
+  };
+
   const recordLoginSession = async (uid: string, userData: any) => {
     if (!firestore) return;
     
+    let location = "المكلا، اليمن";
+    let ip = "---.---.---.---";
+    
     try {
+      // محاولة جلب البيانات الجغرافية الحقيقية (بشكل آمن)
+      const res = await fetch('https://ipapi.co/json/');
+      if (res.ok) {
+        const geo = await res.json();
+        location = `${geo.city}، ${geo.country_name}`;
+        ip = geo.ip;
+      }
+    } catch (e) {
+      console.warn("Geo/IP detection restricted by browser or network");
+    }
+
+    try {
+      const device = getEnhancedDeviceInfo();
       // 1. التوثيق في سجل الجلسات
       await addDoc(collection(firestore, 'loginSessions'), {
         staffId: uid,
@@ -56,22 +93,19 @@ export default function ERPLoginPage() {
         role: userData.role,
         loginTime: serverTimestamp(),
         status: 'active',
-        deviceInfo: {
-          userAgent: navigator.userAgent,
-          platform: navigator.platform,
-          language: navigator.language
-        },
-        location: 'المكلا، اليمن', 
-        ip: '10.0.0.12' 
+        deviceInfo: device,
+        location: location,
+        ip: ip,
+        browser: device.browser
       });
 
       // 2. التوثيق في سجل الرقابة العام (Audit Log)
       logAuditAction(
         firestore, 
         { uid, name: userData.name }, 
-        'تسجيل دخول ناجح للنظام الإداري', 
+        'تسجيل دخول ناجح للنظام الإداري (بصمة جهاز موثقة)', 
         'LOGIN', 
-        `Device: ${navigator.platform}`, 
+        `Device: ${device.platform} | IP: ${ip}`, 
         'low'
       );
 
@@ -110,10 +144,10 @@ export default function ERPLoginPage() {
       router.replace('/erp');
     } catch (err: any) {
       console.error(err);
-      if (err.code === 'auth/invalid-credential') {
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
         setError('البريد الإلكتروني أو كلمة المرور غير صحيحة.');
       } else {
-        setError(err.message || 'حدث خطأ أثناء تسجيل الدخول.');
+        setError('واجهنا مشكلة في الاتصال. يرجى التأكد من شبكة الإنترنت.');
       }
       setLoading(false);
     }
@@ -171,7 +205,7 @@ export default function ERPLoginPage() {
             </div>
 
             {error && (
-              <div className="mx-8 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-3 text-destructive text-xs font-bold">
+              <div className="mx-8 p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-3 text-destructive text-xs font-bold animate-in shake-in-1">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span className="leading-relaxed">{error}</span>
               </div>
@@ -185,7 +219,6 @@ export default function ERPLoginPage() {
                   </Label>
                   <Input 
                     required
-                    suppressHydrationWarning
                     type="email"
                     placeholder="admin@bindowal.com"
                     value={email}
@@ -200,7 +233,6 @@ export default function ERPLoginPage() {
                   </Label>
                    <Input 
                     required
-                    suppressHydrationWarning
                     type="password"
                     placeholder="••••••••"
                     value={password}

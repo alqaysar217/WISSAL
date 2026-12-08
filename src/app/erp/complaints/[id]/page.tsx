@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -128,6 +129,7 @@ export default function ComplaintDetails() {
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
+  // بروتوكول الرقابة المصرفية: توثيق معاينة البلاغ والبيانات الحساسة
   useEffect(() => {
     if (complaint && user && firestore && userProfile && hasLoggedView.current !== complaintId) {
       hasLoggedView.current = complaintId;
@@ -343,6 +345,7 @@ export default function ComplaintDetails() {
     if (!firestore || !user || isHandledByOthers || !complaint) return;
     setIsUpdating(true);
     
+    // استخدام المعاملات الذرية (Transactions) لضمان النزاهة في الاستلام
     const res = await takeOwnershipTransaction(
       firestore, 
       complaintId, 
@@ -394,6 +397,12 @@ export default function ComplaintDetails() {
     }
     if (!firestore || !user || isDeleted || !complaint || !canPerformActions) return;
     if (complaint.status === newStatus) return;
+
+    // النزاهة الإجرائية: التحقق من تسلسل الحالات المنطقي
+    if (newStatus === 'SOLVED' && !['IN_PROGRESS', 'IN_REVIEW', 'ASSIGNED'].includes(complaint.status)) {
+       toast({ variant: "warning", title: isRtl ? "خطأ إجرائي" : "Procedural Error", description: isRtl ? "يجب بدء العمل على البلاغ أولاً قبل تحديد أنه تم الحل." : "Must start working on ticket before marking as solved." });
+       return;
+    }
 
     setIsUpdating(true);
     
