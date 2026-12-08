@@ -16,7 +16,9 @@ import {
   Camera, 
   FileIcon,
   User,
-  AlertTriangle
+  AlertTriangle,
+  ShieldCheck,
+  Phone
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -24,6 +26,7 @@ import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 import { useToast } from '@/hooks/use-toast';
 import { ComplaintPriority } from '@/lib/types/wissal';
 import { validateAndProcessFile } from '@/lib/image-utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -187,12 +190,10 @@ export default function NewComplaint() {
     try {
       const base64Attachments = attachments.map(a => a.base64);
       
-      // الكلمات المفتاحية للبلاغات الحرجة
       const criticalKeywords = ['سحب', 'اختراق', 'ضياع', 'بطاقة', 'سرقة', 'hack', 'lost', 'stolen', 'fraud'];
       const detectedPriority: ComplaintPriority = criticalKeywords.some(key => description.toLowerCase().includes(key)) ? 'CRITICAL' : 'MEDIUM';
 
       const complaintData = {
-        // نضع رقماً مؤقتاً لحين معالجته سحابياً
         referenceNumber: `TEMP-${Date.now()}`,
         customerId: user.uid,
         customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
@@ -212,16 +213,14 @@ export default function NewComplaint() {
 
       const compDocRef = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      // الاستماع لمستند الشكوى حتى تقوم الـ Cloud Function بتحديث الرقم المرجعي
       const unsubscribe = onSnapshot(compDocRef, (snap) => {
         const updatedData = snap.data();
         if (updatedData?.referenceNumber && !updatedData.referenceNumber.startsWith('TEMP-')) {
           setRefNumber(updatedData.referenceNumber);
           setIsSuccess(true);
           setIsSubmitting(false);
-          unsubscribe(); // التوقف عن الاستماع بمجرد الحصول على الرقم
+          unsubscribe();
 
-          // تشغيل رد الذكاء الاصطناعي في الخلفية
           if (aiSettings.isAIAutomationEnabled) {
             bankingInquiry({ message: description, bankContext }).then(aiResult => {
                if (aiResult?.response) {
@@ -272,7 +271,33 @@ export default function NewComplaint() {
       
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md border border-primary/5 space-y-6 shadow-sm">
-          <div className="p-3 bg-primary/5 rounded-lg flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-premium-gradient flex items-center justify-center text-white"><User className="w-5 h-5" /></div><div className="flex flex-col"><span className="text-xs font-black">{profile?.name || '...'}</span><span className="text-[10px] font-mono ltr">{profile?.phone || '...'}</span></div></div>
+          {/* تم تحسين عرض بيانات العميل بلمسة مصرفية احترافية */}
+          <div className="p-3 bg-primary/5 rounded-xl flex items-center gap-4 border border-primary/10">
+            <div className="relative">
+              <Avatar className="w-12 h-12 rounded-xl border-2 border-background shadow-md">
+                <AvatarImage src={profile?.photoURL} className="object-cover" />
+                <AvatarFallback className="bg-premium-gradient text-white text-base font-black">
+                  {profile?.name?.charAt(0) || <User className="w-6 h-6" />}
+                </AvatarFallback>
+              </Avatar>
+              {profile?.verified && (
+                <div className="absolute -bottom-1 -right-1 bg-blue-500 rounded-full p-0.5 border-2 border-background shadow-lg">
+                  <ShieldCheck className="w-3 h-3 text-white" />
+                </div>
+              )}
+            </div>
+            <div className={cn("flex flex-col gap-0.5 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[13px] font-black text-foreground truncate leading-none">{profile?.name || '...'}</span>
+                {profile?.verified && <Badge variant="outline" className="text-[7px] h-3.5 font-black border-blue-500/30 text-blue-600 bg-blue-50/50 uppercase px-1 rounded-sm leading-none">{t('verified')}</Badge>}
+              </div>
+              <div className="flex items-center gap-1 opacity-60">
+                <Phone className="w-2.5 h-2.5 text-primary" />
+                <span className="text-[10px] font-bold font-mono ltr tracking-tighter">{profile?.phone || '...'}</span>
+              </div>
+            </div>
+          </div>
+
           <div className="space-y-2"><Label className="text-xs font-black">{t('problem_description_label')}</Label><Textarea className="min-h-[200px] text-xs font-medium bg-muted/20" placeholder={t('description_detail_placeholder')} value={description} onChange={(e) => setDescription(e.target.value)} disabled={isSubmitting} /></div>
         </div>
         
@@ -281,7 +306,7 @@ export default function NewComplaint() {
           <button onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles || isSubmitting} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/20 rounded-md gap-2 hover:bg-primary/5 transition-all disabled:opacity-50">
             {isProcessingFiles ? <Loader2 className="w-8 h-8 animate-spin text-primary" /> : <Camera className="w-8 h-8 text-primary/40" />}
             <span className="text-sm font-black">{t('upload_files_title')}</span>
-            <input type="file" hide="true" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
+            <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
           </button>
           
           {attachments.length > 0 && (
