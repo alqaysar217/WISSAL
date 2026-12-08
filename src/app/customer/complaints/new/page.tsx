@@ -268,7 +268,10 @@ export default function NewComplaint() {
   return (
     <div className="relative min-h-full bg-background p-4 flex flex-col gap-5 pb-24 max-w-md mx-auto">
       <div className="bg-hex-pattern" />
-      <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}><h1 className="text-xl font-bold">{t('new_complaint_title')}</h1><p className="text-[11px] text-muted-foreground">{t('fill_data_accurately')}</p></div>
+      <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
+        <h1 className="text-xl font-bold">{t('new_complaint_title')}</h1>
+        <p className="text-[11px] text-muted-foreground">{t('fill_data_accurately')}</p>
+      </div>
       
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-sm p-5 rounded-md border border-primary/5 space-y-6 shadow-sm">
@@ -289,7 +292,6 @@ export default function NewComplaint() {
             <div className={cn("flex flex-col gap-0.5 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
               <div className="flex items-center gap-1.5">
                 <span className="text-[13px] font-black text-foreground truncate leading-none">{profile?.name || '...'}</span>
-                {profile?.verified && <Badge variant="outline" className="text-[7px] h-3.5 font-black border-blue-500/30 text-blue-600 bg-blue-50/50 uppercase px-1 rounded-sm leading-none">{t('verified')}</Badge>}
               </div>
               <div className="flex items-center gap-1 opacity-60">
                 <Phone className="w-2.5 h-2.5 text-primary" />
