@@ -4,7 +4,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { collection, serverTimestamp, doc, addDoc, onSnapshot, query, where, getDocs } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, addDoc, onSnapshot, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
 import { generateSequentialReference } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,8 @@ import {
   Camera, 
   FileIcon,
   User,
-  AlertTriangle
+  AlertTriangle,
+  WifiOff
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -133,6 +134,11 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
+  /**
+   * تحسين كفاءة استهلاك الموارد:
+   * تم تحديد الاستعلام ليجلب آخر 5 بلاغات فقط بدلاً من كافة السجلات،
+   * مما يقلل عدد "قراءات Firestore" ويحسن الأداء.
+   */
   const checkDuplicate = async () => {
     if (!firestore || !user?.uid) return false;
     
@@ -140,7 +146,9 @@ export default function NewComplaint() {
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
-        where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'])
+        where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED']),
+        orderBy('createdAt', 'desc'),
+        limit(5) 
       );
       
       const snap = await getDocs(q);
@@ -156,7 +164,7 @@ export default function NewComplaint() {
         }
       }
     } catch (e) {
-      console.warn("Duplicate check restricted", e);
+      console.warn("Duplicate check skipped due to permissions or missing index", e);
     }
     return false;
   };
@@ -238,7 +246,6 @@ export default function NewComplaint() {
 
       // 3. استدعاء الذكاء الاصطناعي بشكل منفصل (Non-blocking) لتجنب أخطاء السيرفر
       if (aiSettings.isAIAutomationEnabled) {
-        // نستخدم IIFE لتشغيله في الخلفية دون انتظار
         (async () => {
           try {
             const aiResult = await bankingInquiry({ message: description, bankContext });
@@ -263,10 +270,14 @@ export default function NewComplaint() {
       setIsSuccess(true);
     } catch (err: any) {
       console.error("Submission error:", err);
+      // تحسين معالجة الأخطاء: إظهار رسالة واضحة عند انقطاع الاتصال
+      const isNetworkError = err.code === 'unavailable' || !navigator.onLine;
       toast({ 
         variant: "destructive", 
-        title: isRtl ? "فشل الإرسال" : "Submission Failed", 
-        description: isRtl ? "تأكد من اتصالك أو حاول لاحقاً." : "Please try again later."
+        title: isRtl ? (isNetworkError ? "خطأ في الاتصال" : "فشل الإرسال") : (isNetworkError ? "Connection Error" : "Submission Failed"), 
+        description: isRtl 
+          ? (isNetworkError ? "يرجى التأكد من اتصالك بالإنترنت والمحاولة مرة أخرى." : "تأكد من بياناتك أو حاول لاحقاً.") 
+          : (isNetworkError ? "Please check your internet connection and try again." : "Please check your data and try again later.")
       });
     } finally {
       setIsSubmitting(false);
@@ -311,7 +322,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-md overflow-hidden border border-border">
                   {a.isImage ? <img src={a.preview} className="w-full h-full object-cover" /> : <div className="w-full h-full flex flex-col items-center justify-center bg-muted text-primary/40"><FileIcon className="w-8 h-8" /><span className="text-[8px] font-bold px-1 truncate w-full text-center">{a.name}</span></div>}
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

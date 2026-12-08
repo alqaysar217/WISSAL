@@ -173,31 +173,69 @@ export function logAuditAction(
 }
 
 /**
- * Moves a document to the trash collection instead of permanent deletion.
+ * نقل مستند إلى سلة المحذوفات كعملية ذرية (Atomic Transaction)
+ * يضمن الحذف فقط في حال نجاح النسخ الاحتياطي وتوثيق الرقابة
  */
 export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
   try {
-    const snap = await getDoc(docRef);
-    if (!snap.exists()) return;
+    await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(docRef);
+      if (!snap.exists()) return;
 
-    const originalData = snap.data();
-    const originalPath = docRef.path;
+      const originalData = snap.data();
+      const originalPath = docRef.path;
+      
+      // 1. إنشاء مرجع للمستند الجديد في السلة (Firestore Auto ID)
+      const trashRef = doc(collection(db, 'trash'));
+      
+      // 2. كتابة البيانات في السلة
+      transaction.set(trashRef, {
+        originalData,
+        originalPath,
+        entityType,
+        deletedBy: actor.uid,
+        deletedByName: actor.name,
+        deletedAt: serverTimestamp(),
+        reason
+      });
 
-    await addDoc(collection(db, 'trash'), {
-      originalData,
-      originalPath,
-      entityType,
-      deletedBy: actor.uid,
-      deletedByName: actor.name,
-      deletedAt: serverTimestamp(),
-      reason
+      // 3. توثيق العملية في سجل الرقابة (عبر تفعيل الحدث)
+      const auditRef = doc(collection(db, 'auditLogs'));
+      transaction.set(auditRef, {
+        actorId: actor.uid,
+        actorName: actor.name,
+        action: `نقل عنصر لسلة المحذوفات (${entityType})`,
+        type: 'DELETE_ITEM',
+        target: originalPath,
+        severity: 'medium',
+        createdAt: serverTimestamp()
+      });
+
+      // 4. حذف الأصل بشكل قطعي
+      transaction.delete(docRef);
     });
+  } catch (error: any) {
+    console.error("Atomic Move to Trash Failed:", error);
+    throw new Error(error.code === 'unavailable' ? 'NETWORK_ERROR' : 'TRANSACTION_ERROR');
+  }
+}
 
-    logAuditAction(db, actor, `نقل عنصر لسلة المحذوفات (${entityType})`, 'DELETE_ITEM', originalPath, 'medium');
-
-    await deleteDoc(docRef);
-  } catch (error) {
-    console.error("Move to Trash Error:", error);
+/**
+ * إرسال تنبيه بالخطأ بناءً على نوعه
+ */
+function handleGenericError(error: any, docPath: string, operation: any, data?: any) {
+  if (error.code === 'permission-denied') {
+    errorEmitter.emit(
+      'permission-error',
+      new FirestorePermissionError({
+        path: docPath,
+        operation: operation,
+        requestResourceData: data,
+      })
+    );
+  } else if (error.code === 'unavailable' || error.message?.includes('network')) {
+    // يمكن تفعيل قناة بث لأخطاء الشبكة هنا في المستقبل
+    console.warn("Wissal Connection Warning:", error.message);
   }
 }
 
@@ -206,15 +244,8 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
  */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
   setDoc(docRef, data, options).catch(error => {
-    errorEmitter.emit(
-      'permission-error',
-      new FirestorePermissionError({
-        path: docRef.path,
-        operation: 'write',
-        requestResourceData: data,
-      })
-    )
-  })
+    handleGenericError(error, docRef.path, options && 'merge' in options ? 'update' : 'create', data);
+  });
 }
 
 /**
@@ -223,14 +254,8 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
   const promise = addDoc(colRef, data)
     .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        })
-      )
+      handleGenericError(error, colRef.path, 'create', data);
+      throw error; // السماح للواجهة بالتقاط الخطأ
     });
   return promise;
 }
@@ -241,14 +266,7 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data)
     .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'update',
-          requestResourceData: data,
-        })
-      )
+      handleGenericError(error, docRef.path, 'update', data);
     });
 }
 
@@ -258,12 +276,6 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
   deleteDoc(docRef)
     .catch(error => {
-      errorEmitter.emit(
-        'permission-error',
-        new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'delete',
-        })
-      )
+      handleGenericError(error, docRef.path, 'delete');
     });
 }
