@@ -30,16 +30,16 @@ service cloud.firestore {
 
     // --- 1. حسابات المستخدمين (الأمان والخصوصية) ---
     match /users/{userId} {
-      // السماح بالقراءة فقط لصاحب الحساب أو الإدارة العليا
+      // إغلاق ثغرة IDOR: القراءة لصاحب الحساب أو الإدارة فقط
       allow read: if isOwner(userId) || hasRole('ADMIN') || hasRole('TOP_MANAGEMENT');
       
-      // منع العميل من تعيين رتبة أعلى من CUSTOMER عند إنشاء حسابه
+      // إغلاق ثغرة ترقية الصلاحيات عند الإنشاء
       allow create: if isSignedIn() && (
         (request.resource.data.role == 'CUSTOMER') || 
         hasRole('ADMIN')
       );
       
-      // منع المستخدم من تعديل رتبته أو صلاحياته يدوياً
+      // إغلاق ثغرة ترقية الصلاحيات عند التحديث
       allow update: if (
         isOwner(userId) && 
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'permissions', 'isDeveloper'])
@@ -50,7 +50,7 @@ service cloud.firestore {
 
     // --- 2. البلاغات والشكاوى (فحص سلامة البيانات) ---
     match /complaints/{complaintId} {
-      // وظيفة للتحقق من طول الوصف
+      // منع فيضان البيانات: التحقق من طول الوصف
       function isValidDescription() {
         let desc = request.resource.data.description;
         return desc is string && desc.size() >= 10 && desc.size() <= 5000;
@@ -69,7 +69,7 @@ service cloud.firestore {
       // فرض طول النص عند الإنشاء
       allow create: if isSignedIn() && isValidDescription();
       
-      // فرض طول النص عند التحديث (إذا تم تعديل الوصف)
+      // فرض طول النص عند التحديث
       allow update: if isSignedIn() && (
         hasRole('ADMIN') || 
         isOwner(resource.data.customerId) ||
@@ -88,7 +88,10 @@ service cloud.firestore {
 
       match /events/{eventId} {
         allow read: if isSignedIn(); 
-        allow create: if isSignedIn();
+        allow create: if isSignedIn() && (
+          !('descriptionAr' in request.resource.data) || 
+          (request.resource.data.descriptionAr.size() > 0 && request.resource.data.descriptionAr.size() <= 3000)
+        );
       }
     }
 

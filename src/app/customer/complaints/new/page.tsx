@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -162,6 +163,26 @@ export default function NewComplaint() {
 
   const handleInitialSubmit = async () => {
     if (!description.trim() || isSubmitting) return;
+
+    // فحص فيضان البيانات (Interface Level)
+    if (description.trim().length < 10) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "نص قصير جداً" : "Description too short",
+        description: isRtl ? "يجب أن يكون وصف البلاغ 10 أحرف على الأقل." : "Description must be at least 10 characters."
+      });
+      return;
+    }
+
+    if (description.length > 5000) {
+      toast({
+        variant: "destructive",
+        title: isRtl ? "نص طويل جداً" : "Description too long",
+        description: isRtl ? "وصف البلاغ لا يمكن أن يتجاوز 5000 حرف." : "Description cannot exceed 5000 characters."
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     const hasDuplicate = await checkDuplicate();
     if (hasDuplicate) {
