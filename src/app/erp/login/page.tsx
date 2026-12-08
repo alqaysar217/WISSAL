@@ -212,7 +212,7 @@ export default function ERPLoginPage() {
 
   return (
     <main className={cn(
-      "min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden transition-colors duration-500",
+      "min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-500",
       isDark ? "bg-slate-950" : "bg-slate-50"
     )}>
       <div className="absolute top-6 right-6 z-50">
@@ -324,7 +324,7 @@ export default function ERPLoginPage() {
                  <div className="w-1 h-1 bg-border rounded-full" />
                  <div className="flex items-center gap-1.5">
                     <Zap className="w-3 h-3" />
-                    <span className="text-[8px] font-bold uppercase tracking-wider">تشفير AES-256</span>
+                    <span className="text-[8px] font-bold uppercase tracking-wider">اتصال مشفر وآمن</span>
                  </div>
               </div>
             </form>
