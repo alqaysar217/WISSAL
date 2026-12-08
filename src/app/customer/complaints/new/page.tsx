@@ -1,11 +1,9 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { collection, serverTimestamp, doc, addDoc, onSnapshot, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
-import { generateSequentialReference } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -18,8 +16,7 @@ import {
   Camera, 
   FileIcon,
   User,
-  AlertTriangle,
-  WifiOff
+  AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -91,8 +88,6 @@ export default function NewComplaint() {
             isAIAutomationEnabled: snap.data().isAIAutomationEnabled ?? true
           });
         }
-      }, (err) => {
-        console.warn("Settings fetch restricted", err);
       });
       return () => unsub();
     }
@@ -122,8 +117,6 @@ export default function NewComplaint() {
           isImage: file.type.startsWith('image/'),
           base64: res.base64
         });
-      } else if (res.error === 'FILE_TOO_LARGE') {
-        toast({ variant: "destructive", title: isRtl ? "الملف كبير جداً" : "File Too Large", description: isRtl ? "يجب ألا يتجاوز حجم الملف 5 ميجابايت." : "File must be under 5MB." });
       }
     }
     
@@ -177,15 +170,6 @@ export default function NewComplaint() {
       return;
     }
 
-    if (description.length > 5000) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "نص طويل جداً" : "Description too long",
-        description: isRtl ? "وصف البلاغ لا يمكن أن يتجاوز 5000 حرف." : "Description cannot exceed 5000 characters."
-      });
-      return;
-    }
-
     setIsSubmitting(true);
     const hasDuplicate = await checkDuplicate();
     if (hasDuplicate) {
@@ -201,14 +185,15 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      const newRef = await generateSequentialReference(firestore);
       const base64Attachments = attachments.map(a => a.base64);
       
+      // الكلمات المفتاحية للبلاغات الحرجة
       const criticalKeywords = ['سحب', 'اختراق', 'ضياع', 'بطاقة', 'سرقة', 'hack', 'lost', 'stolen', 'fraud'];
       const detectedPriority: ComplaintPriority = criticalKeywords.some(key => description.toLowerCase().includes(key)) ? 'CRITICAL' : 'MEDIUM';
 
       const complaintData = {
-        referenceNumber: newRef,
+        // نضع رقماً مؤقتاً لحين معالجته سحابياً
+        referenceNumber: `TEMP-${Date.now()}`,
         customerId: user.uid,
         customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
         customerPhone: profile?.phone || user.phoneNumber || '',
@@ -227,50 +212,41 @@ export default function NewComplaint() {
 
       const compDocRef = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      await addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
-        type: 'CREATE',
-        actorId: user.uid,
-        actorName: profile?.name || user.displayName || 'Customer',
-        actorType: 'CUSTOMER',
-        descriptionAr: `تم إنشاء بلاغ جديد: ${newRef}`,
-        descriptionEn: `Complaint created: ${newRef}`,
-        createdAt: serverTimestamp(),
+      // الاستماع لمستند الشكوى حتى تقوم الـ Cloud Function بتحديث الرقم المرجعي
+      const unsubscribe = onSnapshot(compDocRef, (snap) => {
+        const updatedData = snap.data();
+        if (updatedData?.referenceNumber && !updatedData.referenceNumber.startsWith('TEMP-')) {
+          setRefNumber(updatedData.referenceNumber);
+          setIsSuccess(true);
+          setIsSubmitting(false);
+          unsubscribe(); // التوقف عن الاستماع بمجرد الحصول على الرقم
+
+          // تشغيل رد الذكاء الاصطناعي في الخلفية
+          if (aiSettings.isAIAutomationEnabled) {
+            bankingInquiry({ message: description, bankContext }).then(aiResult => {
+               if (aiResult?.response) {
+                  addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
+                    type: 'MESSAGE',
+                    actorId: 'wissal-ai',
+                    actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
+                    actorType: 'AI',
+                    descriptionAr: aiResult.response,
+                    descriptionEn: aiResult.response,
+                    createdAt: serverTimestamp(),
+                  });
+               }
+            }).catch(e => console.warn("AI background reply failed"));
+          }
+        }
       });
 
-      if (aiSettings.isAIAutomationEnabled) {
-        (async () => {
-          try {
-            const aiResult = await bankingInquiry({ message: description, bankContext });
-            if (aiResult?.response) {
-              await addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
-                type: 'MESSAGE',
-                actorId: 'wissal-ai',
-                actorName: isRtl ? 'وصال الذكي' : 'Wissal AI',
-                actorType: 'AI',
-                descriptionAr: aiResult.response,
-                descriptionEn: aiResult.response,
-                createdAt: serverTimestamp(),
-              });
-            }
-          } catch (aiErr) {
-            console.warn("AI auto-reply failed", aiErr);
-          }
-        })();
-      }
-      
-      setRefNumber(newRef);
-      setIsSuccess(true);
     } catch (err: any) {
       console.error("Submission error:", err);
-      const isNetworkError = err.code === 'unavailable' || !navigator.onLine;
       toast({ 
         variant: "destructive", 
-        title: isRtl ? (isNetworkError ? "خطأ في الاتصال" : "فشل الإرسال") : (isNetworkError ? "Connection Error" : "Submission Failed"), 
-        description: isRtl 
-          ? (isNetworkError ? "يرجى التأكد من اتصالك بالإنترنت والمحاولة مرة أخرى." : "تأكد من بياناتك أو حاول لاحقاً.") 
-          : (isNetworkError ? "Please check your internet connection and try again." : "Please check your data and try again later.")
+        title: isRtl ? "فشل الإرسال" : "Submission Failed", 
+        description: isRtl ? "تأكد من اتصالك بالإنترنت وحاول لاحقاً." : "Please check your connection."
       });
-    } finally {
       setIsSubmitting(false);
     }
   };
@@ -305,7 +281,7 @@ export default function NewComplaint() {
           <button onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles || isSubmitting} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/20 rounded-md gap-2 hover:bg-primary/5 transition-all disabled:opacity-50">
             {isProcessingFiles ? <Loader2 className="w-8 h-8 animate-spin text-primary" /> : <Camera className="w-8 h-8 text-primary/40" />}
             <span className="text-sm font-black">{t('upload_files_title')}</span>
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
+            <input type="file" hide="true" ref={fileInputRef} className="hidden" accept="image/*,application/pdf" multiple onChange={handleFileChange} />
           </button>
           
           {attachments.length > 0 && (
@@ -322,7 +298,7 @@ export default function NewComplaint() {
         
         <div className="pt-2">
           <Button className="w-full h-14 bg-premium-gradient border-none rounded-md font-black shadow-xl" onClick={handleInitialSubmit} disabled={isSubmitting || isProcessingFiles || !description.trim()}>
-            {isSubmitting ? <><Loader2 className="w-5 h-5 animate-spin ml-2" /> جاري الإرسال...</> : t('submit_btn')}
+            {isSubmitting ? <><Loader2 className="w-5 h-5 animate-spin ml-2" /> جاري التوثيق...</> : t('submit_btn')}
           </Button>
           <p className="text-[9px] text-center text-muted-foreground mt-4 opacity-70">{t('agreement_text')}</p>
         </div>
