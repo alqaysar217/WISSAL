@@ -120,7 +120,21 @@ service cloud.firestore {
       allow update, delete: if false; // السجل غير قابل للتعديل نهائياً
     }
 
-    // --- 5. سلة المحذوفات وباقي المجموعات ---
+    // --- 5. الأسئلة الشائعة (متاحة للجميع للاطلاع) ---
+    match /faqs/{faqId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+    }
+
+    // --- 6. جلسات الدخول ---
+    match /loginSessions/{sessionId} {
+      allow read: if isStaff() || (isSignedIn() && resource.data.staffId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.staffId == request.auth.uid;
+      allow update: if isSignedIn() && (resource.data.staffId == request.auth.uid || hasRole('ADMIN'));
+      allow delete: if hasRole('ADMIN');
+    }
+
+    // --- 7. سلة المحذوفات وباقي المجموعات ---
     match /{path=**} {
       allow read: if isStaff();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
