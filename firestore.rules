@@ -1,13 +1,148 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // --- وظائف المساعدة (Helpers) ---
     
-    // تم فتح القواعد مؤقتاً بناءً على طلب المستخدم لتشخيص مشكلة الصلاحيات
-    // تحذير: هذه القواعد تسمح بالقراءة والكتابة لأي مستخدم مسجل في النظام
-    // يرجى إعادة تفعيل القواعد الصارمة فور التأكد من نجاح العمليات
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // جلب بيانات المستخدم لمرة واحدة بكفاءة
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // التحقق هل المستخدم موظف بنك
+    function isStaff() {
+      let role = getUserData().role;
+      return role == 'ADMIN' || role == 'MANAGER' || role == 'EMPLOYEE' || role == 'TOP_MANAGEMENT';
+    }
+
+    // التحقق من الصلاحيات الإدارية العليا
+    function isAdmin() {
+      let data = getUserData();
+      return data.role == 'ADMIN' || data.role == 'TOP_MANAGEMENT' || data.isDeveloper == true;
+    }
+
+    // التحقق من الانتماء لقسم معين
+    function isDeptMember(deptId) {
+      return getUserData().department == deptId;
+    }
+
+    // --- قواعد المجموعات (Matches) ---
+
+    // 1. ملفات المستخدمين
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isStaff());
+      allow create: if isSignedIn(); // السماح بالتسجيل الجديد
+      allow update: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // 2. البلاغات والشكاوى
+    match /complaints/{complaintId} {
+      
+      // منطق القراءة المعقد: المالك، الموظف المسند إليه، طاقم العمل المشارك، أو القسم المالك
+      function canReadComplaint(data) {
+        return isSignedIn() && (
+          request.auth.uid == data.customerId ||
+          isAdmin() ||
+          request.auth.uid == data.assignedTo ||
+          (data.involvedStaff != null && request.auth.uid in data.involvedStaff) ||
+          (data.assignedDepartment != null && isDeptMember(data.assignedDepartment)) ||
+          getUserData().department == 'customer_service' ||
+          getUserData().department == 'call_center'
+        );
+      }
+
+      allow read: if canReadComplaint(resource.data);
+
+      allow create: if isSignedIn() && (
+        // للعميل: الحالة يجب أن تكون NEW فقط
+        (request.resource.data.status == 'NEW' && request.resource.data.customerId == request.auth.uid) ||
+        // للموظف: السماح بحالة TRANSFERRED للتوجيه الفوري
+        (isStaff() && (request.resource.data.status in ['NEW', 'TRANSFERRED', 'ASSIGNED']))
+      );
+
+      allow update: if isSignedIn() && (
+        // للعميل: إلغاء أو حذف من الواجهة فقط
+        (request.auth.uid == resource.data.customerId && request.resource.data.status in ['CANCELLED', 'DELETED_BY_CUSTOMER']) ||
+        // للموظف: تعديل الحالات والعمليات
+        (isStaff() && (
+          isAdmin() ||
+          request.auth.uid == resource.data.assignedTo ||
+          (resource.data.assignedTo == null && isDeptMember(resource.data.assignedDepartment)) ||
+          getUserData().department in ['customer_service', 'call_center']
+        ))
+      );
+
+      allow delete: if isAdmin();
+
+      // الأحداث والجدول الزمني
+      match /events/{eventId} {
+        allow read: if canReadComplaint(get(/databases/$(database)/documents/complaints/$(complaintId)).data);
+        allow create: if isSignedIn(); // التقييد يتم عبر واجهة المستخدم مع التحقق من الأب
+      }
+    }
+
+    // 3. التنبيهات
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == resource.data.userId ||
+        (resource.data.targetDepartment != null && isDeptMember(resource.data.targetDepartment)) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.userId || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // 4. الإعدادات والعدادات
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || (settingId == 'counters' && isStaff());
+    }
+
+    // 5. سجل الرقابة
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn(); 
+    }
+
+    // 6. سلة المحذوفات
+    match /trash/{trashId} {
+      allow read: if isStaff();
+      allow write: if isStaff() && (isAdmin() || getUserData().permissions['trash_bin-d'] == true);
+    }
+
+    // 7. تسليم الورديات
+    match /handovers/{handoverId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == resource.data.sourceStaffId ||
+        request.auth.uid == resource.data.targetStaffId ||
+        isAdmin()
+      );
+      allow create: if isStaff();
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.targetStaffId || isAdmin());
+    }
+
+    // 8. قاعدة المعرفة
+    match /faqs/{faqId} {
+      allow read: if true; 
+      allow write: if isStaff();
+    }
+
+    // 9. الأقسام وجلسات الدخول
+    match /departments/{deptId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
     
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    match /loginSessions/{sessionId} {
+      allow read: if isSignedIn() && (request.auth.uid == resource.data.staffId || isStaff());
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (request.auth.uid == resource.data.staffId || isAdmin());
     }
   }
 }
