@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from 'react';
@@ -40,7 +41,7 @@ export function StaffDashboardView() {
     return query(
       collection(firestore, 'complaints'),
       where('assignedTo', '==', user.uid),
-      where('status', 'in', ['IN_PROGRESS', 'ASSIGNED', 'IN_REVIEW']),
+      where('status', 'in', ['IN_PROGRESS', 'ASSIGNED', 'IN_REVIEW', 'TRANSFERRED']),
       orderBy('updatedAt', 'desc'),
       limit(5)
     );
@@ -61,7 +62,7 @@ export function StaffDashboardView() {
 
   const stats = useMemo(() => {
     if (!myHistory) return { active: 0, solved: 0, efficiency: 0 };
-    const active = myHistory.filter(c => ['IN_PROGRESS', 'ASSIGNED', 'IN_REVIEW'].includes(c.status)).length;
+    const active = myHistory.filter(c => ['IN_PROGRESS', 'ASSIGNED', 'IN_REVIEW', 'TRANSFERRED'].includes(c.status)).length;
     const solved = myHistory.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length;
     const total = myHistory.length;
     const efficiency = total > 0 ? Math.round((solved / total) * 100) : 0;
@@ -77,7 +78,7 @@ export function StaffDashboardView() {
              <UserCheck className="w-7 h-7" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black tracking-tight text-foreground uppercase">
+            <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">
               أهلاً {userProfile?.name?.split(' ')[0]}، يوم عمل مثمراً!
             </h1>
             <p className="text-muted-foreground text-xs font-medium">
