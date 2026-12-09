@@ -59,7 +59,7 @@ import {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t, lang, userProfile, hasPermission, normalizeDept } = useERP();
+  const { t, lang, userProfile, isProfileLoading, hasPermission, normalizeDept } = useERP();
   const { state } = useSidebar();
   const auth = useAuth();
   const { user } = useUser();
@@ -73,46 +73,51 @@ export function Sidebar() {
 
   // --- استعلام العدادات الذكية المحدث ليتوافق مع قواعد الأمان ---
   
-  const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
+  const userDept = useMemo(() => {
+    if (!userProfile || isProfileLoading) return '';
+    return normalizeDept(userProfile.department || '');
+  }, [userProfile, isProfileLoading, normalizeDept]);
+
   const isControlCenter = useMemo(() => {
-    if (!userProfile) return false;
+    if (!userProfile || isProfileLoading) return false;
     const dept = normalizeDept(userProfile.department || '');
     return userProfile.role === 'ADMIN' || 
            userProfile.role === 'TOP_MANAGEMENT' || 
            dept === 'customer_service' || 
            dept === 'call_center' || 
            !!userProfile.isDeveloper;
-  }, [userProfile, normalizeDept]);
+  }, [userProfile, isProfileLoading, normalizeDept]);
 
   // 1. استعلام البلاغات الجديدة (يتوافق مع Rules)
   const newComplaintsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
+    if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
 
     if (isControlCenter) {
       return query(baseCol, where('status', '==', 'NEW'));
     }
     // للموظف الفني: البلاغات الجديدة في قسمه فقط لضمان عمل الـ Rules
+    if (!userDept) return null;
     return query(baseCol, and(where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept)));
-  }, [firestore, userProfile, userDept, isControlCenter]);
+  }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
   // 2. استعلام التنبيهات غير المقروءة (فصل الاستعلامات لضمان قبولها من Firestore Rules)
   const personalNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
+    if (!firestore || !user?.uid || isProfileLoading) return null;
     return query(collection(firestore, 'notifications'), and(where('userId', '==', user.uid), where('isRead', '==', false)));
-  }, [firestore, user?.uid]);
+  }, [firestore, user?.uid, isProfileLoading]);
 
   const deptNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !userDept || isControlCenter) return null;
+    if (!firestore || !userDept || isControlCenter || isProfileLoading) return null;
     return query(collection(firestore, 'notifications'), and(where('targetDepartment', '==', userDept), where('isRead', '==', false)));
-  }, [firestore, userDept, isControlCenter]);
+  }, [firestore, userDept, isControlCenter, isProfileLoading]);
 
   const adminNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !isControlCenter) return null;
+    if (!firestore || !isControlCenter || isProfileLoading) return null;
     return query(collection(firestore, 'notifications'), where('isRead', '==', false));
-  }, [firestore, isControlCenter]);
+  }, [firestore, isControlCenter, isProfileLoading]);
 
   const { data: personalUnread } = useCollection(personalNotifQuery);
   const { data: deptUnread } = useCollection(deptNotifQuery);

@@ -2,33 +2,39 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // وظائف مساعدة مركزية
+    // وظائف مساعدة مركزية - محسنة للأداء والأمان المصرفي
     function isAuthenticated() { return request.auth != null; }
     
-    function getProfile() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    function getUserData() {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : null;
     }
     
     function isStaff() {
-      let role = getProfile().role;
-      return isAuthenticated() && role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
+      let p = getUserData();
+      return isAuthenticated() && p != null && p.role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
 
     function isHighLevel() {
-      let p = getProfile();
-      return isAuthenticated() && (p.role in ['ADMIN', 'TOP_MANAGEMENT'] || p.isDeveloper == true);
+      let p = getUserData();
+      return isAuthenticated() && p != null && (p.role in ['ADMIN', 'TOP_MANAGEMENT'] || p.isDeveloper == true);
     }
 
     function isControlCenter() {
-      let p = getProfile();
-      return isHighLevel() || p.department in ['customer_service', 'call_center'];
+      let p = getUserData();
+      return isAuthenticated() && p != null && (
+        p.role in ['ADMIN', 'TOP_MANAGEMENT'] || 
+        p.isDeveloper == true || 
+        p.department in ['customer_service', 'call_center']
+      );
     }
 
     function myDept() {
-      return getProfile().department;
+      let p = getUserData();
+      return p != null ? p.department : "";
     }
 
-    // مصفوفة الانتقال الآمن للحالات
+    // مصفوفة الانتقال الآمن للحالات (للتحديث فقط)
     function isValidStatusTransition(oldStatus, newStatus) {
       return oldStatus == newStatus || (
         (oldStatus == 'NEW' && newStatus in ['ASSIGNED', 'TRANSFERRED', 'REJECTED', 'CANCELLED', 'IN_PROGRESS']) ||
@@ -59,7 +65,7 @@ service cloud.firestore {
       
       allow create: if isAuthenticated() && (
         // الموظف يمكنه إنشاء بلاغ جديد أو موجه فوراً
-        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'ASSIGNED']) ||
+        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'ASSIGNED', 'IN_PROGRESS']) ||
         // العميل يمكنه إنشاء بلاغ جديد فقط
         (request.resource.data.customerId == request.auth.uid && request.resource.data.status == 'NEW')
       );
@@ -93,7 +99,8 @@ service cloud.firestore {
 
     // العدادات الإحصائية
     match /settings/counters {
-      allow read, write: if isAuthenticated() && isStaff();
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && isStaff();
     }
     
     match /settings/knowledge {
@@ -114,7 +121,8 @@ service cloud.firestore {
 
     // سلة المحذوفات
     match /trash/{itemId} {
-      allow read, write: if isHighLevel() || (isStaff() && getProfile().role == 'MANAGER');
+      allow read: if isHighLevel() || (isStaff() && getUserData().role == 'MANAGER');
+      allow write: if isHighLevel();
     }
     
     // الجلسات
