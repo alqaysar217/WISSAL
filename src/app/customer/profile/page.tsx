@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -35,6 +34,7 @@ export default function Profile() {
   const firestore = useFirestore();
   const { lang, setLang, theme, setTheme, t, userProfile, isProfileLoading } = useCustomer();
   const [mounted, setMounted] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const isRtl = lang === 'ar';
 
   useEffect(() => {
@@ -54,9 +54,12 @@ export default function Profile() {
   };
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    
     try {
       if (auth && firestore && userProfile) {
-        // إغلاق جلسة العميل في Firestore
+        // 1. إغلاق الجلسة أولاً بينما لا يزال المستخدم يملك صلاحية
         const sessionsRef = collection(firestore, 'loginSessions');
         const q = query(
           sessionsRef, 
@@ -72,20 +75,25 @@ export default function Profile() {
           });
         }
 
+        // 2. تسجيل الخروج الفعلي
         await signOut(auth);
       }
-      router.push('/login');
+      
+      // 3. التحويل الفوري لمنع أي محاولة جلب بيانات لاحقة
+      router.replace('/login');
     } catch (error) {
       console.error("Logout Error:", error);
-      router.push('/login');
+      router.replace('/login');
     }
   };
 
-  if (!mounted || isProfileLoading) {
+  if (!mounted || isProfileLoading || isLoggingOut) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 opacity-40">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري التحميل...' : 'Loading Profile...'}</p>
+        <p className="text-[10px] font-black uppercase tracking-widest">
+          {isLoggingOut ? (isRtl ? 'جاري تسجيل الخروج الآمن...' : 'Signing out safely...') : (isRtl ? 'جاري التحميل...' : 'Loading Profile...')}
+        </p>
       </div>
     );
   }
@@ -256,9 +264,11 @@ export default function Profile() {
         <Button 
           variant="outline" 
           onClick={handleLogout}
+          disabled={isLoggingOut}
           className="text-destructive font-black gap-2 h-14 rounded-md hover:bg-destructive/5 hover:text-destructive mt-4 border border-destructive/20 bg-card/80 backdrop-blur-sm shadow-sm transition-all"
         >
-          <LogOut className={cn("w-5 h-5", !isRtl && "rotate-180")} /> {t('logout')}
+          {isLoggingOut ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className={cn("w-5 h-5", !isRtl && "rotate-180")} />} 
+          {t('logout')}
         </Button>
 
         <div className="text-center pt-8 space-y-1">

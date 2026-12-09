@@ -8,6 +8,7 @@ import {
   FirestoreError,
   DocumentSnapshot,
 } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -60,6 +61,14 @@ export function useDoc<T = any>(
       },
       (err: FirestoreError) => {
         if (err.code === 'permission-denied') {
+          // التحقق مما إذا كان تسجيل الخروج قيد التنفيذ
+          const auth = getAuth();
+          if (!auth.currentUser) {
+            setData(null);
+            setIsLoading(false);
+            return;
+          }
+
           const contextualError = new FirestorePermissionError({
             operation: 'get',
             path: memoizedDocRef.path,

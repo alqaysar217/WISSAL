@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,6 +9,7 @@ import {
   QuerySnapshot,
   CollectionReference,
 } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -78,6 +78,15 @@ export function useCollection<T = any>(
         },
         (err: FirestoreError) => {
           if (err.code === 'permission-denied') {
+            // التحقق مما إذا كان تسجيل الخروج قيد التنفيذ
+            // إذا لم يكن هناك مستخدم مسجل حالياً، نتجاهل الخطأ بصمت لمنع الشاشة الحمراء
+            const auth = getAuth();
+            if (!auth.currentUser) {
+              setData(null);
+              setIsLoading(false);
+              return;
+            }
+
             const path: string =
               memoizedTargetRefOrQuery.type === 'collection'
                 ? (memoizedTargetRefOrQuery as CollectionReference).path
@@ -92,7 +101,6 @@ export function useCollection<T = any>(
             errorEmitter.emit('permission-error', contextualError);
           } 
           else if (err.code === 'failed-precondition') {
-            // تحديث الرسالة لتشمل تفاصيل الخطأ والرابط التلقائي للحل
             console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب.");
             console.error("رابط إنشاء الفهرس التلقائي:", err.message);
             setError(err);
