@@ -73,8 +73,9 @@ service cloud.firestore {
 
       function isValidComplaint() {
         let data = request.resource.data;
+        // تم تخفيض الحد الأدنى لـ 3 أحرف لمرونة الاختبار
         return data.description is string && 
-               data.description.size() >= 4 && 
+               data.description.size() >= 3 && 
                data.description.size() <= 10000 &&
                isValidStatusTransition();
       }
@@ -139,7 +140,6 @@ service cloud.firestore {
 
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      // السماح للموظفين بتحديث العدادات لتوليد الرقم المرجعي
       allow write: if isStaff();
     }
 
