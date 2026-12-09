@@ -8,18 +8,21 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      return isSignedIn() ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data : null;
+      // التحقق من وجود الجلسة قبل محاولة جلب البيانات لمنع أخطاء الصلاحيات
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data 
+        : null;
     }
     
     function hasRole(role) {
       let data = getUserData();
-      return data != null && data.role == role;
+      return data != null && data.get('role', '') == role;
     }
     
     function isStaff() {
       let data = getUserData();
       return data != null && 
-             data.role in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
+             data.get('role', '') in ['EMPLOYEE', 'MANAGER', 'ADMIN', 'TOP_MANAGEMENT'];
     }
 
     function isOwner(userId) {
@@ -54,7 +57,7 @@ service cloud.firestore {
       
       function isValidStatusTransition() {
         // إذا كانت العملية هي إنشاء، لا يوجد مستند قديم للمقارنة
-        if (resource == null) return true;
+        if (resource == null || request.method == 'create') return true;
 
         let oldStatus = resource.data.status;
         let newStatus = request.resource.data.status;
