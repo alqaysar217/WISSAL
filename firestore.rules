@@ -1,14 +1,121 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --- وضع التشخيص والفتح الكامل (مؤقت بناءً على طلب المستخدم) ---
-    // يسمح لكافة المستخدمين المسجلين بالوصول الكامل لتحديد المشكلة
     
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    // وظائف مساعدة للتحقق من الرتبة والخصوصية
+    function isAuthenticated() { return request.auth != null; }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function isStaff() {
+      let role = getUserData().role;
+      return role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
 
-    // ملاحظة: سيتم إعادة تفعيل القواعد الصارمة فور التأكد من عمل كافة الوظائف
+    function isStaffOfDept(deptId) {
+      return isStaff() && getUserData().department == deptId;
+    }
+
+    function isDeveloper() {
+      return getUserData().isDeveloper == true;
+    }
+
+    // مصفوفة الانتقال الآمن للحالات
+    function isValidStatusTransition(oldStatus, newStatus) {
+      return oldStatus == newStatus || (
+        (oldStatus == 'NEW' && newStatus in ['ASSIGNED', 'TRANSFERRED', 'REJECTED', 'CANCELLED', 'IN_PROGRESS']) ||
+        (oldStatus == 'ASSIGNED' && newStatus in ['IN_PROGRESS', 'TRANSFERRED', 'REJECTED']) ||
+        (oldStatus == 'TRANSFERRED' && newStatus in ['ASSIGNED', 'IN_PROGRESS', 'REJECTED']) ||
+        (oldStatus == 'IN_PROGRESS' && newStatus in ['IN_REVIEW', 'SOLVED', 'REJECTED', 'TRANSFERRED']) ||
+        (oldStatus == 'IN_REVIEW' && newStatus in ['SOLVED', 'REJECTED', 'IN_PROGRESS']) ||
+        (oldStatus == 'SOLVED' && newStatus in ['CLOSED', 'REOPENED']) ||
+        (oldStatus == 'REOPENED' && newStatus in ['IN_PROGRESS', 'ASSIGNED'])
+      );
+    }
+
+    // ملفات المستخدمين
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isStaff());
+    }
+
+    // الشكاوى والبلاغات
+    match /complaints/{complaintId} {
+      allow read: if isAuthenticated() && (
+        isStaff() || 
+        resource.data.customerId == request.auth.uid
+      );
+      
+      allow create: if isAuthenticated() && (
+        // الموظف يمكنه إنشاء بلاغ جديد أو موجه فوراً
+        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'ASSIGNED']) ||
+        // العميل يمكنه إنشاء بلاغ جديد فقط
+        (request.resource.data.customerId == request.auth.uid && request.resource.data.status == 'NEW')
+      );
+      
+      allow update: if isAuthenticated() && (
+        isDeveloper() ||
+        (isStaff() && isValidStatusTransition(resource.data.status, request.resource.data.status)) ||
+        // السماح للعميل بالإلغاء أو الحذف الظاهري
+        (resource.data.customerId == request.auth.uid && request.resource.data.status in ['CANCELLED', 'DELETED_BY_CUSTOMER'])
+      );
+
+      // أحداث الشكوى (التايم لاين)
+      match /events/{eventId} {
+        allow read: if isAuthenticated() && (
+          isStaff() || 
+          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid
+        );
+        allow create: if isAuthenticated();
+      }
+    }
+
+    // التنبيهات
+    match /notifications/{notificationId} {
+      allow read, update: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isStaffOfDept(resource.data.targetDepartment) ||
+        isStaffOfDept('customer_service') ||
+        isStaffOfDept('call_center') ||
+        isDeveloper()
+      );
+      allow create: if isAuthenticated();
+    }
+
+    // العدادات الإحصائية (ضرورية لتوليد الرقم المرجعي)
+    match /settings/counters {
+      allow read, write: if isAuthenticated() && isStaff();
+    }
+    
+    match /settings/knowledge {
+      allow read: if isAuthenticated();
+      allow write: if isStaff();
+    }
+
+    // سجلات الرقابة (إضافة فقط)
+    match /auditLogs/{logId} {
+      allow read: if isStaff() && (getUserData().role in ['ADMIN', 'TOP_MANAGEMENT'] || isDeveloper());
+      allow create: if isAuthenticated();
+    }
+
+    // سلة المحذوفات
+    match /trash/{itemId} {
+      allow read, write: if isStaff() && (getUserData().role in ['ADMIN', 'MANAGER'] || isDeveloper());
+    }
+    
+    // الجلسات
+    match /loginSessions/{sessionId} {
+      allow read: if isStaff();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (resource.data.staffId == request.auth.uid || isStaff());
+    }
+
+    // الأقسام والورديات
+    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
+    match /shifts/{shiftId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
+    match /shiftAssignments/{asgnId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
+    match /faqs/{faqId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
   }
 }
