@@ -10,7 +10,8 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(userPath) ? get(userPath).data : null;
     }
     
     function isStaff() {
@@ -20,7 +21,10 @@ service cloud.firestore {
 
     function isHighLevel() {
       let p = getUserData();
-      return isAuthenticated() && p != null && (p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || p.get('isDeveloper', false) == true);
+      return isAuthenticated() && p != null && (
+        p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || 
+        p.get('isDeveloper', false) == true
+      );
     }
 
     // الأقسام الرقابية التي تملك حق الرؤية الشاملة للعدادات والتقارير
@@ -53,13 +57,13 @@ service cloud.firestore {
 
     // --- القواعد التفصيلية للمجموعات ---
 
-    // ملفات المستخدمين: القراءة للجميع (لغرض البحث والتحقق قبل الدخول) والكتابة مقيدة جداً
+    // ملفات المستخدمين: القراءة للجميع لغرض التحقق، الكتابة مقيدة
     match /users/{userId} {
       allow read: if true; 
       allow write: if isAuthenticated() && (request.auth.uid == userId || isHighLevel());
     }
 
-    // الشكاوى والبلاغات: عزل تام للبيانات حسب التكليف أو القسم
+    // الشكاوى والبلاغات: عزل تام للبيانات مع دعم استعلامات التصفية للموظفين
     match /complaints/{complaintId} {
       allow read: if isAuthenticated() && (
         isControlCenter() || 
@@ -70,16 +74,13 @@ service cloud.firestore {
       );
       
       allow create: if isAuthenticated() && (
-        // الموظف يمكنه إنشاء بلاغ جديد أو موجه
         (isStaff() && request.resource.data.get('status', 'NEW') in ['NEW', 'TRANSFERRED', 'ASSIGNED', 'IN_PROGRESS']) ||
-        // العميل يمكنه إنشاء بلاغ جديد فقط باسمه
         (request.resource.data.get('customerId', '') == request.auth.uid && request.resource.data.get('status', 'NEW') == 'NEW')
       );
       
       allow update: if isAuthenticated() && (
         isHighLevel() ||
         (isStaff() && isValidStatusTransition(resource.data.get('status', 'NEW'), request.resource.data.get('status', 'NEW'))) ||
-        // العميل يمكنه فقط إلغاء بلاغه أو إخفاؤه
         (resource.data.get('customerId', '') == request.auth.uid && request.resource.data.get('status', 'NEW') in ['CANCELLED', 'DELETED_BY_CUSTOMER'])
       );
 
@@ -93,7 +94,7 @@ service cloud.firestore {
       }
     }
 
-    // التنبيهات: لا يراها إلا صاحبها أو القسم الموجهة إليه
+    // التنبيهات: حماية الخصوصية للموظف والعميل
     match /notifications/{notificationId} {
       allow read, update: if isAuthenticated() && (
         isControlCenter() ||
@@ -103,46 +104,29 @@ service cloud.firestore {
       allow create: if isAuthenticated();
     }
 
-    // الإعدادات: القراءة للجميع والكتابة للموظفين المخولين
-    match /settings/counters {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && isStaff();
-    }
-    
-    match /settings/knowledge {
-      allow read: if isAuthenticated();
-      allow write: if isStaff();
-    }
-
-    match /settings/system {
-      allow read: if isAuthenticated();
-      allow write: if isHighLevel();
-    }
-
-    // سجلات الرقابة (Audit): محظورة تماماً إلا على الإدارة العليا
+    // سجلات الرقابة (Audit): القراءة للإدارة فقط، الكتابة للتوثيق للجميع
     match /auditLogs/{logId} {
       allow read: if isHighLevel();
       allow create: if isAuthenticated();
     }
 
-    // سلة المحذوفات: محظورة إلا للمديرين لضمان عدم التلاعب
-    match /trash/{itemId} {
-      allow read: if isHighLevel() || (isStaff() && getUserData().get('role', '') == 'MANAGER');
-      allow write: if isHighLevel();
+    // الإعدادات والجلسات والأقسام
+    match /settings/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isHighLevel() || (isStaff() && docId == 'counters');
     }
     
-    // الجلسات: مراقبة أمنية
     match /loginSessions/{sessionId} {
       allow read: if isStaff();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (resource.data.get('staffId', '') == request.auth.uid || isStaff());
+      allow update: if isAuthenticated() && (resource.data.get('staffId', '') == request.auth.uid || isHighLevel());
     }
 
-    // الأقسام والورديات والأسئلة الشائعة
     match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isHighLevel(); }
     match /shifts/{shiftId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /shiftAssignments/{asgnId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /faqs/{faqId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /handovers/{handoverId} { allow read, write: if isStaff(); }
+    match /trash/{itemId} { allow read: if isHighLevel(); allow write: if isHighLevel(); }
   }
 }
