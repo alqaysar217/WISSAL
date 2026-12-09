@@ -10,33 +10,32 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      let path = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(path) ? get(path).data : null;
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
     function isStaff() {
       let p = getUserData();
-      return isAuthenticated() && p != null && p.role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
+      return isAuthenticated() && p != null && p.get('role', '') in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
 
     function isHighLevel() {
       let p = getUserData();
-      return isAuthenticated() && p != null && (p.role in ['ADMIN', 'TOP_MANAGEMENT'] || p.isDeveloper == true);
+      return isAuthenticated() && p != null && (p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || p.get('isDeveloper', false) == true);
     }
 
     // الأقسام الرقابية التي تملك حق الرؤية الشاملة للعدادات والتقارير
     function isControlCenter() {
       let p = getUserData();
       return isAuthenticated() && p != null && (
-        p.role in ['ADMIN', 'TOP_MANAGEMENT'] || 
-        p.isDeveloper == true || 
-        p.department in ['customer_service', 'call_center']
+        p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || 
+        p.get('isDeveloper', false) == true || 
+        p.get('department', '') in ['customer_service', 'call_center']
       );
     }
 
     function myDept() {
       let p = getUserData();
-      return p != null ? p.department : "";
+      return p != null ? p.get('department', '') : "";
     }
 
     // مصفوفة الانتقال الآمن للحالات (تضمن نزاهة دورة حياة البلاغ)
@@ -64,31 +63,31 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       allow read: if isAuthenticated() && (
         isControlCenter() || 
-        resource.data.assignedDepartment == myDept() ||
-        resource.data.assignedTo == request.auth.uid ||
-        request.auth.uid in resource.data.involvedStaff ||
-        resource.data.customerId == request.auth.uid
+        (isStaff() && resource.data.get('assignedDepartment', '') == myDept()) ||
+        (isStaff() && resource.data.get('assignedTo', '') == request.auth.uid) ||
+        (isStaff() && request.auth.uid in resource.data.get('involvedStaff', [])) ||
+        resource.data.get('customerId', '') == request.auth.uid
       );
       
       allow create: if isAuthenticated() && (
         // الموظف يمكنه إنشاء بلاغ جديد أو موجه
-        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'ASSIGNED', 'IN_PROGRESS']) ||
+        (isStaff() && request.resource.data.get('status', 'NEW') in ['NEW', 'TRANSFERRED', 'ASSIGNED', 'IN_PROGRESS']) ||
         // العميل يمكنه إنشاء بلاغ جديد فقط باسمه
-        (request.resource.data.customerId == request.auth.uid && request.resource.data.status == 'NEW')
+        (request.resource.data.get('customerId', '') == request.auth.uid && request.resource.data.get('status', 'NEW') == 'NEW')
       );
       
       allow update: if isAuthenticated() && (
         isHighLevel() ||
-        (isStaff() && isValidStatusTransition(resource.data.status, request.resource.data.status)) ||
+        (isStaff() && isValidStatusTransition(resource.data.get('status', 'NEW'), request.resource.data.get('status', 'NEW'))) ||
         // العميل يمكنه فقط إلغاء بلاغه أو إخفاؤه
-        (resource.data.customerId == request.auth.uid && request.resource.data.status in ['CANCELLED', 'DELETED_BY_CUSTOMER'])
+        (resource.data.get('customerId', '') == request.auth.uid && request.resource.data.get('status', 'NEW') in ['CANCELLED', 'DELETED_BY_CUSTOMER'])
       );
 
       // أحداث الشكوى (Timeline): محادثات الموظفين والعملاء
       match /events/{eventId} {
         allow read: if isAuthenticated() && (
           isStaff() || 
-          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid
+          get(/databases/$(database)/documents/complaints/$(complaintId)).data.get('customerId', '') == request.auth.uid
         );
         allow create: if isAuthenticated();
       }
@@ -98,8 +97,8 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow read, update: if isAuthenticated() && (
         isControlCenter() ||
-        resource.data.userId == request.auth.uid ||
-        resource.data.targetDepartment == myDept()
+        resource.data.get('userId', '') == request.auth.uid ||
+        resource.data.get('targetDepartment', '') == myDept()
       );
       allow create: if isAuthenticated();
     }
@@ -128,7 +127,7 @@ service cloud.firestore {
 
     // سلة المحذوفات: محظورة إلا للمديرين لضمان عدم التلاعب
     match /trash/{itemId} {
-      allow read: if isHighLevel() || (isStaff() && getUserData().role == 'MANAGER');
+      allow read: if isHighLevel() || (isStaff() && getUserData().get('role', '') == 'MANAGER');
       allow write: if isHighLevel();
     }
     
@@ -136,7 +135,7 @@ service cloud.firestore {
     match /loginSessions/{sessionId} {
       allow read: if isStaff();
       allow create: if isAuthenticated();
-      allow update: if isAuthenticated() && (resource.data.staffId == request.auth.uid || isStaff());
+      allow update: if isAuthenticated() && (resource.data.get('staffId', '') == request.auth.uid || isStaff());
     }
 
     // الأقسام والورديات والأسئلة الشائعة
