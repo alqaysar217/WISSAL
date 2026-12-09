@@ -62,7 +62,6 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    // التحقق من صحة المرجع قبل البدء لمنع انهيار المحرك
     let unsubscribe: () => void;
     
     try {
@@ -78,7 +77,6 @@ export function useCollection<T = any>(
           setIsLoading(false);
         },
         (err: FirestoreError) => {
-          // 1. التعامل مع خطأ الصلاحيات
           if (err.code === 'permission-denied') {
             const path: string =
               memoizedTargetRefOrQuery.type === 'collection'
@@ -93,9 +91,10 @@ export function useCollection<T = any>(
             setError(contextualError);
             errorEmitter.emit('permission-error', contextualError);
           } 
-          // 2. التعامل مع خطأ الفهارس المفقودة (المرحلة الخامسة)
           else if (err.code === 'failed-precondition') {
-            console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب. انقر فوق الرابط في سجلات المشروع لإنشائه.");
+            // تحديث الرسالة لتشمل تفاصيل الخطأ والرابط التلقائي للحل
+            console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب.");
+            console.error("رابط إنشاء الفهرس التلقائي:", err.message);
             setError(err);
           }
           else {
