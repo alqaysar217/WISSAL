@@ -2,27 +2,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // وظائف مساعدة للتحقق من الرتبة والخصوصية
+    // وظائف مساعدة مركزية
     function isAuthenticated() { return request.auth != null; }
     
-    function getUserData() {
+    function getProfile() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    function getUserRole() {
-      return getUserData().role;
-    }
-
     function isStaff() {
-      return isAuthenticated() && getUserRole() in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
+      let role = getProfile().role;
+      return isAuthenticated() && role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
 
-    function isHighLevelStaff() {
-      return isAuthenticated() && (getUserRole() in ['ADMIN', 'TOP_MANAGEMENT'] || getUserData().isDeveloper == true);
+    function isHighLevel() {
+      let p = getProfile();
+      return isAuthenticated() && (p.role in ['ADMIN', 'TOP_MANAGEMENT'] || p.isDeveloper == true);
     }
 
-    function isStaffOfDept(deptId) {
-      return isStaff() && getUserData().department == deptId;
+    function isControlCenter() {
+      let p = getProfile();
+      return isHighLevel() || p.department in ['customer_service', 'call_center'];
+    }
+
+    function myDept() {
+      return getProfile().department;
     }
 
     // مصفوفة الانتقال الآمن للحالات
@@ -41,14 +44,15 @@ service cloud.firestore {
     // ملفات المستخدمين
     match /users/{userId} {
       allow read: if isAuthenticated();
-      allow write: if isAuthenticated() && (request.auth.uid == userId || isHighLevelStaff());
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isHighLevel());
     }
 
     // الشكاوى والبلاغات
     match /complaints/{complaintId} {
       allow read: if isAuthenticated() && (
-        isHighLevelStaff() || 
-        isStaffOfDept(resource.data.assignedDepartment) ||
+        isControlCenter() || 
+        resource.data.assignedDepartment == myDept() ||
+        resource.data.assignedTo == request.auth.uid ||
         request.auth.uid in resource.data.involvedStaff ||
         resource.data.customerId == request.auth.uid
       );
@@ -61,9 +65,9 @@ service cloud.firestore {
       );
       
       allow update: if isAuthenticated() && (
-        isHighLevelStaff() ||
+        isHighLevel() ||
         (isStaff() && isValidStatusTransition(resource.data.status, request.resource.data.status)) ||
-        // السماح للعميل بالإلغاء أو الحذف الظاهري
+        // السماح للعميل بالإلغاء
         (resource.data.customerId == request.auth.uid && request.resource.data.status in ['CANCELLED', 'DELETED_BY_CUSTOMER'])
       );
 
@@ -80,16 +84,14 @@ service cloud.firestore {
     // التنبيهات
     match /notifications/{notificationId} {
       allow read, update: if isAuthenticated() && (
-        isHighLevelStaff() ||
+        isControlCenter() ||
         resource.data.userId == request.auth.uid ||
-        isStaffOfDept(resource.data.targetDepartment) ||
-        isStaffOfDept('customer_service') ||
-        isStaffOfDept('call_center')
+        resource.data.targetDepartment == myDept()
       );
       allow create: if isAuthenticated();
     }
 
-    // العدادات الإحصائية (ضرورية لتوليد الرقم المرجعي)
+    // العدادات الإحصائية
     match /settings/counters {
       allow read, write: if isAuthenticated() && isStaff();
     }
@@ -101,18 +103,18 @@ service cloud.firestore {
 
     match /settings/system {
       allow read: if isAuthenticated();
-      allow write: if isHighLevelStaff();
+      allow write: if isHighLevel();
     }
 
-    // سجلات الرقابة (إضافة فقط)
+    // سجلات الرقابة
     match /auditLogs/{logId} {
-      allow read: if isHighLevelStaff();
+      allow read: if isHighLevel();
       allow create: if isAuthenticated();
     }
 
     // سلة المحذوفات
     match /trash/{itemId} {
-      allow read, write: if isHighLevelStaff() || (isStaff() && getUserRole() == 'MANAGER');
+      allow read, write: if isHighLevel() || (isStaff() && getProfile().role == 'MANAGER');
     }
     
     // الجلسات
@@ -123,7 +125,7 @@ service cloud.firestore {
     }
 
     // الأقسام والورديات
-    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isHighLevelStaff(); }
+    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isHighLevel(); }
     match /shifts/{shiftId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /shiftAssignments/{asgnId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /faqs/{faqId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
