@@ -20,7 +20,9 @@ import {
   Hash,
   Zap,
   AlertTriangle,
-  Info
+  Info,
+  FilePlus,
+  ArrowRightLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
@@ -42,7 +44,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useFirestore, useUser, addDocumentNonBlocking, generateSequentialReference } from '@/firebase';
-import { collection, serverTimestamp, addDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, addDoc, doc, writeBatch } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ComplaintPriority } from '@/lib/types/wissal';
@@ -79,7 +81,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
   const isRtl = lang === 'ar';
 
-  // القائمة الكاملة للأقسام السيادية والديناميكية
   const allDepts = useMemo(() => {
     const system = [
       { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
@@ -131,7 +132,6 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
     setLoading(true);
 
     try {
-      // توليد الرقم المرجعي المتسلسل
       const refNumber = await generateSequentialReference(firestore);
       const actorName = userProfile?.name || user.displayName || (isRtl ? 'موظف وصال' : 'Wissal Employee');
 
@@ -143,7 +143,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         categoryId,
         typeId: 'manual-raised', 
         entryChannel: channel,
-        status: 'TRANSFERRED', 
+        status: 'NEW', // البلاغ جديد للقسم المحول له كما طلبت
         priority: priority,
         description,
         dynamicFields: {
@@ -157,47 +157,58 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         updatedAt: serverTimestamp(),
       };
 
-      const complaintRefPromise = addDocumentNonBlocking(collection(firestore, 'complaints'), complaintData);
+      const complaintRefPromise = addDoc(collection(firestore, 'complaints'), complaintData);
       
-      complaintRefPromise?.then(async (ref) => {
-        if (ref) {
-          await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
-            type: 'CREATE',
-            actorId: user.uid,
-            actorName: actorName,
-            actorType: 'EMPLOYEE',
-            descriptionAr: `تم تسجيل البلاغ يدوياً برقم مرجعي: ${refNumber} وتوجيهه للقسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
-            descriptionEn: `Manual ticket registered with Ref: ${refNumber} and routed to: ${selectedCategory?.nameEn}`,
-            createdAt: serverTimestamp(),
-          });
+      const ref = await complaintRefPromise;
+      
+      // توثيق الحدث الأول: الرفع
+      await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: actorName,
+        actorType: 'EMPLOYEE',
+        descriptionAr: `تم تأسيس البلاغ يدوياً في النظام برقم مرجعي: ${refNumber}`,
+        descriptionEn: `Complaint manually raised with Ref: ${refNumber}`,
+        createdAt: serverTimestamp(),
+      });
 
-          await addDoc(collection(firestore, 'notifications'), {
-            targetDepartment: categoryId,
-            titleAr: `بلاغ يدوي جديد: ${refNumber}`,
-            titleEn: `New Manual Ticket: ${refNumber}`,
-            bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ جديد وتوجيهه لقسمكم.`,
-            bodyEn: `Staff ${actorName} has registered and routed a new ticket to your department.`,
-            type: 'TRANSFER',
-            complaintId: ref.id,
-            isRead: false,
-            createdAt: serverTimestamp()
-          });
-        }
+      // توثيق الحدث الثاني: التحويل الفوري
+      await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
+        type: 'TRANSFER',
+        actorId: user.uid,
+        actorName: actorName,
+        actorType: 'EMPLOYEE',
+        descriptionAr: `تم تحويل البلاغ فوراً للمراجعة الفنية في قسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
+        descriptionEn: `Immediately routed to technical dept: ${selectedCategory?.nameEn}`,
+        createdAt: serverTimestamp(),
+        metadata: { targetDept: categoryId }
+      });
+
+      // إرسال التنبيه
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: categoryId,
+        titleAr: `بلاغ وارد جديد: ${refNumber}`,
+        titleEn: `New Incoming Ticket: ${refNumber}`,
+        bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ جديد وتوجيهه لقسمكم، الحالة: جديد.`,
+        bodyEn: `Staff ${actorName} has registered and routed a new ticket to your department, Status: NEW.`,
+        type: 'TRANSFER',
+        complaintId: ref.id,
+        isRead: false,
+        createdAt: serverTimestamp()
       });
 
       setIsOpen(false);
       resetForm();
       toast({
         variant: "success",
-        title: isRtl ? 'تم الحفظ والتوجيه' : 'Saved & Routed',
-        description: isRtl ? `تم توليد الرقم المرجعي: ${refNumber}` : `Ref generated: ${refNumber}`
+        title: isRtl ? 'تم الرفع والتحويل' : 'Raised & Routed',
+        description: isRtl ? `الرقم المرجعي: ${refNumber} (جديد للقسم)` : `Ref: ${refNumber} (NEW for Dept)`
       });
     } catch (err) {
       console.error("Save Error:", err);
       toast({
         variant: "destructive",
-        title: isRtl ? "خطأ في النظام" : "System Error",
-        description: isRtl ? "فشل توليد الرقم التسلسلي" : "Sequence generation failed"
+        title: isRtl ? "خطأ في النظام" : "System Error"
       });
     } finally {
       setLoading(false);

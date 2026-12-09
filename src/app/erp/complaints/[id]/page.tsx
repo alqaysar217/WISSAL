@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
@@ -590,8 +589,8 @@ export default function ComplaintDetails() {
             e.type === 'TRANSFER' ? ArrowRightLeft : 
             (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? PlayCircle : 
             CheckCircle2,
-      title: e.type === 'CREATE' ? (isRtl ? 'تم التأسيس بواسطة' : 'Raised by') :
-             e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : 
+      title: e.type === 'CREATE' ? (isRtl ? 'تم تأسيس البلاغ بواسطة' : 'Raised by') :
+             e.type === 'TRANSFER' ? (isRtl ? 'تم تحويل البلاغ بواسطة' : 'Routed by') : 
              (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? (isRtl ? 'قيد العمل / المراجعة' : 'Working / Reviewing') : 
              (isRtl ? 'تم الحل النهائي' : 'Solved by'),
       actor: e.actorName,
@@ -923,7 +922,7 @@ export default function ComplaintDetails() {
                 const isCustomer = event.actorType === 'CUSTOMER';
                 const isMe = event.actorId === user?.uid;
 
-                if (isSystem) return <div key={event.id} className="flex justify-center items-center py-1"><div className="bg-muted/40 border border-border/50 px-4 py-1.5 rounded-full flex items-center gap-3"><div className={cn("w-1.5 h-1.5 rounded-full", event.type === 'TRANSFER' ? "bg-orange-500" : "bg-green-500")} /><span className="text-[9px] font-black text-muted-foreground uppercase opacity-80">{isRtl ? (event.descriptionAr || event.descriptionEn) : (event.descriptionEn || event.descriptionAr)} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</span></div></div>;
+                if (isSystem) return <div key={event.id} className="flex justify-center items-center py-1"><div className="bg-muted/40 border border-border/50 px-4 py-1.5 rounded-full flex items-center gap-3"><div className={cn("w-1.5 h-1.5 rounded-full", event.type === 'TRANSFER' ? "bg-orange-500" : "bg-green-500")} /><span className="text-[9px] font-black text-muted-foreground uppercase opacity-80">{isRtl ? (event.descriptionAr || event.descriptionEn) : (event.descriptionEn || event.descriptionAr) } • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</span></div></div>;
 
                 return (
                   <div key={event.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isCustomer ? (isRtl ? "mr-auto items-end" : "ml-auto items-start") : isMe ? (isRtl ? "ml-auto items-start" : "mr-auto items-end") : (isRtl ? "mr-auto items-end" : "ml-auto items-start"))}>
