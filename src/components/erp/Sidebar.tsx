@@ -33,7 +33,7 @@ import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp, or } from 'firebase/firestore';
+import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp, or, and } from 'firebase/firestore';
 import { logAuditAction } from '@/firebase/non-blocking-updates';
 import {
   Sidebar as SidebarComponent,
@@ -104,12 +104,15 @@ export function Sidebar() {
       return query(baseCol, where('isRead', '==', false));
     }
     
+    // تم الإصلاح هنا: تغليف الفلاتر داخل and() لمنع خطأ InvalidQuery
     return query(
       baseCol, 
-      where('isRead', '==', false),
-      or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', userDept)
+      and(
+        where('isRead', '==', false),
+        or(
+          where('userId', '==', user.uid),
+          where('targetDepartment', '==', userDept)
+        )
       )
     );
   }, [firestore, userProfile, user?.uid, normalizeDept]);
