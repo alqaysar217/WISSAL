@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -144,7 +145,7 @@ export default function LoginPage() {
     const fullPhone = `${detectedCountry.prefix}${phone.replace(/\D/g, '')}`;
 
     try {
-      // التحقق من وجود الحساب قبل طلب الكود
+      // التحقق من وجود الحساب (تعمل الآن بفضل تعديل القواعد)
       const q = query(
         collection(firestore, 'users'), 
         where('phone', '==', fullPhone),
@@ -155,8 +156,8 @@ export default function LoginPage() {
       if (querySnapshot.empty) {
         toast({
           variant: "destructive",
-          title: "حساب غير موجود",
-          description: "رقم الهاتف هذا غير مسجل مسبقاً. يرجى إنشاء حساب جديد.",
+          title: "رقم غير مسجل",
+          description: "عذراً، هذا الرقم غير مسجل في نظام وصال. يرجى إنشاء حساب جديد أولاً.",
         });
         setLoading(false);
         return;
@@ -169,11 +170,12 @@ export default function LoginPage() {
         title: "تم إرسال الرمز",
         description: `أدخل رمز التحقق: ${dynamicOtp}`,
       });
-    } catch (error) {
+    } catch (error: any) {
+      console.error("Login check error:", error);
       toast({
         variant: "destructive",
         title: "فشل التحقق",
-        description: "واجهنا مشكلة في الاتصال. يرجى المحاولة لاحقاً.",
+        description: "واجهنا مشكلة تقنية في الوصول لبياناتك. يرجى المحاولة لاحقاً.",
       });
       setLoading(false);
     }
@@ -239,7 +241,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "فشل الدخول",
-        description: "حدث خطأ غير متوقع أثناء تسجيل الدخول.",
+        description: "حدث خطأ أثناء محاولة تسجيل الدخول. يرجى التأكد من بياناتك.",
       });
       setLoading(false);
     }

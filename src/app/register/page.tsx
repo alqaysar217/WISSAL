@@ -93,13 +93,18 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!firestore || !auth) return;
 
+    if (name.trim().length < 3) {
+      toast({ variant: "destructive", title: "الاسم قصير جداً", description: "يرجى إدخال اسمك الحقيقي المكون من 3 أحرف على الأقل." });
+      return;
+    }
+
     setLoading(true);
 
     const cleanPhone = phone.replace(/\D/g, '');
     const fullPhone = `${detectedCountry.prefix}${cleanPhone}`;
 
     try {
-      // 1. التحقق من تكرار الرقم باستخدام استعلام متوافق مع قواعد الحماية
+      // 1. التحقق من تكرار الرقم (تعمل الآن بفضل تعديل قواعد الأمان)
       const q = query(
         collection(firestore, 'users'), 
         where('phone', '==', fullPhone),
@@ -110,8 +115,8 @@ export default function RegisterPage() {
       if (!querySnapshot.empty) {
         toast({
           variant: "destructive",
-          title: "خطأ في التسجيل",
-          description: "هذا الرقم مسجل مسبقاً في النظام.",
+          title: "رقم الهاتف مسجل مسبقاً",
+          description: "عذراً، هذا الرقم لديه حساب نشط في وصال. يرجى تسجيل الدخول مباشرة.",
         });
         setLoading(false);
         return;
@@ -140,20 +145,26 @@ export default function RegisterPage() {
       }, { merge: true });
 
       toast({
-        title: "تم إنشاء الحساب بنجاح",
-        description: "أهلاً بك في منصة وصال.",
+        title: "أهلاً بك في وصال",
+        description: "تم إنشاء حسابك بنجاح، يمكنك الآن تقديم ومتابعة بلاغاتك.",
       });
 
       router.push('/customer');
     } catch (error: any) {
+      console.error("Registration critical error:", error);
+      let errorMsg = "حدث خطأ غير متوقع أثناء التسجيل، يرجى المحاولة لاحقاً.";
+      
+      if (error.code === 'auth/email-already-in-use') {
+        errorMsg = "رقم الهاتف هذا مسجل مسبقاً في النظام الإحصائي للبنك.";
+      } else if (error.code === 'permission-denied') {
+        errorMsg = "فشل التحقق من صلاحيات الوصول. يرجى تحديث الصفحة والمحاولة مرة أخرى.";
+      }
+
       toast({
         variant: "destructive",
         title: "فشل إنشاء الحساب",
-        description: error.code === 'auth/email-already-in-use' 
-          ? "رقم الهاتف هذا مسجل مسبقاً." 
-          : "حدث خطأ أثناء التسجيل، يرجى المحاولة لاحقاً.",
+        description: errorMsg,
       });
-    } finally {
       setLoading(false);
     }
   };

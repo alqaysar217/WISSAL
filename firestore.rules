@@ -54,9 +54,9 @@ service cloud.firestore {
 
     // --- القواعد التفصيلية للمجموعات ---
 
-    // ملفات المستخدمين: القراءة للجميع (لغرض البحث والتحقق) والكتابة مقيدة جداً
+    // ملفات المستخدمين: القراءة للجميع (لغرض البحث والتحقق قبل الدخول) والكتابة مقيدة جداً
     match /users/{userId} {
-      allow read: if isAuthenticated();
+      allow read: if true; 
       allow write: if isAuthenticated() && (request.auth.uid == userId || isHighLevel());
     }
 
