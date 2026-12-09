@@ -15,11 +15,11 @@ import {
   ArrowRight, 
   Timer, 
   UserCheck,
-  Zap,
   TrendingUp,
   Loader2,
   Calendar,
-  Users
+  Users,
+  Zap
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -35,21 +35,21 @@ export function StaffDashboardView() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. جلب مهام الموظف الحالية (أول 5 مهام نشطة)
+  // 1. جلب مهام الموظف الحالية (متوافق مع الفهرس المركب الجديد)
   const myTasksQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
       where('assignedTo', '==', user.uid),
-      where('status', 'in', ['IN_PROGRESS', 'ASSIGNED', 'IN_REVIEW', 'TRANSFERRED']),
+      where('status', 'in', ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED']),
       orderBy('updatedAt', 'desc'),
       limit(5)
     );
   }, [firestore, user?.uid]);
 
-  const { data: myTasks, isLoading: isTasksLoading } = useCollection<Complaint>(myTasksQuery);
+  const { data: myTasks, isLoading: isTasksLoading, error: tasksError } = useCollection<Complaint>(myTasksQuery);
 
-  // 2. حساب إحصائيات الموظف الشخصية (من كافة البلاغات التي شارك فيها)
+  // 2. حساب إحصائيات الموظف الشخصية
   const myHistoryQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -79,25 +79,25 @@ export function StaffDashboardView() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">
-              أهلاً {userProfile?.name?.split(' ')[0]}، يوم عمل مثمراً!
+              {isRtl ? `أهلاً ${userProfile?.name?.split(' ')[0]}، يوم عمل مثمراً!` : `Hello ${userProfile?.name?.split(' ')[0]}, productive day!`}
             </h1>
             <p className="text-muted-foreground text-xs font-medium">
-               لديك {stats.active} مهام نشطة تتطلب اهتمامك اليوم.
+               {isRtl ? `لديك ${stats.active} مهام نشطة تتطلب اهتمامك اليوم.` : `You have ${stats.active} active tasks requiring your attention today.`}
             </p>
           </div>
         </div>
         <Link href="/erp/complaints/my-ops">
           <Button variant="outline" className="h-11 px-6 font-bold gap-2 border-primary/10 hover:bg-primary/5 rounded-md text-xs">
-             عرض كافة مهامي <ArrowRight className={cn("w-4 h-4", isRtl ? "rotate-180" : "")} />
+             {isRtl ? 'عرض كافة مهامي' : 'View all my tasks'} <ArrowRight className={cn("w-4 h-4", isRtl ? "rotate-180" : "")} />
           </Button>
         </Link>
       </div>
 
       {/* بطاقات الإنجاز الشخصي */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <PersonalKPI icon={Inbox} label="بلاغاتي النشطة" value={stats.active.toString()} color="text-blue-600" bg="bg-blue-500/10" />
-        <PersonalKPI icon={CheckCircle2} label="إجمالي البلاغات المحلولة" value={stats.solved.toString()} color="text-green-600" bg="bg-green-500/10" />
-        <PersonalKPI icon={TrendingUp} label="مؤشر إنجازك الشخصي" value={`${stats.efficiency}%`} color="text-primary" bg="bg-primary/10" />
+        <PersonalKPI icon={Inbox} label={isRtl ? "بلاغاتي النشطة" : "My Active Tasks"} value={stats.active.toString()} color="text-blue-600" bg="bg-blue-500/10" />
+        <PersonalKPI icon={CheckCircle2} label={isRtl ? "إجمالي البلاغات المحلولة" : "Total Solved"} value={stats.solved.toString()} color="text-green-600" bg="bg-green-500/10" />
+        <PersonalKPI icon={TrendingUp} label={isRtl ? "مؤشر إنجازك الشخصي" : "Performance Score"} value={`${stats.efficiency}%`} color="text-primary" bg="bg-primary/10" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -105,13 +105,17 @@ export function StaffDashboardView() {
         <div className="lg:col-span-2 space-y-4">
            <div className="flex items-center justify-between px-1">
               <h2 className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                <Zap className="w-4 h-4 text-orange-500" /> قائمة المهام المباشرة
+                <Zap className="w-4 h-4 text-orange-500" /> {isRtl ? "قائمة المهام المباشرة" : "Immediate Tasks List"}
               </h2>
            </div>
            
            <div className="flex flex-col gap-3">
               {isTasksLoading ? (
                 <div className="p-20 flex justify-center opacity-20"><Loader2 className="animate-spin w-8 h-8" /></div>
+              ) : tasksError ? (
+                <div className="p-10 text-center bg-destructive/5 rounded-xl border border-destructive/10 text-destructive text-xs font-bold uppercase">
+                  {isRtl ? "خطأ في الاتصال بقاعدة البيانات" : "Firestore Connection Error"}
+                </div>
               ) : myTasks && myTasks.length > 0 ? myTasks.map(task => (
                 <Link href={`/erp/complaints/${task.id}`} key={task.id}>
                   <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden bg-card border border-border/50">
@@ -131,7 +135,7 @@ export function StaffDashboardView() {
                        </div>
                        <div className="flex flex-col items-end gap-1 shrink-0">
                           <span className="text-[9px] font-mono text-muted-foreground font-bold">
-                            تحديث: {task.updatedAt ? format(task.updatedAt.toDate(), 'HH:mm') : '...'}
+                            {isRtl ? 'تحديث:' : 'Update:'} {task.updatedAt ? format(task.updatedAt.toDate(), 'HH:mm') : '...'}
                           </span>
                           <ArrowRight className={cn("w-4 h-4 text-primary opacity-0 group-hover:opacity-100 transition-all", isRtl ? "rotate-180 translate-x-2" : "translate-x-[-8px]")} />
                        </div>
@@ -140,7 +144,7 @@ export function StaffDashboardView() {
                 </Link>
               )) : (
                 <div className="p-20 text-center bg-muted/20 rounded-2xl border-2 border-dashed border-border/50 opacity-40">
-                  <p className="text-xs font-bold">لا توجد مهام مسندة إليك حالياً. يمكنك تصفح "صندوق الشكاوى" لاستلام مهام جديدة.</p>
+                  <p className="text-xs font-bold">{isRtl ? 'لا توجد مهام مسندة إليك حالياً. يمكنك تصفح "صندوق الشكاوى" لاستلام مهام جديدة.' : 'No tasks assigned to you. Browse "Complaints Box" to take new ones.'}</p>
                 </div>
               )}
            </div>
@@ -151,15 +155,15 @@ export function StaffDashboardView() {
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
              <CardHeader className="bg-muted/10 border-b p-4">
                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                   <Calendar className="w-4 h-4 text-primary" /> ورديتي ومهامي
+                   <Calendar className="w-4 h-4 text-primary" /> {isRtl ? "ورديتي ومهامي" : "My Shift & Tasks"}
                 </CardTitle>
              </CardHeader>
              <CardContent className="p-4 space-y-4">
                 <div className="space-y-1">
-                   <p className="text-[10px] font-black text-muted-foreground uppercase">الوردية الحالية</p>
+                   <p className="text-[10px] font-black text-muted-foreground uppercase">{isRtl ? "الوردية الحالية" : "Current Shift"}</p>
                    <div className="p-3 bg-primary/5 border border-primary/10 rounded-lg flex items-center gap-3">
                       <Timer className="w-5 h-5 text-primary" />
-                      <span className="text-sm font-black">الوردية الصباحية</span>
+                      <span className="text-sm font-black">{isRtl ? "الوردية الصباحية" : "Morning Shift"}</span>
                       <span className="text-[10px] font-mono font-bold opacity-50 ml-auto">08:00 - 16:00</span>
                    </div>
                 </div>
@@ -167,7 +171,9 @@ export function StaffDashboardView() {
                 <div className="p-4 bg-orange-500/5 border border-orange-500/10 rounded-lg flex gap-3 items-start">
                    <Timer className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                    <p className="text-[10px] font-medium text-orange-900 leading-relaxed">
-                      تذكير: يرجى استكمال كافة المهام العاجلة أو "تسليم الوردية" قبل انتهاء فترة عملك لضمان عدم تأخر حل بلاغات العملاء.
+                      {isRtl 
+                        ? 'تذكير: يرجى استكمال كافة المهام العاجلة أو "تسليم الوردية" قبل انتهاء فترة عملك لضمان عدم تأخر حل بلاغات العملاء.'
+                        : 'Reminder: please complete all urgent tasks or "Shift Handover" before your shift ends.'}
                    </p>
                 </div>
              </CardContent>
@@ -176,20 +182,20 @@ export function StaffDashboardView() {
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
              <CardHeader className="bg-muted/10 border-b p-4">
                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-green-600">
-                   <Users className="w-4 h-4" /> الفريق المناوب معك
+                   <Users className="w-4 h-4" /> {isRtl ? "الفريق المناوب معك" : "Team On Duty"}
                 </CardTitle>
              </CardHeader>
              <CardContent className="p-4 space-y-3">
-                <p className="text-[9px] font-bold text-muted-foreground">زملاء من نفس القسم (قيد الاتصال):</p>
+                <p className="text-[9px] font-bold text-muted-foreground">{isRtl ? "زملاء من نفس القسم (قيد الاتصال):" : "Colleagues in same dept (Online):"}</p>
                 <div className="flex flex-col gap-2">
                    <div className="flex items-center gap-3 p-2 hover:bg-muted/30 rounded-md transition-colors">
                       <div className="w-8 h-8 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center font-black text-[10px]">S</div>
-                      <span className="text-[11px] font-bold">سارة باوزير</span>
+                      <span className="text-[11px] font-bold">{isRtl ? 'سارة باوزير' : 'Sarah B.'}</span>
                       <div className="w-1.5 h-1.5 bg-green-500 rounded-full ml-auto animate-pulse" />
                    </div>
                    <div className="flex items-center gap-3 p-2 hover:bg-muted/30 rounded-md transition-colors">
                       <div className="w-8 h-8 rounded-full bg-green-500/10 text-green-600 flex items-center justify-center font-black text-[10px]">A</div>
-                      <span className="text-[11px] font-bold">أحمد الكثيري</span>
+                      <span className="text-[11px] font-bold">{isRtl ? 'أحمد الكثيري' : 'Ahmed K.'}</span>
                       <div className="w-1.5 h-1.5 bg-green-500 rounded-full ml-auto animate-pulse" />
                    </div>
                 </div>

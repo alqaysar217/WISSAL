@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -61,50 +62,61 @@ export function useCollection<T = any>(
     setIsLoading(true);
     setError(null);
 
-    const unsubscribe = onSnapshot(
-      memoizedTargetRefOrQuery,
-      (snapshot: QuerySnapshot<DocumentData>) => {
-        const results: ResultItemType[] = [];
-        for (const doc of snapshot.docs) {
-          results.push({ ...(doc.data() as T), id: doc.id });
-        }
-        setData(results);
-        setError(null);
-        setIsLoading(false);
-      },
-      (err: FirestoreError) => {
-        // 1. التعامل مع خطأ الصلاحيات
-        if (err.code === 'permission-denied') {
-          const path: string =
-            memoizedTargetRefOrQuery.type === 'collection'
-              ? (memoizedTargetRefOrQuery as CollectionReference).path
-              : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString()
+    // التحقق من صحة المرجع قبل البدء لمنع انهيار المحرك
+    let unsubscribe: () => void;
+    
+    try {
+      unsubscribe = onSnapshot(
+        memoizedTargetRefOrQuery,
+        (snapshot: QuerySnapshot<DocumentData>) => {
+          const results: ResultItemType[] = [];
+          for (const doc of snapshot.docs) {
+            results.push({ ...(doc.data() as T), id: doc.id });
+          }
+          setData(results);
+          setError(null);
+          setIsLoading(false);
+        },
+        (err: FirestoreError) => {
+          // 1. التعامل مع خطأ الصلاحيات
+          if (err.code === 'permission-denied') {
+            const path: string =
+              memoizedTargetRefOrQuery.type === 'collection'
+                ? (memoizedTargetRefOrQuery as CollectionReference).path
+                : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query.path.canonicalString()
 
-          const contextualError = new FirestorePermissionError({
-            operation: 'list',
-            path,
-          });
+            const contextualError = new FirestorePermissionError({
+              operation: 'list',
+              path,
+            });
 
-          setError(contextualError);
-          errorEmitter.emit('permission-error', contextualError);
-        } 
-        // 2. التعامل مع خطأ الفهارس المفقودة (المرحلة الخامسة)
-        else if (err.code === 'failed-precondition') {
-          console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب. انقر فوق الرابط أدناه لإنشائه في لوحة تحكم Firebase:");
-          console.error(err.message);
-          setError(err);
+            setError(contextualError);
+            errorEmitter.emit('permission-error', contextualError);
+          } 
+          // 2. التعامل مع خطأ الفهارس المفقودة (المرحلة الخامسة)
+          else if (err.code === 'failed-precondition') {
+            console.error("WISSAL INDEXING ERROR: يفتقر هذا الاستعلام إلى فهرس مركب. انقر فوق الرابط في سجلات المشروع لإنشائه.");
+            setError(err);
+          }
+          else {
+            setError(err);
+            console.error("Firestore useCollection Error:", err);
+          }
+          
+          setData(null);
+          setIsLoading(false);
         }
-        else {
-          setError(err);
-          console.error("Firestore useCollection Error:", err);
-        }
-        
-        setData(null);
-        setIsLoading(false);
-      }
-    );
+      );
+    } catch (e: any) {
+      console.error("CRITICAL: Failed to establish Firestore stream", e);
+      setError(e);
+      setIsLoading(false);
+      return;
+    }
 
-    return () => unsubscribe();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, [memoizedTargetRefOrQuery]);
 
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
