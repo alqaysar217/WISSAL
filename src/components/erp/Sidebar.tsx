@@ -71,17 +71,20 @@ export function Sidebar() {
     setMounted(true);
   }, []);
 
-  // --- منطق العدادات الذكية المستقر (تجنب OR المعقدة لضمان عمل الفهارس) ---
+  // --- استعلام العدادات الذكية المحدث ليتوافق مع قواعد الأمان ---
   
-  const userDept = normalizeDept(userProfile?.department || '');
-  const isControlCenter = 
-    userProfile?.role === 'ADMIN' || 
-    userProfile?.role === 'TOP_MANAGEMENT' || 
-    userDept === 'customer_service' || 
-    userDept === 'call_center' || 
-    !!userProfile?.isDeveloper;
+  const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
+  const isControlCenter = useMemo(() => {
+    if (!userProfile) return false;
+    const dept = normalizeDept(userProfile.department || '');
+    return userProfile.role === 'ADMIN' || 
+           userProfile.role === 'TOP_MANAGEMENT' || 
+           dept === 'customer_service' || 
+           dept === 'call_center' || 
+           !!userProfile.isDeveloper;
+  }, [userProfile, normalizeDept]);
 
-  // 1. استعلام البلاغات الجديدة
+  // 1. استعلام البلاغات الجديدة (يتوافق مع Rules)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
@@ -89,23 +92,23 @@ export function Sidebar() {
     if (isControlCenter) {
       return query(baseCol, where('status', '==', 'NEW'));
     }
-    return query(baseCol, where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept));
+    // للموظف الفني: البلاغات الجديدة في قسمه فقط لضمان عمل الـ Rules
+    return query(baseCol, and(where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept)));
   }, [firestore, userProfile, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // 2. استعلام التنبيهات (تقسيم الاستعلام لضمان الموثوقية)
+  // 2. استعلام التنبيهات غير المقروءة (فصل الاستعلامات لضمان قبولها من Firestore Rules)
   const personalNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
-    return query(collection(firestore, 'notifications'), where('userId', '==', user.uid), where('isRead', '==', false));
+    return query(collection(firestore, 'notifications'), and(where('userId', '==', user.uid), where('isRead', '==', false)));
   }, [firestore, user?.uid]);
 
   const deptNotifQuery = useMemoFirebase(() => {
     if (!firestore || !userDept || isControlCenter) return null;
-    return query(collection(firestore, 'notifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
+    return query(collection(firestore, 'notifications'), and(where('targetDepartment', '==', userDept), where('isRead', '==', false)));
   }, [firestore, userDept, isControlCenter]);
 
-  // للمديرين جلب كافة التنبيهات غير المقروءة
   const adminNotifQuery = useMemoFirebase(() => {
     if (!firestore || !isControlCenter) return null;
     return query(collection(firestore, 'notifications'), where('isRead', '==', false));
