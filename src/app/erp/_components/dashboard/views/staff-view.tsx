@@ -18,7 +18,9 @@ import {
   XCircle,
   ArrowRightLeft,
   Zap,
-  BarChart3
+  BarChart3,
+  ChevronLeft,
+  ArrowDownCircle
 } from 'lucide-react';
 import { format, startOfMonth, eachDayOfInterval, endOfDay, isSameDay } from 'date-fns';
 import Link from 'next/link';
@@ -35,36 +37,53 @@ import {
 } from 'recharts';
 
 /**
- * واجهة الموظف الفني المحدثة - تصميم طولي موحد (صف واحد) بدون خطوط جانبية
+ * واجهة الموظف الفني المحدثة - تركيز على المهام المستلمة من الوردية السابقة والإنتاجية
  */
 export function StaffDashboardView() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, getDeptName } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
+  // 1. جلب تاريخ العمليات الشخصي
   const myHistoryQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
       where('involvedStaff', 'array-contains', user.uid),
       orderBy('updatedAt', 'desc'),
-      limit(100)
+      limit(200)
     );
   }, [firestore, user?.uid]);
 
   const { data: myHistory, isLoading: isHistoryLoading } = useCollection<Complaint>(myHistoryQuery);
 
+  // 2. جلب آخر تقرير تسليم (Handover) تم قبوله بواسطة هذا الموظف
+  const lastHandoverQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'handovers'),
+      where('targetStaffId', '==', user.uid),
+      where('status', '==', 'ACCEPTED'),
+      orderBy('createdAt', 'desc'),
+      limit(1)
+    );
+  }, [firestore, user?.uid]);
+
+  const { data: lastHandover, isLoading: isHandoverLoading } = useCollection(lastHandoverQuery);
+
+  // حساب الإحصائيات الرباعية
   const stats = useMemo(() => {
     if (!myHistory || !user?.uid) return { received: 0, transferred: 0, solved: 0, rejected: 0 };
     return {
-      received: myHistory.filter(c => c.assignedTo === user.uid && !['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(c.status)).length,
+      received: myHistory.filter(c => c.assignedTo === user.uid && !['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'].includes(c.status)).length,
       transferred: myHistory.filter(c => c.status === 'TRANSFERRED' && c.involvedStaff?.includes(user.uid) && c.assignedTo !== user.uid).length,
       solved: myHistory.filter(c => (c.status === 'SOLVED' || c.status === 'CLOSED') && (c.assignedTo === user.uid || c.involvedStaff?.includes(user.uid))).length,
       rejected: myHistory.filter(c => c.status === 'REJECTED' && c.involvedStaff?.includes(user.uid)).length
     };
   }, [myHistory, user?.uid]);
 
+  // تجهيز بيانات الرسم البياني
   const chartData = useMemo(() => {
     if (!myHistory) return [];
     const start = startOfMonth(new Date());
@@ -76,18 +95,23 @@ export function StaffDashboardView() {
     });
   }, [myHistory]);
 
-  const immediateTasks = useMemo(() => {
-    if (!myHistory || !user?.uid) return [];
-    return myHistory
-      .filter(c => c.assignedTo === user.uid && !['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(c.status))
-      .slice(0, 5);
-  }, [myHistory, user?.uid]);
+  // تحديد مهام الوردية السابقة
+  const shiftTasks = useMemo(() => {
+    if (!lastHandover || lastHandover.length === 0 || !myHistory) return [];
+    const handoverDoc = lastHandover[0];
+    const taskIds = handoverDoc.taskIds || [];
+    
+    return myHistory.filter(c => 
+      taskIds.includes(c.id) && 
+      !['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED', 'DELETED_BY_CUSTOMER'].includes(c.status)
+    );
+  }, [lastHandover, myHistory]);
 
-  if (isHistoryLoading) {
+  if (isHistoryLoading || isHandoverLoading) {
     return (
       <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
         <Loader2 className="w-10 h-10 animate-spin text-primary" />
-        <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري جلب إحصائيات الأداء...' : 'Loading performance...'}</p>
+        <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري جلب بيانات الوردية والإنتاجية...' : 'Loading performance...'}</p>
       </div>
     );
   }
@@ -104,7 +128,7 @@ export function StaffDashboardView() {
             {isRtl ? `أهلاً ${userProfile?.name?.split(' ')[0]}` : `Hello ${userProfile?.name?.split(' ')[0]}`}
           </h1>
           <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest opacity-60">
-             {isRtl ? `إحصائيات الأداء الشخصي` : `Personal Performance Analytics`}
+             {isRtl ? `تحليلات الوردية والأداء الشخصي` : `Shift Analytics & Performance`}
           </p>
         </div>
       </div>
@@ -145,41 +169,54 @@ export function StaffDashboardView() {
         </CardContent>
       </Card>
 
-      {/* قائمة المهام - عرض كامل */}
+      {/* مهام الوردية السابقة - عرض كامل ومختصر */}
       <div className="space-y-4">
-        <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
-          <Zap className="w-4 h-4 text-orange-500" /> {isRtl ? "المهام المسندة حالياً" : "Immediate Tasks"}
-        </h2>
+        <div className="flex justify-between items-center px-1">
+           <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest">
+             <ArrowDownCircle className="w-4 h-4 text-primary" /> 
+             {isRtl ? "مهام مُستلمة من الوردية السابقة" : "Tasks from Previous Shift"}
+           </h2>
+           {lastHandover && lastHandover.length > 0 && (
+             <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">
+                {isRtl ? `مُسلمة بواسطة: ${lastHandover[0].sourceStaffName}` : `By: ${lastHandover[0].sourceStaffName}`}
+             </span>
+           )}
+        </div>
+
         <div className="grid grid-cols-1 gap-3">
-           {immediateTasks.length > 0 ? immediateTasks.map(task => (
+           {shiftTasks.length > 0 ? shiftTasks.map(task => (
              <Link href={`/erp/complaints/${task.id}`} key={task.id}>
                <Card className="border shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden bg-card border-border/30 rounded-xl">
                  <CardContent className="p-4 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-4 flex-1 min-w-0">
-                       <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0 group-hover:bg-primary/5 transition-colors">
-                         <Clock className="w-5 h-5 text-muted-foreground group-hover:text-primary" />
+                       <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                         <Clock className="w-5 h-5 text-primary" />
                        </div>
                        <div className="flex flex-col gap-0.5 min-w-0">
                           <div className="flex items-center gap-2">
                              <span className="text-[12px] font-black text-primary uppercase tracking-tighter">{task.referenceNumber}</span>
-                             <Badge variant="secondary" className="text-[8px] font-black uppercase py-0 px-2 h-4 rounded-sm">{t(('status_' + task.status.toLowerCase()) as any)}</Badge>
+                             <Badge variant="secondary" className="text-[8px] font-black uppercase py-0 px-2 h-4 rounded-sm">
+                                {t(('status_' + task.status.toLowerCase()) as any)}
+                             </Badge>
                           </div>
                           <h3 className="text-sm font-bold text-foreground truncate">{task.description}</h3>
                        </div>
                     </div>
-                    <ArrowRight className={cn("w-5 h-5 text-primary opacity-0 group-hover:opacity-100 transition-all", isRtl ? "rotate-180 translate-x-2" : "translate-x-[-8px]")} />
+                    <ChevronLeft className={cn("w-5 h-5 text-muted-foreground opacity-30 group-hover:opacity-100 transition-all", !isRtl && "rotate-180")} />
                  </CardContent>
                </Card>
              </Link>
            )) : (
              <div className="p-16 text-center bg-muted/5 rounded-2xl border-2 border-dashed border-border/50 opacity-40">
-               <p className="text-[11px] font-bold uppercase tracking-widest">{isRtl ? 'لا توجد مهام مسندة إليك حالياً.' : 'No active tasks assigned.'}</p>
+               <p className="text-[11px] font-bold uppercase tracking-widest">
+                  {isRtl ? 'لا توجد مهام معلقة من الوردية السابقة.' : 'No pending tasks from previous shift.'}
+               </p>
              </div>
            )}
         </div>
       </div>
 
-      {/* الوردية والمعلومات - عرض كامل */}
+      {/* نظام الورديات والمعلومات */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="border-none shadow-sm bg-card rounded-xl border border-border/30 overflow-hidden">
           <CardHeader className="bg-muted/5 border-b p-4">
@@ -197,7 +234,7 @@ export function StaffDashboardView() {
                 <Badge className="mr-auto bg-green-500 text-white border-none text-[9px] font-black uppercase">{isRtl ? 'أنت مناوب' : 'Online'}</Badge>
              </div>
              <p className="text-[10px] text-muted-foreground font-medium leading-relaxed px-1">
-                {isRtl ? 'يرجى إكمال "تسليم الوردية" عند نهاية فترة العمل لضمان استلام زميلك للمهام بنجاح.' : 'Please complete handover at the end of shift.'}
+                {isRtl ? 'يرجى إكمال "تسليم الوردية" عند نهاية فترة العمل لضمان استمرار خدمة العملاء.' : 'Please complete handover at the end of shift.'}
              </p>
           </CardContent>
         </Card>
@@ -211,7 +248,9 @@ export function StaffDashboardView() {
            <CardContent className="p-6">
               <div className="flex items-center justify-between">
                  <div className="flex flex-col gap-1">
-                    <span className="text-2xl font-black font-mono text-primary">{stats.solved > 0 ? Math.round((stats.solved / (stats.solved + stats.rejected || 1)) * 100) : 0}%</span>
+                    <span className="text-2xl font-black font-mono text-primary">
+                      {stats.solved > 0 ? Math.round((stats.solved / (stats.solved + stats.rejected || 1)) * 100) : 0}%
+                    </span>
                     <span className="text-[10px] font-black uppercase text-muted-foreground opacity-60">{isRtl ? 'مؤشر الكفاءة' : 'Efficiency Score'}</span>
                  </div>
                  <div className="h-12 w-px bg-border/50" />
