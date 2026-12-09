@@ -27,7 +27,6 @@ import { Complaint } from '@/lib/types/wissal';
 
 /**
  * واجهة الموظف الفني - تركيز على الإنتاجية الشخصية والمهام المباشرة
- * تم تبسيط الاستعلام لتفادي أخطاء الفهارس والانهيار الداخلي لـ Firestore
  */
 export function StaffDashboardView() {
   const { t, lang, userProfile } = useERP();
@@ -35,20 +34,20 @@ export function StaffDashboardView() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. جلب مهام الموظف الحالية (استعلام مبسط ومستقر)
+  // 1. جلب مهام الموظف الحالية (متوافق مع الفهارس المركبة الجديدة وقواعد الأمان)
   const myTasksQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
       where('assignedTo', '==', user.uid),
       orderBy('updatedAt', 'desc'),
-      limit(15) // نجلب أكثر قليلاً لنصفي في الذاكرة
+      limit(15)
     );
   }, [firestore, user?.uid]);
 
   const { data: rawTasks, isLoading: isTasksLoading, error: tasksError } = useCollection<Complaint>(myTasksQuery);
 
-  // تصفية الحالات في الذاكرة لضمان الاستقرار الكلي
+  // تصفية الحالات النشطة في الذاكرة لضمان استقرار الاستعلام
   const myTasks = useMemo(() => {
     if (!rawTasks) return [];
     const activeStatuses = ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'NEW'];
@@ -57,12 +56,14 @@ export function StaffDashboardView() {
       .slice(0, 5);
   }, [rawTasks]);
 
-  // 2. حساب إحصائيات الموظف الشخصية
+  // 2. حساب إحصائيات الموظف الشخصية (تاريخ العمليات)
   const myHistoryQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
-      where('involvedStaff', 'array-contains', user.uid)
+      where('involvedStaff', 'array-contains', user.uid),
+      orderBy('updatedAt', 'desc'),
+      limit(50)
     );
   }, [firestore, user?.uid]);
 
@@ -119,13 +120,13 @@ export function StaffDashboardView() {
                 <div className="p-20 flex justify-center opacity-20"><Loader2 className="animate-spin w-8 h-8" /></div>
               ) : tasksError ? (
                 <div className="p-10 text-center bg-destructive/5 rounded-xl border border-destructive/10 text-destructive text-xs font-bold uppercase">
-                  {isRtl ? "خطأ في عرض البيانات (يرجى مراجعة الصلاحيات)" : "Permission/Data Access Error"}
+                  {isRtl ? "خطأ في الصلاحيات (يرجى مراجعة القواعد)" : "Permission Access Error"}
                 </div>
               ) : myTasks && myTasks.length > 0 ? myTasks.map(task => (
                 <Link href={`/erp/complaints/${task.id}`} key={task.id}>
                   <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden bg-card border border-border/50">
                     <div className={cn("absolute top-0 w-1 h-full bg-primary opacity-40", isRtl ? "right-0" : "left-0")} />
-                    <CardContent className="p-4 flex items-center justify-between">
+                    <CardContent className="p-4 flex items-center justify-between gap-4">
                        <div className="flex items-center gap-4 flex-1 min-w-0">
                           <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0 group-hover:bg-primary/5 transition-colors">
                             <Clock className="w-5 h-5 text-muted-foreground group-hover:text-primary" />

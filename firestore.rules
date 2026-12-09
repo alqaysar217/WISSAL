@@ -81,10 +81,10 @@ service cloud.firestore {
         hasRole('ADMIN') || 
         hasRole('TOP_MANAGEMENT') ||
         (isStaff() && (
-          resource.data.assignedTo == request.auth.uid || 
-          (request.auth.uid in resource.data.involvedStaff) ||
-          getUserData().department in ['customer_service', 'call_center'] ||
-          resource.data.assignedDepartment == getUserData().department
+          resource.data.get('assignedTo', '') == request.auth.uid || 
+          request.auth.uid in resource.data.get('involvedStaff', []) ||
+          getUserData().get('department', '') in ['customer_service', 'call_center'] ||
+          resource.data.get('assignedDepartment', '') == getUserData().get('department', '')
         ))
       );
       
