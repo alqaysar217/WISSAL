@@ -36,7 +36,8 @@ import {
   RefreshCcw,
   Building2,
   FileText,
-  Trash2
+  Trash2,
+  FilePlus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -226,7 +227,7 @@ export default function ComplaintDetails() {
       if (e.type === 'CREATE' && !canChatWithCustomer) return false;
       
       if (isInternalMode) {
-        return (e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE');
+        return (e.type === 'INTERNAL_NOTE' || e.type === 'TRANSFER' || e.type === 'STATUS_CHANGE' || e.type === 'CREATE');
       }
       return (e.type === 'MESSAGE' || e.type === 'CREATE' || e.type === 'STATUS_CHANGE');
     });
@@ -579,10 +580,20 @@ export default function ComplaintDetails() {
 
   const proceduralSteps = useMemo(() => {
     if (!events) return [];
-    return events.filter(e => e.type === 'TRANSFER' || (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW'))).map(e => ({
+    return events.filter(e => 
+      e.type === 'CREATE' || 
+      e.type === 'TRANSFER' || 
+      (e.type === 'STATUS_CHANGE' && (e.metadata?.status === 'SOLVED' || e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW'))
+    ).map(e => ({
       id: e.id,
-      icon: e.type === 'TRANSFER' ? ArrowRightLeft : (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? PlayCircle : CheckCircle2,
-      title: e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? (isRtl ? 'قيد العمل / المراجعة' : 'Working / Reviewing') : (isRtl ? 'تم الحل النهائي' : 'Solved by'),
+      icon: e.type === 'CREATE' ? FilePlus : 
+            e.type === 'TRANSFER' ? ArrowRightLeft : 
+            (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? PlayCircle : 
+            CheckCircle2,
+      title: e.type === 'CREATE' ? (isRtl ? 'تم التأسيس بواسطة' : 'Raised by') :
+             e.type === 'TRANSFER' ? (isRtl ? 'تم التحويل بواسطة' : 'Transferred by') : 
+             (e.metadata?.status === 'IN_PROGRESS' || e.metadata?.status === 'IN_REVIEW') ? (isRtl ? 'قيد العمل / المراجعة' : 'Working / Reviewing') : 
+             (isRtl ? 'تم الحل النهائي' : 'Solved by'),
       actor: e.actorName,
       time: e.createdAt,
       desc: isRtl ? e.descriptionAr : e.descriptionEn,
@@ -906,8 +917,8 @@ export default function ComplaintDetails() {
                 </div>
               </div>
 
-              {filteredEvents.filter(e => e.type !== 'CREATE').map((event) => {
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER';
+              {filteredEvents.map((event) => {
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'TRANSFER' || event.type === 'CREATE';
                 const isInternal = event.type === 'INTERNAL_NOTE';
                 const isCustomer = event.actorType === 'CUSTOMER';
                 const isMe = event.actorId === user?.uid;
