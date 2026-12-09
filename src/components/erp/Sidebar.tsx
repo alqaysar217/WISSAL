@@ -71,56 +71,58 @@ export function Sidebar() {
     setMounted(true);
   }, []);
 
-  // --- منطق العدادات الذكية ---
+  // --- منطق العدادات الذكية المستقر (تجنب OR المعقدة لضمان عمل الفهارس) ---
   
-  // 1. استعلام البلاغات الجديدة المفلتر
+  const userDept = normalizeDept(userProfile?.department || '');
+  const isControlCenter = 
+    userProfile?.role === 'ADMIN' || 
+    userProfile?.role === 'TOP_MANAGEMENT' || 
+    userDept === 'customer_service' || 
+    userDept === 'call_center' || 
+    !!userProfile?.isDeveloper;
+
+  // 1. استعلام البلاغات الجديدة
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
-    const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' || 
-      userDept === 'customer_service' || 
-      userDept === 'call_center' || 
-      !!userProfile.isDeveloper;
 
     if (isControlCenter) {
       return query(baseCol, where('status', '==', 'NEW'));
     }
     return query(baseCol, where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept));
-  }, [firestore, userProfile, normalizeDept]);
+  }, [firestore, userProfile, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // 2. استعلام التنبيهات غير المقروءة المفلتر
-  const unreadNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile || !user?.uid) return null;
-    const baseCol = collection(firestore, 'notifications');
-    const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || !!userProfile.isDeveloper;
+  // 2. استعلام التنبيهات (تقسيم الاستعلام لضمان الموثوقية)
+  const personalNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(collection(firestore, 'notifications'), where('userId', '==', user.uid), where('isRead', '==', false));
+  }, [firestore, user?.uid]);
 
-    if (isControlCenter) {
-      return query(baseCol, where('isRead', '==', false));
-    }
-    
-    // تم الإصلاح هنا: تغليف الفلاتر داخل and() لمنع خطأ InvalidQuery
-    return query(
-      baseCol, 
-      and(
-        where('isRead', '==', false),
-        or(
-          where('userId', '==', user.uid),
-          where('targetDepartment', '==', userDept)
-        )
-      )
-    );
-  }, [firestore, userProfile, user?.uid, normalizeDept]);
+  const deptNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !userDept || isControlCenter) return null;
+    return query(collection(firestore, 'notifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
+  }, [firestore, userDept, isControlCenter]);
 
-  const { data: unreadNotifs } = useCollection(unreadNotifQuery);
+  // للمديرين جلب كافة التنبيهات غير المقروءة
+  const adminNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !isControlCenter) return null;
+    return query(collection(firestore, 'notifications'), where('isRead', '==', false));
+  }, [firestore, isControlCenter]);
+
+  const { data: personalUnread } = useCollection(personalNotifQuery);
+  const { data: deptUnread } = useCollection(deptNotifQuery);
+  const { data: adminUnread } = useCollection(adminNotifQuery);
 
   const newComplaintsCount = newComplaints?.length || 0;
-  const unreadNotifsCount = unreadNotifs?.length || 0;
+  
+  const unreadNotifsCount = useMemo(() => {
+    if (isControlCenter) return adminUnread?.length || 0;
+    const personal = personalUnread?.length || 0;
+    const dept = deptUnread?.length || 0;
+    return personal + dept;
+  }, [personalUnread, deptUnread, adminUnread, isControlCenter]);
 
   // -------------------------
 
@@ -306,7 +308,7 @@ export function Sidebar() {
                         <SidebarMenuItem>
                           <CollapsibleTrigger asChild>
                             <SidebarMenuButton tooltip={item.label} className={cn(
-                              "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
+                              "peer/menu-button flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
                               isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
                               isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                             )}>
@@ -344,7 +346,7 @@ export function Sidebar() {
                                       asChild 
                                       isActive={isSubActive}
                                       className={cn(
-                                        "transition-all duration-300 rounded-md",
+                                        "peer/menu-button transition-all duration-300 rounded-md",
                                         isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
                                       )}
                                     >
@@ -358,10 +360,11 @@ export function Sidebar() {
                                       </Link>
                                     </SidebarMenuSubButton>
                                     
-                                    {/* عدادات العناصر الفرعية */}
+                                    {/* عدادات العناصر الفرعية - موقع مصلح RTL */}
                                     {sub.badge > 0 && (
                                       <SidebarMenuBadge className={cn(
                                         "font-black text-[9px] h-4.5 min-w-[18px] px-1 shadow-sm rounded-full flex items-center justify-center animate-in zoom-in duration-300",
+                                        isRtl ? "left-1 right-auto" : "right-1 left-auto",
                                         sub.href === '/erp/notifications' ? "bg-destructive text-white" : "bg-purple-600 text-white"
                                       )}>
                                         {sub.badge > 99 ? '99+' : sub.badge}
