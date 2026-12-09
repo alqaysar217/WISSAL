@@ -55,7 +55,7 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       
       function isValidStatusTransition() {
-        // إذا كان إنشاءً جديداً، لا يوجد مستند قديم للمقارنة
+        // إذا كان إنشاءً جديداً، لا يوجد مستند قديم للمقارنة، نسمح بالعملية
         if (resource == null) return true;
 
         let oldStatus = resource.data.status;
@@ -73,7 +73,7 @@ service cloud.firestore {
 
       function isValidComplaint() {
         let data = request.resource.data;
-        // حد أدنى 3 أحرف لسهولة الاختبار، بحد أقصى 10000
+        // حد أدنى 3 أحرف لسهولة الاختبار والمرونة
         return data.description is string && 
                data.description.size() >= 3 && 
                data.description.size() <= 10000 &&
@@ -95,10 +95,10 @@ service cloud.firestore {
       allow create: if isSignedIn() && 
                       isValidComplaint() && 
                       (
-                        // السماح للموظف بإنشاء بلاغات بحالات مختلفة للتوجيه
-                        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'IN_PROGRESS']) ||
+                        // الموظف يمكنه إنشاء بلاغ بحالة NEW أو TRANSFERRED (توجيه فوري للقسم)
+                        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED']) ||
                         // العميل ينشئ بحالة NEW فقط
-                        (request.resource.data.status == 'NEW')
+                        (request.resource.data.status == 'NEW' && request.resource.data.customerId == request.auth.uid)
                       ) &&
                       isServerTimestamp('createdAt') &&
                       isServerTimestamp('updatedAt');
