@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -31,9 +31,9 @@ import {
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
-import { useAuth, useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp, or } from 'firebase/firestore';
 import { logAuditAction } from '@/firebase/non-blocking-updates';
 import {
   Sidebar as SidebarComponent,
@@ -47,6 +47,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubItem,
   SidebarMenuSubButton,
+  SidebarMenuBadge,
   useSidebar
 } from "@/components/ui/sidebar"
 import {
@@ -58,9 +59,10 @@ import {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t, lang, userProfile, hasPermission } = useERP();
+  const { t, lang, userProfile, hasPermission, normalizeDept } = useERP();
   const { state } = useSidebar();
   const auth = useAuth();
+  const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
@@ -68,6 +70,56 @@ export function Sidebar() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // --- منطق العدادات الذكية ---
+  
+  // 1. استعلام البلاغات الجديدة المفلتر
+  const newComplaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = 
+      userProfile.role === 'ADMIN' || 
+      userProfile.role === 'TOP_MANAGEMENT' || 
+      userDept === 'customer_service' || 
+      userDept === 'call_center' || 
+      !!userProfile.isDeveloper;
+
+    if (isControlCenter) {
+      return query(baseCol, where('status', '==', 'NEW'));
+    }
+    return query(baseCol, where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, normalizeDept]);
+
+  const { data: newComplaints } = useCollection(newComplaintsQuery);
+
+  // 2. استعلام التنبيهات غير المقروءة المفلتر
+  const unreadNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile || !user?.uid) return null;
+    const baseCol = collection(firestore, 'notifications');
+    const userDept = normalizeDept(userProfile.department || '');
+    const isControlCenter = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || !!userProfile.isDeveloper;
+
+    if (isControlCenter) {
+      return query(baseCol, where('isRead', '==', false));
+    }
+    
+    return query(
+      baseCol, 
+      where('isRead', '==', false),
+      or(
+        where('userId', '==', user.uid),
+        where('targetDepartment', '==', userDept)
+      )
+    );
+  }, [firestore, userProfile, user?.uid, normalizeDept]);
+
+  const { data: unreadNotifs } = useCollection(unreadNotifQuery);
+
+  const newComplaintsCount = newComplaints?.length || 0;
+  const unreadNotifsCount = unreadNotifs?.length || 0;
+
+  // -------------------------
 
   if (!mounted) return null;
 
@@ -107,7 +159,6 @@ export function Sidebar() {
     }
   };
 
-  // Define Menu Groups with accurate permission IDs (Total 18 interfaces mapping)
   const menuGroups = [
     { 
       group: t('main'), 
@@ -124,10 +175,10 @@ export function Sidebar() {
           href: '/erp/complaints',
           permissionId: 'all_complaints',
           subItems: [
-            { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints' },
+            { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints', badge: newComplaintsCount },
             { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' },
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
-            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications' },
+            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications', badge: unreadNotifsCount },
           ]
         },
       ]
@@ -228,7 +279,6 @@ export function Sidebar() {
 
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuGroups.map((group) => {
-          // Robust Filtering: Check if parent OR any child is allowed
           const visibleItems = group.items.filter(item => {
             const hasSubItems = item.subItems && item.subItems.length > 0;
             if (hasSubItems) {
@@ -244,8 +294,6 @@ export function Sidebar() {
               <SidebarMenu className="space-y-1">
                 {visibleItems.map((item) => {
                   const isExactActive = pathname === item.href;
-                  
-                  // Filter sub-items based on actual matrix
                   const visibleSubItems = item.subItems?.filter(sub => hasPermission(sub.permissionId, 'v')) || [];
                   const isAnySubActive = visibleSubItems.some(sub => pathname === sub.href);
                   
@@ -288,7 +336,7 @@ export function Sidebar() {
                               {visibleSubItems.map((sub) => {
                                 const isSubActive = pathname === sub.href;
                                 return (
-                                  <SidebarMenuSubItem key={sub.href}>
+                                  <SidebarMenuSubItem key={sub.href} className="relative">
                                     <SidebarMenuSubButton 
                                       asChild 
                                       isActive={isSubActive}
@@ -306,6 +354,16 @@ export function Sidebar() {
                                         <span className={isSubActive ? "!text-white" : ""}>{sub.label}</span>
                                       </Link>
                                     </SidebarMenuSubButton>
+                                    
+                                    {/* عدادات العناصر الفرعية */}
+                                    {sub.badge > 0 && (
+                                      <SidebarMenuBadge className={cn(
+                                        "font-black text-[9px] h-4.5 min-w-[18px] px-1 shadow-sm rounded-full flex items-center justify-center animate-in zoom-in duration-300",
+                                        sub.href === '/erp/notifications' ? "bg-destructive text-white" : "bg-purple-600 text-white"
+                                      )}>
+                                        {sub.badge > 99 ? '99+' : sub.badge}
+                                      </SidebarMenuBadge>
+                                    )}
                                   </SidebarMenuSubItem>
                                 );
                               })}
