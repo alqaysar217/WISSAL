@@ -73,7 +73,7 @@ service cloud.firestore {
 
       function isValidComplaint() {
         let data = request.resource.data;
-        // تم تخفيض الحد الأدنى لـ 3 أحرف لمرونة الاختبار
+        // حد أدنى 3 أحرف لسهولة الاختبار، بحد أقصى 10000
         return data.description is string && 
                data.description.size() >= 3 && 
                data.description.size() <= 10000 &&
