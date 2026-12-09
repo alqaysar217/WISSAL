@@ -71,8 +71,6 @@ export function Sidebar() {
     setMounted(true);
   }, []);
 
-  // --- استعلام العدادات الذكية المحدث ليتوافق مع قواعد الأمان ---
-  
   const userDept = useMemo(() => {
     if (!userProfile || isProfileLoading) return '';
     return normalizeDept(userProfile.department || '');
@@ -88,7 +86,6 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
-  // 1. استعلام البلاغات الجديدة (يتوافق مع Rules)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
@@ -96,14 +93,12 @@ export function Sidebar() {
     if (isControlCenter) {
       return query(baseCol, where('status', '==', 'NEW'));
     }
-    // للموظف الفني: البلاغات الجديدة في قسمه فقط لضمان عمل الـ Rules
     if (!userDept) return null;
     return query(baseCol, and(where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept)));
   }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // 2. استعلام التنبيهات غير المقروءة (فصل الاستعلامات لضمان قبولها من Firestore Rules)
   const personalNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading) return null;
     return query(collection(firestore, 'notifications'), and(where('userId', '==', user.uid), where('isRead', '==', false)));
@@ -131,8 +126,6 @@ export function Sidebar() {
     const dept = deptUnread?.length || 0;
     return personal + dept;
   }, [personalUnread, deptUnread, adminUnread, isControlCenter]);
-
-  // -------------------------
 
   if (!mounted) return null;
 
@@ -273,9 +266,10 @@ export function Sidebar() {
         <div className="flex items-center gap-3 overflow-hidden w-full justify-start transition-all duration-300 group-data-[collapsible=icon]:justify-center">
           <div className="relative w-10 h-10 shrink-0">
              <Image 
-                src="/logo.png?v=2" 
+                src="/logo.png" 
                 alt="Logo" 
                 fill 
+                sizes="40px"
                 className="object-contain" 
                 priority
               />
@@ -368,7 +362,6 @@ export function Sidebar() {
                                       </Link>
                                     </SidebarMenuSubButton>
                                     
-                                    {/* عدادات العناصر الفرعية - موقع مصلح RTL */}
                                     {sub.badge > 0 && (
                                       <SidebarMenuBadge className={cn(
                                         "font-black text-[9px] h-4.5 min-w-[18px] px-1 shadow-sm rounded-full flex items-center justify-center animate-in zoom-in duration-300",
