@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
@@ -92,7 +93,6 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
   
   const { data: dynamicDepartments } = useCollection(deptsQuery);
 
-  // حساب كافة الأقسام المتاحة (النظامية والديناميكية) بشكل مركزي
   const allRealDepts = useMemo(() => {
     const system = [
       { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
@@ -105,24 +105,18 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     return Array.from(merged.values());
   }, [dynamicDepartments]);
 
+  /**
+   * تم تعديل الوظيفة لتعيد المعرف الخام لضمان توافق الأقسام الديناميكية
+   * مع القواعد والاستعلامات دون تحويل الحروف أو الرموز.
+   */
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    const cleanId = id.toLowerCase().trim().replace(/-/g, '_');
-    const legacyMap: Record<string, string> = {
-      'cards': 'bank_cards',
-      'accounts': 'bank_accounts',
-      'app': 'banking_app',
-      'pay': 'bindowal_pay',
-      'finance': 'finance_fees',
-      'security': 'security_privacy',
-    };
-    return legacyMap[cleanId] || cleanId;
+    return id.trim(); // استخدام المعرف كما هو لضمان مطابقة الأقسام الجديدة
   };
 
   const getDeptName = (id: string) => {
     if (!id) return '';
-    const normalized = normalizeDept(id);
-    const dept = allRealDepts.find(d => d.id === normalized || d.id === id);
+    const dept = allRealDepts.find(d => d.id === id);
     if (dept) return lang === 'ar' ? dept.nameAr : dept.nameEn;
     return t(id as any) || id;
   };
