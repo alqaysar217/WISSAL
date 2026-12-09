@@ -8,7 +8,6 @@ service cloud.firestore {
     }
     
     function getUserData() {
-      // التحقق من وجود الجلسة قبل محاولة جلب البيانات لمنع أخطاء الصلاحيات
       return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data 
         : null;
@@ -29,7 +28,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // التحقق من أن الحقل هو توقيت خادم حقيقي
     function isServerTimestamp(field) {
       return request.resource.data[field] == request.time;
     }
@@ -37,13 +35,9 @@ service cloud.firestore {
     // --- 1. حسابات المستخدمين ---
     match /users/{userId} {
       allow get: if isOwner(userId) || isStaff();
-      
-      // السماح بالبحث المحدود للتأكد من عدم تكرار الهاتف قبل التسجيل أو التحقق قبل الدخول
-      // تم تمكين هذا للجميع بشرط وجود limit(1) لضمان الأداء والأمان ومنع استخراج البيانات
       allow list: if (request.query.limit <= 1) || isStaff();
       
       allow create: if (
-        // السماح للعميل بإنشاء ملفه الخاص برتبة عميل فقط
         (isOwner(userId) && request.resource.data.role == 'CUSTOMER' && isServerTimestamp('createdAt')) || 
         hasRole('ADMIN')
       );
@@ -57,7 +51,7 @@ service cloud.firestore {
       allow delete: if hasRole('ADMIN');
     }
 
-    // --- 2. البلاغات والشكاوى (منطق آلة الحالات) ---
+    // --- 2. البلاغات والشكاوى ---
     match /complaints/{complaintId} {
       
       function isValidStatusTransition() {
@@ -87,6 +81,7 @@ service cloud.firestore {
         hasRole('ADMIN') || 
         hasRole('TOP_MANAGEMENT') ||
         (isStaff() && (
+          resource.data.assignedTo == request.auth.uid || 
           getUserData().department in ['customer_service', 'call_center'] ||
           resource.data.assignedDepartment == getUserData().department
         ))
@@ -135,7 +130,6 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (isOwner(resource.data.userId) || hasRole('ADMIN'));
     }
 
-    // --- 4. سجل الرقابة والإعدادات ---
     match /settings/{settingId} {
       allow read: if isSignedIn();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
@@ -147,13 +141,11 @@ service cloud.firestore {
       allow update, delete: if false; 
     }
 
-    // --- 5. الأسئلة الشائعة ---
     match /faqs/{faqId} {
       allow read: if isSignedIn();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
     }
 
-    // --- 6. جلسات الدخول ---
     match /loginSessions/{sessionId} {
       allow read: if isStaff() || (isSignedIn() && resource.data.staffId == request.auth.uid);
       allow create: if isSignedIn() && 
@@ -163,7 +155,6 @@ service cloud.firestore {
       allow delete: if hasRole('ADMIN');
     }
 
-    // --- 7. سلة المحذوفات وباقي المجموعات ---
     match /{path=**} {
       allow read: if isStaff();
       allow write: if hasRole('ADMIN') || hasRole('MANAGER');
