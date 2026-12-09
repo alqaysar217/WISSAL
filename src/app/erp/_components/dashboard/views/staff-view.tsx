@@ -27,6 +27,7 @@ import { Complaint } from '@/lib/types/wissal';
 
 /**
  * واجهة الموظف الفني - تركيز على الإنتاجية الشخصية والمهام المباشرة
+ * تم تبسيط الاستعلام لتفادي أخطاء الفهارس والانهيار الداخلي لـ Firestore
  */
 export function StaffDashboardView() {
   const { t, lang, userProfile } = useERP();
@@ -34,19 +35,27 @@ export function StaffDashboardView() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. جلب مهام الموظف الحالية (متوافق مع الفهرس المركب الجديد)
+  // 1. جلب مهام الموظف الحالية (استعلام مبسط ومستقر)
   const myTasksQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'complaints'),
       where('assignedTo', '==', user.uid),
-      where('status', 'in', ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED']),
       orderBy('updatedAt', 'desc'),
-      limit(5)
+      limit(15) // نجلب أكثر قليلاً لنصفي في الذاكرة
     );
   }, [firestore, user?.uid]);
 
-  const { data: myTasks, isLoading: isTasksLoading, error: tasksError } = useCollection<Complaint>(myTasksQuery);
+  const { data: rawTasks, isLoading: isTasksLoading, error: tasksError } = useCollection<Complaint>(myTasksQuery);
+
+  // تصفية الحالات في الذاكرة لضمان الاستقرار الكلي
+  const myTasks = useMemo(() => {
+    if (!rawTasks) return [];
+    const activeStatuses = ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'NEW'];
+    return rawTasks
+      .filter(t => activeStatuses.includes(t.status))
+      .slice(0, 5);
+  }, [rawTasks]);
 
   // 2. حساب إحصائيات الموظف الشخصية
   const myHistoryQuery = useMemoFirebase(() => {
@@ -61,7 +70,7 @@ export function StaffDashboardView() {
 
   const stats = useMemo(() => {
     if (!myHistory) return { active: 0, solved: 0, efficiency: 0 };
-    const active = myHistory.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED'].includes(c.status)).length;
+    const active = myHistory.filter(c => ['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'NEW'].includes(c.status)).length;
     const solved = myHistory.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length;
     const total = myHistory.length;
     const efficiency = total > 0 ? Math.round((solved / total) * 100) : 0;
