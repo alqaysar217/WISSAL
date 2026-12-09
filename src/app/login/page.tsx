@@ -309,7 +309,7 @@ export default function LoginPage() {
           <CardContent className="p-6 flex flex-col gap-4">
             <div className="flex flex-col items-center gap-3 mb-1">
               <div className="relative w-40 h-16 flex items-center justify-center">
-                <Image src={placeholderImages.appLogo.src} alt="Bin Dowal Bank" fill className="object-contain" priority />
+                <Image src={placeholderImages.appLogo.src} alt="Bin Dowal Bank" fill sizes="160px" className="object-contain" priority />
               </div>
               <p className="text-[8px] font-bold text-primary/60 uppercase tracking-[0.3em]">مصرفية إسلامية رائدة</p>
             </div>

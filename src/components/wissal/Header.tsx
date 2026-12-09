@@ -24,6 +24,7 @@ export function Header() {
                 src={placeholderImages.logo.src}
                 alt="Bin Dowal Logo"
                 fill
+                sizes="36px"
                 className="object-contain"
                 priority
               />

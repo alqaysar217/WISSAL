@@ -14,9 +14,7 @@ import {
   ArrowRight, 
   Timer, 
   UserCheck,
-  TrendingUp,
   Loader2,
-  Calendar,
   XCircle,
   ArrowRightLeft,
   Zap,
@@ -37,7 +35,7 @@ import {
 } from 'recharts';
 
 /**
- * واجهة الموظف الفني المحدثة - تركيز على الإحصائيات الأربع والتقدم الشهري
+ * واجهة الموظف الفني النهائية - إحصائيات الأداء الأربعة والتقدم الشهري فقط
  */
 export function StaffDashboardView() {
   const { t, lang, userProfile } = useERP();
@@ -45,7 +43,7 @@ export function StaffDashboardView() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. جلب تاريخ العمليات الكامل للموظف للحسابات الإحصائية
+  // 1. جلب تاريخ العمليات - الاستعلام يتطلب فهرس مركب (involvedStaff + updatedAt)
   const myHistoryQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -58,19 +56,19 @@ export function StaffDashboardView() {
 
   const { data: myHistory, isLoading: isHistoryLoading } = useCollection<Complaint>(myHistoryQuery);
 
-  // 2. تحليل الإحصائيات الأربع (المستلمة، المحولة، المحلولة، المرفوضة)
+  // 2. تحليل الإحصائيات الأربعة المطلوبة
   const stats = useMemo(() => {
     if (!myHistory || !user?.uid) return { received: 0, transferred: 0, solved: 0, rejected: 0 };
     
     return {
       received: myHistory.filter(c => c.assignedTo === user.uid && !['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED'].includes(c.status)).length,
-      transferred: myHistory.filter(c => c.status === 'TRANSFERRED' && c.assignedTo !== user.uid).length,
-      solved: myHistory.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED').length,
-      rejected: myHistory.filter(c => c.status === 'REJECTED').length
+      transferred: myHistory.filter(c => c.status === 'TRANSFERRED' && c.involvedStaff?.includes(user.uid) && c.assignedTo !== user.uid).length,
+      solved: myHistory.filter(c => (c.status === 'SOLVED' || c.status === 'CLOSED') && (c.assignedTo === user.uid || c.involvedStaff?.includes(user.uid))).length,
+      rejected: myHistory.filter(c => c.status === 'REJECTED' && c.involvedStaff?.includes(user.uid)).length
     };
   }, [myHistory, user?.uid]);
 
-  // 3. محرك الرسم البياني الشهري (التقدم اليومي في الحل)
+  // 3. محرك الرسم البياني الشهري (التقدم اليومي)
   const chartData = useMemo(() => {
     if (!myHistory) return [];
     
@@ -79,19 +77,19 @@ export function StaffDashboardView() {
     const days = eachDayOfInterval({ start, end });
 
     return days.map(day => {
-      const solvedThatDay = myHistory.filter(c => {
-        if (!c.updatedAt || (c.status !== 'SOLVED' && c.status !== 'CLOSED')) return false;
+      const count = myHistory.filter(c => {
+        if (!c.updatedAt) return false;
         return isSameDay(c.updatedAt.toDate(), day);
       }).length;
 
       return {
         day: format(day, 'dd'),
-        count: solvedThatDay
+        count: count
       };
     });
   }, [myHistory]);
 
-  // 4. استخراج المهام العاجلة (مختصرة)
+  // 4. مهام الوردية المختصرة
   const immediateTasks = useMemo(() => {
     if (!myHistory || !user?.uid) return [];
     return myHistory
@@ -99,9 +97,18 @@ export function StaffDashboardView() {
       .slice(0, 4);
   }, [myHistory, user?.uid]);
 
+  if (isHistoryLoading) {
+    return (
+      <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+        <Loader2 className="w-10 h-10 animate-spin text-primary" />
+        <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري جلب إحصائيات أدائك...' : 'Fetching your performance stats...'}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-700 pb-10">
-      {/* الترحيب */}
+      {/* الترحيب المختصر */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-premium-gradient flex items-center justify-center text-white shadow-xl shadow-primary/20 shrink-0">
@@ -111,19 +118,14 @@ export function StaffDashboardView() {
             <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">
               {isRtl ? `أهلاً ${userProfile?.name?.split(' ')[0]}، يوم عمل مثمراً!` : `Hello ${userProfile?.name?.split(' ')[0]}, productive day!`}
             </h1>
-            <p className="text-muted-foreground text-xs font-medium opacity-70 uppercase tracking-widest">
-               {isRtl ? `إحصائيات الأداء والمتابعة اللحظية` : `Performance stats & real-time tracking`}
+            <p className="text-muted-foreground text-[10px] font-bold uppercase tracking-[0.2em] opacity-60">
+               {isRtl ? `إحصائيات الأداء والإنتاجية اللحظية` : `Real-time productivity analytics`}
             </p>
           </div>
         </div>
-        <Link href="/erp/complaints/my-ops">
-          <Button variant="outline" className="h-11 px-6 font-bold gap-2 border-primary/10 hover:bg-primary/5 rounded-md text-xs">
-             {isRtl ? 'عرض كافة العمليات' : 'View all my ops'} <ArrowRight className={cn("w-4 h-4", isRtl ? "rotate-180" : "")} />
-          </Button>
-        </Link>
       </div>
 
-      {/* المؤشرات الأربعة */}
+      {/* المؤشرات الأربعة المطلوبة */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <PersonalKPI icon={Inbox} label={isRtl ? "المستلمة" : "Received"} value={stats.received.toString()} color="text-blue-600" bg="bg-blue-500/10" />
         <PersonalKPI icon={ArrowRightLeft} label={isRtl ? "المحوّلة" : "Transferred"} value={stats.transferred.toString()} color="text-orange-500" bg="bg-orange-500/10" />
@@ -132,56 +134,50 @@ export function StaffDashboardView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* الرسم البياني الشهري */}
+        {/* الرسم البياني الشهري للتقدم اليومي */}
         <div className="lg:col-span-2 space-y-6">
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
              <CardHeader className="bg-muted/10 border-b p-4">
                 <div className="flex justify-between items-center">
                    <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                      <BarChart3 className="w-4 h-4 text-primary" /> {isRtl ? "تقدمك اليومي (هذا الشهر)" : "Monthly Daily Progress"}
+                      <BarChart3 className="w-4 h-4 text-primary" /> {isRtl ? "تقدم العمل اليومي (هذا الشهر)" : "Monthly Daily Progress"}
                    </CardTitle>
-                   <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{isRtl ? "إجمالي البلاغات المحلولة" : "Total Solved Daily"}</span>
+                   <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{isRtl ? "إجمالي العمليات المنجزة" : "Total Daily Activity"}</span>
                 </div>
              </CardHeader>
-             <CardContent className="pt-8">
+             <CardContent className="pt-8 px-2">
                 <div className="h-[280px] w-full">
-                   {isHistoryLoading ? (
-                     <div className="h-full flex items-center justify-center opacity-20"><Loader2 className="animate-spin" /></div>
-                   ) : (
-                     <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData}>
-                           <defs>
-                              <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
-                                 <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
-                                 <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                              </linearGradient>
-                           </defs>
-                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                           <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dy={10} />
-                           <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dx={isRtl ? 10 : -10} />
-                           <Tooltip 
-                             contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold' }} 
-                           />
-                           <Area type="monotone" dataKey="count" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
-                        </AreaChart>
-                     </ResponsiveContainer>
-                   )}
+                   <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={chartData}>
+                         <defs>
+                            <linearGradient id="colorCount" x1="0" y1="0" x2="0" y2="1">
+                               <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
+                               <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                            </linearGradient>
+                         </defs>
+                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                         <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dy={10} />
+                         <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dx={isRtl ? 10 : -10} />
+                         <Tooltip 
+                           contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold' }} 
+                         />
+                         <Area type="monotone" dataKey="count" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
+                      </AreaChart>
+                   </ResponsiveContainer>
                 </div>
              </CardContent>
            </Card>
 
-           {/* قائمة الوردية المختصرة */}
+           {/* قائمة المهام المباشرة المختصرة */}
            <div className="space-y-4">
               <h2 className="text-sm font-black uppercase flex items-center gap-2 text-foreground tracking-widest px-1">
-                <Zap className="w-4 h-4 text-orange-500" /> {isRtl ? "مهام الوردية المباشرة" : "Immediate Shift Tasks"}
+                <Zap className="w-4 h-4 text-orange-500" /> {isRtl ? "قائمة المهام المباشرة" : "Immediate Tasks"}
               </h2>
               <div className="flex flex-col gap-3">
-                 {isHistoryLoading ? (
-                   <div className="p-10 flex justify-center opacity-20"><Loader2 className="animate-spin w-8 h-8" /></div>
-                 ) : immediateTasks.length > 0 ? immediateTasks.map(task => (
+                 {immediateTasks.length > 0 ? immediateTasks.map(task => (
                    <Link href={`/erp/complaints/${task.id}`} key={task.id}>
                      <Card className="border-none shadow-sm hover:shadow-md transition-all active:scale-[0.99] group overflow-hidden bg-card border border-border/50">
-                       <div className={cn("absolute top-0 w-1 h-full bg-primary opacity-40", isRtl ? "right-0" : "left-0")} />
+                       <div className={cn("absolute top-0 w-1.5 h-full bg-primary", isRtl ? "right-0" : "left-0")} />
                        <CardContent className="p-3.5 flex items-center justify-between gap-4">
                           <div className="flex items-center gap-4 flex-1 min-w-0">
                              <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0 group-hover:bg-primary/5 transition-colors">
@@ -200,27 +196,27 @@ export function StaffDashboardView() {
                      </Card>
                    </Link>
                  )) : (
-                   <div className="p-12 text-center bg-muted/10 rounded-2xl border-2 border-dashed border-border/50 opacity-40">
-                     <p className="text-xs font-bold">{isRtl ? 'لا توجد مهام مسندة إليك حالياً.' : 'No tasks assigned to you.'}</p>
+                   <div className="p-10 text-center bg-muted/10 rounded-2xl border-2 border-dashed border-border/50 opacity-40">
+                     <p className="text-[11px] font-bold uppercase tracking-widest">{isRtl ? 'لا توجد مهام نشطة بانتظارك حالياً.' : 'No active tasks waiting for you.'}</p>
                    </div>
                  )}
               </div>
            </div>
         </div>
 
-        {/* القسم الجانبي (الوردية والفريق) */}
+        {/* معلومات الوردية الجانبية */}
         <div className="flex flex-col gap-6">
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
              <CardHeader className="bg-muted/10 border-b p-4">
                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2">
-                   <Calendar className="w-4 h-4 text-primary" /> {isRtl ? "نظام الورديات" : "Shift System"}
+                   <Timer className="w-4 h-4 text-primary" /> {isRtl ? "ورديتي ومهامي" : "My Shift"}
                 </CardTitle>
              </CardHeader>
              <CardContent className="p-4 space-y-4">
                 <div className="space-y-1">
-                   <p className="text-[10px] font-black text-muted-foreground uppercase">{isRtl ? "فترة عملك الحالية" : "Current Shift"}</p>
+                   <p className="text-[10px] font-black text-muted-foreground uppercase">{isRtl ? "الوردية الحالية" : "Current Shift"}</p>
                    <div className="p-3 bg-primary/5 border border-primary/10 rounded-lg flex items-center gap-3">
-                      <Timer className="w-5 h-5 text-primary" />
+                      <Clock className="w-5 h-5 text-primary" />
                       <span className="text-sm font-black">{isRtl ? "الوردية الصباحية" : "Morning Shift"}</span>
                       <span className="text-[10px] font-mono font-bold opacity-50 ml-auto text-primary">08:00 - 16:00</span>
                    </div>
@@ -230,8 +226,8 @@ export function StaffDashboardView() {
                    <Zap className="w-4 h-4 text-orange-600 shrink-0 mt-0.5" />
                    <p className="text-[10px] font-bold text-orange-900 leading-relaxed">
                       {isRtl 
-                        ? 'يرجى مراجعة قائمة "المهام المباشرة" باستمرار لضمان حل البلاغات المسندة إليك ضمن المهلة المحددة.'
-                        : 'Please check your "Immediate Tasks" regularly to ensure resolutions within SLA deadlines.'}
+                        ? 'يرجى استكمال كافة المهام العاجلة أو "تسليم الوردية" قبل انتهاء فترة عملك لضمان استمرارية الخدمة.'
+                        : "Please complete all urgent tasks or 'Handover Shift' before your period ends to ensure service continuity."}
                    </p>
                 </div>
              </CardContent>
@@ -239,8 +235,8 @@ export function StaffDashboardView() {
 
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
               <CardHeader className="bg-muted/10 border-b p-4">
-                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-green-600">
-                    <TrendingUp className="w-4 h-4" /> {isRtl ? "ملخص الإنتاجية" : "Productivity Summary"}
+                 <CardTitle className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-primary">
+                    <UserCheck className="w-4 h-4" /> {isRtl ? "ملخص الإنتاجية" : "Productivity"}
                  </CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
@@ -249,7 +245,7 @@ export function StaffDashboardView() {
                     <span className="text-xs font-black text-green-600">{stats.solved > 0 ? Math.round((stats.solved / (stats.solved + stats.rejected || 1)) * 100) : 0}%</span>
                  </div>
                  <div className="flex justify-between items-center bg-muted/20 p-2.5 rounded-lg border border-border/30">
-                    <span className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? "إجمالي التفاعل" : "Total Interactions"}</span>
+                    <span className="text-[10px] font-black uppercase text-muted-foreground">{isRtl ? "إجمالي التفاعل" : "Total Activity"}</span>
                     <span className="text-xs font-black text-primary">{myHistory?.length || 0}</span>
                  </div>
               </CardContent>

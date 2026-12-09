@@ -6,7 +6,7 @@
     "hint": "placeholder image"
   },
   "appLogo": {
-    "src": "/logo.png?v=2",
+    "src": "/logo.png",
     "width": 1536,
     "height": 1024,
     "hint": "bank logo landscape"
@@ -30,7 +30,7 @@
     "hint": "animated new complaint icon"
   },
   "logo": {
-    "src": "/logo.png?v=2",
+    "src": "/logo.png",
     "width": 512,
     "height": 512,
     "hint": "bank logo square"

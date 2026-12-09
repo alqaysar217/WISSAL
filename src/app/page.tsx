@@ -59,6 +59,7 @@ export default function SplashPage() {
               src={placeholderImages.logo.src}
               alt="Wissal Logo"
               fill
+              sizes="80px"
               className="object-contain"
               priority
             />

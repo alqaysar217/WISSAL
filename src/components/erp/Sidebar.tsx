@@ -86,46 +86,30 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
+  // استعلام العدادات للبلاغات الجديدة (تصفية حسب القسم للموظف)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
-
-    if (isControlCenter) {
-      return query(baseCol, where('status', '==', 'NEW'));
-    }
+    if (isControlCenter) return query(baseCol, where('status', '==', 'NEW'));
     if (!userDept) return null;
     return query(baseCol, and(where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept)));
   }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  const personalNotifQuery = useMemoFirebase(() => {
+  // استعلام التنبيهات غير المقروءة (الموظف يرى تنبيهاته الشخصية وتنبيهات قسمه)
+  const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading) return null;
-    return query(collection(firestore, 'notifications'), and(where('userId', '==', user.uid), where('isRead', '==', false)));
-  }, [firestore, user?.uid, isProfileLoading]);
+    const base = collection(firestore, 'notifications');
+    if (isControlCenter) return query(base, where('isRead', '==', false));
+    if (!userDept) return query(base, and(where('userId', '==', user.uid), where('isRead', '==', false)));
+    return query(base, and(where('isRead', '==', false), or(where('userId', '==', user.uid), where('targetDepartment', '==', userDept))));
+  }, [firestore, user?.uid, userDept, isControlCenter, isProfileLoading]);
 
-  const deptNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !userDept || isControlCenter || isProfileLoading) return null;
-    return query(collection(firestore, 'notifications'), and(where('targetDepartment', '==', userDept), where('isRead', '==', false)));
-  }, [firestore, userDept, isControlCenter, isProfileLoading]);
-
-  const adminNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !isControlCenter || isProfileLoading) return null;
-    return query(collection(firestore, 'notifications'), where('isRead', '==', false));
-  }, [firestore, isControlCenter, isProfileLoading]);
-
-  const { data: personalUnread } = useCollection(personalNotifQuery);
-  const { data: deptUnread } = useCollection(deptNotifQuery);
-  const { data: adminUnread } = useCollection(adminNotifQuery);
+  const { data: unreadNotifications } = useCollection(unreadNotifQuery);
 
   const newComplaintsCount = newComplaints?.length || 0;
-  
-  const unreadNotifsCount = useMemo(() => {
-    if (isControlCenter) return adminUnread?.length || 0;
-    const personal = personalUnread?.length || 0;
-    const dept = deptUnread?.length || 0;
-    return personal + dept;
-  }, [personalUnread, deptUnread, adminUnread, isControlCenter]);
+  const unreadNotifsCount = unreadNotifications?.length || 0;
 
   if (!mounted) return null;
 
@@ -147,20 +131,11 @@ export function Sidebar() {
           });
         }
 
-        logAuditAction(
-          firestore,
-          { uid: userProfile.uid, name: userProfile.name },
-          'تسجيل خروج آمن من النظام الإداري',
-          'LOGOUT',
-          `User: ${userProfile.name}`,
-          'low'
-        );
-
+        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, 'تسجيل خروج آمن', 'LOGOUT', `User: ${userProfile.name}`, 'low');
         await signOut(auth);
       }
       router.push('/erp/login');
     } catch (error) {
-      console.error("Logout Error:", error);
       router.push('/erp/login');
     }
   };
@@ -264,22 +239,12 @@ export function Sidebar() {
     >
       <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden px-4">
         <div className="flex items-center gap-3 overflow-hidden w-full justify-start transition-all duration-300 group-data-[collapsible=icon]:justify-center">
-          <div className="relative w-10 h-10 shrink-0">
-             <Image 
-                src="/logo.png" 
-                alt="Logo" 
-                fill 
-                sizes="40px"
-                className="object-contain" 
-                priority
-              />
+          <div className="relative w-8 h-8 shrink-0 bg-white rounded p-0.5 shadow-sm border">
+             <Image src="/logo.png" alt="Logo" fill sizes="32px" className="object-contain" priority />
           </div>
-          <div className={cn(
-            "flex flex-col truncate group-data-[collapsible=icon]:hidden",
-            isRtl ? "text-right" : "text-left"
-          )}>
-            <span className="text-sm font-black text-primary leading-tight tracking-tight">نظام وصال</span>
-            <span className="text-[8px] font-bold text-muted-foreground uppercase">المصرفية الإسلامية</span>
+          <div className={cn("flex flex-col truncate group-data-[collapsible=icon]:hidden", isRtl ? "text-right" : "text-left")}>
+            <span className="text-xs font-black text-primary leading-tight tracking-tight">نظام وصال</span>
+            <span className="text-[7px] font-bold text-muted-foreground uppercase opacity-60">WISSAL ERP</span>
           </div>
         </div>
       </SidebarHeader>
@@ -287,10 +252,7 @@ export function Sidebar() {
       <SidebarContent className="py-6 px-3 space-y-2">
         {menuGroups.map((group) => {
           const visibleItems = group.items.filter(item => {
-            const hasSubItems = item.subItems && item.subItems.length > 0;
-            if (hasSubItems) {
-              return item.subItems!.some(sub => hasPermission(sub.permissionId, 'v'));
-            }
+            if (item.subItems) return item.subItems.some(sub => hasPermission(sub.permissionId, 'v'));
             return hasPermission(item.permissionId, 'v');
           });
 
@@ -310,67 +272,37 @@ export function Sidebar() {
                         <SidebarMenuItem>
                           <CollapsibleTrigger asChild>
                             <SidebarMenuButton tooltip={item.label} className={cn(
-                              "peer/menu-button flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all w-full",
+                              "peer/menu-button flex items-center gap-3 px-3 py-2.5 rounded-md text-[12.5px] font-bold transition-all w-full",
                               isAnySubActive ? "text-primary bg-primary/5" : "text-muted-foreground hover:bg-primary/5",
                               isRtl ? "flex-row text-right" : "flex-row-reverse text-left"
                             )}>
-                              <item.icon className={cn("w-5 h-5 shrink-0", isAnySubActive ? "text-primary" : "")} />
+                              <item.icon className={cn("w-4.5 h-4.5 shrink-0", isAnySubActive ? "text-primary" : "")} />
                               <span className="flex-1 group-data-[collapsible=icon]:hidden">{item.label}</span>
-                              <ChevronDown className="w-4 h-4 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                              <ChevronDown className="w-3.5 h-3.5 ml-auto group-data-[collapsible=icon]:hidden transition-transform group-data-[state=open]/collapsible:rotate-180" />
                             </SidebarMenuButton>
                           </CollapsibleTrigger>
-
-                          {state === "collapsed" && (
-                            <div className="flex flex-col items-center gap-1.5 mt-1 animate-in fade-in duration-500">
-                               {visibleSubItems.map((sub) => {
-                                 const isSubActive = pathname === sub.href;
-                                 return (
-                                   <Link key={sub.href} href={sub.href}>
-                                     <div className={cn(
-                                       "p-1.5 rounded-md transition-all shadow-sm",
-                                       isSubActive ? "bg-premium-gradient text-white" : "text-muted-foreground/30 hover:text-primary hover:bg-primary/5"
-                                     )}>
-                                       <sub.icon className="w-3.5 h-3.5" />
-                                     </div>
-                                   </Link>
-                                 );
-                               })}
-                            </div>
-                          )}
-
                           <CollapsibleContent>
-                            <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4 ml-0" : "border-l ml-4 pl-4 mr-0")}>
+                            <SidebarMenuSub className={cn("border-l-0", isRtl ? "border-r mr-4 pr-4" : "border-l ml-4 pl-4")}>
                               {visibleSubItems.map((sub) => {
                                 const isSubActive = pathname === sub.href;
                                 return (
                                   <SidebarMenuSubItem key={sub.href} className="relative">
-                                    <SidebarMenuSubButton 
-                                      asChild 
-                                      isActive={isSubActive}
-                                      className={cn(
-                                        "peer/menu-button transition-all duration-300 rounded-md",
-                                        isSubActive ? "bg-premium-gradient text-white hover:bg-premium-gradient hover:text-white shadow-md border-none !text-white" : "hover:bg-primary/5 text-muted-foreground hover:text-primary"
-                                      )}
-                                    >
-                                      <Link href={sub.href} className={cn(
-                                        "flex items-center gap-3 text-[12px] font-bold",
-                                        isRtl ? "text-right" : "text-left",
-                                        isSubActive ? "!text-white" : ""
-                                      )}>
-                                        <sub.icon className={cn("w-3.5 h-3.5", isSubActive ? "!text-white" : "")} />
-                                        <span className={isSubActive ? "!text-white" : ""}>{sub.label}</span>
+                                    <SidebarMenuSubButton asChild isActive={isSubActive} className={cn("peer/menu-button rounded-md transition-all", isSubActive ? "bg-premium-gradient text-white !text-white" : "hover:bg-primary/5")}>
+                                      <Link href={sub.href} className={cn("flex items-center gap-3 text-[11.5px] font-bold", isRtl ? "text-right" : "text-left", isSubActive && "!text-white")}>
+                                        <sub.icon className="w-3.5 h-3.5" />
+                                        <span>{sub.label}</span>
                                       </Link>
                                     </SidebarMenuSubButton>
-                                    
-                                    {sub.badge > 0 && (
+                                    {/* إخفاء العداد تماماً إذا كان القيمة صفراً (تم تلبية طلب العميل "ازيله") */}
+                                    {sub.badge && sub.badge > 0 ? (
                                       <SidebarMenuBadge className={cn(
                                         "font-black text-[9px] h-4.5 min-w-[18px] px-1 shadow-sm rounded-full flex items-center justify-center animate-in zoom-in duration-300",
-                                        isRtl ? "left-1 right-auto" : "right-1 left-auto",
+                                        isRtl ? "left-1" : "right-1",
                                         sub.href === '/erp/notifications' ? "bg-destructive text-white" : "bg-purple-600 text-white"
                                       )}>
                                         {sub.badge > 99 ? '99+' : sub.badge}
                                       </SidebarMenuBadge>
-                                    )}
+                                    ) : null}
                                   </SidebarMenuSubItem>
                                 );
                               })}
@@ -384,18 +316,9 @@ export function Sidebar() {
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton asChild isActive={isExactActive} tooltip={item.label}>
-                        <Link 
-                          href={item.href}
-                          className={cn(
-                            "flex items-center gap-3 px-3 py-2.5 rounded-md text-[13px] font-bold transition-all duration-300 w-full",
-                            isExactActive 
-                              ? "bg-premium-gradient text-white shadow-lg border-none hover:bg-premium-gradient hover:text-white !text-white" 
-                              : "text-muted-foreground hover:bg-primary/5 hover:text-primary",
-                            isRtl ? "text-right" : "text-left"
-                          )}
-                        >
-                          <item.icon className={cn("w-5 h-5 shrink-0", isExactActive ? "!text-white" : "")} />
-                          <span className={cn("group-data-[collapsible=icon]:hidden", isExactActive ? "!text-white" : "")}>{item.label}</span>
+                        <Link href={item.href} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-md text-[12.5px] font-bold transition-all w-full", isExactActive ? "bg-premium-gradient text-white !text-white shadow-lg" : "text-muted-foreground hover:bg-primary/5", isRtl ? "text-right" : "text-left")}>
+                          <item.icon className="w-4.5 h-4.5 shrink-0" />
+                          <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                         </Link>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -408,14 +331,8 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button 
-          onClick={handleLogout}
-          className={cn(
-            "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold",
-            isRtl ? "text-right" : "text-left"
-          )}
-        >
-          <LogOut className={cn("w-5 h-5", isRtl && "rotate-180")} />
+        <button onClick={handleLogout} className={cn("w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold", isRtl ? "text-right" : "text-left")}>
+          <LogOut className={cn("w-4.5 h-4.5", isRtl && "rotate-180")} />
           <span className="group-data-[collapsible=icon]:hidden">{t('logout')}</span>
         </button>
       </SidebarFooter>

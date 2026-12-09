@@ -244,6 +244,7 @@ export default function ERPLoginPage() {
                     src={placeholderImages.appLogo.src} 
                     alt="Bin Dowal Bank" 
                     fill 
+                    sizes="192px"
                     className={cn("object-contain", isDark ? "brightness-0 invert" : "")} 
                     priority
                   />
