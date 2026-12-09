@@ -108,7 +108,7 @@ service cloud.firestore {
                         ))
                       );
       
-      allow delete: if hasRole('ADMIN');
+      allow delete: if hasRole('ADMIN') || hasRole('MANAGER');
 
       match /events/{eventId} {
         allow read: if isSignedIn(); 
@@ -133,7 +133,8 @@ service cloud.firestore {
 
     match /settings/{settingId} {
       allow read: if isSignedIn();
-      allow write: if hasRole('ADMIN') || hasRole('MANAGER');
+      // السماح للموظفين بتحديث العدادات لتوليد الرقم المرجعي
+      allow write: if hasRole('ADMIN') || hasRole('MANAGER') || (settingId == 'counters' && isStaff());
     }
 
     match /auditLogs/{logId} {
