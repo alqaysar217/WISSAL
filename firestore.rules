@@ -55,6 +55,9 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       
       function isValidStatusTransition() {
+        let isCreate = resource == null;
+        if (isCreate) return true;
+
         let oldStatus = resource.data.status;
         let newStatus = request.resource.data.status;
         
@@ -71,8 +74,8 @@ service cloud.firestore {
       function isValidComplaint() {
         let data = request.resource.data;
         return data.description is string && 
-               data.description.size() >= 10 && 
-               data.description.size() <= 5000 &&
+               data.description.size() >= 4 && 
+               data.description.size() <= 10000 &&
                isValidStatusTransition();
       }
 
@@ -90,7 +93,10 @@ service cloud.firestore {
       
       allow create: if isSignedIn() && 
                       isValidComplaint() && 
-                      request.resource.data.status == 'NEW' &&
+                      (
+                        (isStaff() && request.resource.data.status in ['NEW', 'TRANSFERRED', 'IN_PROGRESS']) ||
+                        (request.resource.data.status == 'NEW')
+                      ) &&
                       isServerTimestamp('createdAt') &&
                       isServerTimestamp('updatedAt');
       
@@ -103,8 +109,8 @@ service cloud.firestore {
                         isOwner(resource.data.customerId) ||
                         (isStaff() && (
                           resource.data.assignedTo == request.auth.uid ||
-                          (getUserData().department in ['customer_service', 'call_center']) ||
-                          (!request.resource.data.assignedTo && request.resource.data.assignedDepartment == getUserData().department)
+                          (getUserData().get('department', '') in ['customer_service', 'call_center']) ||
+                          (!request.resource.data.assignedTo && request.resource.data.assignedDepartment == getUserData().get('department', ''))
                         ))
                       );
       
@@ -123,7 +129,7 @@ service cloud.firestore {
         hasRole('ADMIN') || 
         (isStaff() && (
           resource.data.userId == request.auth.uid ||
-          (resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().department)
+          (resource.data.targetDepartment != null && resource.data.targetDepartment == getUserData().get('department', ''))
         ))
       );
       allow create: if isSignedIn() && isServerTimestamp('createdAt');
@@ -134,7 +140,7 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow read: if isSignedIn();
       // السماح للموظفين بتحديث العدادات لتوليد الرقم المرجعي
-      allow write: if hasRole('ADMIN') || hasRole('MANAGER') || (settingId == 'counters' && isStaff());
+      allow write: if isStaff();
     }
 
     match /auditLogs/{logId} {
@@ -155,6 +161,13 @@ service cloud.firestore {
                       isServerTimestamp('loginTime');
       allow update: if isSignedIn() && (resource.data.staffId == request.auth.uid || hasRole('ADMIN'));
       allow delete: if hasRole('ADMIN');
+    }
+
+    match /trash/{itemId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && isServerTimestamp('deletedAt');
+      allow update: if isStaff();
+      allow delete: if hasRole('ADMIN') || hasRole('MANAGER');
     }
 
     match /{path=**} {
