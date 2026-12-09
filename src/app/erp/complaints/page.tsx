@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, or } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
@@ -14,6 +14,7 @@ import { useERP } from '@/context/erp-context';
 
 export default function ERPComplaintsList() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const { userProfile, isProfileLoading, lang, normalizeDept } = useERP();
   const isRtl = lang === 'ar';
   
@@ -26,26 +27,36 @@ export default function ERPComplaintsList() {
 
   // الاستعلام الذكي: يطبق الفلترة على مستوى الخادم للامتثال لقواعد الأمان الصارمة
   const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER' || !user?.uid) return null;
 
     const baseCol = collection(firestore, 'complaints');
     
     // الأقسام الرقابية التي تملك حق الرؤية الشاملة
     const normalizedUserDept = normalizeDept(userProfile.department || '');
     const isControlCenter = 
-      userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
       userProfile.role === 'TOP_MANAGEMENT' ||
       normalizedUserDept === 'customer_service' || 
-      normalizedUserDept === 'call_center';
+      normalizedUserDept === 'call_center' ||
+      !!userProfile.isDeveloper;
 
     if (isControlCenter) {
       return query(baseCol);
     } else {
-      // للموظف الفني: التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
-      return query(baseCol, where('assignedDepartment', '==', normalizedUserDept));
+      /**
+       * للموظف الفني: رؤية البلاغات التي في عهدة قسمه حالياً
+       * بالإضافة إلى البلاغات التي هو جزء من طاقم عملها (المنشئ أو المشارك)
+       * لضمان بقاء البلاغ ظاهراً له حتى بعد التحويل لغرض المتابعة
+       */
+      return query(
+        baseCol, 
+        or(
+          where('assignedDepartment', '==', normalizedUserDept),
+          where('involvedStaff', 'array-contains', user.uid)
+        )
+      );
     }
-  }, [firestore, userProfile, normalizeDept]);
+  }, [firestore, userProfile, user?.uid, normalizeDept]);
 
   const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 

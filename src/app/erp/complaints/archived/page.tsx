@@ -2,8 +2,8 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, or } from 'firebase/firestore';
 import { ComplaintsHeader } from '../_components/complaints-header';
 import { FiltersBar } from '../_components/filters-bar';
 import { DataTable } from '../_components/data-table';
@@ -12,6 +12,7 @@ import { useERP } from '@/context/erp-context';
 
 export default function ArchivedComplaints() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const { userProfile, lang, normalizeDept } = useERP();
   const isRtl = lang === 'ar';
   
@@ -23,23 +24,33 @@ export default function ArchivedComplaints() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const archivedQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER') return null;
+    if (!firestore || !userProfile || userProfile.role === 'CUSTOMER' || !user?.uid) return null;
     
     const baseCol = collection(firestore, 'complaints');
+    const normalizedUserDept = normalizeDept(userProfile.department || '');
+    
     const isControlCenter = 
       userProfile.isDeveloper || 
       userProfile.role === 'ADMIN' || 
-      userProfile.role === 'MANAGER' ||
-      userProfile.department === 'customer_service' || 
-      userProfile.department === 'call_center';
+      userProfile.role === 'TOP_MANAGEMENT' ||
+      normalizedUserDept === 'customer_service' || 
+      normalizedUserDept === 'call_center';
 
     if (isControlCenter) {
       return query(baseCol);
     } else {
-      const userDeptNormalized = normalizeDept(userProfile.department || '');
-      return query(baseCol, where('assignedDepartment', '==', userDeptNormalized));
+      /**
+       * رؤية الأرشيف الخاص بالقسم + ما شارك به الموظف شخصياً
+       */
+      return query(
+        baseCol, 
+        or(
+          where('assignedDepartment', '==', normalizedUserDept),
+          where('involvedStaff', 'array-contains', user.uid)
+        )
+      );
     }
-  }, [firestore, userProfile, normalizeDept]);
+  }, [firestore, userProfile, user?.uid, normalizeDept]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 
