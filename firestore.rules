@@ -55,8 +55,8 @@ service cloud.firestore {
     match /complaints/{complaintId} {
       
       function isValidStatusTransition() {
-        // إذا كان إنشاءً جديداً، لا يوجد مستند قديم للمقارنة، نسمح بالعملية
-        if (resource == null) return true;
+        // إذا كانت العملية هي إنشاء، لا يوجد مستند قديم للمقارنة، نسمح بها
+        if (request.method == 'create') return true;
 
         let oldStatus = resource.data.status;
         let newStatus = request.resource.data.status;
