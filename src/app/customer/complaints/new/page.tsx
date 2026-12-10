@@ -30,7 +30,7 @@ export default function NewComplaint() {
   const router = useRouter();
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang } = useCustomer();
+  const { t, lang, userProfile } = useCustomer();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -109,7 +109,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار
+      // 1. فحص التكرار (Anti-Spam)
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -131,7 +131,7 @@ export default function NewComplaint() {
         }
       }
 
-      // 2. تحليل الأولوية
+      // 2. تحليل الأولوية التلقائي
       let finalPriority = 'MEDIUM';
       const descLower = description.toLowerCase();
       const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost'];
@@ -148,12 +148,12 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 3. التأسيس
+      // 3. التأسيس الأولي (التوجيه لخدمة العملاء دائماً كمحطة أولى)
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
-        customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
-        customerPhone: profile?.phone || user.phoneNumber || '',
+        customerName: userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
+        customerPhone: userProfile?.phone || user.phoneNumber || '',
         categoryId: 'general-inquiry', 
         typeId: 'inq-other',
         status: 'NEW',
@@ -170,7 +170,7 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. إرسال إشعار عام لخدمة العملاء (إشعار عام للقسم)
+      // 4. إرسال إشعار عام لخدمة العملاء
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: 'customer_service',
         titleAr: `بلاغ وارد جديد: ${tempId}`,
@@ -183,7 +183,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp()
       });
 
-      // 5. رد الذكاء الاصطناعي
+      // 5. رد وصال الذكي الفوري من الواجهة لضمان السرعة
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -202,7 +202,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل برد الذكاء الاصطناعي
+        // إرسال إشعار للعميل برد وصال الذكي
         await addDoc(collection(firestore, 'notifications'), {
           userId: user.uid,
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
@@ -235,7 +235,12 @@ export default function NewComplaint() {
           <div className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-2xl border border-green-500/20 bg-green-500/5">
              <Check className="w-10 h-10 text-green-500" />
           </div>
-          <h1 className="text-xl font-black text-foreground">{t('success_msg_title')}</h1>
+          <div className="space-y-2">
+            <h1 className="text-xl font-black text-foreground">{t('success_msg_title')}</h1>
+            <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-4 opacity-80">
+              {t('success_msg_desc')}
+            </p>
+          </div>
         </div>
         <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-xl overflow-hidden border-t-4 border-t-primary">
           <CardContent className="p-6 flex flex-col gap-2">
@@ -262,19 +267,19 @@ export default function NewComplaint() {
         <div className="bg-card/80 backdrop-blur-md p-5 rounded-2xl border border-primary/5 space-y-6 shadow-sm">
           <div className="p-3 bg-primary/5 rounded-xl flex items-center gap-4 border border-primary/10">
             <Avatar className="w-12 h-12 rounded-xl border-2 border-background shadow-md">
-              <AvatarImage src={profile?.photoURL} className="object-cover" />
+              <AvatarImage src={userProfile?.photoURL} className="object-cover" />
               <AvatarFallback className="bg-premium-gradient text-white text-base font-black">
-                {profile?.name?.charAt(0) || <User className="w-6 h-6" />}
+                {userProfile?.name?.charAt(0) || <User className="w-6 h-6" />}
               </AvatarFallback>
             </Avatar>
             <div className={cn("flex flex-col flex-1 min-w-0 gap-0.5", isRtl ? "text-right" : "text-left")}>
               <div className={cn("flex items-center gap-1.5", isRtl ? "flex-row" : "flex-row-reverse justify-end")}>
-                <span className="text-[14px] font-black text-foreground truncate">{profile?.name || '...'}</span>
-                {profile?.verified && (
+                <span className="text-[14px] font-black text-foreground truncate">{userProfile?.name || '...'}</span>
+                {userProfile?.verified && (
                   <ShieldCheck className="w-4 h-4 text-blue-500 fill-blue-500/10 shadow-sm" />
                 )}
               </div>
-              <span className="text-[11px] font-bold text-muted-foreground opacity-80" dir="ltr">{profile?.phone || '...'}</span>
+              <span className="text-[11px] font-bold text-muted-foreground opacity-80" dir="ltr">{userProfile?.phone || '...'}</span>
             </div>
           </div>
           <div className="space-y-2">
