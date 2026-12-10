@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -26,7 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, writeBatch, where, or } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch, where, or, and } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -47,34 +46,43 @@ export default function StaffNotificationsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
-  // Precision Permissions based on 18-interface matrix
   const canUpdateGlobal = hasPermission('staff_notifications', 'u');
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // جلب كافة التنبيهات مع استعلام متوافق مع قواعد الحماية الصارمة
+  /**
+   * استعلام التنبيهات المحدث:
+   * 1. المدير العام والمسؤولون يرون كل شيء.
+   * 2. مدير القسم يرى كافة تنبيهات قسمه.
+   * 3. الموظف يرى تنبيهاته الشخصية + التنبيهات العامة للقسم التي لم تُسند لأحد.
+   */
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || !userProfile) return null;
     
     const base = collection(firestore, 'notifications');
     const role = userProfile.role;
+    const dept = normalizeDept(userProfile.department || '');
     
-    // 1. للمديرين: يسمح بجلب الكل
+    // الإدارة العليا والديفرلوبر: رؤية شاملة
     if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base);
     }
     
-    // 2. للموظفين: يجب تحديد الاستعلام لضمان قبول الطلب من Firestore Security Rules
-    const dept = normalizeDept(userProfile.department || '');
-    return query(
-      base, 
-      or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', dept)
-      )
-    );
+    // مدير القسم: رؤية كافة تنبيهات قسمه + تنبيهاته الشخصية
+    if (role === 'MANAGER') {
+      return query(base, or(
+        where('targetDepartment', '==', dept),
+        where('userId', '==', user.uid)
+      ));
+    }
+    
+    // الموظف العادي: تنبيهاته الشخصية + تنبيهات القسم العامة فقط
+    return query(base, or(
+      where('userId', '==', user.uid),
+      where('targetDepartment', '==', dept)
+    ));
   }, [firestore, user?.uid, userProfile, normalizeDept]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
@@ -84,6 +92,9 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
+        // فلترة إضافية في الذاكرة لضمان أن الموظف لا يرى تنبيهات زملائه الشخصية إذا كانت موجهة لمستخدم آخر
+        if (n.userId && n.userId !== user?.uid && userProfile?.role === 'EMPLOYEE') return false;
+
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
@@ -97,27 +108,21 @@ export default function StaffNotificationsPage() {
         const dateB = b.createdAt?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawNotifications, searchQuery, typeFilter, isRtl]);
+  }, [rawNotifications, searchQuery, typeFilter, isRtl, user?.uid, userProfile]);
 
   const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
-    
-    // الموظف يمكنه دائماً قراءة تنبيهاته الفردية أو الخاصة بقسمه
     if (!isRead) {
       const ref = doc(firestore, 'notifications', id);
-      updateDoc(ref, { isRead: true }).catch(err => {
-        console.warn("Update Read Status Failed:", err.message);
-      });
+      updateDoc(ref, { isRead: true }).catch(() => {});
     }
-    
     if (complaintId) {
       router.push(`/erp/complaints/${complaintId}`);
     }
   };
 
   const handleMarkAllRead = async () => {
-    if (!canUpdateGlobal) return;
-    if (!firestore || !notifications) return;
+    if (!canUpdateGlobal || !firestore || !notifications) return;
     const batch = writeBatch(firestore);
     notifications.forEach(n => {
       if (!n.isRead) batch.update(doc(firestore, 'notifications', n.id), { isRead: true });
@@ -164,10 +169,10 @@ export default function StaffNotificationsPage() {
 
   const typeOptions = [
     { value: 'all', label: t('all_types') },
-    { value: 'SYSTEM', label: t('not_found' as any) }, 
     { value: 'MESSAGE', label: t('notif_customer_reply') },
     { value: 'TRANSFER', label: t('notif_dept_transfer') },
     { value: 'STATUS', label: t('notif_status_update') },
+    { value: 'SECURITY', label: t('notif_security_alert') },
   ];
 
   if (!mounted) return <div className="flex flex-col items-center justify-center h-[50vh] opacity-30"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;

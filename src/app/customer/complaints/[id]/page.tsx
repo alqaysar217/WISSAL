@@ -1,10 +1,9 @@
-
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, collection, query, orderBy, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
@@ -50,8 +49,6 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  
-  // فك الوعود لـ Next.js 15
   const resolvedParams = React.use(params);
   const complaintId = resolvedParams.id;
   
@@ -98,7 +95,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   }, [filteredEvents]);
 
-  // --- إصلاح دوال المرفقات ---
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 4) {
@@ -126,7 +122,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   };
 
   const handleSend = async () => {
-    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore) return;
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore || !complaint) return;
     
     setIsSending(true);
     const base64List = replyAttachments.map(a => a.base64);
@@ -142,8 +138,22 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
       createdAt: serverTimestamp(),
     };
 
-    addDocumentNonBlocking(collection(firestore, 'complaints', complaintId, 'events'), eventData);
+    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
+    // إرسال إشعار للموظف المسؤول (أو قسم خدمة العملاء حصراً كما طلب العميل)
+    await addDoc(collection(firestore, 'notifications'), {
+      userId: complaint.assignedTo || null, // إذا كان مستلماً يصله هو فقط
+      targetDepartment: complaint.assignedTo ? null : 'customer_service', // إذا لم يكن مستلماً يروح للقسم العام
+      titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
+      titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
+      bodyAr: msgInput.substring(0, 50) + '...',
+      bodyEn: msgInput.substring(0, 50) + '...',
+      type: 'MESSAGE',
+      complaintId: complaintId,
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
+
     setMsgInput('');
     setReplyAttachments([]);
     setIsSending(false);

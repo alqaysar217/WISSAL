@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect, use } from 'react';
@@ -99,21 +98,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const [msgInput, setMsgInput] = useState('');
   const [isInternalMode, setIsInternalMode] = useState(true); 
   const [isTransferOpen, setIsTransferOpen] = useState(false);
-  const [isHandoverOpen, setIsHandoverOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
   const [selectedDept, setSelectedDept] = useState('');
   const [transferReason, setTransferReason] = useState('');
-  const [selectedStaffToHandover, setSelectedStaffToHandover] = useState<any>(null);
-  const [staffSearchTerm, setStaffSearchTerm] = useState('');
-  const [deptStaff, setDeptStaff] = useState<any[]>([]);
-  const [isFetchingStaff, setIsFetchingStaff] = useState(false);
 
   const [isSending, setIsSending] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [isHandingOver, setIsHandingOver] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
 
   const canUpdate = hasPermission('all_complaints', 'u');
@@ -146,7 +137,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   }, [filteredEvents]);
 
   const handleSendMessage = async () => {
-    if (!canUpdate || isSending || !msgInput.trim()) return;
+    if (!canUpdate || isSending || !msgInput.trim() || !complaint) return;
     setIsSending(true);
     try {
       const base64List = replyAttachments.map(a => a.base64);
@@ -160,12 +151,85 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         attachments: base64List,
         createdAt: serverTimestamp(),
       });
+
+      // منطق التنبيهات المحدث حسب طلب العميل
+      if (isInternalMode) {
+        // رسالة داخلية: الموظف يراسل موظفاً آخر
+        const isSenderCS = userProfile.department === 'customer_service' || userProfile.department === 'call_center';
+        
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.assignedTo || null, // التوجيه للموظف المستلم حصراً
+          targetDepartment: complaint.assignedTo ? null : (isSenderCS ? complaint.assignedDepartment : 'customer_service'), // التوجيه للقسم إذا لم يكن هناك استلام
+          titleAr: `ملاحظة داخلية جديدة: ${complaint.referenceNumber}`,
+          titleEn: `New Internal Note: ${complaint.referenceNumber}`,
+          bodyAr: `قام الموظف ${userProfile.name} بإضافة ملاحظة داخلية.`,
+          bodyEn: `Staff ${userProfile.name} added an internal note.`,
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // رسالة خارجية: الموظف يراسل العميل
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          titleAr: `رد جديد من بنك بن دول: ${complaint.referenceNumber}`,
+          titleEn: `New Reply from Bank: ${complaint.referenceNumber}`,
+          bodyAr: msgInput.substring(0, 50) + '...',
+          bodyEn: msgInput.substring(0, 50) + '...',
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      }
+
       setMsgInput('');
       setReplyAttachments([]);
     } catch (e) {
       toast({ variant: "destructive", title: "Error sending message" });
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleTransfer = async () => {
+    if (!selectedDept || !complaint) return;
+    try {
+      await updateDoc(doc(firestore, 'complaints', complaintId), {
+        assignedDepartment: selectedDept,
+        assignedTo: null, // إعادة تعيين الاستلام ليكون متاحاً للقسم الجديد
+        status: 'TRANSFERRED',
+        updatedAt: serverTimestamp()
+      });
+
+      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
+        type: 'TRANSFER',
+        actorId: userProfile.uid,
+        actorName: userProfile.name,
+        actorType: 'EMPLOYEE',
+        descriptionAr: `تم تحويل البلاغ إلى قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
+        descriptionEn: `Transferred to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
+        createdAt: serverTimestamp(),
+      });
+
+      // إشعار عام للقسم الجديد
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: selectedDept,
+        titleAr: `بلاغ محول لقسمكم: ${complaint.referenceNumber}`,
+        titleEn: `Complaint Transferred to Dept: ${complaint.referenceNumber}`,
+        bodyAr: `قام الموظف ${userProfile.name} بتحويل بلاغ بانتظار استلامكم للمسؤولية.`,
+        bodyEn: `Staff ${userProfile.name} transferred a complaint to your dept.`,
+        type: 'TRANSFER',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+
+      setIsTransferOpen(false);
+      toast({ variant: "success", title: isRtl ? 'تم التحويل' : 'Transferred' });
+    } catch (e) {
+       toast({ variant: "destructive", title: "Transfer Failed" });
     }
   };
 
@@ -200,7 +264,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 font-bold">
                  <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2"><ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}</DropdownMenuItem>
-                 <DropdownMenuItem onClick={() => updateStatusTransaction(firestore, complaintId, userProfile.uid, userProfile.name, 'SOLVED', 'تم الحل', 'Solved')} className="gap-2 text-green-600"><CheckCircle2 className="w-4 h-4" /> {t('status_solved')}</DropdownMenuItem>
+                 <DropdownMenuItem onClick={() => updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم الحل', 'Solved')} className="gap-2 text-green-600"><CheckCircle2 className="w-4 h-4" /> {t('status_solved')}</DropdownMenuItem>
                  <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="gap-2 text-destructive"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
               </DropdownMenuContent>
            </DropdownMenu>
@@ -275,6 +339,33 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
            </div>
         </div>
       </div>
+
+      <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
+        <DialogContent dir={isRtl ? 'rtl' : 'ltr'}>
+          <DialogHeader><DialogTitle>تحويل البلاغ لقسم مختص</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-4">
+             <div className="space-y-2">
+                <Label>اختر القسم</Label>
+                <Select value={selectedDept} onValueChange={setSelectedDept}>
+                   <SelectTrigger><SelectValue placeholder="اختر القسم..." /></SelectTrigger>
+                   <SelectContent>
+                      {allRealDepts.filter(d => !['customer_service', 'call_center'].includes(d.id)).map(d => (
+                        <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
+                      ))}
+                   </SelectContent>
+                </Select>
+             </div>
+             <div className="space-y-2">
+                <Label>سبب التحويل</Label>
+                <Textarea value={transferReason} onChange={e => setTransferReason(e.target.value)} placeholder="اكتب سبباً مختصراً للتحويل..." />
+             </div>
+          </div>
+          <DialogFooter>
+             <Button variant="ghost" onClick={() => setIsTransferOpen(false)}>إلغاء</Button>
+             <Button onClick={handleTransfer} disabled={!selectedDept}>تحويل الآن</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

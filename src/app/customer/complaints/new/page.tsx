@@ -1,10 +1,9 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, onSnapshot, query, where, getDocs, limit, orderBy, addDoc, updateDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, getDocs, query, where, orderBy, limit, addDoc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -85,18 +84,14 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // وظيفة جلب السياق المعرفي والأسئلة الشائعة من قاعدة البيانات الحقيقية
   const getKnowledgeContext = async () => {
     if (!firestore) return "";
     let ctx = "قاعدة المعرفة والأسئلة الشائعة الموثقة:\n";
     try {
-      // 1. جلب سياسات البنك العامة
       const kSnap = await getDocs(query(collection(firestore, 'settings'), where('__name__', '==', 'knowledge')));
       if (!kSnap.empty) {
         ctx += `[نصوص السياسات]:\n${kSnap.docs[0].data().sourceText}\n\n`;
       }
-      
-      // 2. جلب الأسئلة الشائعة النشطة
       const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
       ctx += `[الأسئلة الشائعة]:\n`;
       fSnap.forEach(d => {
@@ -114,7 +109,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار لمنع السبام (مهم جداً)
+      // 1. فحص التكرار
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -136,17 +131,14 @@ export default function NewComplaint() {
         }
       }
 
-      // 2. تحديد الأولوية ديناميكياً بناءً على الكلمات المفتاحية
+      // 2. تحليل الأولوية
       let finalPriority = 'MEDIUM';
       const descLower = description.toLowerCase();
       const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost'];
       const highKeywords = ['رصيد', 'مبلغ', 'خصم', 'حوالة', 'تحويل', 'balance', 'deduction', 'transfer'];
 
-      if (criticalKeywords.some(k => descLower.includes(k))) {
-        finalPriority = 'CRITICAL';
-      } else if (highKeywords.some(k => descLower.includes(k))) {
-        finalPriority = 'HIGH';
-      }
+      if (criticalKeywords.some(k => descLower.includes(k))) finalPriority = 'CRITICAL';
+      else if (highKeywords.some(k => descLower.includes(k))) finalPriority = 'HIGH';
 
       const base64Attachments = attachments.map(a => a.base64);
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -156,7 +148,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 3. التأسيس الأولي للبلاغ - التوجيه دائماً لخدمة العملاء
+      // 3. التأسيس
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -169,7 +161,7 @@ export default function NewComplaint() {
         description: description.trim(),
         dynamicFields: {},
         attachments: base64Attachments,
-        assignedDepartment: 'customer_service', // التوجيه الافتراضي الموحد
+        assignedDepartment: 'customer_service',
         involvedStaff: [],
         entryChannel: 'APP',
         createdAt: serverTimestamp(),
@@ -178,15 +170,28 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. تشغيل رد "وصال الذكي" بناءً على قاعدة المعرفة
+      // 4. إرسال إشعار عام لخدمة العملاء (إشعار عام للقسم)
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: 'customer_service',
+        titleAr: `بلاغ وارد جديد: ${tempId}`,
+        titleEn: `New Complaint Received: ${tempId}`,
+        bodyAr: `قام العميل بتقديم بلاغ جديد بانتظار المراجعة والفرز.`,
+        bodyEn: `A customer submitted a new complaint pending review.`,
+        type: 'STATUS',
+        complaintId: cid,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+
+      // 5. رد الذكاء الاصطناعي
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
         bankContext: bankContext
       });
 
-      // 5. تسجيل رد الذكاء الاصطناعي في سجل الأحداث
       if (aiResponse.response) {
+        // إضافة الرد في التايم لاين
         await addDoc(collection(firestore, 'complaints', cid, 'events'), {
           type: 'MESSAGE',
           actorId: 'wissal-ai',
@@ -195,6 +200,19 @@ export default function NewComplaint() {
           descriptionAr: aiResponse.response,
           descriptionEn: aiResponse.response,
           createdAt: serverTimestamp(),
+        });
+
+        // إرسال إشعار للعميل برد الذكاء الاصطناعي
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: user.uid,
+          titleAr: `وصال الذكي: رد فوري على بلاغك`,
+          titleEn: `Wissal AI: Instant Reply`,
+          bodyAr: aiResponse.response.substring(0, 100) + '...',
+          bodyEn: aiResponse.response.substring(0, 100) + '...',
+          type: 'MESSAGE',
+          complaintId: cid,
+          isRead: false,
+          createdAt: serverTimestamp()
         });
       }
 
@@ -213,33 +231,21 @@ export default function NewComplaint() {
     return (
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-8 animate-in fade-in duration-700">
         <div className="bg-hex-pattern" />
-        
         <div className="mt-12 flex flex-col items-center gap-6">
           <div className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-2xl border border-green-500/20 bg-green-500/5">
              <Check className="w-10 h-10 text-green-500" />
           </div>
           <h1 className="text-xl font-black text-foreground">{t('success_msg_title')}</h1>
         </div>
-
         <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-xl overflow-hidden border-t-4 border-t-primary">
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
-            <span className="text-2xl font-black tracking-tighter text-primary">
-              {displayRef}
-            </span>
+            <span className="text-2xl font-black tracking-tighter text-primary">{displayRef}</span>
           </CardContent>
         </Card>
-
         <div className="flex flex-col w-full gap-3 mt-auto mb-8">
-          <Button 
-            className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-xl shadow-primary/20 text-white"
-            onClick={() => router.push(`/customer/complaints/${newDocId}`)}
-          >
-            {t('follow_up_btn')}
-          </Button>
-          <Button variant="ghost" className="w-full h-12 rounded-xl font-bold text-muted-foreground" onClick={() => router.push('/customer')}>
-            {t('back_home_btn')}
-          </Button>
+          <Button className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-xl shadow-primary/20 text-white" onClick={() => router.push(`/customer/complaints/${newDocId}`)}>{t('follow_up_btn')}</Button>
+          <Button variant="ghost" className="w-full h-12 rounded-xl font-bold text-muted-foreground" onClick={() => router.push('/customer')}>{t('back_home_btn')}</Button>
         </div>
       </div>
     );
@@ -252,7 +258,6 @@ export default function NewComplaint() {
         <h1 className="text-2xl font-black text-foreground tracking-tight">{t('new_complaint_title')}</h1>
         <p className="text-[11px] text-muted-foreground font-medium">{t('fill_data_accurately')}</p>
       </div>
-      
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-md p-5 rounded-2xl border border-primary/5 space-y-6 shadow-sm">
           <div className="p-3 bg-primary/5 rounded-xl flex items-center gap-4 border border-primary/10">
@@ -267,38 +272,18 @@ export default function NewComplaint() {
               <span className="text-[10px] font-bold text-muted-foreground ltr">{profile?.phone || '...'}</span>
             </div>
           </div>
-
           <div className="space-y-2">
             <Label className="text-[10px] font-black uppercase text-muted-foreground px-1">{t('problem_description_label')}</Label>
-            <Textarea 
-              className="min-h-[180px] text-xs font-medium bg-muted/20 border-none rounded-xl focus-visible:ring-primary/20 shadow-inner" 
-              placeholder={t('description_detail_placeholder')} 
-              value={description} 
-              onChange={(e) => setDescription(e.target.value)} 
-              disabled={isSubmitting} 
-            />
+            <Textarea className="min-h-[180px] text-xs font-medium bg-muted/20 border-none rounded-xl focus-visible:ring-primary/20 shadow-inner" placeholder={t('description_detail_placeholder')} value={description} onChange={(e) => setDescription(e.target.value)} disabled={isSubmitting} />
           </div>
         </div>
-        
         <div className="space-y-3 px-1">
           <Label className="text-[10px] font-black uppercase text-muted-foreground flex items-center gap-2"> {t('attachments_label')}</Label>
-          <button 
-            type="button"
-            onClick={() => fileInputRef.current?.click()} 
-            disabled={isProcessingFiles || isSubmitting} 
-            className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/10 rounded-2xl gap-2 hover:bg-primary/5 transition-all disabled:opacity-50"
-          >
-            {isProcessingFiles ? (
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            ) : (
-              <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center">
-                <Camera className="w-6 h-6 text-primary" />
-              </div>
-            )}
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isProcessingFiles || isSubmitting} className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/10 rounded-2xl gap-2 hover:bg-primary/5 transition-all disabled:opacity-50">
+            {isProcessingFiles ? <Loader2 className="w-8 h-8 animate-spin text-primary" /> : <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center"><Camera className="w-6 h-6 text-primary" /></div>}
             <span className="text-xs font-black text-foreground">{t('upload_files_title')}</span>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
           </button>
-          
           {attachments.length > 0 && (
             <div className="grid grid-cols-3 gap-3">
               {attachments.map((a) => (
@@ -310,13 +295,8 @@ export default function NewComplaint() {
             </div>
           )}
         </div>
-        
         <div className="pt-4 px-1">
-          <Button 
-            className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-2xl shadow-primary/20 text-white" 
-            onClick={handleSubmit} 
-            disabled={isSubmitting || isProcessingFiles || !description.trim()}
-          >
+          <Button className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-2xl shadow-primary/20 text-white" onClick={handleSubmit} disabled={isSubmitting || isProcessingFiles || !description.trim()}>
             {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : t('submit_btn')}
           </Button>
           <div className="flex items-start gap-2 mt-5 opacity-60 px-2">

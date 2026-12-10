@@ -1,4 +1,3 @@
-
 'use client';
     
 import {
@@ -21,8 +20,34 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
+ * وظيفة إرسال تنبيه موحد - المحرك المركزي
+ */
+export async function sendNotification(
+  db: Firestore, 
+  params: {
+    userId?: string; // لموظف محدد
+    targetDepartment?: string; // لقسم كامل (بلاغات غير مستلمة)
+    titleAr: string;
+    titleEn: string;
+    bodyAr: string;
+    bodyEn: string;
+    type: 'STATUS' | 'MESSAGE' | 'SYSTEM' | 'SECURITY' | 'SUCCESS' | 'TRANSFER';
+    complaintId?: string;
+  }
+) {
+  try {
+    await addDoc(collection(db, 'notifications'), {
+      ...params,
+      isRead: false,
+      createdAt: serverTimestamp()
+    });
+  } catch (e) {
+    console.warn("Notification Failed:", e);
+  }
+}
+
+/**
  * وظيفة توليد الرقم المرجعي المتسلسل (WD-YYYY-XXXX)
- * تضمن هذه الوظيفة عدم تكرار الرقم المرجعي تحت أي ظرف باستخدام Transactions
  */
 export async function generateSequentialReference(db: Firestore): Promise<string> {
   const counterRef = doc(db, 'settings', 'counters');
@@ -59,7 +84,6 @@ export async function generateSequentialReference(db: Firestore): Promise<string
 
 /**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
- * النزاهة الإجرائية: يمنع استلام نفس البلاغ من قبل موظفين في نفس الوقت
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -77,7 +101,6 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      // التحقق من عدم وجود مالك حالي قبل التنفيذ
       if (data.assignedTo) {
         throw "Already assigned to another staff!";
       }
@@ -94,27 +117,24 @@ export async function takeOwnershipTransaction(
         actorId: userId,
         actorName: userName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه (نظام المعاملات الذرية)`,
-        descriptionEn: `Taking ownership (Atomic Transaction Verified)`,
+        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه`,
+        descriptionEn: `Taking ownership for processing`,
         createdAt: serverTimestamp(),
-        metadata: { status: 'IN_PROGRESS', assignedTo: userId }
       });
     });
     return { success: true };
   } catch (e) {
-    console.error("Transaction failed: ", e);
     return { success: false, error: e };
   }
 }
 
 /**
- * تحديث حالة البلاغ كمعاملة ذرية
+ * تحديث حالة البلاغ كمعاملة ذرية مع إرسال التنبيهات المناسبة
  */
 export async function updateStatusTransaction(
   db: Firestore,
   complaintId: string,
-  userId: string,
-  userName: string,
+  actor: { uid: string, name: string, role: string, department: string },
   newStatus: string,
   labelAr: string,
   labelEn: string
@@ -124,6 +144,10 @@ export async function updateStatusTransaction(
 
   try {
     await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(complaintRef);
+      if (!snap.exists()) return;
+      const complaint = snap.data();
+
       transaction.update(complaintRef, {
         status: newStatus,
         updatedAt: serverTimestamp()
@@ -131,14 +155,46 @@ export async function updateStatusTransaction(
 
       transaction.set(eventRef, {
         type: 'STATUS_CHANGE',
-        actorId: userId,
-        actorName: userName,
+        actorId: actor.uid,
+        actorName: actor.name,
         actorType: 'EMPLOYEE',
         descriptionAr: labelAr,
         descriptionEn: labelEn,
         createdAt: serverTimestamp(),
-        metadata: { status: newStatus }
       });
+
+      // منطق التنبيهات الذكي
+      if (actor.department === 'customer_service' || actor.department === 'call_center') {
+        // تنبيه للعميل إذا كان المحدث هو خدمة العملاء
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          userId: complaint.customerId,
+          titleAr: `تحديث في حالة بلاغك: ${complaint.referenceNumber}`,
+          titleEn: `Update on your ticket: ${complaint.referenceNumber}`,
+          bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
+          bodyEn: `Your ticket status changed to: ${labelEn}`,
+          type: 'STATUS',
+          complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // تنبيه لموظف خدمة العملاء إذا كان المحدث هو قسم فني
+        const targetStaff = complaint.involvedStaff?.find((id: string) => id !== actor.uid); // البحث عن موظف CS
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          userId: targetStaff || null,
+          targetDepartment: targetStaff ? null : 'customer_service',
+          titleAr: `تحديث فني: ${complaint.referenceNumber}`,
+          titleEn: `Technical Update: ${complaint.referenceNumber}`,
+          bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${labelAr}`,
+          bodyEn: `Technical department changed status to: ${labelEn}`,
+          type: 'STATUS',
+          complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      }
     });
     return { success: true };
   } catch (e) {
@@ -147,7 +203,7 @@ export async function updateStatusTransaction(
 }
 
 /**
- * تسجيل حدث في سجل الرقابة (Append-only Audit Log)
+ * تسجيل حدث في سجل الرقابة
  */
 export function logAuditAction(
   db: Firestore, 
@@ -173,8 +229,7 @@ export function logAuditAction(
 }
 
 /**
- * نقل مستند إلى سلة المحذوفات كعملية ذرية (Atomic Transaction)
- * يضمن الحذف فقط في حال نجاح النسخ الاحتياطي وتوثيق الرقابة
+ * نقل مستند إلى سلة المحذوفات
  */
 export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
   try {
@@ -185,10 +240,8 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
       const originalData = snap.data();
       const originalPath = docRef.path;
       
-      // 1. إنشاء مرجع للمستند الجديد في السلة (Firestore Auto ID)
       const trashRef = doc(collection(db, 'trash'));
       
-      // 2. كتابة البيانات في السلة
       transaction.set(trashRef, {
         originalData,
         originalPath,
@@ -199,7 +252,6 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
         reason
       });
 
-      // 3. توثيق العملية في سجل الرقابة (عبر تفعيل الحدث)
       const auditRef = doc(collection(db, 'auditLogs'));
       transaction.set(auditRef, {
         actorId: actor.uid,
@@ -211,12 +263,11 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
         createdAt: serverTimestamp()
       });
 
-      // 4. حذف الأصل بشكل قطعي
       transaction.delete(docRef);
     });
   } catch (error: any) {
     console.error("Atomic Move to Trash Failed:", error);
-    throw new Error(error.code === 'unavailable' ? 'NETWORK_ERROR' : 'TRANSACTION_ERROR');
+    throw new Error('TRANSACTION_ERROR');
   }
 }
 
@@ -233,36 +284,24 @@ function handleGenericError(error: any, docPath: string, operation: any, data?: 
         requestResourceData: data,
       })
     );
-  } else if (error.code === 'unavailable' || error.message?.includes('network')) {
-    // يمكن تفعيل قناة بث لأخطاء الشبكة هنا في المستقبل
-    console.warn("Wissal Connection Warning:", error.message);
   }
 }
 
-/**
- * Initiates a setDoc operation for a document reference.
- */
 export function setDocumentNonBlocking(docRef: DocumentReference, data: any, options: SetOptions) {
   setDoc(docRef, data, options).catch(error => {
     handleGenericError(error, docRef.path, options && 'merge' in options ? 'update' : 'create', data);
   });
 }
 
-/**
- * Initiates an addDoc operation for a collection reference.
- */
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
   const promise = addDoc(colRef, data)
     .catch(error => {
       handleGenericError(error, colRef.path, 'create', data);
-      throw error; // السماح للواجهة بالتقاط الخطأ
+      throw error;
     });
   return promise;
 }
 
-/**
- * Initiates an updateDoc operation for a document reference.
- */
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data)
     .catch(error => {
@@ -270,9 +309,6 @@ export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) 
     });
 }
 
-/**
- * Initiates a deleteDoc operation for a document reference (Permanent).
- */
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
   deleteDoc(docRef)
     .catch(error => {
