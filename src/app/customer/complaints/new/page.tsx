@@ -85,18 +85,26 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
-  // وظيفة جلب السياق المعرفي للتجربة المباشرة
+  // وظيفة جلب السياق المعرفي والأسئلة الشائعة من قاعدة البيانات الحقيقية
   const getKnowledgeContext = async () => {
     if (!firestore) return "";
-    let ctx = "";
+    let ctx = "قاعدة المعرفة والأسئلة الشائعة الموثقة:\n";
     try {
-      const kSnap = await getDocs(doc(firestore, 'settings', 'knowledge') as any);
-      if (kSnap.exists()) ctx += kSnap.data().sourceText + "\n";
+      // 1. جلب سياسات البنك العامة
+      const kSnap = await getDocs(query(collection(firestore, 'settings'), where('__name__', '==', 'knowledge')));
+      if (!kSnap.empty) {
+        ctx += `[نصوص السياسات]:\n${kSnap.docs[0].data().sourceText}\n\n`;
+      }
+      
+      // 2. جلب الأسئلة الشائعة النشطة
       const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
+      ctx += `[الأسئلة الشائعة]:\n`;
       fSnap.forEach(d => {
-        ctx += `س: ${d.data().question}\nج: ${d.data().answer}\n`;
+        ctx += `- س: ${d.data().question}\n  ج: ${d.data().answer}\n`;
       });
-    } catch (e) {}
+    } catch (e) {
+      console.warn("Wissal Knowledge Fetch Warning:", e);
+    }
     return ctx;
   };
 
@@ -106,7 +114,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار
+      // 1. فحص التكرار لمنع السبام (مهم جداً)
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -121,11 +129,23 @@ export default function NewComplaint() {
           toast({ 
             variant: "destructive", 
             title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You already sent this complaint." 
+            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل منذ قليل." : "You already sent this complaint." 
           });
           setIsSubmitting(false);
           return;
         }
+      }
+
+      // 2. تحديد الأولوية ديناميكياً بناءً على الكلمات المفتاحية
+      let finalPriority = 'MEDIUM';
+      const descLower = description.toLowerCase();
+      const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost'];
+      const highKeywords = ['رصيد', 'مبلغ', 'خصم', 'حوالة', 'تحويل', 'balance', 'deduction', 'transfer'];
+
+      if (criticalKeywords.some(k => descLower.includes(k))) {
+        finalPriority = 'CRITICAL';
+      } else if (highKeywords.some(k => descLower.includes(k))) {
+        finalPriority = 'HIGH';
       }
 
       const base64Attachments = attachments.map(a => a.base64);
@@ -136,6 +156,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
+      // 3. التأسيس الأولي للبلاغ - التوجيه دائماً لخدمة العملاء
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -144,11 +165,11 @@ export default function NewComplaint() {
         categoryId: 'general-inquiry', 
         typeId: 'inq-other',
         status: 'NEW',
-        priority: 'MEDIUM',
+        priority: finalPriority,
         description: description.trim(),
         dynamicFields: {},
         attachments: base64Attachments,
-        assignedDepartment: 'customer_service',
+        assignedDepartment: 'customer_service', // التوجيه الافتراضي الموحد
         involvedStaff: [],
         entryChannel: 'APP',
         createdAt: serverTimestamp(),
@@ -157,26 +178,15 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 2. تشغيل الرد الذكي المباشر (للتجربة لضمان عمل الرد)
+      // 4. تشغيل رد "وصال الذكي" بناءً على قاعدة المعرفة
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
-        bankContext
+        bankContext: bankContext
       });
 
+      // 5. تسجيل رد الذكاء الاصطناعي في سجل الأحداث
       if (aiResponse.response) {
-        // تحديد الأولوية بناءً على التحليل
-        let suggestedPriority = 'MEDIUM';
-        const desc = description.toLowerCase();
-        if (desc.includes('سرقة') || desc.includes('احتيال') || desc.includes('اختراق') || desc.includes('stolen')) {
-          suggestedPriority = 'CRITICAL';
-        }
-
-        await updateDoc(newDocRef, {
-          priority: suggestedPriority,
-          updatedAt: serverTimestamp()
-        });
-
         await addDoc(collection(firestore, 'complaints', cid, 'events'), {
           type: 'MESSAGE',
           actorId: 'wissal-ai',
