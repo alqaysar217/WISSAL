@@ -58,7 +58,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي بصمت
+  // مراقب الرقم المرجعي الرسمي بصمت تام
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -66,6 +66,7 @@ export default function NewComplaint() {
         (snap) => {
           if (snap.exists()) {
             const data = snap.data();
+            // تحديث الرقم بصمت دون دوران أو نصوص غبية
             if (data.referenceNumber && data.referenceNumber !== displayRef) {
               setDisplayRef(data.referenceNumber);
             }
@@ -73,7 +74,6 @@ export default function NewComplaint() {
         },
         (error) => {
            // تجاهل أخطاء المزامنة اللحظية
-           if (error.code !== 'permission-denied') console.warn("Syncing...");
         }
       );
       return () => unsub();
@@ -114,7 +114,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص منع التكرار المتقدم
+      // 1. منع التكرار الحقيقي (Anti-Spam) عبر فحص آخر بلاغ
       try {
         const q = query(
           collection(firestore, 'complaints'),
@@ -130,15 +130,14 @@ export default function NewComplaint() {
             toast({ 
               variant: "warning", 
               title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-              description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You have already submitted this complaint." 
+              description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل منذ لحظات." : "You already sent this." 
             });
             setIsSubmitting(false);
             return;
           }
         }
       } catch (indexError) {
-        // في حال فشل الفهرس، نواصل العملية لضمان عدم تعطل العميل
-        console.warn("Spam check bypassed due to indexing.");
+        console.warn("Index check failed, bypassing to ensure customer flow.");
       }
 
       if (description.trim().length < 10) {
@@ -180,7 +179,7 @@ export default function NewComplaint() {
 
     } catch (err) {
       setIsSubmitting(false);
-      toast({ variant: "destructive", title: isRtl ? "خطأ تقني" : "Technical Error" });
+      toast({ variant: "destructive", title: isRtl ? "خطأ في الشبكة" : "Network Error" });
     }
   };
 
@@ -300,8 +299,8 @@ export default function NewComplaint() {
             <div className="grid grid-cols-3 gap-3 animate-in slide-in-from-bottom-2">
               {attachments.map((a, idx) => (
                 <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-border shadow-sm group">
-                  <img src={a.preview} className="w-full h-full object-cover" alt="attachment" />
-                  <button onClick={() => removeAttachment(a.id)} disabled={isSubmitting} className="absolute top-1.5 right-1.5 p-1.5 bg-destructive text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"><X className="w-3.5 h-3.5" /></button>
+                  <img src={a} className="w-full h-full object-cover" alt="attachment" />
+                  <button onClick={() => removeAttachment(a)} disabled={isSubmitting} className="absolute top-1.5 right-1.5 p-1.5 bg-destructive text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"><X className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
             </div>
@@ -317,7 +316,7 @@ export default function NewComplaint() {
             {isSubmitting ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span className="uppercase tracking-widest">{isRtl ? 'جاري التوثيق...' : 'Authenticating...'}</span>
+                <span className="uppercase tracking-widest">{isRtl ? 'جاري الإرسال...' : 'Sending...'}</span>
               </div>
             ) : (
               t('submit_btn')

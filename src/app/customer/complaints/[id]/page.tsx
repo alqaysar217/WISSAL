@@ -51,8 +51,8 @@ import { compressImage } from '@/lib/image-utils';
 export default function ComplaintDetail() {
   const router = useRouter();
   const params = useParams();
-  // Next.js 15: Unwrap params using React.use() to avoid suspension errors
-  const complaintId = (params?.id as string);
+  // Next.js 15: Use standard access, unwrap managed by framework
+  const complaintId = params?.id as string;
   
   const { user } = useUser();
   const firestore = useFirestore();
@@ -77,12 +77,12 @@ export default function ComplaintDetail() {
   }, []);
 
   const complaintRef = useMemoFirebase(() => 
-    (complaintId && user) ? doc(firestore, 'complaints', complaintId) : null
+    (complaintId && user && firestore) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
   const eventsQuery = useMemoFirebase(() => 
-    (complaintId && user) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
+    (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 

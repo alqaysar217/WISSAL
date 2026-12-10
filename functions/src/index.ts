@@ -11,6 +11,7 @@ if (!admin.apps.length) {
 /**
  * محرك وصال السحابي المطور.
  * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
+ * تم تحصين الوظيفة لضمان استقلال كل خطوة ومنع الفشل التراكمي.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -29,12 +30,12 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // الخطوة 1: توليد الرقم الرسمي فوراً
+    // الخطوة 1: توليد الرقم الرسمي فوراً وبشكل مستقل لضمان تحديث الواجهة
     officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
 
-      if (counterDoc.exists()) {
+      if (counterDoc.exists) {
         const counterData = counterDoc.data();
         if (counterData?.lastYear === currentYear) {
           count = (counterData.complaintsCount || 0) + 1;
@@ -57,7 +58,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس الرسمي
+    // تسجيل حدث التأسيس الرسمي في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
@@ -68,7 +69,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // الخطوة 2: استدعاء وصال الذكي في عملية مستقلة لضمان استقرار الوظيفة
+    // الخطوة 2: استدعاء وصال الذكي (AI) - معالجة مستقلة تماماً
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
     
     if (apiKey) {
@@ -77,6 +78,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
           plugins: [googleAI({ apiKey })],
         });
 
+        // جلب سياق المعرفة من الإعدادات
         const knowledgeSnap = await db.doc("settings/knowledge").get();
         const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "بنك بن دول: خدمات مصرفية إسلامية رائدة.";
 
@@ -93,7 +95,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         const responseText = aiResponse.text;
 
         if (responseText) {
-          // إضافة رد الـ AI في التايم لاين
+          // إضافة رد الـ AI في التايم لاين ليراه العميل فوراً
           await snapshot.ref.collection("events").add({
             type: 'MESSAGE',
             actorId: 'wissal-ai',
@@ -104,7 +106,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
 
-          // إرسال الإشعار الفوري للعميل
+          // إرسال الإشعار الفوري للعميل لإخباره بوجود رد
           await db.collection("notifications").add({
             userId: data.customerId,
             titleAr: `رد وصال الذكي: ${officialRefNumber}`,

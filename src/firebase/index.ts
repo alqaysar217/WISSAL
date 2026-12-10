@@ -9,7 +9,6 @@ import { initializeFirestore, getFirestore } from 'firebase/firestore';
 /**
  * تهيئة مستقرة لبيئة Firebase Studio.
  * تفعيل experimentalForceLongPolling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR
- * وتصفية رسائل الخطأ المزعجة في الكونسول.
  */
 export function initializeFirebase() {
   let firebaseApp: FirebaseApp;
@@ -20,9 +19,9 @@ export function initializeFirebase() {
     firebaseApp = getApp();
   }
 
-  // استخدام initializeFirestore لضبط خيارات الاتصال المستقرة
+  // حل جذري لأخطاء الشبكة في بيئة Studio عبر إجبار النظام على Long Polling
   const firestore = initializeFirestore(firebaseApp, {
-    experimentalForceLongPolling: true, // حل جذري لأخطاء الاتصال في بيئة Studio
+    experimentalForceLongPolling: true,
   });
 
   return {
