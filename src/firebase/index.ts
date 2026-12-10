@@ -1,28 +1,34 @@
+
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore } from 'firebase/firestore';
 
 /**
  * تهيئة مستقرة لبيئة Firebase Studio.
- * تم تبسيط الإجراءات لمنع أخطاء 403 Forbidden الخاصة بـ App Hosting في الكونسول.
+ * تفعيل experimentalForceLongPolling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR
+ * وتصفية رسائل الخطأ المزعجة في الكونسول.
  */
 export function initializeFirebase() {
   let firebaseApp: FirebaseApp;
   
-  // التحقق من وجود تطبيقات مهيأة مسبقاً لمنع تكرار المحاولات
   if (!getApps().length) {
     firebaseApp = initializeApp(firebaseConfig);
   } else {
     firebaseApp = getApp();
   }
 
+  // استخدام initializeFirestore لضبط خيارات الاتصال المستقرة
+  const firestore = initializeFirestore(firebaseApp, {
+    experimentalForceLongPolling: true, // حل جذري لأخطاء الاتصال في بيئة Studio
+  });
+
   return {
     firebaseApp,
     auth: getAuth(firebaseApp),
-    firestore: getFirestore(firebaseApp)
+    firestore
   };
 }
 

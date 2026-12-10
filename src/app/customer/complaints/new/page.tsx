@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, onSnapshot } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, onSnapshot, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -46,9 +47,6 @@ export default function NewComplaint() {
   const [newDocId, setNewDocId] = useState('');
   const [displayRef, setDisplayRef] = useState('');
 
-  // مرجع لمنع التكرار (Spam Prevention)
-  const lastSubmittedDesc = useRef('');
-
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
@@ -60,7 +58,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي (تحديث صامت وفوري)
+  // مراقب الرقم المرجعي الرسمي (صامت)
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -74,8 +72,7 @@ export default function NewComplaint() {
           }
         },
         (error) => {
-           // تجاهل أخطاء الصلاحيات المؤقتة أثناء المزامنة
-           if (error.code !== 'permission-denied') console.error(error);
+           if (error.code !== 'permission-denied') console.warn("Syncing Ref...");
         }
       );
       return () => unsub();
@@ -113,25 +110,37 @@ export default function NewComplaint() {
   const handleSubmit = async () => {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
-    // 1. فحص منع تكرار نفس المحتوى
-    if (description.trim() === lastSubmittedDesc.current) {
-      toast({ 
-        variant: "warning", 
-        title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-        description: isRtl ? "لقد قمت بإرسال نفس هذا الوصف للتو." : "You just sent this same description." 
-      });
-      return;
-    }
-
-    if (description.trim().length < 10) {
-      toast({ variant: "destructive", title: isRtl ? "الوصف قصير جداً" : "Description too short" });
-      return;
-    }
-
     setIsSubmitting(true);
-    lastSubmittedDesc.current = description.trim();
     
     try {
+      // 1. فحص منع التكرار المتقدم (بحث في آخر بلاغات العميل)
+      const q = query(
+        collection(firestore, 'complaints'),
+        where('customerId', '==', user.uid),
+        orderBy('createdAt', 'desc'),
+        limit(1)
+      );
+      const snap = await getDocs(q);
+      
+      if (!snap.empty) {
+        const lastComplaint = snap.docs[0].data();
+        if (lastComplaint.description === description.trim()) {
+          toast({ 
+            variant: "warning", 
+            title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
+            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You have already submitted this complaint." 
+          });
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
+      if (description.trim().length < 10) {
+        toast({ variant: "destructive", title: isRtl ? "الوصف قصير جداً" : "Description too short" });
+        setIsSubmitting(false);
+        return;
+      }
+
       const base64Attachments = attachments.map(a => a.base64);
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempId);
@@ -148,7 +157,7 @@ export default function NewComplaint() {
         typeId: 'inq-other',
         status: 'NEW',
         priority: 'MEDIUM',
-        description,
+        description: description.trim(),
         dynamicFields: {},
         attachments: base64Attachments,
         assignedDepartment: 'customer_service',
@@ -158,14 +167,10 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // استخدام إرسال غير معيق للواجهة لضمان السرعة
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // انتقال فوري لشاشة النجاح
-      setTimeout(() => {
-        setIsSuccess(true);
-        setIsSubmitting(false);
-      }, 300);
+      setIsSuccess(true);
+      setIsSubmitting(false);
 
     } catch (err) {
       setIsSubmitting(false);
@@ -176,15 +181,20 @@ export default function NewComplaint() {
   if (!mounted) return null;
 
   if (isSuccess) {
-    const isOfficial = displayRef && !displayRef.startsWith('T-');
-
     return (
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-8 animate-in fade-in duration-700">
         <div className="bg-hex-pattern" />
         
         <div className="mt-12 flex flex-col items-center gap-6">
-          <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 animate-in zoom-in duration-500">
-            <Check className="w-10 h-10 text-green-500" />
+          <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 bg-green-500/5 overflow-hidden">
+             <div className="relative w-16 h-16">
+               <Image 
+                src={placeholderImages.newComplaintIcon.src} 
+                alt="Success" 
+                fill 
+                className="object-contain" 
+               />
+             </div>
           </div>
           
           <div className="space-y-2">
@@ -199,10 +209,7 @@ export default function NewComplaint() {
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
             <div className="flex flex-col items-center justify-center min-h-[40px]">
-              <span className={cn(
-                "text-2xl font-black tracking-tighter transition-all duration-700",
-                isOfficial ? "text-primary scale-110" : "text-muted-foreground/30"
-              )}>
+              <span className="text-2xl font-black tracking-tighter text-primary">
                 {displayRef}
               </span>
             </div>

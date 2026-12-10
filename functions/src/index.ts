@@ -1,3 +1,4 @@
+
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 import { genkit } from 'genkit';
@@ -8,8 +9,9 @@ if (!admin.apps.length) {
 }
 
 /**
- * محرك وصال السحابي المطور (النسخة 2.6).
+ * محرك وصال السحابي المطور (النسخة 2.8).
  * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
+ * تم تحصين الوظيفة لضمان التنفيذ المستقل لكل خطوة.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -19,15 +21,17 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار (Idempotency) - إذا كان هناك رقم رسمي فعلاً، نتوقف
+  // الحماية من التكرار - إذا كان هناك رقم رسمي فعلاً، نتوقف
   if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
+
+  let officialRefNumber = "";
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية (Transaction)
-    const officialRefNumber = await db.runTransaction(async (transaction) => {
+    // الخطوة 1: توليد الرقم الرسمي فوراً لضمان ظهوره للعميل
+    officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
 
@@ -54,7 +58,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. تسجيل حدث التأسيس الرسمي في التايم لاين
+    // تسجيل حدث التأسيس الرسمي
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
@@ -65,7 +69,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. استدعاء وصال الذكي (AI Response)
+    // الخطوة 2: استدعاء وصال الذكي (محمية ومستقلة)
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
     
     if (apiKey) {
@@ -90,7 +94,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         const responseText = aiResponse.text;
 
         if (responseText) {
-          // إضافة رد الـ AI كحدث MESSAGE ليراه العميل في التفاصيل
+          // إضافة رد الـ AI في التايم لاين
           await snapshot.ref.collection("events").add({
             type: 'MESSAGE',
             actorId: 'wissal-ai',
@@ -101,7 +105,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
 
-          // إرسال إشعار فوري للعميل يخبره بوجود رد ذكي
+          // إرسال الإشعار الفوري للعميل
           await db.collection("notifications").add({
             userId: data.customerId,
             titleAr: `رد وصال الذكي: ${officialRefNumber}`,
@@ -115,7 +119,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
           });
         }
       } catch (aiErr) {
-        console.error("AI Response Logic Error:", aiErr);
+        console.error("AI Generation Error:", aiErr);
       }
     }
 
