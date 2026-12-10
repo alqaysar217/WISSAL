@@ -292,27 +292,24 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                     isMe ? "ms-auto items-end" : "me-auto items-start",
                     "animate-in fade-in slide-in-from-bottom-2 duration-500"
                   )}>
-                     {/* Bubble Container */}
+                     {/* Bubble Container - AI and Staff now look the same */}
                      <div className={cn(
                        "p-4 rounded-2xl text-[14px] leading-relaxed shadow-md relative group transition-all",
                        isMe 
                          ? "bg-premium-gradient text-white rounded-tr-none shadow-primary/10" 
-                         : isAI 
-                           ? "bg-primary/5 border border-primary/15 text-foreground rounded-tl-none shadow-blue-500/5" 
-                           : "bg-card border border-border text-foreground rounded-tl-none"
+                         : "bg-card border border-border text-foreground rounded-tl-none"
                      )}>
                         {/* Header for Non-User messages */}
                         {!isMe && (
                           <div className={cn(
-                            "flex items-center gap-2 mb-3 pb-2 border-b",
-                            isAI ? "border-primary/10" : "border-border/50"
+                            "flex items-center gap-2 mb-3 pb-2 border-b border-border/50"
                           )}>
                              {isAI ? <Bot className="w-4 h-4 text-primary" /> : <UserIcon className="w-4 h-4 text-muted-foreground" />}
                              <span className={cn(
                                "text-[10px] font-black uppercase tracking-widest",
                                isAI ? "text-primary" : "text-muted-foreground"
                              )}>
-                                {isAI ? t('wissal_ai_nav') : event.actorName}
+                                {isAI ? t('wissal_ai_nav') : (isRtl ? 'موظف خدمة العملاء' : 'Customer Service Staff')}
                              </span>
                           </div>
                         )}
