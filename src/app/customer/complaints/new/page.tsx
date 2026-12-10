@@ -267,9 +267,14 @@ export default function NewComplaint() {
                 {profile?.name?.charAt(0) || <User className="w-6 h-6" />}
               </AvatarFallback>
             </Avatar>
-            <div className={cn("flex flex-col flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
-              <span className="text-[13px] font-black text-foreground truncate">{profile?.name || '...'}</span>
-              <span className="text-[10px] font-bold text-muted-foreground ltr">{profile?.phone || '...'}</span>
+            <div className={cn("flex flex-col flex-1 min-w-0 gap-0.5", isRtl ? "text-right" : "text-left")}>
+              <div className={cn("flex items-center gap-1.5", isRtl ? "flex-row" : "flex-row-reverse justify-end")}>
+                <span className="text-[14px] font-black text-foreground truncate">{profile?.name || '...'}</span>
+                {profile?.verified && (
+                  <ShieldCheck className="w-4 h-4 text-blue-500 fill-blue-500/10 shadow-sm" />
+                )}
+              </div>
+              <span className="text-[11px] font-bold text-muted-foreground opacity-80" dir="ltr">{profile?.phone || '...'}</span>
             </div>
           </div>
           <div className="space-y-2">
