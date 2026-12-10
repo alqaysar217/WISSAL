@@ -58,7 +58,7 @@ export async function generateSequentialReference(db: Firestore): Promise<string
       const counterDoc = await transaction.get(counterRef);
       
       let count = 1;
-      if (counterDoc.exists()) {
+      if (counterDoc.exists) {
         const data = counterDoc.data();
         if (data.lastYear === currentYear) {
           count = (data.complaintsCount || 0) + 1;
@@ -84,6 +84,7 @@ export async function generateSequentialReference(db: Firestore): Promise<string
 
 /**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
+ * مع إرسال إشعار فوري للعميل بتغيير الحالة
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -101,11 +102,9 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) {
-        // إذا كان مُسنداً بالفعل، لا نفعل شيئاً (Idempotency)
-        return;
-      }
+      if (data.assignedTo) return; // Idempotency
 
+      // 1. تحديث البلاغ
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
@@ -113,6 +112,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
+      // 2. تسجيل الحدث
       transaction.set(eventRef, {
         type: 'STATUS_CHANGE',
         actorId: userId,
@@ -121,6 +121,20 @@ export async function takeOwnershipTransaction(
         descriptionAr: `قام الموظف ${userName} باستلام البلاغ للمباشرة في العمل عليه`,
         descriptionEn: `${userName} took ownership for processing`,
         createdAt: serverTimestamp(),
+      });
+
+      // 3. إشعار العميل بتغيير الحالة (الإشعار الأول)
+      const notifRef = doc(collection(db, 'notifications'));
+      transaction.set(notifRef, {
+        userId: data.customerId,
+        titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
+        titleEn: `Update on your ticket: ${data.referenceNumber}`,
+        bodyAr: `بلاغك الآن قيد المعالجة من قبل فريقنا المختص.`,
+        bodyEn: `Your ticket is now under processing by our team.`,
+        type: 'STATUS',
+        complaintId: complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
       });
     });
     return { success: true };

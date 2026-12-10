@@ -74,7 +74,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const hasLoggedView = useRef<string | null>(null);
 
   const [msgInput, setMsgInput] = useState('');
-  const [isInternalMode, setIsInternalMode] = useState(true); 
+  const [isInternalMode, setIsInternalMode] = useState(false); 
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
@@ -106,9 +106,14 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
-    // لا نحجب أحداث النظام (CREATE, STATUS_CHANGE, TRANSFER) لضمان رؤية سجل الإجراءات
     return events.filter(e => e.type !== 'INTERNAL_NOTE' || isInternalMode);
   }, [events, isInternalMode]);
+
+  // منطق قفل الشات الداخلي: يُفتح فقط إذا كان البلاغ مُحوّلاً أو في حالة المعالجة المتقدمة
+  const isInternalChatAvailable = useMemo(() => {
+    if (!complaint) return false;
+    return complaint.status === 'TRANSFERRED' || complaint.involvedStaff?.length > 1;
+  }, [complaint]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -119,15 +124,15 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     setIsSending(true);
     
     try {
-      // --- منطق الاستلام التلقائي (Auto-Assignment) ---
-      // إذا كان الموظف يرد على العميل ولم يستلم البلاغ بعد، نقوم بالاستلام آلياً
+      // 1. الاستلام التلقائي المطور (إشعارين + تغيير ملكية)
       if (!complaint.assignedTo && !isInternalMode) {
+        // takeOwnershipTransaction الآن يقوم بتغيير الحالة وإرسال إشعار الحالة الأول للعميل
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
       }
 
       const base64List = replyAttachments.map(a => a.base64);
       
-      // إضافة الرسالة في التايم لاين
+      // 2. إضافة الرسالة في التايم لاين
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: isInternalMode ? 'INTERNAL_NOTE' : 'MESSAGE',
         actorId: userProfile.uid,
@@ -139,8 +144,21 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // إرسال التنبيهات بناءً على نوع الرسالة
-      if (isInternalMode) {
+      // 3. إرسال إشعار الرد (الإشعار الثاني للعميل في حالة الرد الخارجي)
+      if (!isInternalMode) {
+        await addDoc(collection(firestore, 'notifications'), {
+          userId: complaint.customerId,
+          titleAr: `رد جديد من بنك بن دول: ${complaint.referenceNumber}`,
+          titleEn: `New Reply from Bank: ${complaint.referenceNumber}`,
+          bodyAr: msgInput.substring(0, 50) + '...',
+          bodyEn: msgInput.substring(0, 50) + '...',
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // تنبيه داخلي للموظفين
         const isSenderCS = normalizeDept(userProfile.department) === 'customer_service';
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.assignedTo || null,
@@ -149,18 +167,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
           titleEn: `New Internal Note: ${complaint.referenceNumber}`,
           bodyAr: `قام الموظف بإضافة ملاحظة داخلية.`,
           bodyEn: `Staff added an internal note.`,
-          type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
-      } else {
-        await addDoc(collection(firestore, 'notifications'), {
-          userId: complaint.customerId,
-          titleAr: `رد جديد من بنك بن دول: ${complaint.referenceNumber}`,
-          titleEn: `New Reply from Bank: ${complaint.referenceNumber}`,
-          bodyAr: msgInput.substring(0, 50) + '...',
-          bodyEn: msgInput.substring(0, 50) + '...',
           type: 'MESSAGE',
           complaintId: complaintId,
           isRead: false,
@@ -333,8 +339,25 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
            <div className="p-3 border-t bg-card shrink-0">
               <div className="flex gap-3 items-center">
                  <div className="flex bg-muted/60 p-1.5 rounded-xl border border-border/50 shrink-0 shadow-inner">
-                    <button onClick={() => setIsInternalMode(false)} className={cn("p-2 rounded-lg transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-primary/5")} title="رد للعميل"><MessageSquare className="w-4.5 h-4.5" /></button>
-                    <button onClick={() => setIsInternalMode(true)} className={cn("p-2 rounded-lg transition-all", isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-orange-50")} title="ملاحظة داخلية"><Lock className="w-4.5 h-4.5" /></button>
+                    <button 
+                      onClick={() => setIsInternalMode(false)} 
+                      className={cn("p-2 rounded-lg transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-primary/5")} 
+                      title="رد للعميل"
+                    >
+                      <MessageSquare className="w-4.5 h-4.5" />
+                    </button>
+                    <button 
+                      disabled={!isInternalChatAvailable}
+                      onClick={() => setIsInternalMode(true)} 
+                      className={cn(
+                        "p-2 rounded-lg transition-all", 
+                        isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground hover:bg-orange-50",
+                        !isInternalChatAvailable && "opacity-20 cursor-not-allowed grayscale"
+                      )} 
+                      title={isInternalChatAvailable ? "ملاحظة داخلية" : "مقفل - يتطلب تحويل البلاغ أولاً"}
+                    >
+                      <Lock className="w-4.5 h-4.5" />
+                    </button>
                  </div>
                  <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 transition-all focus-within:bg-background focus-within:border-primary/30">
                     <input 
@@ -351,6 +374,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                     {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5 h-5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
                  </Button>
               </div>
+              {!isInternalChatAvailable && (
+                <p className="text-[8px] font-bold text-muted-foreground mt-2 px-1 opacity-50 uppercase tracking-tighter">
+                  {isRtl ? '* الدردشة الداخلية مغلقة حتى يتم تحويل البلاغ لقسم مختص.' : '* Internal chat is locked until the ticket is transferred.'}
+                </p>
+              )}
            </div>
         </div>
       </div>
