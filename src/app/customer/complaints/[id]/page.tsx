@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo, use } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -50,7 +50,6 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  // Next.js 15 requires unwrapping params Promise
   const resolvedParams = use(params);
   const complaintId = resolvedParams.id;
   
@@ -149,9 +148,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   };
 
   const handleCancelComplaint = async () => {
-    if (!complaintRef || !user || !firestore) return;
+    if (!complaintRef) return;
     setIsCanceling(true);
-
     try {
       await updateDoc(complaintRef, { status: 'CANCELLED', updatedAt: serverTimestamp() });
       setIsCancelDialogOpen(false);
@@ -164,7 +162,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   };
 
   const handleDeleteComplaint = async () => {
-    if (!complaintRef || !user || !firestore) return;
+    if (!complaintRef) return;
     setIsDeleting(true);
     try {
       await updateDoc(complaintRef, { status: 'DELETED_BY_CUSTOMER', updatedAt: serverTimestamp() });
@@ -212,7 +210,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5">
+            <Button variant="ghost" size="icon" className="text-muted-foreground">
               <MoreVertical className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
@@ -230,8 +228,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="p-4 flex flex-col gap-6">
-        <Card className="border-none shadow-sm bg-card/80 backdrop-blur-sm rounded-xl overflow-hidden border border-primary/5">
-           <CardHeader className="bg-muted/10 p-3 border-b border-border/50">
+        <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-primary/5">
+           <CardHeader className="bg-muted/10 p-3 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                  <AlertCircle className="w-4 h-4 text-primary" /> {t('complaint_details')}
               </CardTitle>
@@ -245,8 +243,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               {complaint.attachments && complaint.attachments.length > 0 && (
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-dashed">
                   {complaint.attachments.map((att: string, idx: number) => (
-                    <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
-                      <img src={att} alt="attachment" className="w-full h-full object-cover" />
+                    <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border">
+                      <img src={att} alt="att" className="w-full h-full object-cover" />
                     </div>
                   ))}
                 </div>
@@ -290,7 +288,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                         {event.attachments && event.attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
                             {event.attachments.map((b64: string, idx: number) => (
-                              <img key={idx} src={b64} alt="att" className="rounded-lg w-full aspect-square object-cover bg-black/10" />
+                              <img key={idx} src={b64} alt="att" className="rounded-lg w-full aspect-square object-cover" />
                             ))}
                           </div>
                         )}
@@ -298,7 +296,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                      <div className="flex items-center gap-1.5 px-1">
                         {isAI && <Bot className="w-3 h-3 text-primary" />}
                         <span className="text-[9px] text-muted-foreground font-black uppercase opacity-70">
-                           {isAI ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
+                           {isAI ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
                         </span>
                      </div>
                   </div>
@@ -314,7 +312,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
             {replyAttachments.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {replyAttachments.map(a => (
-                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 shadow-md">
+                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 bg-muted">
                     <img src={a.preview} className="w-full h-full object-cover" />
                     <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full"><X className="w-3 h-3" /></button>
                   </div>
@@ -326,7 +324,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/10 bg-card" onClick={() => replyFileInputRef.current?.click()}><Paperclip className="w-5 h-5 text-primary" /></Button>
               <input type="file" ref={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
               <div className="flex-1 h-12 bg-muted/40 rounded-xl border border-border/50 flex items-center px-4">
-                 <input className="w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/30" placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply...'} value={msgInput} onChange={(e) => setMsgInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} disabled={isSending} />
+                 <input className="w-full bg-transparent outline-none text-sm font-bold" placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply...'} value={msgInput} onChange={(e) => setMsgInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} disabled={isSending} />
               </div>
               <Button size="icon" className="h-12 w-12 rounded-xl bg-premium-gradient shadow-lg" onClick={handleSend} disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}>
                  {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
