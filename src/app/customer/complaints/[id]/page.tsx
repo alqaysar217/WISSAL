@@ -51,7 +51,7 @@ import { compressImage } from '@/lib/image-utils';
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   
-  // فك الوعود لـ Next.js 15 لمنع أخطاء الـ Sync/Async
+  // فك الوعود لـ Next.js 15
   const resolvedParams = React.use(params);
   const complaintId = resolvedParams.id;
   
@@ -98,7 +98,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   }, [filteredEvents]);
 
-  // --- وظائف المرفقات المصلحة ---
+  // --- إصلاح دوال المرفقات ---
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 4) {

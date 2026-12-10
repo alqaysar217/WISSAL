@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, onSnapshot, query, where, getDocs, limit, orderBy } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, onSnapshot, query, where, getDocs, limit, orderBy, addDoc, updateDoc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,8 +25,7 @@ import { useCustomer } from '@/context/customer-context';
 import { useToast } from '@/hooks/use-toast';
 import { validateAndProcessFile } from '@/lib/image-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import Image from 'next/image';
-import placeholderImages from '@/lib/placeholder-images.json';
+import { bankingInquiry } from '@/ai/flows/banking-inquiry';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -58,21 +57,6 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي لتحديث الواجهة بصمت
-  useEffect(() => {
-    if (isSuccess && newDocId && firestore) {
-      const unsub = onSnapshot(doc(firestore, 'complaints', newDocId), (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.referenceNumber && data.referenceNumber !== displayRef && !data.referenceNumber.startsWith('T-')) {
-            setDisplayRef(data.referenceNumber);
-          }
-        }
-      });
-      return () => unsub();
-    }
-  }, [isSuccess, newDocId, firestore, displayRef]);
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
@@ -101,13 +85,28 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== id));
   };
 
+  // وظيفة جلب السياق المعرفي للتجربة المباشرة
+  const getKnowledgeContext = async () => {
+    if (!firestore) return "";
+    let ctx = "";
+    try {
+      const kSnap = await getDocs(doc(firestore, 'settings', 'knowledge') as any);
+      if (kSnap.exists()) ctx += kSnap.data().sourceText + "\n";
+      const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
+      fSnap.forEach(d => {
+        ctx += `س: ${d.data().question}\nج: ${d.data().answer}\n`;
+      });
+    } catch (e) {}
+    return ctx;
+  };
+
   const handleSubmit = async () => {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار الصارم باستخدام الفهارس المحسنة
+      // 1. فحص التكرار
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -122,7 +121,7 @@ export default function NewComplaint() {
           toast({ 
             variant: "destructive", 
             title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى الانتظار." : "You already sent this complaint." 
+            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You already sent this complaint." 
           });
           setIsSubmitting(false);
           return;
@@ -134,7 +133,8 @@ export default function NewComplaint() {
       setDisplayRef(tempId);
       
       const newDocRef = doc(collection(firestore, 'complaints'));
-      setNewDocId(newDocRef.id);
+      const cid = newDocRef.id;
+      setNewDocId(cid);
       
       const complaintData = {
         referenceNumber: tempId,
@@ -156,8 +156,39 @@ export default function NewComplaint() {
       };
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
-      setIsSuccess(true);
+      
+      // 2. تشغيل الرد الذكي المباشر (للتجربة لضمان عمل الرد)
+      const bankContext = await getKnowledgeContext();
+      const aiResponse = await bankingInquiry({
+        message: description.trim(),
+        bankContext
+      });
 
+      if (aiResponse.response) {
+        // تحديد الأولوية بناءً على التحليل
+        let suggestedPriority = 'MEDIUM';
+        const desc = description.toLowerCase();
+        if (desc.includes('سرقة') || desc.includes('احتيال') || desc.includes('اختراق') || desc.includes('stolen')) {
+          suggestedPriority = 'CRITICAL';
+        }
+
+        await updateDoc(newDocRef, {
+          priority: suggestedPriority,
+          updatedAt: serverTimestamp()
+        });
+
+        await addDoc(collection(firestore, 'complaints', cid, 'events'), {
+          type: 'MESSAGE',
+          actorId: 'wissal-ai',
+          actorName: 'وصال الذكي',
+          actorType: 'AI',
+          descriptionAr: aiResponse.response,
+          descriptionEn: aiResponse.response,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      setIsSuccess(true);
     } catch (err: any) {
       console.error("Submit Error:", err);
       toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
