@@ -7,10 +7,28 @@ import Link from 'next/link';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { useCustomer } from '@/context/customer-context';
 import { cn } from '@/lib/utils';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 
 export function Header() {
   const { lang, t } = useCustomer();
   const isRtl = lang === 'ar';
+  
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  // استعلام جلب عدد التنبيهات غير المقروءة لحظياً
+  const unreadNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'notifications'),
+      where('userId', '==', user.uid),
+      where('isRead', '==', false)
+    );
+  }, [firestore, user?.uid]);
+
+  const { data: unreadNotifications } = useCollection(unreadNotifQuery);
+  const unreadCount = unreadNotifications?.length || 0;
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 w-full max-w-md mx-auto transition-colors">
@@ -58,10 +76,14 @@ export function Header() {
           <Link href="/customer/notifications">
             <Button variant="ghost" size="icon" className="rounded-md w-8 h-8 relative hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
               <Bell className="w-4 h-4" />
-              <span className={cn(
-                "absolute top-2 w-1.5 h-1.5 bg-destructive rounded-full border border-background shadow-sm",
-                isRtl ? "right-2" : "left-2"
-              )} />
+              {unreadCount > 0 && (
+                <span className={cn(
+                  "absolute -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-black text-white shadow-sm ring-2 ring-background animate-in zoom-in duration-300",
+                  isRtl ? "-left-0.5" : "-right-0.5"
+                )}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
             </Button>
           </Link>
         </div>
