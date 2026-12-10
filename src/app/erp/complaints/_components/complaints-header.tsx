@@ -83,8 +83,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
   const allDepts = useMemo(() => {
     const system = [
-      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
-      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+      { id: 'customer_service', nameAr: 'إدارة خدمة العملاء', nameEn: 'Customer Service Management' }
     ];
     const dynamic = dynamicDepartments || [];
     const merged = new Map();
@@ -143,7 +142,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         categoryId,
         typeId: 'manual-raised', 
         entryChannel: channel,
-        status: 'NEW', // البلاغ جديد للقسم المحول له كما طلبت
+        status: 'NEW', 
         priority: priority,
         description,
         dynamicFields: {
@@ -189,8 +188,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         targetDepartment: categoryId,
         titleAr: `بلاغ وارد جديد: ${refNumber}`,
         titleEn: `New Incoming Ticket: ${refNumber}`,
-        bodyAr: `قام الموظف ${actorName} بتسجيل بلاغ جديد وتوجيهه لقسمكم، الحالة: جديد.`,
-        bodyEn: `Staff ${actorName} has registered and routed a new ticket to your department, Status: NEW.`,
+        bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم، الحالة: جديد.`,
+        bodyEn: `Staff registered and routed a new ticket to your department, Status: NEW.`,
         type: 'TRANSFER',
         complaintId: ref.id,
         isRead: false,

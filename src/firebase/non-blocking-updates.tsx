@@ -163,9 +163,11 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // منطق التنبيهات الذكي
-      if (actor.department === 'customer_service' || actor.department === 'call_center') {
-        // تنبيه للعميل إذا كان المحدث هو خدمة العملاء
+      // منطق التنبيهات الذكي الموحد
+      const normalizedDept = actor.department === 'call_center' ? 'customer_service' : actor.department;
+
+      if (normalizedDept === 'customer_service') {
+        // تنبيه للعميل إذا كان المحدث هو إدارة خدمة العملاء
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: complaint.customerId,
@@ -180,7 +182,7 @@ export async function updateStatusTransaction(
         });
       } else {
         // تنبيه لموظف خدمة العملاء إذا كان المحدث هو قسم فني
-        const targetStaff = complaint.involvedStaff?.find((id: string) => id !== actor.uid); // البحث عن موظف CS
+        const targetStaff = complaint.involvedStaff?.find((id: string) => id !== actor.uid); 
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: targetStaff || null,

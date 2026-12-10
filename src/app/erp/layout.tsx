@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
-  const { lang, theme, userProfile, isProfileLoading, t, hasPermission } = useERP();
+  const { lang, theme, userProfile, isProfileLoading, t, hasPermission, normalizeDept } = useERP();
   const { user, isUserLoading } = useUser();
   const pathname = usePathname();
   const router = useRouter();

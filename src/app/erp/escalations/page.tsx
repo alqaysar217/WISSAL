@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -42,13 +41,12 @@ export default function EscalationsHub() {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
     
-    // الأقسام الرقابية تري الكل، الموظف يرى قسمه فقط للامتثال للقواعد
+    // الأقسام الرقابية تري الكل
     const userDept = normalizeDept(userProfile.department || '');
     const isControlCenter = 
       userProfile.role === 'ADMIN' || 
       userProfile.role === 'TOP_MANAGEMENT' || 
-      userDept === 'customer_service' || 
-      userDept === 'call_center';
+      userDept === 'customer_service';
 
     if (isControlCenter) return query(baseCol, where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW']));
     return query(baseCol, 
@@ -259,4 +257,3 @@ export default function EscalationsHub() {
     </div>
   );
 }
-

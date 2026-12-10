@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -84,13 +83,13 @@ export default function DepartmentsManagement() {
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
 
-  const SYSTEM_DEPT_IDS = ['customer_service', 'call_center'];
+  // Consolidated Customer Service Mgmt
+  const SYSTEM_DEPT_IDS = ['customer_service'];
 
   const allDepts = useMemo(() => {
     const dynamic = dynamicDepartments || [];
     const system = [
-      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service', isSystem: true },
-      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center', isSystem: true }
+      { id: 'customer_service', nameAr: 'إدارة خدمة العملاء', nameEn: 'Customer Service Management', isSystem: true }
     ];
     const mergedMap = new Map();
     system.forEach(s => mergedMap.set(s.id, s));

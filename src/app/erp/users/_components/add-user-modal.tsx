@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -83,8 +82,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
   // Unified Departments Logic (System + Dynamic)
   const allDepts = useMemo(() => {
     const system = [
-      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
-      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+      { id: 'customer_service', nameAr: 'إدارة خدمة العملاء', nameEn: 'Customer Service Management' }
     ];
     const dynamic = departments || [];
     const merged = new Map();

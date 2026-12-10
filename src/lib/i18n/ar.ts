@@ -1,11 +1,10 @@
-
 export const ar = {
   // القوائم والمجموعات الرئيسية
   main: "الرئيسية",
   dashboard: "لوحة التحكم",
   dashboard_overview: "نظرة عامة على العمليات",
   complaints_box: "صندوق الشكاوى",
-  customer_service: "خدمة العملاء",
+  customer_service: "إدارة خدمة العملاء",
   management: "إدارة الموظفين",
   reports_group: "التقارير والتحليل",
   system_admin: "إدارة النظام",
@@ -93,7 +92,7 @@ export const ar = {
   technical_info_title: "البيانات المطلوبة",
   no_results: "لا توجد نتائج مطابقة",
   success_msg_title: "تم استلام بلاغك بنجاح",
-  success_msg_desc: "شكراً لك، تم تسجيل بلاغك في النظام وسيقوم فريقنا بمراجعته والرد عليك في أقرب وقت ممكن.",
+  success_msg_desc: "شكراً لك، تم تسجيل بلاغك في النظام وسيقوم فريقنا بمراجعته والرد عليك في أقرب وقت ممكن عبر هذا التايم لاين.",
   ref_num_label: "الرقم المرجعي للبلاغ",
   follow_up_btn: "متابعة البلاغ",
   back_home_btn: "العودة للرئيسية",
@@ -172,8 +171,8 @@ export const ar = {
   admin: "مدير",
   manager: "رئيس قسم",
   employee: "موظف",
-  customer_service: "خدمة العملاء",
-  call_center: "مركز الاتصال",
+  customer_service: "إدارة خدمة العملاء",
+  call_center: "إدارة خدمة العملاء",
   "bank-accounts": "الحسابات المصرفية",
   "banking-app": "تطبيق البنك",
   "bindowal-pay": "محفظة بن دول باي",

@@ -152,18 +152,18 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // منطق التنبيهات المحدث حسب طلب العميل
+      // منطق التنبيهات المحدث: توجيه للبشر المعنيين
       if (isInternalMode) {
         // رسالة داخلية: الموظف يراسل موظفاً آخر
-        const isSenderCS = userProfile.department === 'customer_service' || userProfile.department === 'call_center';
+        const isSenderCS = normalizeDept(userProfile.department) === 'customer_service';
         
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.assignedTo || null, // التوجيه للموظف المستلم حصراً
-          targetDepartment: complaint.assignedTo ? null : (isSenderCS ? complaint.assignedDepartment : 'customer_service'), // التوجيه للقسم إذا لم يكن هناك استلام
+          targetDepartment: complaint.assignedTo ? null : (isSenderCS ? complaint.assignedDepartment : 'customer_service'), 
           titleAr: `ملاحظة داخلية جديدة: ${complaint.referenceNumber}`,
           titleEn: `New Internal Note: ${complaint.referenceNumber}`,
-          bodyAr: `قام الموظف ${userProfile.name} بإضافة ملاحظة داخلية.`,
-          bodyEn: `Staff ${userProfile.name} added an internal note.`,
+          bodyAr: `قام الموظف بإضافة ملاحظة داخلية.`,
+          bodyEn: `Staff added an internal note.`,
           type: 'MESSAGE',
           complaintId: complaintId,
           isRead: false,
@@ -198,7 +198,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     try {
       await updateDoc(doc(firestore, 'complaints', complaintId), {
         assignedDepartment: selectedDept,
-        assignedTo: null, // إعادة تعيين الاستلام ليكون متاحاً للقسم الجديد
+        assignedTo: null, 
         status: 'TRANSFERRED',
         updatedAt: serverTimestamp()
       });
@@ -218,8 +218,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         targetDepartment: selectedDept,
         titleAr: `بلاغ محول لقسمكم: ${complaint.referenceNumber}`,
         titleEn: `Complaint Transferred to Dept: ${complaint.referenceNumber}`,
-        bodyAr: `قام الموظف ${userProfile.name} بتحويل بلاغ بانتظار استلامكم للمسؤولية.`,
-        bodyEn: `Staff ${userProfile.name} transferred a complaint to your dept.`,
+        bodyAr: `قام موظف بتحويل بلاغ بانتظار استلامكم للمسؤولية.`,
+        bodyEn: `A complaint was transferred to your dept.`,
         type: 'TRANSFER',
         complaintId: complaintId,
         isRead: false,
@@ -310,8 +310,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
                 return (
                   <div key={event.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ms-auto items-end" : "me-auto items-start")}>
-                     <div className={cn("p-3.5 rounded-2xl text-[12px] leading-relaxed shadow-sm border", isMe ? "bg-primary text-white border-primary" : isAI ? "bg-primary/5 border-primary/20" : "bg-card border-border")}>
-                        <div className="flex items-center justify-between mb-2 pb-1 border-b border-current/10"><span className="text-[10px] font-black uppercase">{isAI ? t('wissal_ai_nav') : event.actorName}</span>{isAI && <Bot className="w-3.5 h-3.5 text-primary" />}</div>
+                     <div className={cn("p-3.5 rounded-2xl text-[12px] leading-relaxed shadow-sm border", isMe ? "bg-primary text-white border-primary" : isAI ? "bg-card border-border" : "bg-card border-border")}>
+                        <div className="flex items-center justify-between mb-2 pb-1 border-b border-current/10">
+                          <span className="text-[10px] font-black uppercase">
+                            {isAI ? t('wissal_ai_nav') : (isMe ? (isRtl ? 'أنت' : 'You') : (isRtl ? 'موظف خدمة العملاء' : 'Customer Service Staff'))}
+                          </span>
+                          {isAI ? <Bot className="w-3.5 h-3.5 text-primary" /> : <UserIcon className="w-3.5 h-3.5 text-muted-foreground" />}
+                        </div>
                         <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown></div>
                      </div>
                      <span className="text-[9px] text-muted-foreground font-black uppercase px-1">{format(event.createdAt.toDate(), 'hh:mm a')}</span>
@@ -349,7 +354,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 <Select value={selectedDept} onValueChange={setSelectedDept}>
                    <SelectTrigger><SelectValue placeholder="اختر القسم..." /></SelectTrigger>
                    <SelectContent>
-                      {allRealDepts.filter(d => !['customer_service', 'call_center'].includes(d.id)).map(d => (
+                      {allRealDepts.filter(d => d.id !== 'customer_service').map(d => (
                         <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
                       ))}
                    </SelectContent>

@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
@@ -95,8 +94,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
 
   const allRealDepts = useMemo(() => {
     const system = [
-      { id: 'customer_service', nameAr: 'خدمة العملاء', nameEn: 'Customer Service' },
-      { id: 'call_center', nameAr: 'مركز الاتصال', nameEn: 'Call Center' }
+      { id: 'customer_service', nameAr: 'إدارة خدمة العملاء', nameEn: 'Customer Service Management' }
     ];
     const dynamic = dynamicDepartments || [];
     const merged = new Map();
@@ -111,14 +109,17 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
    */
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    return id.trim(); // استخدام المعرف كما هو لضمان مطابقة الأقسام الجديدة
+    // Map legacy call_center to customer_service
+    if (id.trim() === 'call_center') return 'customer_service';
+    return id.trim(); 
   };
 
   const getDeptName = (id: string) => {
     if (!id) return '';
-    const dept = allRealDepts.find(d => d.id === id);
+    const normalizedId = normalizeDept(id);
+    const dept = allRealDepts.find(d => d.id === normalizedId);
     if (dept) return lang === 'ar' ? dept.nameAr : dept.nameEn;
-    return t(id as any) || id;
+    return t(normalizedId as any) || id;
   };
 
   const hasPermission = (feature: string, action: 'v' | 'c' | 'u' | 'd'): boolean => {

@@ -1,11 +1,10 @@
-
 export const en = {
   // Main & Sidebar Groups
   main: "Main",
   dashboard: "Dashboard",
   dashboard_overview: "Operations Overview",
   complaints_box: "Complaints Box",
-  customer_service: "Customer Service",
+  customer_service: "Customer Service Management",
   management: "Staff Management",
   reports_group: "Reports & Analysis",
   system_admin: "System Admin",
@@ -93,7 +92,7 @@ export const en = {
   technical_info_title: "Additional Technical Info",
   no_results: "No matching results",
   success_msg_title: "Complaint Received Successfully",
-  success_msg_desc: "Thank you, your complaint has been recorded. Our team will review and respond as soon as possible.",
+  success_msg_desc: "Thank you, your complaint has been recorded. Our team will review and respond as soon as possible via this timeline.",
   ref_num_label: "Complaint Reference Number",
   follow_up_btn: "Follow-up Complaint",
   back_home_btn: "Back to Home",
@@ -172,8 +171,8 @@ export const en = {
   admin: "Manager",
   manager: "Head of Dept",
   employee: "Employee",
-  customer_service: "Customer Service",
-  call_center: "Call Center",
+  customer_service: "Customer Service Management",
+  call_center: "Customer Service Management",
   "bank-accounts": "Bank Accounts",
   "banking-app": "Bank Accounts",
   "bindowal-pay": "Bin Dowal Pay",

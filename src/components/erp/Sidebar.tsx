@@ -82,7 +82,6 @@ export function Sidebar() {
     return userProfile.role === 'ADMIN' || 
            userProfile.role === 'TOP_MANAGEMENT' || 
            dept === 'customer_service' || 
-           dept === 'call_center' || 
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
@@ -293,7 +292,6 @@ export function Sidebar() {
                                         <span>{sub.label}</span>
                                       </Link>
                                     </SidebarMenuSubButton>
-                                    {/* إخفاء العداد تماماً إذا كان القيمة صفراً (تم تلبية طلب العميل "ازيله") */}
                                     {sub.badge && sub.badge > 0 ? (
                                       <SidebarMenuBadge className={cn(
                                         "font-black text-[9px] h-4.5 min-w-[18px] px-1 shadow-sm rounded-full flex items-center justify-center animate-in zoom-in duration-300",
