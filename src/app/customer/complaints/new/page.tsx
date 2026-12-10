@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   Check, 
-  Upload, 
   Loader2, 
   X, 
   Camera, 
@@ -20,8 +19,7 @@ import {
   ShieldCheck,
   Phone,
   ArrowRight,
-  Info,
-  Zap
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -59,7 +57,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي ومستقر لتحديث الرقم الرسمي بدون دوران مزعج
+  // مراقب تحديث الرقم المرجعي بصمت تام
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -71,9 +69,6 @@ export default function NewComplaint() {
               setDisplayRef(data.referenceNumber);
             }
           }
-        },
-        () => {
-          // تجاهل أخطاء الصلاحيات المؤقتة أثناء المزامنة
         }
       );
       return () => unsub();
@@ -112,7 +107,7 @@ export default function NewComplaint() {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
     if (description.trim().length < 10) {
-      toast({ variant: "destructive", title: isRtl ? "الوصف قصير" : "Short Description" });
+      toast({ variant: "destructive", title: isRtl ? "الوصف قصير جداً" : "Description too short" });
       return;
     }
 
@@ -149,7 +144,7 @@ export default function NewComplaint() {
       setIsSuccess(true);
     } catch (err) {
       setIsSubmitting(false);
-      toast({ variant: "destructive", title: isRtl ? "خطأ" : "Error" });
+      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
     }
   };
 
@@ -159,42 +154,35 @@ export default function NewComplaint() {
     const isOfficial = displayRef && !displayRef.startsWith('TEMP-');
 
     return (
-      <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-6 animate-in fade-in duration-700">
+      <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-8 animate-in fade-in duration-700">
         <div className="bg-hex-pattern" />
         <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto shadow-xl border border-green-500/20 animate-in zoom-in duration-500">
           <Check className="w-10 h-10 text-green-500" />
         </div>
         
         <div className="space-y-2">
-          <h1 className="text-2xl font-black text-foreground">{t('success_msg_title')}</h1>
-          <p className="text-muted-foreground text-sm font-medium px-4">{t('success_msg_desc')}</p>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('success_msg_title')}</h1>
+          <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">{t('success_msg_desc')}</p>
         </div>
 
         <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden border-t-4 border-t-primary">
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex flex-col items-center justify-center min-h-[40px]">
               <span className={cn(
                 "text-2xl font-black tracking-tighter transition-all duration-700",
                 isOfficial ? "text-primary scale-110" : "text-muted-foreground/60"
               )}>
                 {displayRef}
               </span>
-              {!isOfficial && (
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[9px] font-bold text-primary/40 uppercase">
-                    {isRtl ? 'سيتم تحديث الرقم الرسمي تلقائياً خلال لحظات' : 'ID will be updated shortly...'}
-                  </span>
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
 
-        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 items-start text-right rtl:text-right ltr:text-left">
-           <Zap className="w-5 h-5 text-primary shrink-0 animate-pulse" />
-           <p className="text-[11px] font-bold text-muted-foreground leading-relaxed">
-             {isRtl ? 'تم تسجيل بلاغك بنجاح. "وصال الذكي" يعالج طلبك الآن، وسيقوم بالرد عليك في صفحة تفاصيل البلاغ.' : 'Complaint registered. Wissal AI is processing and will reply in the details page shortly.'}
+        <div className="p-4 bg-muted/30 rounded-xl border border-border/50 flex gap-3 items-center text-right rtl:text-right ltr:text-left">
+           <Info className="w-4 h-4 text-primary shrink-0" />
+           <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
+             {isRtl ? 'يمكنك متابعة حالة طلبك والتواصل مع فريق الدعم من خلال صفحة التفاصيل في أي وقت.' : 'You can track your request and communicate with support through the details page.'}
            </p>
         </div>
 
@@ -305,4 +293,3 @@ export default function NewComplaint() {
     </div>
   );
 }
-
