@@ -277,10 +277,16 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
+                  // تنظيف اسم الموظف من رسائل النظام لضمان خصوصية طاقم العمل أمام العميل
+                  let displayDesc = isRtl ? event.descriptionAr : event.descriptionEn;
+                  if (event.actorType === 'EMPLOYEE' && event.actorName) {
+                    displayDesc = displayDesc.replace(event.actorName, isRtl ? 'الموظف المختص' : 'Assigned Staff');
+                  }
+
                   return (
                     <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
                       <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[10px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">
-                        {isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                        {displayDesc} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
                       </div>
                     </div>
                   );
