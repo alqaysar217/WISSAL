@@ -6,12 +6,13 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 /**
- * تهيئة مستقرة جداً لبيئة Firebase Studio.
+ * تهيئة مستقرة لبيئة Firebase Studio.
  * تم تبسيط الإجراءات لمنع أخطاء 403 Forbidden الخاصة بـ App Hosting في الكونسول.
  */
 export function initializeFirebase() {
   let firebaseApp: FirebaseApp;
   
+  // التحقق من وجود تطبيقات مهيأة مسبقاً لمنع تكرار المحاولات
   if (!getApps().length) {
     firebaseApp = initializeApp(firebaseConfig);
   } else {

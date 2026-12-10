@@ -8,7 +8,7 @@ if (!admin.apps.length) {
 }
 
 /**
- * محرك وصال السحابي المطور (النسخة 2.5).
+ * محرك وصال السحابي المطور (النسخة 2.6).
  * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
@@ -19,14 +19,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار (Idempotency)
+  // الحماية من التكرار (Idempotency) - إذا كان هناك رقم رسمي فعلاً، نتوقف
   if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية
+    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية (Transaction)
     const officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -54,14 +54,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. تسجيل حدث التأسيس الرسمي
+    // 2. تسجيل حدث التأسيس الرسمي في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
       actorName: 'نظام وصال',
       actorType: 'SYSTEM',
-      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم: ${officialRefNumber}`,
-      descriptionEn: `Ticket registered with Ref: ${officialRefNumber}`,
+      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم المرجعي النهائي: ${officialRefNumber}`,
+      descriptionEn: `Ticket officially registered with Ref: ${officialRefNumber}`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
@@ -101,13 +101,13 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
 
-          // إرسال إشعار فوري للعميل
+          // إرسال إشعار فوري للعميل يخبره بوجود رد ذكي
           await db.collection("notifications").add({
             userId: data.customerId,
             titleAr: `رد وصال الذكي: ${officialRefNumber}`,
             titleEn: `AI Reply: ${officialRefNumber}`,
-            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع التفاصيل.`,
-            bodyEn: `The smart assistant has replied to your inquiry.`,
+            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع التفاصيل في صفحة البلاغ.`,
+            bodyEn: `The smart assistant has replied to your inquiry. Check details now.`,
             type: 'MESSAGE',
             complaintId: complaintId,
             isRead: false,
@@ -115,11 +115,11 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
           });
         }
       } catch (aiErr) {
-        console.error("AI Logic Error:", aiErr);
+        console.error("AI Response Logic Error:", aiErr);
       }
     }
 
   } catch (error) {
-    console.error("Critical Cloud Function Error:", error);
+    console.error("Critical Cloud Function Failure:", error);
   }
 });

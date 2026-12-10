@@ -46,6 +46,7 @@ export default function NewComplaint() {
   const [newDocId, setNewDocId] = useState('');
   const [displayRef, setDisplayRef] = useState('');
 
+  // مرجع لمنع التكرار (Spam Prevention)
   const lastSubmittedDesc = useRef('');
 
   const userProfileRef = useMemoFirebase(() => {
@@ -112,8 +113,13 @@ export default function NewComplaint() {
   const handleSubmit = async () => {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
+    // 1. فحص منع تكرار نفس المحتوى
     if (description.trim() === lastSubmittedDesc.current) {
-      toast({ variant: "warning", title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", description: isRtl ? "لقد قمت بإرسال نفس هذا الوصف للتو." : "You just sent this same description." });
+      toast({ 
+        variant: "warning", 
+        title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
+        description: isRtl ? "لقد قمت بإرسال نفس هذا الوصف للتو." : "You just sent this same description." 
+      });
       return;
     }
 
@@ -152,13 +158,14 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
+      // استخدام إرسال غير معيق للواجهة لضمان السرعة
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // تأخير بسيط لإعطاء شعور بالاحترافية قبل الانتقال
+      // انتقال فوري لشاشة النجاح
       setTimeout(() => {
         setIsSuccess(true);
         setIsSubmitting(false);
-      }, 600);
+      }, 300);
 
     } catch (err) {
       setIsSubmitting(false);
@@ -257,21 +264,24 @@ export default function NewComplaint() {
         
         <div className="space-y-3 px-1">
           <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"> {t('attachments_label')}</Label>
-          <button 
-            onClick={() => fileInputRef.current?.click()} 
-            disabled={isProcessingFiles || isSubmitting} 
-            className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/10 rounded-2xl gap-2 hover:bg-primary/5 hover:border-primary/30 transition-all disabled:opacity-50 group"
-          >
-            {isProcessingFiles ? (
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            ) : (
-              <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Camera className="w-6 h-6 text-primary" />
-              </div>
-            )}
-            <span className="text-xs font-black text-foreground">{t('upload_files_title')}</span>
-            <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
-          </button>
+          <div className="relative">
+            <button 
+              type="button"
+              onClick={() => fileInputRef.current?.click()} 
+              disabled={isProcessingFiles || isSubmitting} 
+              className="w-full flex flex-col items-center justify-center p-8 bg-card border-2 border-dashed border-primary/10 rounded-2xl gap-2 hover:bg-primary/5 hover:border-primary/30 transition-all disabled:opacity-50 group"
+            >
+              {isProcessingFiles ? (
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              ) : (
+                <div className="w-10 h-10 bg-primary/5 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <Camera className="w-6 h-6 text-primary" />
+                </div>
+              )}
+              <span className="text-xs font-black text-foreground">{t('upload_files_title')}</span>
+              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
+            </button>
+          </div>
           
           {attachments.length > 0 && (
             <div className="grid grid-cols-3 gap-3 animate-in slide-in-from-bottom-2">
