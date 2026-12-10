@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, use } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
@@ -48,11 +48,10 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { compressImage } from '@/lib/image-utils';
 
-export default function ComplaintDetail() {
+export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const params = useParams();
-  // Next.js 15: Use standard access, unwrap managed by framework
-  const complaintId = params?.id as string;
+  const resolvedParams = use(params);
+  const complaintId = resolvedParams.id;
   
   const { user } = useUser();
   const firestore = useFirestore();

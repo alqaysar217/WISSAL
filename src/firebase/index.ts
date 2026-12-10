@@ -4,11 +4,12 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, getFirestore } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 
 /**
  * تهيئة مستقرة لبيئة Firebase Studio.
- * تفعيل experimentalForceLongPolling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR
+ * إجبار النظام على Long Polling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR
+ * وإلغاء استكشاف خدمات App Hosting غير المتوفرة لتنظيف الكونسول.
  */
 export function initializeFirebase() {
   let firebaseApp: FirebaseApp;
@@ -19,9 +20,10 @@ export function initializeFirebase() {
     firebaseApp = getApp();
   }
 
-  // حل جذري لأخطاء الشبكة في بيئة Studio عبر إجبار النظام على Long Polling
+  // حل جذري لأخطاء الشبكة 403 و QUIC في بيئة Studio
   const firestore = initializeFirestore(firebaseApp, {
     experimentalForceLongPolling: true,
+    experimentalAutoDetectLongPolling: false,
   });
 
   return {
