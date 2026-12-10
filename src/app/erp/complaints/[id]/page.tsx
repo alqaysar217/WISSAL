@@ -285,7 +285,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 const isAI = event.actorType === 'AI';
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
-                if (isSystem) return <div key={event.id} className="flex justify-center py-2"><div className="bg-muted/40 px-4 py-1.5 rounded-full text-[9px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">{isRtl ? event.descriptionAr : event.descriptionEn} • {format(event.createdAt.toDate(), 'HH:mm')}</div></div>;
+                if (isSystem) return <div key={event.id} className="flex justify-center py-2"><div className="bg-muted/40 px-4 py-1.5 rounded-full text-[9px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">{isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</div></div>;
 
                 return (
                   <div key={event.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ms-auto items-end" : "me-auto items-start")}>
@@ -298,7 +298,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                         </div>
                         <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown></div>
                      </div>
-                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">{format(event.createdAt.toDate(), 'hh:mm a')}</span>
+                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">{event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}</span>
                   </div>
                 );
               })}
