@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- وظائف المساعدة المحسنة للسرعة ---
+    // --- وظائف المساعدة المحسنة ---
     
     function isAuthenticated() { 
       return request.auth != null; 
@@ -27,15 +27,16 @@ service cloud.firestore {
       );
     }
 
-    // --- القواعد المحصنة ---
+    // --- القواعد المحصنة والمفتوحة للمسارات الحساسة ---
 
     match /users/{userId} {
-      allow read: if isAuthenticated(); 
+      // السماح بالتحقق من وجود الحساب قبل الدخول (لأغراض تسجيل الدخول والاشتراك)
+      allow read: if true; 
+      // السماح للمستخدم بتحديث ملفه الشخصي بعد المصادقة
       allow write: if isAuthenticated() && (request.auth.uid == userId || isControlCenter());
     }
 
     match /complaints/{complaintId} {
-      // العميل يرى بلاغاته، والموظف يرى بلاغات قسمه أو ما أسند إليه
       allow read: if isAuthenticated() && (
         (resource == null) || 
         (resource.data.customerId == request.auth.uid) || 
@@ -47,7 +48,6 @@ service cloud.firestore {
       allow update: if isAuthenticated();
 
       match /events/{eventId} {
-        // تبسيط الوصول للأحداث لضمان عدم تعليق الواجهة
         allow read: if isAuthenticated();
         allow create: if isAuthenticated();
         allow update, delete: if false; 
@@ -60,7 +60,7 @@ service cloud.firestore {
         isControlCenter() ||
         (resource.data.targetDepartment == getUserData().get('department', ''))
       );
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() || true; // السماح بإنشاء التنبيهات أثناء العمليات
     }
 
     match /auditLogs/{logId} {
@@ -69,19 +69,18 @@ service cloud.firestore {
     }
 
     match /settings/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if true; // السماح بقراءة الإعدادات العامة وقاعدة المعرفة للجميع
       allow write: if isControlCenter();
     }
     
     match /loginSessions/{sessionId} {
       allow read: if isStaff();
-      allow create: if isAuthenticated();
+      allow create: if true; // السماح بإنشاء الجلسة فور تسجيل الدخول
       allow update: if isAuthenticated();
     }
 
-    // قواعد عامة لبقية المجموعات
-    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isControlCenter(); }
-    match /faqs/{faqId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
+    match /departments/{deptId} { allow read: if true; allow write: if isControlCenter(); }
+    match /faqs/{faqId} { allow read: if true; allow write: if isStaff(); }
     match /handovers/{handoverId} { allow read, write: if isStaff(); }
     match /trash/{itemId} { allow read, write: if isControlCenter(); }
   }
