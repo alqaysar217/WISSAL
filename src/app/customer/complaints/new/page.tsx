@@ -194,8 +194,9 @@ export default function NewComplaint() {
       const criticalKeywords = ['سحب', 'اختراق', 'ضياع', 'بطاقة', 'سرقة', 'hack', 'lost', 'stolen', 'fraud'];
       const detectedPriority: ComplaintPriority = criticalKeywords.some(key => description.toLowerCase().includes(key)) ? 'CRITICAL' : 'MEDIUM';
 
+      const tempRef = `TEMP-${Date.now()}`;
       const complaintData = {
-        referenceNumber: `TEMP-${Date.now()}`,
+        referenceNumber: tempRef,
         customerId: user.uid,
         customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
         customerPhone: profile?.phone || user.phoneNumber || '',
@@ -212,18 +213,28 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
+      // 1. إرسال البلاغ فوراً وعدم انتظار تحديث الرقم المرجعي في الواجهة
       const compDocRef = await addDoc(collection(firestore, 'complaints'), complaintData);
       
+      // 2. الانتقال فوراً لشاشة النجاح مع الرقم المؤقت
+      setRefNumber(tempRef);
+      setIsSuccess(true);
+      setIsSubmitting(false);
+
+      // 3. مراقبة تحديث الرقم المرجعي واستدعاء الذكاء الاصطناعي في الخلفية (Background Task)
       const unsubscribe = onSnapshot(compDocRef, (snap) => {
         const updatedData = snap.data();
         if (updatedData?.referenceNumber && !updatedData.referenceNumber.startsWith('TEMP-')) {
+          // تحديث الرقم في شاشة النجاح إذا كان المستخدم لا يزال يراها
           setRefNumber(updatedData.referenceNumber);
-          setIsSuccess(true);
-          setIsSubmitting(false);
-          unsubscribe();
-
+          
+          // تشغيل الذكاء الاصطناعي
           if (aiSettings.isAIAutomationEnabled) {
-            bankingInquiry({ message: description, bankContext }).then(aiResult => {
+            bankingInquiry({ 
+              message: description, 
+              bankContext,
+              history: [] 
+            }).then(aiResult => {
                if (aiResult?.response) {
                   addDoc(collection(firestore, 'complaints', compDocRef.id, 'events'), {
                     type: 'MESSAGE',
@@ -235,9 +246,14 @@ export default function NewComplaint() {
                     createdAt: serverTimestamp(),
                   });
                }
-            }).catch(e => console.warn("AI background reply failed"));
+            }).catch(e => console.warn("AI background reply failed", e));
           }
+          
+          unsubscribe(); // التوقف عن المراقبة بعد إتمام المهمة
         }
+      }, (err) => {
+        console.error("Background listener failed:", err);
+        unsubscribe();
       });
 
     } catch (err: any) {
@@ -258,9 +274,29 @@ export default function NewComplaint() {
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-6 animate-in fade-in duration-500">
         <div className="bg-hex-pattern" />
         <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto shadow-lg"><Check className="w-8 h-8 text-green-500" /></div>
-        <div className="space-y-2"><h1 className="text-2xl font-bold">{t('success_msg_title')}</h1><p className="text-muted-foreground text-sm">{t('success_msg_desc')}</p></div>
-        <Card className="w-full bg-card border-primary/5 rounded-md"><CardContent className="p-4 flex flex-col gap-1"><span className="text-[10px] text-muted-foreground uppercase font-bold">{t('ref_num_label')}</span><span className="text-xl font-mono font-bold text-primary">{refNumber}</span></CardContent></Card>
-        <div className="flex flex-col w-full gap-3 mt-4"><Button className="w-full h-12 bg-premium-gradient border-none rounded-md font-bold" onClick={() => router.push('/customer/complaints')}>{t('follow_up_btn')}</Button><Button variant="ghost" className="w-full font-bold" onClick={() => router.push('/customer')}>{t('back_home_btn')}</Button></div>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold">{t('success_msg_title')}</h1>
+          <p className="text-muted-foreground text-sm">{t('success_msg_desc')}</p>
+        </div>
+        <Card className="w-full bg-card border-primary/5 rounded-md">
+          <CardContent className="p-4 flex flex-col gap-1">
+            <span className="text-[10px] text-muted-foreground uppercase font-bold">{t('ref_num_label')}</span>
+            <span className={cn(
+              "text-xl font-mono font-bold transition-all duration-700",
+              refNumber.startsWith('TEMP-') ? "text-muted-foreground opacity-40 animate-pulse" : "text-primary scale-105"
+            )}>
+              {refNumber.startsWith('TEMP-') ? (isRtl ? 'جاري الترقيم...' : 'Generating...') : refNumber}
+            </span>
+          </CardContent>
+        </Card>
+        <div className="flex flex-col w-full gap-3 mt-4">
+          <Button className="w-full h-12 bg-premium-gradient border-none rounded-md font-bold" onClick={() => router.push('/customer/complaints')}>
+            {t('follow_up_btn')}
+          </Button>
+          <Button variant="ghost" className="w-full font-bold" onClick={() => router.push('/customer')}>
+            {t('back_home_btn')}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -300,7 +336,16 @@ export default function NewComplaint() {
             </div>
           </div>
 
-          <div className="space-y-2"><Label className="text-xs font-black">{t('problem_description_label')}</Label><Textarea className="min-h-[200px] text-xs font-medium bg-muted/20" placeholder={t('description_detail_placeholder')} value={description} onChange={(e) => setDescription(e.target.value)} disabled={isSubmitting} /></div>
+          <div className="space-y-2">
+            <Label className="text-xs font-black">{t('problem_description_label')}</Label>
+            <Textarea 
+              className="min-h-[200px] text-xs font-medium bg-muted/20" 
+              placeholder={t('description_detail_placeholder')} 
+              value={description} 
+              onChange={(e) => setDescription(e.target.value)} 
+              disabled={isSubmitting} 
+            />
+          </div>
         </div>
         
         <div className="space-y-3">
