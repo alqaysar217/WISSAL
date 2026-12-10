@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { collection, serverTimestamp, doc, onSnapshot } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
@@ -43,7 +43,6 @@ export default function NewComplaint() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   
-  // تتبع المستند الجديد لمراقبة التحديثات السحابية
   const [newDocId, setNewDocId] = useState('');
   const [finalRef, setFinalRef] = useState('');
 
@@ -58,20 +57,31 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي للحصول على الرقم المرجعي النهائي بمجرد صدوره من الخادم
   useEffect(() => {
-    if (isSuccess && newDocId && firestore) {
-      const unsub = onSnapshot(doc(firestore, 'complaints', newDocId), (snap) => {
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.referenceNumber && !data.referenceNumber.startsWith('TEMP-')) {
-            setFinalRef(data.referenceNumber);
+    if (isSuccess && newDocId && firestore && user) {
+      const unsub = onSnapshot(
+        doc(firestore, 'complaints', newDocId), 
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data();
+            if (data.referenceNumber && !data.referenceNumber.startsWith('TEMP-')) {
+              setFinalRef(data.referenceNumber);
+            }
+          }
+        },
+        async (error) => {
+          if (error.code === 'permission-denied' && user) {
+            const permissionError = new FirestorePermissionError({
+              path: `complaints/${newDocId}`,
+              operation: 'get',
+            });
+            errorEmitter.emit('permission-error', permissionError);
           }
         }
-      });
+      );
       return () => unsub();
     }
-  }, [isSuccess, newDocId, firestore]);
+  }, [isSuccess, newDocId, firestore, user]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -151,7 +161,6 @@ export default function NewComplaint() {
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
       setIsSuccess(true);
-      // لا نغلق التحميل هنا لمنع الضغط المتكرر في حال العودة
     } catch (err: any) {
       setIsSubmitting(false);
       toast({ 

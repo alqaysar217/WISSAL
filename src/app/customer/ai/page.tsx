@@ -20,7 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCustomer } from '@/context/customer-context';
-import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useDoc, useCollection, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
 import { doc, collection, query, where, onSnapshot } from 'firebase/firestore';
 import Link from 'next/link';
 
@@ -51,7 +51,7 @@ const FALLBACK_SUGGESTIONS_EN = [
 ];
 
 export default function AIChat() {
-  const { lang, t } = useCustomer();
+  const { lang, t, userProfile } = useCustomer();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const { toast } = useToast();
@@ -110,15 +110,28 @@ export default function AIChat() {
   // --------------------------------------------------
 
   useEffect(() => {
-    if (!firestore) return;
-    const unsub = onSnapshot(doc(firestore, 'settings', 'system'), (snap) => {
-      if (snap.exists()) {
-        setIsAiEnabled(snap.data().isAIChatEnabled !== false);
+    if (!firestore || !userProfile) return;
+    const unsub = onSnapshot(
+      doc(firestore, 'settings', 'system'), 
+      (snap) => {
+        if (snap.exists()) {
+          setIsAiEnabled(snap.data().isAIChatEnabled !== false);
+        }
+        setIsCheckingSettings(false);
+      }, 
+      async (error) => {
+        if (error.code === 'permission-denied' && userProfile) {
+          const permissionError = new FirestorePermissionError({
+            path: 'settings/system',
+            operation: 'get',
+          });
+          errorEmitter.emit('permission-error', permissionError);
+        }
+        setIsCheckingSettings(false);
       }
-      setIsCheckingSettings(false);
-    }, () => setIsCheckingSettings(false));
+    );
     return () => unsub();
-  }, [firestore]);
+  }, [firestore, userProfile]);
 
   useEffect(() => {
     setMessages(prev => prev.map(m => 
