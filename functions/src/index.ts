@@ -1,3 +1,4 @@
+
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 import { genkit } from 'genkit';
@@ -41,7 +42,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
 
-      if (counterDoc.exists) {
+      if (counterDoc.exists()) {
         const counterData = counterDoc.data();
         if (counterData?.lastYear === currentYear) {
           count = (counterData.complaintsCount || 0) + 1;
@@ -64,7 +65,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. توثيق حدث الإنشاء الأصلي
+    // 2. توثيق حدث الإنشاء الأصلي كحدث نظام
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'wissal-cloud',
@@ -85,7 +86,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       context += `\n- س: ${f.question}\n  ج: ${f.answer}`;
     });
 
-    // 4. استدعاء "وصال الذكي" للرد الآلي (خلفية سحابية)
+    // 4. استدعاء "وصال الذكي" للرد الآلي (خلفية سحابية مستقلة)
     try {
       const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي".
       استخدم المعلومات التالية الموثقة من البنك للرد على العميل بمهنية مصرفية عالية:
@@ -105,15 +106,17 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         config: { temperature: 0.1 }
       });
 
-      if (aiResponse && aiResponse.text) {
-        // إضافة رد الذكاء الاصطناعي كحدث في المسار الإجرائي
+      const responseText = aiResponse?.text || aiResponse?.output?.text;
+
+      if (responseText) {
+        // إضافة رد الذكاء الاصطناعي كحدث في المسار الإجرائي (Timeline)
         await snapshot.ref.collection("events").add({
           type: 'MESSAGE',
           actorId: 'wissal-ai',
           actorName: 'وصال الذكي',
           actorType: 'AI',
-          descriptionAr: aiResponse.text,
-          descriptionEn: aiResponse.text,
+          descriptionAr: responseText,
+          descriptionEn: responseText,
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
         });
 

@@ -3,7 +3,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useFirestore, useDoc, useMemoFirebase, errorEmitter, FirestorePermissionError } from '@/firebase';
+import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc, onSnapshot } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
@@ -16,11 +16,11 @@ import {
   Loader2, 
   X, 
   Camera, 
-  FileIcon,
   User,
   ShieldCheck,
   Phone,
-  ArrowRight
+  ArrowRight,
+  Info
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -45,7 +45,7 @@ export default function NewComplaint() {
   const [isSuccess, setIsSuccess] = useState(false);
   
   const [newDocId, setNewDocId] = useState('');
-  const [finalRef, setFinalRef] = useState('');
+  const [displayRef, setDisplayRef] = useState('');
 
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -58,7 +58,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي للرقم المرجعي في شاشة النجاح
+  // مراقب ذكي لتحديث الرقم المرجعي الرسمي فور صدوره من الخادم
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -66,16 +66,10 @@ export default function NewComplaint() {
         (snap) => {
           if (snap.exists()) {
             const data = snap.data();
-            if (data.referenceNumber && !data.referenceNumber.startsWith('TEMP-')) {
-              setFinalRef(data.referenceNumber);
+            // تحديث الرقم المعروض إذا تغير من المؤقت إلى الرسمي
+            if (data.referenceNumber) {
+              setDisplayRef(data.referenceNumber);
             }
-          }
-        },
-        async (error) => {
-          // نتجاهل الخطأ إذا كان المستند لم يُخلق بعد سحابياً (latency)
-          // ولا نبث الخطأ إلا إذا تأكدنا أن المشكلة حقيقية ومستمرة
-          if (error.code === 'permission-denied' && user) {
-            console.warn("Wissal Safety: Waiting for document visibility...");
           }
         }
       );
@@ -134,10 +128,11 @@ export default function NewComplaint() {
     
     try {
       const base64Attachments = attachments.map(a => a.base64);
-      const randomTempId = `TEMP-${Date.now()}`;
+      const tempId = `TEMP-${Date.now()}`;
+      setDisplayRef(tempId);
       
       const complaintData = {
-        referenceNumber: randomTempId,
+        referenceNumber: tempId,
         customerId: user.uid,
         customerName: profile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
         customerPhone: profile?.phone || user.phoneNumber || '',
@@ -175,10 +170,12 @@ export default function NewComplaint() {
   if (!mounted) return <div className="flex justify-center items-center h-screen opacity-30"><Loader2 className="animate-spin text-primary" /></div>;
 
   if (isSuccess) {
+    const isOfficial = displayRef && !displayRef.startsWith('TEMP-');
+
     return (
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-6 animate-in fade-in duration-700">
         <div className="bg-hex-pattern" />
-        <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto shadow-xl border border-green-500/20">
+        <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto shadow-xl border border-green-500/20 animate-in zoom-in duration-500">
           <Check className="w-10 h-10 text-green-500" />
         </div>
         
@@ -187,28 +184,36 @@ export default function NewComplaint() {
           <p className="text-muted-foreground text-sm font-medium px-4">{t('success_msg_desc')}</p>
         </div>
 
-        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden">
+        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden border-t-4 border-t-primary">
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
-            {finalRef ? (
-              <span className="text-2xl font-black text-primary animate-in zoom-in duration-500 tracking-tighter">
-                {finalRef}
+            <div className="flex flex-col items-center gap-1">
+              <span className={cn(
+                "text-2xl font-black tracking-tighter transition-all duration-700",
+                isOfficial ? "text-primary scale-110" : "text-muted-foreground/60"
+              )}>
+                {displayRef}
               </span>
-            ) : (
-              <div className="flex flex-col items-center gap-2">
-                <span className="text-lg font-black text-primary/40 animate-pulse">
-                   {isRtl ? 'جاري إصدار الرقم المصرفي...' : 'Issuing Banking ID...'}
-                </span>
-                <Loader2 className="w-4 h-4 animate-spin text-primary/20" />
-              </div>
-            )}
-            <p className="text-[9px] text-muted-foreground/40 mt-2 font-bold uppercase">
-              {isRtl ? 'سيتم إشعارك فور رد المساعد الذكي' : 'You will be notified once AI responds'}
-            </p>
+              {!isOfficial && (
+                <div className="flex items-center gap-2 mt-1">
+                  <Loader2 className="w-3 h-3 animate-spin text-primary/40" />
+                  <span className="text-[9px] font-bold text-primary/40 uppercase animate-pulse">
+                    {isRtl ? 'جاري استخراج الرقم الرسمي من الخادم...' : 'Generating official ID...'}
+                  </span>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
 
-        <div className="flex flex-col w-full gap-3 mt-6">
+        <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 items-start text-right rtl:text-right ltr:text-left">
+           <Info className="w-5 h-5 text-primary shrink-0" />
+           <p className="text-[11px] font-bold text-muted-foreground leading-relaxed">
+             {isRtl ? 'تم تسجيل بلاغك بنجاح. سيقوم "وصال الذكي" بالرد عليك فوراً خلال لحظات، يرجى متابعة تفاصيل البلاغ.' : 'Your complaint is registered. Wissal AI will respond shortly, please follow up on the ticket details.'}
+           </p>
+        </div>
+
+        <div className="flex flex-col w-full gap-3 mt-4">
           <Button 
             className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-xl shadow-primary/20 text-white group"
             onClick={() => router.push(`/customer/complaints/${newDocId}`)}
@@ -267,7 +272,7 @@ export default function NewComplaint() {
         </div>
         
         <div className="space-y-3 px-1">
-          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Upload className="w-3.5 h-3.5" /> {t('attachments_label')}</Label>
+          <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2"> {t('attachments_label')}</Label>
           <button 
             onClick={() => fileInputRef.current?.click()} 
             disabled={isProcessingFiles || isSubmitting} 
@@ -311,7 +316,7 @@ export default function NewComplaint() {
             {isSubmitting ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span className="uppercase tracking-widest">{isRtl ? 'جاري التوثيق المصرفي...' : 'Recording...'}</span>
+                <span className="uppercase tracking-widest">{isRtl ? 'جاري تسجيل بلاغك...' : 'Registering...'}</span>
               </div>
             ) : (
               t('submit_btn')
