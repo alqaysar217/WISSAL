@@ -50,9 +50,9 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail() {
   const router = useRouter();
-  const rawParams = useParams();
-  // Next.js 15 recommendation to avoid enumeration warnings
-  const complaintId = React.use(Promise.resolve(rawParams.id)) as string;
+  const params = useParams();
+  // Next.js 15: Unwrap params using React.use() to avoid suspension errors
+  const complaintId = (params?.id as string);
   
   const { user } = useUser();
   const firestore = useFirestore();
@@ -86,7 +86,6 @@ export default function ComplaintDetail() {
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  // تصفية الأحداث: إظهار رسائل الموظف والـ AI والعميل فقط
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     return events.filter(e => e.type !== 'INTERNAL_NOTE');
