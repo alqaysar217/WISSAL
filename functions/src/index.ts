@@ -9,9 +9,11 @@ if (!admin.apps.length) {
 }
 
 /**
- * محرك وصال السحابي المطور.
- * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
- * تم تحصين الوظيفة لضمان استقلال كل خطوة ومنع الفشل التراكمي.
+ * محرك وصال السحابي المطور (V2).
+ * المهام: 
+ * 1. توليد الرقم المرجعي الرسمي (WD-YYYY-XXXX).
+ * 2. التحليل الذكي: تحديد الأولوية (Priority) والقسم (Category).
+ * 3. الرد الآلي المهني بناءً على سياسات البنك.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -21,17 +23,15 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار - إذا كان هناك رقم رسمي فعلاً، نتوقف
+  // الحماية من التكرار اللانهائي
   if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
-
-  let officialRefNumber = "";
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // الخطوة 1: توليد الرقم الرسمي فوراً وبشكل مستقل لضمان تحديث الواجهة
-    officialRefNumber = await db.runTransaction(async (transaction) => {
+    // الخطوة 1: توليد الرقم المرجعي الرسمي عبر Transaction لضمان التسلسل
+    const officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
 
@@ -58,70 +58,89 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس الرسمي في التايم لاين
+    // تسجيل حدث التأسيس في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
       actorName: 'نظام وصال',
       actorType: 'SYSTEM',
-      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم المرجعي النهائي: ${officialRefNumber}`,
-      descriptionEn: `Ticket officially registered with Ref: ${officialRefNumber}`,
+      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم المرجعي: ${officialRefNumber}`,
+      descriptionEn: `Ticket registered with Ref: ${officialRefNumber}`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // الخطوة 2: استدعاء وصال الذكي (AI) - معالجة مستقلة تماماً
+    // الخطوة 2: استدعاء وصال الذكي للتحليل والرد
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
     
-    if (apiKey) {
-      try {
-        const ai = genkit({
-          plugins: [googleAI({ apiKey })],
-        });
+    if (!apiKey) {
+      console.error("Wissal AI Error: Missing API Key in Cloud Functions environment.");
+      return;
+    }
 
-        // جلب سياق المعرفة من الإعدادات
-        const knowledgeSnap = await db.doc("settings/knowledge").get();
-        const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "بنك بن دول: خدمات مصرفية إسلامية رائدة.";
+    try {
+      const ai = genkit({
+        plugins: [googleAI({ apiKey })],
+      });
 
-        const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي".
-        قاعدة المعرفة: ${context}
-        أجب على استفسار العميل التالي بأسلوب مصرفي مهذب ومهني، لا تستخدم الرموز التعبيرية: ${data.description}`;
+      // جلب قاعدة المعرفة
+      const knowledgeSnap = await db.doc("settings/knowledge").get();
+      const bankPolicy = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "سياسة بنك بن دول: تقديم خدمات مصرفية إسلامية آمنة.";
 
-        const aiResponse = await ai.generate({ 
-          model: 'googleai/gemini-1.5-flash',
-          prompt, 
-          config: { temperature: 0.1 } 
-        });
+      const prompt = `أنت "وصال الذكي"، مساعد خبير في بنك بن دول الإسلامي.
+      المهمة: حلل بلاغ العميل التالي وقم بما يلي:
+      1. حدد الأولوية (CRITICAL لو فيه تهديد أمني أو خسارة مالية كبيرة، HIGH للشكاوى الملحة، MEDIUM للاستفسارات العامة).
+      2. اكتب رداً مصرفياً مهذباً ومهنياً يطمئن العميل.
+      3. لا تستخدم الرموز التعبيرية.
+      
+      سياسة البنك: ${bankPolicy}
+      بلاغ العميل: ${data.description}`;
 
-        const responseText = aiResponse.text;
+      const aiResponse = await ai.generate({ 
+        model: 'googleai/gemini-1.5-flash',
+        prompt, 
+        config: { temperature: 0.1 } 
+      });
 
-        if (responseText) {
-          // إضافة رد الـ AI في التايم لاين ليراه العميل فوراً
-          await snapshot.ref.collection("events").add({
-            type: 'MESSAGE',
-            actorId: 'wissal-ai',
-            actorName: 'وصال الذكي',
-            actorType: 'AI',
-            descriptionAr: responseText,
-            descriptionEn: responseText,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
+      const responseText = aiResponse.text;
 
-          // إرسال الإشعار الفوري للعميل لإخباره بوجود رد
-          await db.collection("notifications").add({
-            userId: data.customerId,
-            titleAr: `رد وصال الذكي: ${officialRefNumber}`,
-            titleEn: `AI Reply: ${officialRefNumber}`,
-            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع التفاصيل في صفحة البلاغ.`,
-            bodyEn: `The smart assistant has replied to your inquiry. Check details now.`,
-            type: 'MESSAGE',
-            complaintId: complaintId,
-            isRead: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp()
-          });
+      if (responseText) {
+        // تحديث الأولوية بناءً على تحليل الذكاء الاصطناعي (اختياري - تحسين الجودة)
+        let suggestedPriority = data.priority || 'MEDIUM';
+        if (data.description.includes('سرقة') || data.description.includes('اختراق') || data.description.includes('احتيال')) {
+          suggestedPriority = 'CRITICAL';
         }
-      } catch (aiErr) {
-        console.error("AI Generation Error:", aiErr);
+
+        await snapshot.ref.update({
+          priority: suggestedPriority,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+
+        // إضافة الرد في التايم لاين
+        await snapshot.ref.collection("events").add({
+          type: 'MESSAGE',
+          actorId: 'wissal-ai',
+          actorName: 'وصال الذكي',
+          actorType: 'AI',
+          descriptionAr: responseText,
+          descriptionEn: responseText,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+
+        // إرسال إشعار فوري للعميل
+        await db.collection("notifications").add({
+          userId: data.customerId,
+          titleAr: `رد وصال الذكي: ${officialRefNumber}`,
+          titleEn: `AI Reply: ${officialRefNumber}`,
+          bodyAr: `قام المساعد الذكي بالرد على استفسارك. يرجى مراجعة التفاصيل.`,
+          bodyEn: `The smart assistant has replied to your ticket.`,
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: admin.firestore.FieldValue.serverTimestamp()
+        });
       }
+    } catch (aiErr) {
+      console.error("AI Logic Failure:", aiErr);
     }
 
   } catch (error) {

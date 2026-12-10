@@ -19,7 +19,7 @@ export function initializeFirebase() {
     firebaseApp = getApp();
   }
 
-  // حل جذري لأخطاء الشبكة 403 و QUIC في بيئة Studio
+  // حل جذري لأخطاء الشبكة في بيئة التطوير
   const firestore = initializeFirestore(firebaseApp, {
     experimentalForceLongPolling: true,
     experimentalAutoDetectLongPolling: false,

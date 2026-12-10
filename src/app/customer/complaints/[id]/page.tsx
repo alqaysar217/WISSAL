@@ -51,7 +51,7 @@ import { compressImage } from '@/lib/image-utils';
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
   
-  // فك وعود المعرفات للـ Next.js 15 لضمان عدم تعليق الواجهة
+  // فك الوعود لـ Next.js 15 لمنع أخطاء الـ Sync/Async
   const resolvedParams = React.use(params);
   const complaintId = resolvedParams.id;
   
@@ -98,35 +98,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   }, [filteredEvents]);
 
-  const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (replyAttachments.length + files.length > 6) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
-        description: isRtl ? "يمكنك إرسال 6 صور كحد أقصى." : "Max 6 images.",
-      });
-      return;
-    }
-
-    const newAttachments = await Promise.all(files.map(async file => {
-      const base64 = await compressImage(file);
-      return {
-        id: Math.random().toString(36).substr(2, 9),
-        file,
-        preview: file.type.startsWith('image/') ? base64 : '',
-        base64
-      };
-    }));
-    setReplyAttachments(prev => [...prev, ...newAttachments]);
-  };
-
-  const removeReplyAttachment = (id: string) => {
-    setReplyAttachments(prev => prev.filter(a => a.id !== id));
-  };
-
   const handleSend = async () => {
-    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore || !complaint) return;
+    if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore) return;
     
     setIsSending(true);
     const base64List = replyAttachments.map(a => a.base64);
@@ -155,7 +128,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     try {
       await updateDoc(complaintRef, { status: 'CANCELLED', updatedAt: serverTimestamp() });
       setIsCancelDialogOpen(false);
-      toast({ title: isRtl ? "تم الإلغاء" : "Cancelled" });
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
     } finally {
@@ -169,17 +141,15 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     try {
       await updateDoc(complaintRef, { status: 'DELETED_BY_CUSTOMER', updatedAt: serverTimestamp() });
       router.push('/customer/complaints');
-      toast({ title: isRtl ? "تم الحذف" : "Deleted" });
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
     } finally {
       setIsDeleting(false);
-      setIsDeleteDialogOpen(false);
     }
   };
 
   if (!mounted || isCompLoading) return (
-    <div className="flex flex-col items-center justify-center min-h-screen opacity-50"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+    <div className="flex items-center justify-center min-h-screen opacity-50"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
   );
 
   if (!complaint || complaint.status === 'DELETED_BY_CUSTOMER') return (
@@ -216,7 +186,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               <MoreVertical className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold">
+          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold shadow-2xl">
             {complaint.status !== 'CANCELLED' && complaint.status !== 'CLOSED' && (
               <DropdownMenuItem onClick={() => setIsCancelDialogOpen(true)} className="gap-2 text-orange-600">
                 <XCircle className="w-4 h-4" /> {t('cancel_complaint')}
@@ -281,9 +251,15 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                     isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-sm border",
+                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border",
                        isMe ? "bg-premium-gradient text-white border-transparent" : isAI ? "bg-primary/5 border-primary/20 text-foreground" : "bg-card border-border text-foreground"
                      )}>
+                        {isAI && (
+                          <div className="flex items-center gap-2 mb-2 pb-1 border-b border-primary/10">
+                             <Bot className="w-4 h-4 text-primary" />
+                             <span className="text-[10px] font-black uppercase text-primary">{t('wissal_ai_nav')}</span>
+                          </div>
+                        )}
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown>
                         </div>
@@ -295,12 +271,9 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                           </div>
                         )}
                      </div>
-                     <div className="flex items-center gap-1.5 px-1">
-                        {isAI && <Bot className="w-3 h-3 text-primary" />}
-                        <span className="text-[9px] text-muted-foreground font-black uppercase opacity-70">
-                           {isAI ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
-                        </span>
-                     </div>
+                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-60">
+                        {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
+                     </span>
                   </div>
                 );
               })}
@@ -325,7 +298,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
             <div className="flex gap-2 items-center">
               <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/10 bg-card" onClick={() => replyFileInputRef.current?.click()}><Paperclip className="w-5 h-5 text-primary" /></Button>
               <input type="file" ref={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
-              <div className="flex-1 h-12 bg-muted/40 rounded-xl border border-border/50 flex items-center px-4">
+              <div className="flex-1 h-12 bg-muted/40 rounded-xl border border-border/50 flex items-center px-4 shadow-inner">
                  <input className="w-full bg-transparent outline-none text-sm font-bold" placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply...'} value={msgInput} onChange={(e) => setMsgInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} disabled={isSending} />
               </div>
               <Button size="icon" className="h-12 w-12 rounded-xl bg-premium-gradient shadow-lg" onClick={handleSend} disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}>

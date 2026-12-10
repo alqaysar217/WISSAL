@@ -17,7 +17,6 @@ import {
   Camera, 
   User,
   ShieldCheck,
-  Phone,
   ArrowRight,
   AlertCircle
 } from 'lucide-react';
@@ -108,33 +107,26 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. منع التكرار الصارم - فحص آخر بلاغ مرسل من العميل
-      // ملاحظة: قد يفشل هذا الاستعلام إذا لم يكن الفهرس جاهزاً، لذا نستخدم try/catch داخلي
-      try {
-        const q = query(
-          collection(firestore, 'complaints'),
-          where('customerId', '==', user.uid),
-          orderBy('createdAt', 'desc'),
-          limit(1)
-        );
-        
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          const last = snap.docs[0].data();
-          // إذا كان نفس الوصف تماماً في آخر بلاغ نشط، نرفض الإرسال
-          if (last.description === description.trim() && last.status !== 'CANCELLED') {
-            toast({ 
-              variant: "destructive", 
-              title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-              description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى الانتظار أو مراجعة قائمة بلاغاتك." : "You already sent this complaint." 
-            });
-            setIsSubmitting(false);
-            return;
-          }
+      // 1. فحص التكرار الصارم باستخدام الفهارس المحسنة
+      const q = query(
+        collection(firestore, 'complaints'),
+        where('customerId', '==', user.uid),
+        orderBy('createdAt', 'desc'),
+        limit(1)
+      );
+      
+      const snap = await getDocs(q);
+      if (!snap.empty) {
+        const last = snap.docs[0].data();
+        if (last.description === description.trim() && last.status !== 'CANCELLED') {
+          toast({ 
+            variant: "destructive", 
+            title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
+            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى الانتظار." : "You already sent this complaint." 
+          });
+          setIsSubmitting(false);
+          return;
         }
-      } catch (indexErr) {
-        // إذا فشل الفهرس، نعتمد على الحماية بالواجهة (تعطيل الزر) لضمان عدم توقف الخدمة
-        console.warn("Wissal Safety: Index not ready, relying on UI locks.");
       }
 
       const base64Attachments = attachments.map(a => a.base64);
@@ -182,19 +174,13 @@ export default function NewComplaint() {
         <div className="bg-hex-pattern" />
         
         <div className="mt-12 flex flex-col items-center gap-6">
-          <div className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 bg-green-500/5">
+          <div className="relative w-20 h-20 rounded-full flex items-center justify-center shadow-2xl border border-green-500/20 bg-green-500/5">
              <Check className="w-10 h-10 text-green-500" />
           </div>
-          
-          <div className="space-y-2">
-            <h1 className="text-xl font-black text-foreground">{t('success_msg_title')}</h1>
-            <p className="text-muted-foreground text-xs font-medium px-8 leading-relaxed opacity-70">
-              {t('success_msg_desc')}
-            </p>
-          </div>
+          <h1 className="text-xl font-black text-foreground">{t('success_msg_title')}</h1>
         </div>
 
-        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden border-t-4 border-t-primary">
+        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-xl overflow-hidden border-t-4 border-t-primary">
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
             <span className="text-2xl font-black tracking-tighter text-primary">
