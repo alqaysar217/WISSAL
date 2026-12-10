@@ -20,7 +20,8 @@ import {
   ShieldCheck,
   Phone,
   ArrowRight,
-  Info
+  Info,
+  Zap
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -58,7 +59,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي لتحديث الرقم المرجعي الرسمي فور صدوره من الخادم
+  // مراقب ذكي ومستقر لتحديث الرقم الرسمي
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -66,31 +67,38 @@ export default function NewComplaint() {
         (snap) => {
           if (snap.exists()) {
             const data = snap.data();
-            // تحديث الرقم المعروض إذا تغير من المؤقت إلى الرسمي
-            if (data.referenceNumber) {
+            if (data.referenceNumber && data.referenceNumber !== displayRef) {
               setDisplayRef(data.referenceNumber);
             }
           }
+        },
+        () => {
+          // تجاهل أخطاء الصلاحيات المؤقتة أثناء المزامنة
         }
       );
-      return () => unsub();
+
+      // مؤقت زمني لإنهاء "النبض" في حال تأخر الخادم جداً
+      const timer = setTimeout(() => {
+        if (displayRef.startsWith('TEMP-')) {
+          // يمكن هنا إظهار رسالة تفيد بأن الرقم الرسمي سيظهر في القائمة لاحقاً
+        }
+      }, 15000);
+
+      return () => {
+        unsub();
+        clearTimeout(timer);
+      };
     }
-  }, [isSuccess, newDocId, firestore, user]);
+  }, [isSuccess, newDocId, firestore, user, displayRef]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (attachments.length + files.length > 6) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded",
-        description: isRtl ? "يمكنك رفع 6 صور كحد أقصى لكل بلاغ." : "Maximum 6 images allowed.",
-      });
+      toast({ variant: "destructive", title: isRtl ? "تجاوز الحد المسموح" : "Limit Exceeded" });
       return;
     }
-
     setIsProcessingFiles(true);
     const results = [];
-    
     for (const file of files) {
       const res = await validateAndProcessFile(file);
       if (res.success && res.base64) {
@@ -103,7 +111,6 @@ export default function NewComplaint() {
         });
       }
     }
-    
     setAttachments(prev => [...prev, ...results]);
     setIsProcessingFiles(false);
   };
@@ -116,11 +123,7 @@ export default function NewComplaint() {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
     if (description.trim().length < 10) {
-      toast({
-        variant: "destructive",
-        title: isRtl ? "نص قصير جداً" : "Description too short",
-        description: isRtl ? "يجب أن يكون وصف البلاغ 10 أحرف على الأقل." : "Description must be at least 10 characters."
-      });
+      toast({ variant: "destructive", title: isRtl ? "الوصف قصير" : "Short Description" });
       return;
     }
 
@@ -128,8 +131,11 @@ export default function NewComplaint() {
     
     try {
       const base64Attachments = attachments.map(a => a.base64);
-      const tempId = `TEMP-${Date.now()}`;
+      const tempId = `TEMP-${Date.now().toString().slice(-6)}`;
       setDisplayRef(tempId);
+      
+      const newDocRef = doc(collection(firestore, 'complaints'));
+      setNewDocId(newDocRef.id);
       
       const complaintData = {
         referenceNumber: tempId,
@@ -150,20 +156,11 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      const newDocRef = doc(collection(firestore, 'complaints'));
-      setNewDocId(newDocRef.id);
-      
-      // إرسال فوري دون انتظار الخادم
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
-      
       setIsSuccess(true);
-    } catch (err: any) {
+    } catch (err) {
       setIsSubmitting(false);
-      toast({ 
-        variant: "destructive", 
-        title: isRtl ? "خطأ تقني" : "Technical Error", 
-        description: isRtl ? "حدث خطأ غير متوقع، يرجى المحاولة لاحقاً." : "An unexpected error occurred."
-      });
+      toast({ variant: "destructive", title: isRtl ? "خطأ" : "Error" });
     }
   };
 
@@ -207,9 +204,9 @@ export default function NewComplaint() {
         </Card>
 
         <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 items-start text-right rtl:text-right ltr:text-left">
-           <Info className="w-5 h-5 text-primary shrink-0" />
+           <Zap className="w-5 h-5 text-primary shrink-0 animate-pulse" />
            <p className="text-[11px] font-bold text-muted-foreground leading-relaxed">
-             {isRtl ? 'تم تسجيل بلاغك بنجاح. سيقوم "وصال الذكي" بالرد عليك فوراً خلال لحظات، يرجى متابعة تفاصيل البلاغ.' : 'Your complaint is registered. Wissal AI will respond shortly, please follow up on the ticket details.'}
+             {isRtl ? 'تم تسجيل بلاغك. "وصال الذكي" يقوم الآن بتحليل المشكلة وسيرد عليك خلال لحظات في صفحة التفاصيل.' : 'Complaint registered. Wissal AI is analyzing and will respond in details page shortly.'}
            </p>
         </div>
 
@@ -220,11 +217,7 @@ export default function NewComplaint() {
           >
             {t('follow_up_btn')} <ArrowRight className={cn("w-4 h-4 ml-2 transition-transform group-hover:translate-x-1", isRtl ? "rotate-180" : "")} />
           </Button>
-          <Button 
-            variant="ghost" 
-            className="w-full h-12 rounded-xl font-bold text-muted-foreground hover:bg-muted" 
-            onClick={() => router.push('/customer')}
-          >
+          <Button variant="ghost" className="w-full h-12 rounded-xl font-bold text-muted-foreground" onClick={() => router.push('/customer')}>
             {t('back_home_btn')}
           </Button>
         </div>
@@ -256,7 +249,6 @@ export default function NewComplaint() {
                 <span className="text-[10px] font-bold font-mono ltr tracking-tighter">{profile?.phone || '...'}</span>
               </div>
             </div>
-            {profile?.verified && <ShieldCheck className="w-4 h-4 text-blue-500" />}
           </div>
 
           <div className="space-y-2">
@@ -291,16 +283,10 @@ export default function NewComplaint() {
           
           {attachments.length > 0 && (
             <div className="grid grid-cols-3 gap-3 animate-in slide-in-from-bottom-2">
-              {attachments.map((a) => (
-                <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border shadow-sm group">
+              {attachments.map((a, idx) => (
+                <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-border shadow-sm group">
                   <img src={a.preview} className="w-full h-full object-cover" />
-                  <button 
-                    onClick={() => removeAttachment(a.id)} 
-                    disabled={isSubmitting} 
-                    className="absolute top-1.5 right-1.5 p-1.5 bg-destructive text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  <button onClick={() => removeAttachment(a.id)} disabled={isSubmitting} className="absolute top-1.5 right-1.5 p-1.5 bg-destructive text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"><X className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
             </div>

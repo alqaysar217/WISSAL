@@ -7,19 +7,11 @@ import { googleAI } from '@genkit-ai/google-genai';
 admin.initializeApp();
 
 /**
- * تهيئة محرك الذكاء الاصطناعي "وصال" في الخادم السحابي
- */
-const ai = genkit({
-  plugins: [googleAI()],
-  model: 'googleai/gemini-1.5-flash',
-});
-
-/**
  * دالة سحابية تعمل عند إنشاء بلاغ جديد.
  * تتولى:
- * 1. توليد الرقم المرجعي المتسلسل.
- * 2. إرسال التنبيهات الفورية للموظفين.
- * 3. استدعاء المساعد الذكي (AI) للرد وتنبيه العميل.
+ * 1. توليد الرقم المرجعي المتسلسل فوراً.
+ * 2. استدعاء المساعد الذكي (AI) للرد.
+ * 3. إرسال التنبيهات للعميل والموظفين.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -29,15 +21,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // التأكد من عدم تكرار المعالجة (Idempotency)
-  // نحن نعالج البلاغات التي تبدأ بـ TEMP (المرسلة من التطبيق)
+  // التأكد من عدم تكرار المعالجة
   if (data.referenceNumber && !data.referenceNumber.startsWith("TEMP-")) return;
 
   const currentYear = new Date().getFullYear();
   const counterRef = db.doc("settings/counters");
 
   try {
-    // 1. توليد الرقم المرجعي وتحديث الحالة الأولية (Transaction)
+    // 1. توليد الرقم المرجعي فوراً (الأولوية القصوى لتحديث الواجهة)
     const refNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -65,7 +56,9 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. توثيق حدث الإنشاء الأصلي كحدث نظام
+    console.log(`Generated Ref: ${refNumber} for ${complaintId}`);
+
+    // 2. توثيق حدث الإنشاء في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'wissal-cloud',
@@ -76,74 +69,64 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. جلب قاعدة المعرفة والأسئلة الشائعة للذكاء الاصطناعي
-    const knowledgeSnap = await db.doc("settings/knowledge").get();
-    const faqsSnap = await db.collection("faqs").where("status", "==", "active").limit(15).get();
-    
-    let context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "";
-    faqsSnap.forEach(doc => {
-      const f = doc.data();
-      context += `\n- س: ${f.question}\n  ج: ${f.answer}`;
-    });
-
-    // 4. استدعاء "وصال الذكي" للرد الآلي (خلفية سحابية مستقلة)
+    // 3. استدعاء الذكاء الاصطناعي (في بلوك مستقل لضمان عدم تعطيل الوظيفة)
     try {
-      const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي".
-      استخدم المعلومات التالية الموثقة من البنك للرد على العميل بمهنية مصرفية عالية:
-      [المعلومات المرجعية]: ${context}
+      const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
       
-      سؤال العميل الحالي: ${data.description}
-      
-      التعليمات:
-      1. أجب باللغة العربية بأسلوب مهذب ومختصر جداً.
-      2. إذا كانت الإجابة متوفرة في المعلومات المرجعية، اذكرها بدقة.
-      3. إذا لم تتوفر إجابة، اخبر العميل أن البلاغ تم استلامه وسيتم مراجعته يدوياً من قبل القسم المختص.
-      4. ممنوع الرموز التعبيرية تماماً.
-      5. لا تخرج عن نطاق خدمات بنك بن دول.`;
-
-      const aiResponse = await ai.generate({
-        prompt: prompt,
-        config: { temperature: 0.1 }
-      });
-
-      const responseText = aiResponse?.text || aiResponse?.output?.text;
-
-      if (responseText) {
-        // إضافة رد الذكاء الاصطناعي كحدث في المسار الإجرائي (Timeline)
-        await snapshot.ref.collection("events").add({
-          type: 'MESSAGE',
-          actorId: 'wissal-ai',
-          actorName: 'وصال الذكي',
-          actorType: 'AI',
-          descriptionAr: responseText,
-          descriptionEn: responseText,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      if (apiKey) {
+        const ai = genkit({
+          plugins: [googleAI({ apiKey })],
+          model: 'googleai/gemini-1.5-flash',
         });
 
-        // إرسال إشعار للعميل بأن وصال الذكي رد عليه
-        await db.collection("notifications").add({
-          userId: data.customerId,
-          titleAr: `رد جديد من وصال الذكي: ${refNumber}`,
-          titleEn: `New AI Response: ${refNumber}`,
-          bodyAr: `قام المساعد الذكي بالرد على استفسارك، يمكنك الاطلاع على التفاصيل الآن.`,
-          bodyEn: `The smart assistant has responded to your query.`,
-          type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        // جلب سياق البنك
+        const knowledgeSnap = await db.doc("settings/knowledge").get();
+        const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "";
+
+        const prompt = `أنت "وصال الذكي"، المساعد الافتراضي لـ "بنك بن دول الإسلامي".
+        أجب باختصار ومهنية على استفسار العميل التالي بناءً على معلومات البنك:
+        [معلومات البنك]: ${context}
+        [سؤال العميل]: ${data.description}`;
+
+        const aiResponse = await ai.generate({ prompt, config: { temperature: 0.1 } });
+        const responseText = aiResponse?.text || aiResponse?.output?.text;
+
+        if (responseText) {
+          await snapshot.ref.collection("events").add({
+            type: 'MESSAGE',
+            actorId: 'wissal-ai',
+            actorName: 'وصال الذكي',
+            actorType: 'AI',
+            descriptionAr: responseText,
+            descriptionEn: responseText,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+
+          // إشعار العميل برد الـ AI
+          await db.collection("notifications").add({
+            userId: data.customerId,
+            titleAr: `رد جديد من وصال الذكي: ${refNumber}`,
+            titleEn: `New AI Response: ${refNumber}`,
+            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن.`,
+            bodyEn: `Smart assistant responded to your query.`,
+            type: 'MESSAGE',
+            complaintId: complaintId,
+            isRead: false,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+        }
       }
     } catch (aiErr) {
-      console.error("AI Generation Error in Cloud Function:", aiErr);
+      console.error("AI Error:", aiErr);
     }
 
-    // 5. إرسال إشعار لقسم خدمة العملاء (للموظفين)
+    // 4. إشعار الموظفين بوجود بلاغ جديد
     await db.collection("notifications").add({
       targetDepartment: data.assignedDepartment || 'customer_service',
       titleAr: `بلاغ وارد: ${refNumber}`,
       titleEn: `New Complaint: ${refNumber}`,
-      bodyAr: `تم استلام بلاغ جديد من العميل ${data.customerName}، جاري المعالجة الأولية.`,
-      bodyEn: `New complaint from ${data.customerName}, processing...`,
+      bodyAr: `بلاغ جديد من ${data.customerName} بانتظار المعالجة.`,
+      bodyEn: `New complaint from ${data.customerName}.`,
       type: 'STATUS',
       complaintId: complaintId,
       isRead: false,
@@ -151,6 +134,6 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     });
 
   } catch (error) {
-    console.error("Critical Failure in onComplaintCreated:", error);
+    console.error("Critical Function Failure:", error);
   }
 });
