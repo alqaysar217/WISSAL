@@ -60,9 +60,10 @@ export function useDoc<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        if (err.code === 'permission-denied') {
-          // التحقق مما إذا كان تسجيل الخروج قيد التنفيذ
-          const auth = getAuth();
+        // التحقق من حالة تسجيل الخروج
+        const auth = getAuth();
+        if (!auth.currentUser || err.code === 'permission-denied') {
+          // تجاهل الخطأ بصمت إذا كان المستخدم يغادر النظام
           if (!auth.currentUser) {
             setData(null);
             setIsLoading(false);

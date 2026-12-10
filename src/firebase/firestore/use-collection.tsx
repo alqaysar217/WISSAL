@@ -77,16 +77,17 @@ export function useCollection<T = any>(
           setIsLoading(false);
         },
         (err: FirestoreError) => {
-          if (err.code === 'permission-denied') {
-            // التحقق مما إذا كان تسجيل الخروج قيد التنفيذ
-            // إذا لم يكن هناك مستخدم مسجل حالياً، نتجاهل الخطأ بصمت لمنع الشاشة الحمراء
-            const auth = getAuth();
+          // التحقق مما إذا كان تسجيل الخروج قيد التنفيذ أو تم فعلياً
+          const auth = getAuth();
+          if (!auth.currentUser || err.code === 'permission-denied') {
+            // إذا لم يكن هناك مستخدم مسجل حالياً، نتجاهل الخطأ بصمت تماماً
             if (!auth.currentUser) {
               setData(null);
               setIsLoading(false);
               return;
             }
 
+            // إذا كان المستخدم لا يزال مسجلاً وحدث خطأ صلاحيات، نقوم بالتبليغ عنه
             const path: string =
               memoizedTargetRefOrQuery.type === 'collection'
                 ? (memoizedTargetRefOrQuery as CollectionReference).path
@@ -115,7 +116,6 @@ export function useCollection<T = any>(
         }
       );
     } catch (e: any) {
-      console.error("CRITICAL: Failed to establish Firestore stream", e);
       setError(e);
       setIsLoading(false);
       return;

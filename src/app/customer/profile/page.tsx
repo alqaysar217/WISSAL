@@ -58,29 +58,31 @@ export default function Profile() {
     setIsLoggingOut(true);
     
     try {
+      // 1. التحويل الفوري لمنع أي محاولة جلب بيانات لاحقة أثناء خروج الـ Auth
+      router.replace('/login');
+
       if (auth && firestore && userProfile) {
-        // 1. إغلاق الجلسة أولاً بينما لا يزال المستخدم يملك صلاحية
+        // إغلاق الجلسة في الخلفية
         const sessionsRef = collection(firestore, 'loginSessions');
         const q = query(
           sessionsRef, 
           where('staffId', '==', userProfile.uid), 
           where('status', '==', 'active')
         );
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(q).catch(() => null);
         
-        for (const sessionDoc of querySnapshot.docs) {
-          await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
-            logoutTime: serverTimestamp(),
-            status: 'completed'
-          });
+        if (querySnapshot) {
+          for (const sessionDoc of querySnapshot.docs) {
+            updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
+              logoutTime: serverTimestamp(),
+              status: 'completed'
+            }).catch(() => null);
+          }
         }
 
-        // 2. تسجيل الخروج الفعلي
+        // 2. تسجيل الخروج الفعلي من Firebase Auth
         await signOut(auth);
       }
-      
-      // 3. التحويل الفوري لمنع أي محاولة جلب بيانات لاحقة
-      router.replace('/login');
     } catch (error) {
       console.error("Logout Error:", error);
       router.replace('/login');
