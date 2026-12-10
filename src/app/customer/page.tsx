@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -70,22 +71,18 @@ export default function CustomerHome() {
 
   return (
     <div className="flex flex-col gap-5 p-4 pt-2 pb-24 relative min-h-full overflow-hidden transition-colors">
-      {/* 1. الخلفية الهندسية المتطورة (Grid & Lines) */}
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        {/* خطوط الشبكة التقنية */}
         <div className="absolute inset-0 opacity-[0.05] dark:opacity-[0.1]" 
           style={{ 
             backgroundImage: `linear-gradient(#0c46b1 1px, transparent 1px), linear-gradient(90deg, #0c46b1 1px, transparent 1px)`,
             backgroundSize: '40px 40px'
           }} 
         />
-        {/* الوهج الديكوري */}
         <div className="absolute -top-[10%] -right-[20%] w-[300px] h-[300px] bg-primary/10 rounded-full blur-[100px] animate-pulse" />
         <div className="absolute top-[40%] -left-[10%] w-[200px] h-[200px] bg-primary/5 rounded-full blur-[80px]" />
       </div>
 
       <div className="relative z-10 flex flex-col gap-5">
-        {/* ترحيب المستخدم */}
         <div className={cn("flex items-center justify-between px-1", isRtl ? "flex-row" : "flex-row-reverse")}>
           <div className={cn("flex flex-col gap-0.5", isRtl ? "text-right" : "text-left")}>
             <div className="flex items-center gap-2">
@@ -95,7 +92,6 @@ export default function CustomerHome() {
           </div>
         </div>
 
-        {/* بطاقة تقديم بلاغ جديد (Hero) */}
         <Link href="/customer/complaints/new">
           <Card className="bg-premium-gradient border-none text-white overflow-hidden relative group active:scale-[0.98] transition-all duration-300 shadow-2xl shadow-primary/20 rounded-2xl min-h-[110px]">
             <CardContent className="p-5">
@@ -108,8 +104,8 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   {/* الحاوية البيضاء - تظل مربعة للتميز */}
-                   <div className="w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden p-0.5">
+                   {/* الحاوية المربعة - تم تصحيح الـ Position لـ Relative ليتوافق مع Fill Image */}
+                   <div className="relative w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden p-0.5">
                       <Image 
                         src={placeholderImages.newComplaintIcon.src} 
                         alt="New" 
@@ -121,12 +117,10 @@ export default function CustomerHome() {
                 </div>
               </div>
             </CardContent>
-            {/* زخرفة داخلية */}
             <div className="absolute -bottom-6 -right-6 w-24 h-24 bg-white/5 rounded-full blur-xl" />
           </Card>
         </Link>
 
-        {/* شبكة البطاقات الإبداعية (وصال الذكي ومتابعة البلاغات) - تم تغييرها لدائرية */}
         <div className="grid grid-cols-2 gap-3">
           <Link href="/customer/ai" className="block">
             <Card className="bg-card/40 backdrop-blur-md border border-primary/10 shadow-xl shadow-primary/5 hover:shadow-primary/15 transition-all active:scale-[0.95] rounded-2xl overflow-hidden group border-b-4 border-b-primary/40 h-full">
@@ -179,7 +173,6 @@ export default function CustomerHome() {
           </Link>
         </div>
 
-        {/* النشاط الأخير بتصميم نقي */}
         <div className="flex flex-col gap-3 mt-1">
           <div className="flex justify-between items-center px-1">
             <div className="flex items-center gap-2">
@@ -244,7 +237,6 @@ export default function CustomerHome() {
           )}
         </div>
 
-        {/* تنبيه أمني بتصميم مميز */}
         <Card className="bg-primary/5 border-none mt-1 rounded-2xl border border-primary/10 relative overflow-hidden">
           <CardContent className="p-3.5 flex gap-3.5 items-center relative z-10">
             <div className="p-2.5 bg-background rounded-xl shadow-xl shadow-primary/5 shrink-0 border border-primary/5">

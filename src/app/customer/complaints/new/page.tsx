@@ -59,7 +59,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي ومستقر لتحديث الرقم الرسمي
+  // مراقب ذكي ومستقر لتحديث الرقم الرسمي بدون دوران مزعج
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -76,18 +76,7 @@ export default function NewComplaint() {
           // تجاهل أخطاء الصلاحيات المؤقتة أثناء المزامنة
         }
       );
-
-      // مؤقت زمني لإنهاء "النبض" في حال تأخر الخادم جداً
-      const timer = setTimeout(() => {
-        if (displayRef.startsWith('TEMP-')) {
-          // يمكن هنا إظهار رسالة تفيد بأن الرقم الرسمي سيظهر في القائمة لاحقاً
-        }
-      }, 15000);
-
-      return () => {
-        unsub();
-        clearTimeout(timer);
-      };
+      return () => unsub();
     }
   }, [isSuccess, newDocId, firestore, user, displayRef]);
 
@@ -193,9 +182,8 @@ export default function NewComplaint() {
               </span>
               {!isOfficial && (
                 <div className="flex items-center gap-2 mt-1">
-                  <Loader2 className="w-3 h-3 animate-spin text-primary/40" />
-                  <span className="text-[9px] font-bold text-primary/40 uppercase animate-pulse">
-                    {isRtl ? 'جاري استخراج الرقم الرسمي من الخادم...' : 'Generating official ID...'}
+                  <span className="text-[9px] font-bold text-primary/40 uppercase">
+                    {isRtl ? 'سيتم تحديث الرقم الرسمي تلقائياً خلال لحظات' : 'ID will be updated shortly...'}
                   </span>
                 </div>
               )}
@@ -206,7 +194,7 @@ export default function NewComplaint() {
         <div className="p-4 bg-primary/5 rounded-xl border border-primary/10 flex gap-3 items-start text-right rtl:text-right ltr:text-left">
            <Zap className="w-5 h-5 text-primary shrink-0 animate-pulse" />
            <p className="text-[11px] font-bold text-muted-foreground leading-relaxed">
-             {isRtl ? 'تم تسجيل بلاغك. "وصال الذكي" يقوم الآن بتحليل المشكلة وسيرد عليك خلال لحظات في صفحة التفاصيل.' : 'Complaint registered. Wissal AI is analyzing and will respond in details page shortly.'}
+             {isRtl ? 'تم تسجيل بلاغك بنجاح. "وصال الذكي" يعالج طلبك الآن، وسيقوم بالرد عليك في صفحة تفاصيل البلاغ.' : 'Complaint registered. Wissal AI is processing and will reply in the details page shortly.'}
            </p>
         </div>
 
@@ -317,3 +305,4 @@ export default function NewComplaint() {
     </div>
   );
 }
+
