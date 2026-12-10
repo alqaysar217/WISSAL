@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo, use } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
@@ -50,7 +50,9 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
-  const resolvedParams = use(params);
+  
+  // فك وعود المعرفات للـ Next.js 15 لضمان عدم تعليق الواجهة
+  const resolvedParams = React.use(params);
   const complaintId = resolvedParams.id;
   
   const { user } = useUser();

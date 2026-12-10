@@ -108,26 +108,33 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. منع التكرار الصارم عبر فحص آخر بلاغ
-      const q = query(
-        collection(firestore, 'complaints'),
-        where('customerId', '==', user.uid),
-        orderBy('createdAt', 'desc'),
-        limit(1)
-      );
-      
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        const last = snap.docs[0].data();
-        if (last.description === description.trim() && last.status !== 'CANCELLED') {
-          toast({ 
-            variant: "destructive", 
-            title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You already sent this." 
-          });
-          setIsSubmitting(false);
-          return;
+      // 1. منع التكرار الصارم - فحص آخر بلاغ مرسل من العميل
+      // ملاحظة: قد يفشل هذا الاستعلام إذا لم يكن الفهرس جاهزاً، لذا نستخدم try/catch داخلي
+      try {
+        const q = query(
+          collection(firestore, 'complaints'),
+          where('customerId', '==', user.uid),
+          orderBy('createdAt', 'desc'),
+          limit(1)
+        );
+        
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          const last = snap.docs[0].data();
+          // إذا كان نفس الوصف تماماً في آخر بلاغ نشط، نرفض الإرسال
+          if (last.description === description.trim() && last.status !== 'CANCELLED') {
+            toast({ 
+              variant: "destructive", 
+              title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
+              description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى الانتظار أو مراجعة قائمة بلاغاتك." : "You already sent this complaint." 
+            });
+            setIsSubmitting(false);
+            return;
+          }
         }
+      } catch (indexErr) {
+        // إذا فشل الفهرس، نعتمد على الحماية بالواجهة (تعطيل الزر) لضمان عدم توقف الخدمة
+        console.warn("Wissal Safety: Index not ready, relying on UI locks.");
       }
 
       const base64Attachments = attachments.map(a => a.base64);
