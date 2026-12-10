@@ -58,7 +58,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي (صامت)
+  // مراقب الرقم المرجعي الرسمي بصمت
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -72,7 +72,8 @@ export default function NewComplaint() {
           }
         },
         (error) => {
-           if (error.code !== 'permission-denied') console.warn("Syncing Ref...");
+           // تجاهل أخطاء المزامنة اللحظية
+           if (error.code !== 'permission-denied') console.warn("Syncing...");
         }
       );
       return () => unsub();
@@ -113,26 +114,31 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص منع التكرار المتقدم (بحث في آخر بلاغات العميل)
-      const q = query(
-        collection(firestore, 'complaints'),
-        where('customerId', '==', user.uid),
-        orderBy('createdAt', 'desc'),
-        limit(1)
-      );
-      const snap = await getDocs(q);
-      
-      if (!snap.empty) {
-        const lastComplaint = snap.docs[0].data();
-        if (lastComplaint.description === description.trim()) {
-          toast({ 
-            variant: "warning", 
-            title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You have already submitted this complaint." 
-          });
-          setIsSubmitting(false);
-          return;
+      // 1. فحص منع التكرار المتقدم
+      try {
+        const q = query(
+          collection(firestore, 'complaints'),
+          where('customerId', '==', user.uid),
+          orderBy('createdAt', 'desc'),
+          limit(1)
+        );
+        const snap = await getDocs(q);
+        
+        if (!snap.empty) {
+          const lastComplaint = snap.docs[0].data();
+          if (lastComplaint.description === description.trim()) {
+            toast({ 
+              variant: "warning", 
+              title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
+              description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل." : "You have already submitted this complaint." 
+            });
+            setIsSubmitting(false);
+            return;
+          }
         }
+      } catch (indexError) {
+        // في حال فشل الفهرس، نواصل العملية لضمان عدم تعطل العميل
+        console.warn("Spam check bypassed due to indexing.");
       }
 
       if (description.trim().length < 10) {
@@ -174,7 +180,7 @@ export default function NewComplaint() {
 
     } catch (err) {
       setIsSubmitting(false);
-      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
+      toast({ variant: "destructive", title: isRtl ? "خطأ تقني" : "Technical Error" });
     }
   };
 
@@ -186,7 +192,7 @@ export default function NewComplaint() {
         <div className="bg-hex-pattern" />
         
         <div className="mt-12 flex flex-col items-center gap-6">
-          <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 bg-green-500/5 overflow-hidden">
+          <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 bg-green-500/5">
              <div className="relative w-16 h-16">
                <Image 
                 src={placeholderImages.newComplaintIcon.src} 

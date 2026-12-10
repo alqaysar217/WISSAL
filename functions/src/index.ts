@@ -9,9 +9,8 @@ if (!admin.apps.length) {
 }
 
 /**
- * محرك وصال السحابي المطور (النسخة 2.8).
+ * محرك وصال السحابي المطور.
  * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
- * تم تحصين الوظيفة لضمان التنفيذ المستقل لكل خطوة.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -30,7 +29,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // الخطوة 1: توليد الرقم الرسمي فوراً لضمان ظهوره للعميل
+    // الخطوة 1: توليد الرقم الرسمي فوراً
     officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -69,7 +68,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // الخطوة 2: استدعاء وصال الذكي (محمية ومستقلة)
+    // الخطوة 2: استدعاء وصال الذكي في عملية مستقلة لضمان استقرار الوظيفة
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
     
     if (apiKey) {
@@ -83,7 +82,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
 
         const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي".
         قاعدة المعرفة: ${context}
-        أجب على استفسار العميل التالي بأسلوب مصرفي مهذب ومهني: ${data.description}`;
+        أجب على استفسار العميل التالي بأسلوب مصرفي مهذب ومهني، لا تستخدم الرموز التعبيرية: ${data.description}`;
 
         const aiResponse = await ai.generate({ 
           model: 'googleai/gemini-1.5-flash',

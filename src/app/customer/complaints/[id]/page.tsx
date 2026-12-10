@@ -1,9 +1,10 @@
+
 'use client';
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, serverTimestamp, addDoc, updateDoc } from 'firebase/firestore';
+import { doc, collection, query, orderBy, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
@@ -17,9 +18,7 @@ import {
   Paperclip,
   X,
   XCircle,
-  ImageIcon,
-  Bot,
-  UserCheck
+  Bot
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,8 +50,10 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail() {
   const router = useRouter();
-  const params = useParams();
-  const complaintId = params.id as string;
+  const rawParams = useParams();
+  // Next.js 15 recommendation to avoid enumeration warnings
+  const complaintId = React.use(Promise.resolve(rawParams.id)) as string;
+  
   const { user } = useUser();
   const firestore = useFirestore();
   const { t, lang } = useCustomer();
@@ -65,7 +66,6 @@ export default function ComplaintDetail() {
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const replyInputRef = useRef<HTMLInputElement>(null);
   
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
