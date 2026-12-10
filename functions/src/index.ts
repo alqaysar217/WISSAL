@@ -7,8 +7,8 @@ import { googleAI } from '@genkit-ai/google-genai';
 admin.initializeApp();
 
 /**
- * دالة سحابية متطورة ومحسنة لمعالجة البلاغات الجديدة.
- * تضمن توليد الرقم المرجعي أولاً وبشكل مستقل لضمان استقرار الواجهة.
+ * دالة سحابية متطورة ومعالجة موحدة للبلاغات الجديدة.
+ * تضمن توليد الرقم المرجعي الرسمي أولاً، ثم إضافة رد الذكاء الاصطناعي كحدث (Event).
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -27,7 +27,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   let officialRefNumber = "";
 
   try {
-    // 1. توليد الرقم المرجعي فوراً (الأولوية القصوى لتحديث الواجهة وحل مشكلة الدوران)
+    // 1. توليد الرقم المرجعي الرسمي فوراً (أهم خطوة لاستقرار الواجهة)
     officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -55,20 +55,20 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    console.log(`Successfully generated official ID: ${officialRefNumber}`);
+    console.log(`Generated official Ref: ${officialRefNumber} for doc ${complaintId}`);
 
-    // 2. توثيق حدث الإنشاء في التايم لاين
+    // 2. توثيق إنشاء البلاغ في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'wissal-cloud',
       actorName: 'نظام وصال السحابي',
       actorType: 'SYSTEM',
-      descriptionAr: `تم تأسيس البلاغ بنجاح وتوليد الرقم المرجعي النهائي: ${officialRefNumber}`,
-      descriptionEn: `Complaint established with official Ref: ${officialRefNumber}`,
+      descriptionAr: `تم تسجيل البلاغ بنجاح وتوليد الرقم المرجعي: ${officialRefNumber}`,
+      descriptionEn: `Complaint registered with official Ref: ${officialRefNumber}`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. استدعاء الذكاء الاصطناعي (في بلوك محمي تماماً لضمان عدم تعطل الوظيفة)
+    // 3. محرك الذكاء الاصطناعي (معالجة مستقلة ومحمية)
     try {
       const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
       
@@ -78,12 +78,12 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
           model: 'googleai/gemini-1.5-flash',
         });
 
-        // جلب سياق البنك مع فحص الوجود
+        // جلب سياق البنك لضمان دقة الرد
         const knowledgeSnap = await db.doc("settings/knowledge").get();
-        const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "سياسة عامة: تقديم خدمات إسلامية متميزة.";
+        const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "سياسة بنك بن دول: تقديم خدمات إسلامية متميزة.";
 
         const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي". 
-        بناءً على المعلومات التالية عن البنك، أجب باحتصار ومهنية عالية على العميل.
+        بناءً على المعلومات التالية عن البنك، أجب باختصار ومهنية عالية على العميل بخصوص بلاغه.
         
         [سياق البنك]: ${context}
         [بلاغ العميل]: ${data.description}`;
@@ -96,7 +96,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         const responseText = aiResponse?.text || aiResponse?.output?.text;
 
         if (responseText) {
-          // إضافة رد الـ AI في التايم لاين
+          // إضافة الرد كحدث "MESSAGE" من طرف AI في التايم لاين
           await snapshot.ref.collection("events").add({
             type: 'MESSAGE',
             actorId: 'wissal-ai',
@@ -112,8 +112,8 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             userId: data.customerId,
             titleAr: `رد جديد من وصال الذكي: ${officialRefNumber}`,
             titleEn: `New AI Response: ${officialRefNumber}`,
-            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن بخصوص بلاغك رقم ${officialRefNumber}.`,
-            bodyEn: `Smart assistant responded to your query for ticket ${officialRefNumber}.`,
+            bodyAr: `قام المساعد الذكي بالرد على بلاغك رقم ${officialRefNumber} الآن، يمكنك المراجعة.`,
+            bodyEn: `Smart assistant replied to your ticket ${officialRefNumber}.`,
             type: 'MESSAGE',
             complaintId: complaintId,
             isRead: false,
@@ -122,16 +122,16 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         }
       }
     } catch (aiErr) {
-      console.error("AI Response Processing Failed:", aiErr);
+      console.error("AI Generation Error:", aiErr);
     }
 
-    // 4. إشعار الموظفين (دائماً يتم في النهاية لضمان وصول البلاغ للقسم)
+    // 4. إشعار الأقسام المختصة (خدمة العملاء)
     await db.collection("notifications").add({
       targetDepartment: data.assignedDepartment || 'customer_service',
-      titleAr: `بلاغ وارد جديد: ${officialRefNumber}`,
-      titleEn: `New Incoming Ticket: ${officialRefNumber}`,
+      titleAr: `بلاغ جديد وارد: ${officialRefNumber}`,
+      titleEn: `New Ticket: ${officialRefNumber}`,
       bodyAr: `تم استلام بلاغ جديد من العميل ${data.customerName} بانتظار المراجعة.`,
-      bodyEn: `New ticket received from ${data.customerName} pending review.`,
+      bodyEn: `New ticket from ${data.customerName} pending review.`,
       type: 'STATUS',
       complaintId: complaintId,
       isRead: false,
@@ -139,6 +139,6 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     });
 
   } catch (error) {
-    console.error("Critical Cloud Function Failure:", error);
+    console.error("Critical Failure in onComplaintCreated:", error);
   }
 });

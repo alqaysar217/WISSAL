@@ -18,8 +18,7 @@ import {
   User,
   ShieldCheck,
   Phone,
-  ArrowRight,
-  Info
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -57,7 +56,6 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب تحديث الرقم المرجعي بصمت تام
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -178,13 +176,6 @@ export default function NewComplaint() {
             </div>
           </CardContent>
         </Card>
-
-        <div className="p-4 bg-muted/30 rounded-xl border border-border/50 flex gap-3 items-center text-right rtl:text-right ltr:text-left">
-           <Info className="w-4 h-4 text-primary shrink-0" />
-           <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
-             {isRtl ? 'يمكنك متابعة حالة طلبك والتواصل مع فريق الدعم من خلال صفحة التفاصيل في أي وقت.' : 'You can track your request and communicate with support through the details page.'}
-           </p>
-        </div>
 
         <div className="flex flex-col w-full gap-3 mt-4">
           <Button 
