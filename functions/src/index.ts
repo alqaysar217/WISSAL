@@ -23,14 +23,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار اللانهائي
+  // الحماية من التكرار اللانهائي (فقط للبلاغات المؤقتة)
   if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // الخطوة 1: توليد الرقم المرجعي الرسمي عبر Transaction لضمان التسلسل
+    // الخطوة 1: توليد الرقم المرجعي الرسمي عبر Transaction لضمان التسلسل وعدم التكرار
     const officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -58,7 +58,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس في التايم لاين
+    // تسجيل حدث التأسيس الرسمي في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
@@ -69,81 +69,78 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // الخطوة 2: استدعاء وصال الذكي للتحليل والرد
+    // الخطوة 2: استدعاء وصال الذكي للتحليل والرد الفوري
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
     
-    if (!apiKey) {
-      console.error("Wissal AI Error: Missing API Key in Cloud Functions environment.");
-      return;
-    }
+    if (apiKey) {
+      try {
+        const ai = genkit({
+          plugins: [googleAI({ apiKey })],
+        });
 
-    try {
-      const ai = genkit({
-        plugins: [googleAI({ apiKey })],
-      });
+        const knowledgeSnap = await db.doc("settings/knowledge").get();
+        const bankPolicy = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "سياسة بنك بن دول: تقديم خدمات مصرفية إسلامية آمنة.";
 
-      // جلب قاعدة المعرفة
-      const knowledgeSnap = await db.doc("settings/knowledge").get();
-      const bankPolicy = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "سياسة بنك بن دول: تقديم خدمات مصرفية إسلامية آمنة.";
+        const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لبنك بن دول الإسلامي.
+        المهمة: قم بالرد على بلاغ العميل التالي بأسلوب مصرفي مهذب ومهني.
+        1. إذا كان البلاغ يتضمن كلمات (سرقة، اختراق، احتيال، فقدان بطاقة)، صنف الحالة بأنها حرجة جداً.
+        2. اكتب رداً يطمئن العميل بأننا استلمنا بلاغه وسنقوم بالمعالجة.
+        3. لا تستخدم الرموز التعبيرية.
+        
+        سياسة البنك: ${bankPolicy}
+        بلاغ العميل: ${data.description}`;
 
-      const prompt = `أنت "وصال الذكي"، مساعد خبير في بنك بن دول الإسلامي.
-      المهمة: حلل بلاغ العميل التالي وقم بما يلي:
-      1. حدد الأولوية (CRITICAL لو فيه تهديد أمني أو خسارة مالية كبيرة، HIGH للشكاوى الملحة، MEDIUM للاستفسارات العامة).
-      2. اكتب رداً مصرفياً مهذباً ومهنياً يطمئن العميل.
-      3. لا تستخدم الرموز التعبيرية.
-      
-      سياسة البنك: ${bankPolicy}
-      بلاغ العميل: ${data.description}`;
+        const aiResponse = await ai.generate({ 
+          model: 'googleai/gemini-1.5-flash',
+          prompt, 
+          config: { temperature: 0.2 } 
+        });
 
-      const aiResponse = await ai.generate({ 
-        model: 'googleai/gemini-1.5-flash',
-        prompt, 
-        config: { temperature: 0.1 } 
-      });
+        const responseText = aiResponse.text;
 
-      const responseText = aiResponse.text;
+        if (responseText) {
+          // تحديث الأولوية ذكياً
+          let suggestedPriority = 'MEDIUM';
+          const desc = data.description.toLowerCase();
+          if (desc.includes('سرقة') || desc.includes('اختراق') || desc.includes('احتيال') || desc.includes('فقدان')) {
+            suggestedPriority = 'CRITICAL';
+          }
 
-      if (responseText) {
-        // تحديث الأولوية بناءً على تحليل الذكاء الاصطناعي (اختياري - تحسين الجودة)
-        let suggestedPriority = data.priority || 'MEDIUM';
-        if (data.description.includes('سرقة') || data.description.includes('اختراق') || data.description.includes('احتيال')) {
-          suggestedPriority = 'CRITICAL';
+          await snapshot.ref.update({
+            priority: suggestedPriority,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+          });
+
+          // إضافة رد المساعد الذكي في التايم لاين
+          await snapshot.ref.collection("events").add({
+            type: 'MESSAGE',
+            actorId: 'wissal-ai',
+            actorName: 'وصال الذكي',
+            actorType: 'AI',
+            descriptionAr: responseText,
+            descriptionEn: responseText,
+            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+
+          // إرسال إشعار فوري للعميل
+          await db.collection("notifications").add({
+            userId: data.customerId,
+            titleAr: `رد وصال الذكي: ${officialRefNumber}`,
+            titleEn: `AI Reply: ${officialRefNumber}`,
+            bodyAr: `قام المساعد الذكي بالرد على استفسارك، يرجى مراجعة التفاصيل.`,
+            bodyEn: `The smart assistant has replied to your ticket.`,
+            type: 'MESSAGE',
+            complaintId: complaintId,
+            isRead: false,
+            createdAt: admin.firestore.FieldValue.serverTimestamp()
+          });
         }
-
-        await snapshot.ref.update({
-          priority: suggestedPriority,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-
-        // إضافة الرد في التايم لاين
-        await snapshot.ref.collection("events").add({
-          type: 'MESSAGE',
-          actorId: 'wissal-ai',
-          actorName: 'وصال الذكي',
-          actorType: 'AI',
-          descriptionAr: responseText,
-          descriptionEn: responseText,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-
-        // إرسال إشعار فوري للعميل
-        await db.collection("notifications").add({
-          userId: data.customerId,
-          titleAr: `رد وصال الذكي: ${officialRefNumber}`,
-          titleEn: `AI Reply: ${officialRefNumber}`,
-          bodyAr: `قام المساعد الذكي بالرد على استفسارك. يرجى مراجعة التفاصيل.`,
-          bodyEn: `The smart assistant has replied to your ticket.`,
-          type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+      } catch (aiErr) {
+        console.error("AI Generation Failure:", aiErr);
       }
-    } catch (aiErr) {
-      console.error("AI Logic Failure:", aiErr);
     }
 
   } catch (error) {
-    console.error("Critical Cloud Function Failure:", error);
+    console.error("Cloud Function Critical Failure:", error);
   }
 });

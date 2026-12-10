@@ -98,6 +98,32 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   }, [filteredEvents]);
 
+  const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (replyAttachments.length + files.length > 4) {
+      toast({ variant: "destructive", title: isRtl ? "الحد الأقصى 4 صور" : "Max 4 images" });
+      return;
+    }
+    for (const file of files) {
+      try {
+        const b64 = await compressImage(file);
+        setReplyAttachments(prev => [...prev, {
+          id: Math.random().toString(36).substr(2, 9),
+          file,
+          preview: b64,
+          base64: b64
+        }]);
+      } catch (err) {
+        console.error("Image processing error", err);
+      }
+    }
+    if (replyFileInputRef.current) replyFileInputRef.current.value = '';
+  };
+
+  const removeReplyAttachment = (id: string) => {
+    setReplyAttachments(prev => prev.filter(a => a.id !== id));
+  };
+
   const handleSend = async () => {
     if ((!msgInput.trim() && replyAttachments.length === 0) || !user || !complaintId || !firestore) return;
     
@@ -288,7 +314,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {replyAttachments.map(a => (
                   <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 bg-muted">
-                    <img src={a.preview} className="w-full h-full object-cover" />
+                    <img src={a.preview} className="w-full h-full object-cover" alt="prev" />
                     <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full"><X className="w-3 h-3" /></button>
                   </div>
                 ))}
