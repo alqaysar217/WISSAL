@@ -98,6 +98,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   }, [filteredEvents]);
 
+  // --- وظائف المرفقات المصلحة ---
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (replyAttachments.length + files.length > 4) {
