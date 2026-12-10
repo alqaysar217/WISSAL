@@ -50,6 +50,7 @@ import { compressImage } from '@/lib/image-utils';
 
 export default function ComplaintDetail({ params }: { params: Promise<{ id: string }> }) {
   const router = useRouter();
+  // Next.js 15 requires unwrapping params Promise
   const resolvedParams = use(params);
   const complaintId = resolvedParams.id;
   

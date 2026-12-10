@@ -9,7 +9,7 @@ import { initializeFirestore } from 'firebase/firestore';
 /**
  * تهيئة مستقرة لبيئة Firebase Studio.
  * إجبار النظام على Long Polling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR
- * وإلغاء استكشاف خدمات App Hosting غير المتوفرة لتنظيف الكونسول.
+ * تنقية الكونسول من طلبات 403 Forbidden عبر منع استكشاف App Hosting.
  */
 export function initializeFirebase() {
   let firebaseApp: FirebaseApp;

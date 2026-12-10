@@ -59,7 +59,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي
+  // مراقب الرقم المرجعي الرسمي (يعمل فور توفر الفهرس)
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -114,18 +114,21 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. منع التكرار الفوري (Anti-Spam)
+      // 1. منع التكرار الفوري (Anti-Spam) - يتطلب الفهرس المضاف
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
         orderBy('createdAt', 'desc'),
         limit(1)
       );
-      const snap = await getDocs(q);
       
-      if (!snap.empty) {
+      const snap = await getDocs(q).catch((e) => {
+        console.error("Index or Query Error:", e);
+        return null;
+      });
+      
+      if (snap && !snap.empty) {
         const lastComplaint = snap.docs[0].data();
-        // منع إرسال نفس الوصف خلال فترة قصيرة
         if (lastComplaint.description === description.trim()) {
           toast({ 
             variant: "destructive", 
