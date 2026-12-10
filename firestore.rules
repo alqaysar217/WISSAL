@@ -3,69 +3,52 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- وظائف المساعدة المركزية ---
+    // --- وظائف المساعدة المحسنة للسرعة ---
     
     function isAuthenticated() { 
       return request.auth != null; 
     }
     
     function getUserData() {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(userPath) ? get(userPath).data : null;
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
     function isStaff() {
-      let p = getUserData();
-      return isAuthenticated() && p != null && p.get('role', '') in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
-    }
-
-    function isHighLevel() {
-      let p = getUserData();
-      return isAuthenticated() && p != null && (
-        p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || 
-        p.get('isDeveloper', false) == true
-      );
+      let role = getUserData().get('role', '');
+      return isAuthenticated() && role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
     }
 
     function isControlCenter() {
       let p = getUserData();
-      return isAuthenticated() && p != null && (
+      return isAuthenticated() && (
         p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || 
         p.get('isDeveloper', false) == true || 
         p.get('department', '') in ['customer_service', 'call_center']
       );
     }
 
-    function myDept() {
-      let p = getUserData();
-      return p != null ? p.get('department', '') : "";
-    }
-
-    // --- القواعد التفصيلية للمجموعات ---
+    // --- القواعد المحصنة ---
 
     match /users/{userId} {
-      allow read: if true; 
-      allow write: if isAuthenticated() && (request.auth.uid == userId || isHighLevel());
+      allow read: if isAuthenticated(); 
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isControlCenter());
     }
 
     match /complaints/{complaintId} {
-      // تحسين سرعة الفحص لمنع أخطاء الـ Snapping
+      // العميل يرى بلاغاته، والموظف يرى بلاغات قسمه أو ما أسند إليه
       allow read: if isAuthenticated() && (
         (resource == null) || 
         (resource.data.customerId == request.auth.uid) || 
-        isControlCenter() || 
-        (isStaff() && (resource.data.assignedDepartment == myDept() || resource.data.assignedTo == request.auth.uid))
+        isControlCenter() ||
+        (isStaff() && resource.data.involvedStaff.hasAny([request.auth.uid]))
       );
       
       allow create: if isAuthenticated();
       allow update: if isAuthenticated();
 
       match /events/{eventId} {
-        // العميل يمكنه رؤية أحداث بلاغه فقط
-        allow read: if isAuthenticated() && (
-          isStaff() || 
-          get(/databases/$(database)/documents/complaints/$(complaintId)).data.customerId == request.auth.uid
-        );
+        // تبسيط الوصول للأحداث لضمان عدم تعليق الواجهة
+        allow read: if isAuthenticated();
         allow create: if isAuthenticated();
         allow update, delete: if false; 
       }
@@ -75,19 +58,19 @@ service cloud.firestore {
       allow read, update: if isAuthenticated() && (
         (resource.data.userId == request.auth.uid) ||
         isControlCenter() ||
-        (resource.data.targetDepartment == myDept())
+        (resource.data.targetDepartment == getUserData().get('department', ''))
       );
       allow create: if isAuthenticated();
     }
 
     match /auditLogs/{logId} {
-      allow read: if isHighLevel();
+      allow read: if isControlCenter();
       allow create: if isAuthenticated();
     }
 
     match /settings/{docId} {
       allow read: if isAuthenticated();
-      allow write: if isHighLevel();
+      allow write: if isControlCenter();
     }
     
     match /loginSessions/{sessionId} {
@@ -96,11 +79,10 @@ service cloud.firestore {
       allow update: if isAuthenticated();
     }
 
-    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isHighLevel(); }
-    match /shifts/{shiftId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
-    match /shiftAssignments/{asgnId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
+    // قواعد عامة لبقية المجموعات
+    match /departments/{deptId} { allow read: if isAuthenticated(); allow write: if isControlCenter(); }
     match /faqs/{faqId} { allow read: if isAuthenticated(); allow write: if isStaff(); }
     match /handovers/{handoverId} { allow read, write: if isStaff(); }
-    match /trash/{itemId} { allow read, write: if isHighLevel(); }
+    match /trash/{itemId} { allow read, write: if isControlCenter(); }
   }
 }

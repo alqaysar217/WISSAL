@@ -59,7 +59,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي بصمت تام
+  // مراقب الرقم المرجعي الرسمي
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -67,14 +67,13 @@ export default function NewComplaint() {
         (snap) => {
           if (snap.exists()) {
             const data = snap.data();
-            // تحديث الرقم بصمت دون دوران أو نصوص غبية
             if (data.referenceNumber && data.referenceNumber !== displayRef) {
               setDisplayRef(data.referenceNumber);
             }
           }
         },
         (error) => {
-           // تجاهل أخطاء المزامنة اللحظية
+           console.warn("Wissal Sync: الرقم الرسمي سيحدث قريباً...");
         }
       );
       return () => unsub();
@@ -115,7 +114,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار (Anti-Spam)
+      // 1. منع التكرار الفوري (Anti-Spam)
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -126,9 +125,10 @@ export default function NewComplaint() {
       
       if (!snap.empty) {
         const lastComplaint = snap.docs[0].data();
+        // منع إرسال نفس الوصف خلال فترة قصيرة
         if (lastComplaint.description === description.trim()) {
           toast({ 
-            variant: "warning", 
+            variant: "destructive", 
             title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
             description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل منذ لحظات." : "You already sent this." 
           });
@@ -169,14 +169,15 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
+      await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
       setIsSuccess(true);
       setIsSubmitting(false);
 
-    } catch (err) {
+    } catch (err: any) {
+      console.error("Submit Error:", err);
       setIsSubmitting(false);
-      toast({ variant: "destructive", title: isRtl ? "خطأ في الشبكة" : "Network Error" });
+      toast({ variant: "destructive", title: isRtl ? "خطأ في الشبكة" : "Network Error", description: isRtl ? "يرجى التحقق من اتصالك والمحاولة مرة أخرى." : "Check connection." });
     }
   };
 

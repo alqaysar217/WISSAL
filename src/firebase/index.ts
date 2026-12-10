@@ -24,6 +24,7 @@ export function initializeFirebase() {
   const firestore = initializeFirestore(firebaseApp, {
     experimentalForceLongPolling: true,
     experimentalAutoDetectLongPolling: false,
+    ignoreUndefinedProperties: true
   });
 
   return {
