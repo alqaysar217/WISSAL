@@ -46,6 +46,8 @@ export default function NewComplaint() {
   const [newDocId, setNewDocId] = useState('');
   const [displayRef, setDisplayRef] = useState('');
 
+  const lastSubmittedDesc = useRef('');
+
   const userProfileRef = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return doc(firestore, 'users', user.uid);
@@ -57,7 +59,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب الرقم المرجعي الرسمي (يحدثه بصمت فور صدوره من الخادم)
+  // مراقب الرقم المرجعي الرسمي (تحديث صامت وفوري)
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -70,7 +72,10 @@ export default function NewComplaint() {
             }
           }
         },
-        () => { /* صمت أخطاء المزامنة المؤقتة */ }
+        (error) => {
+           // تجاهل أخطاء الصلاحيات المؤقتة أثناء المزامنة
+           if (error.code !== 'permission-denied') console.error(error);
+        }
       );
       return () => unsub();
     }
@@ -107,16 +112,22 @@ export default function NewComplaint() {
   const handleSubmit = async () => {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
+    if (description.trim() === lastSubmittedDesc.current) {
+      toast({ variant: "warning", title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", description: isRtl ? "لقد قمت بإرسال نفس هذا الوصف للتو." : "You just sent this same description." });
+      return;
+    }
+
     if (description.trim().length < 10) {
       toast({ variant: "destructive", title: isRtl ? "الوصف قصير جداً" : "Description too short" });
       return;
     }
 
     setIsSubmitting(true);
+    lastSubmittedDesc.current = description.trim();
     
     try {
       const base64Attachments = attachments.map(a => a.base64);
-      const tempId = `TEMP-${Date.now().toString().slice(-6)}`;
+      const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempId);
       
       const newDocRef = doc(collection(firestore, 'complaints'));
@@ -142,7 +153,13 @@ export default function NewComplaint() {
       };
 
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
-      setIsSuccess(true);
+      
+      // تأخير بسيط لإعطاء شعور بالاحترافية قبل الانتقال
+      setTimeout(() => {
+        setIsSuccess(true);
+        setIsSubmitting(false);
+      }, 600);
+
     } catch (err) {
       setIsSubmitting(false);
       toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
@@ -152,7 +169,7 @@ export default function NewComplaint() {
   if (!mounted) return null;
 
   if (isSuccess) {
-    const isOfficial = displayRef && !displayRef.startsWith('TEMP-');
+    const isOfficial = displayRef && !displayRef.startsWith('T-');
 
     return (
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-8 animate-in fade-in duration-700">
@@ -166,7 +183,7 @@ export default function NewComplaint() {
           <div className="space-y-2">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('success_msg_title')}</h1>
             <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">
-              {isRtl ? 'تم تسجيل بلاغك في النظام، وسيقوم فريقنا بمراجعته والرد عليك في أقرب وقت.' : 'Ticket registered. Our team will respond shortly.'}
+              {t('success_msg_desc')}
             </p>
           </div>
         </div>
@@ -260,7 +277,7 @@ export default function NewComplaint() {
             <div className="grid grid-cols-3 gap-3 animate-in slide-in-from-bottom-2">
               {attachments.map((a, idx) => (
                 <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-border shadow-sm group">
-                  <img src={a.preview} className="w-full h-full object-cover" />
+                  <img src={a.preview} className="w-full h-full object-cover" alt="attachment" />
                   <button onClick={() => removeAttachment(a.id)} disabled={isSubmitting} className="absolute top-1.5 right-1.5 p-1.5 bg-destructive text-white rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity disabled:opacity-50"><X className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
@@ -277,7 +294,7 @@ export default function NewComplaint() {
             {isSubmitting ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span className="uppercase tracking-widest">{isRtl ? 'جاري التوثيق المصرفي...' : 'Authenticating...'}</span>
+                <span className="uppercase tracking-widest">{isRtl ? 'جاري التوثيق...' : 'Authenticating...'}</span>
               </div>
             ) : (
               t('submit_btn')

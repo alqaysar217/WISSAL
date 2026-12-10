@@ -8,8 +8,8 @@ if (!admin.apps.length) {
 }
 
 /**
- * محرك وصال السحابي المطور.
- * المهام: توليد الرقم الرسمي -> تسجيل الحدث الفوري -> استدعاء وصال الذكي -> إرسال الإشعار.
+ * محرك وصال السحابي المطور (النسخة 2.5).
+ * المهمة: توليد الرقم الرسمي -> استدعاء وصال الذكي -> إرسال إشعار فوري للعميل.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -20,13 +20,13 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const complaintId = event.params.complaintId;
 
   // الحماية من التكرار (Idempotency)
-  if (data.referenceNumber && !data.referenceNumber.startsWith("TEMP-")) return;
+  if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية (Transaction)
+    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية
     const officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -54,7 +54,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. تسجيل حدث التأسيس الرسمي في التايم لاين
+    // 2. تسجيل حدث التأسيس الرسمي
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
@@ -65,16 +65,15 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. محرك الرد الذكي (وصال الذكي)
-    try {
-      const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
-      
-      if (apiKey) {
+    // 3. استدعاء وصال الذكي (AI Response)
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
+    
+    if (apiKey) {
+      try {
         const ai = genkit({
           plugins: [googleAI({ apiKey })],
         });
 
-        // جلب سياق المعرفة من الإعدادات
         const knowledgeSnap = await db.doc("settings/knowledge").get();
         const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "بنك بن دول: خدمات مصرفية إسلامية رائدة.";
 
@@ -102,22 +101,22 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
 
-          // إرسال إشعار فوري للعميل باكتمال الرد الذكي
+          // إرسال إشعار فوري للعميل
           await db.collection("notifications").add({
             userId: data.customerId,
             titleAr: `رد وصال الذكي: ${officialRefNumber}`,
-            titleEn: `Smart Assistant Reply: ${officialRefNumber}`,
+            titleEn: `AI Reply: ${officialRefNumber}`,
             bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع التفاصيل.`,
-            bodyEn: `The smart assistant has replied to your inquiry. Check details.`,
+            bodyEn: `The smart assistant has replied to your inquiry.`,
             type: 'MESSAGE',
             complaintId: complaintId,
             isRead: false,
             createdAt: admin.firestore.FieldValue.serverTimestamp()
           });
         }
+      } catch (aiErr) {
+        console.error("AI Logic Error:", aiErr);
       }
-    } catch (aiErr) {
-      console.error("AI Logic Critical Error:", aiErr);
     }
 
   } catch (error) {

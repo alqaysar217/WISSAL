@@ -3,21 +3,21 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getFirestore } from 'firebase/firestore';
 
 /**
  * تهيئة مستقرة جداً لبيئة Firebase Studio.
- * تم إلغاء أي تحقيقات تلقائية لخدمات App Hosting لمنع خطأ 403 Forbidden في المتصفح.
+ * تم تبسيط الإجراءات لمنع أخطاء 403 Forbidden الخاصة بـ App Hosting في الكونسول.
  */
 export function initializeFirebase() {
+  let firebaseApp: FirebaseApp;
+  
   if (!getApps().length) {
-    const firebaseApp = initializeApp(firebaseConfig);
-    return getSdks(firebaseApp);
+    firebaseApp = initializeApp(firebaseConfig);
+  } else {
+    firebaseApp = getApp();
   }
-  return getSdks(getApp());
-}
 
-export function getSdks(firebaseApp: FirebaseApp) {
   return {
     firebaseApp,
     auth: getAuth(firebaseApp),
