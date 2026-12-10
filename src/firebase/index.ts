@@ -6,8 +6,8 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore'
 
 /**
- * تهيئة مبسطة ومستقرة لبيئة Firebase Studio
- * تم إلغاء محاولات الاتصال التلقائي بـ App Hosting لمنع خطأ 403 Forbidden
+ * تهيئة مستقرة جداً لبيئة Firebase Studio.
+ * تم إلغاء أي تحقيقات تلقائية لخدمات App Hosting لمنع خطأ 403 Forbidden في المتصفح.
  */
 export function initializeFirebase() {
   if (!getApps().length) {

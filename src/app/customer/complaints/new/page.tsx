@@ -24,6 +24,8 @@ import { useCustomer } from '@/context/customer-context';
 import { useToast } from '@/hooks/use-toast';
 import { validateAndProcessFile } from '@/lib/image-utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Image from 'next/image';
+import placeholderImages from '@/lib/placeholder-images.json';
 
 export default function NewComplaint() {
   const router = useRouter();
@@ -55,7 +57,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
-  // مراقب ذكي لتحديث الرقم المرجعي فور صدوره من الخادم
+  // مراقب الرقم المرجعي الرسمي (يحدثه بصمت فور صدوره من الخادم)
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -68,7 +70,7 @@ export default function NewComplaint() {
             }
           }
         },
-        () => { /* صمت الأخطاء المؤقتة أثناء المزامنة */ }
+        () => { /* صمت أخطاء المزامنة المؤقتة */ }
       );
       return () => unsub();
     }
@@ -163,7 +165,9 @@ export default function NewComplaint() {
           
           <div className="space-y-2">
             <h1 className="text-2xl font-black text-foreground tracking-tight">{t('success_msg_title')}</h1>
-            <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">{t('success_msg_desc')}</p>
+            <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">
+              {isRtl ? 'تم تسجيل بلاغك في النظام، وسيقوم فريقنا بمراجعته والرد عليك في أقرب وقت.' : 'Ticket registered. Our team will respond shortly.'}
+            </p>
           </div>
         </div>
 
@@ -173,7 +177,7 @@ export default function NewComplaint() {
             <div className="flex flex-col items-center justify-center min-h-[40px]">
               <span className={cn(
                 "text-2xl font-black tracking-tighter transition-all duration-700",
-                isOfficial ? "text-primary scale-110" : "text-muted-foreground/40"
+                isOfficial ? "text-primary scale-110" : "text-muted-foreground/30"
               )}>
                 {displayRef}
               </span>
@@ -273,7 +277,7 @@ export default function NewComplaint() {
             {isSubmitting ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span className="uppercase tracking-widest">{isRtl ? 'جاري تسجيل بلاغك...' : 'Registering...'}</span>
+                <span className="uppercase tracking-widest">{isRtl ? 'جاري التوثيق المصرفي...' : 'Authenticating...'}</span>
               </div>
             ) : (
               t('submit_btn')

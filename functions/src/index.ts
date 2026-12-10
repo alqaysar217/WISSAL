@@ -1,4 +1,3 @@
-
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 import { genkit } from 'genkit';
@@ -9,8 +8,8 @@ if (!admin.apps.length) {
 }
 
 /**
- * دالة سحابية مصرفية متطورة.
- * تضمن: توليد الرقم المرجعي -> توثيق الحدث -> رد الذكاء الاصطناعي -> الإشعار اللحظي.
+ * محرك وصال السحابي المطور.
+ * المهام: توليد الرقم الرسمي -> تسجيل الحدث الفوري -> استدعاء وصال الذكي -> إرسال الإشعار.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -20,14 +19,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار
+  // الحماية من التكرار (Idempotency)
   if (data.referenceNumber && !data.referenceNumber.startsWith("TEMP-")) return;
 
   try {
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // 1. توليد الرقم الرسمي فوراً لضمان تجربة مستخدم سريعة
+    // 1. توليد الرقم الرسمي فوراً في معاملة ذرية (Transaction)
     const officialRefNumber = await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
@@ -55,18 +54,18 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // 2. توثيق الحدث في التايم لاين
+    // 2. تسجيل حدث التأسيس الرسمي في التايم لاين
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: 'system',
       actorName: 'نظام وصال',
       actorType: 'SYSTEM',
-      descriptionAr: `تم تسجيل البلاغ بنجاح بالرقم: ${officialRefNumber}`,
+      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم: ${officialRefNumber}`,
       descriptionEn: `Ticket registered with Ref: ${officialRefNumber}`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // 3. محرك "وصال الذكي"
+    // 3. محرك الرد الذكي (وصال الذكي)
     try {
       const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY || "";
       
@@ -75,12 +74,13 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
           plugins: [googleAI({ apiKey })],
         });
 
+        // جلب سياق المعرفة من الإعدادات
         const knowledgeSnap = await db.doc("settings/knowledge").get();
         const context = knowledgeSnap.exists ? knowledgeSnap.data()?.sourceText || "" : "بنك بن دول: خدمات مصرفية إسلامية رائدة.";
 
-        const prompt = `أنت "وصال الذكي"، المساعد الافتراضي لـ "بنك بن دول الإسلامي".
-        بناءً على معلومات البنك: ${context}
-        رد على بلاغ العميل التالي بمهنية عالية وصياغة مصرفية: ${data.description}`;
+        const prompt = `أنت "وصال الذكي"، المساعد الافتراضي الرسمي لـ "بنك بن دول الإسلامي".
+        قاعدة المعرفة: ${context}
+        أجب على استفسار العميل التالي بأسلوب مصرفي مهذب ومهني: ${data.description}`;
 
         const aiResponse = await ai.generate({ 
           model: 'googleai/gemini-1.5-flash',
@@ -91,7 +91,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         const responseText = aiResponse.text;
 
         if (responseText) {
-          // إضافة الرد كحدث MESSAGE من AI ليراه العميل في التفاصيل
+          // إضافة رد الـ AI كحدث MESSAGE ليراه العميل في التفاصيل
           await snapshot.ref.collection("events").add({
             type: 'MESSAGE',
             actorId: 'wissal-ai',
@@ -102,13 +102,13 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
             createdAt: admin.firestore.FieldValue.serverTimestamp(),
           });
 
-          // إرسال الإشعار فور اكتمال رد الـ AI
+          // إرسال إشعار فوري للعميل باكتمال الرد الذكي
           await db.collection("notifications").add({
             userId: data.customerId,
             titleAr: `رد وصال الذكي: ${officialRefNumber}`,
             titleEn: `Smart Assistant Reply: ${officialRefNumber}`,
-            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع تفاصيل البلاغ.`,
-            bodyEn: `The smart assistant has replied to your inquiry. Check ticket details.`,
+            bodyAr: `قام المساعد الذكي بالرد على استفسارك الآن. راجع التفاصيل.`,
+            bodyEn: `The smart assistant has replied to your inquiry. Check details.`,
             type: 'MESSAGE',
             complaintId: complaintId,
             isRead: false,
@@ -117,7 +117,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         }
       }
     } catch (aiErr) {
-      console.error("AI Logic Failure:", aiErr);
+      console.error("AI Logic Critical Error:", aiErr);
     }
 
   } catch (error) {
