@@ -21,7 +21,9 @@ import {
   Check,
   XCircle,
   Bot,
-  User as UserIcon
+  User as UserIcon,
+  Activity,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -104,6 +106,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
+    // لا نحجب أحداث النظام (CREATE, STATUS_CHANGE, TRANSFER) لضمان رؤية سجل الإجراءات
     return events.filter(e => e.type !== 'INTERNAL_NOTE' || isInternalMode);
   }, [events, isInternalMode]);
 
@@ -112,10 +115,19 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   }, [filteredEvents]);
 
   const handleSendMessage = async () => {
-    if (!canUpdate || isSending || !msgInput.trim() || !complaint) return;
+    if (!canUpdate || isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) return;
     setIsSending(true);
+    
     try {
+      // --- منطق الاستلام التلقائي (Auto-Assignment) ---
+      // إذا كان الموظف يرد على العميل ولم يستلم البلاغ بعد، نقوم بالاستلام آلياً
+      if (!complaint.assignedTo && !isInternalMode) {
+        await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
+      }
+
       const base64List = replyAttachments.map(a => a.base64);
+      
+      // إضافة الرسالة في التايم لاين
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: isInternalMode ? 'INTERNAL_NOTE' : 'MESSAGE',
         actorId: userProfile.uid,
@@ -127,9 +139,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
+      // إرسال التنبيهات بناءً على نوع الرسالة
       if (isInternalMode) {
         const isSenderCS = normalizeDept(userProfile.department) === 'customer_service';
-        
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.assignedTo || null,
           targetDepartment: complaint.assignedTo ? null : (isSenderCS ? complaint.assignedDepartment : 'customer_service'), 
@@ -166,7 +178,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   };
 
   const handleTransfer = async () => {
-    if (!selectedDept || !complaint) return;
+    if (!selectedDept || !complaint || !userProfile || !firestore) return;
     try {
       await updateDoc(doc(firestore, 'complaints', complaintId), {
         assignedDepartment: selectedDept,
@@ -180,8 +192,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         actorId: userProfile.uid,
         actorName: userProfile.name,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم تحويل البلاغ إلى قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
-        descriptionEn: `Transferred to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
+        descriptionAr: `قام ${userProfile.name} بتحويل البلاغ إلى قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
+        descriptionEn: `${userProfile.name} transferred ticket to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
         createdAt: serverTimestamp(),
       });
 
@@ -189,8 +201,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         targetDepartment: selectedDept,
         titleAr: `بلاغ محول لقسمكم: ${complaint.referenceNumber}`,
         titleEn: `Complaint Transferred to Dept: ${complaint.referenceNumber}`,
-        bodyAr: `قام موظف بتحويل بلاغ بانتظار استلامكم للمسؤولية.`,
-        bodyEn: `A complaint was transferred to your dept.`,
+        bodyAr: `قام الموظف ${userProfile.name} بتحويل بلاغ بانتظار المراجعة.`,
+        bodyEn: `Staff ${userProfile.name} transferred a complaint for review.`,
         type: 'TRANSFER',
         complaintId: complaintId,
         isRead: false,
@@ -237,7 +249,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
                     <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}
                  </DropdownMenuItem>
-                 <DropdownMenuItem onClick={() => updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم الحل', 'Solved')} className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer">
+                 <DropdownMenuItem onClick={() => updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', `قام ${userProfile.name} بحل البلاغ`, `Solved by ${userProfile.name}`)} className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer">
                     <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
                  </DropdownMenuItem>
                  <div className="h-px bg-muted my-1" />
@@ -285,7 +297,18 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 const isAI = event.actorType === 'AI';
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
-                if (isSystem) return <div key={event.id} className="flex justify-center py-2"><div className="bg-muted/40 px-4 py-1.5 rounded-full text-[9px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">{isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</div></div>;
+                if (isSystem) {
+                  return (
+                    <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
+                      <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[9px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm flex items-center gap-2">
+                         <History className="w-3 h-3 opacity-50" />
+                         {isRtl ? event.descriptionAr : event.descriptionEn} 
+                         <span className="opacity-30 mx-1">•</span> 
+                         {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                      </div>
+                    </div>
+                  );
+                }
 
                 return (
                   <div key={event.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ms-auto items-end" : "me-auto items-start")}>
@@ -298,7 +321,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                         </div>
                         <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown></div>
                      </div>
-                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">{event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}</span>
+                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">
+                        {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
+                     </span>
                   </div>
                 );
               })}

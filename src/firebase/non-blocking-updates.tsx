@@ -102,7 +102,8 @@ export async function takeOwnershipTransaction(
 
       const data = sfDoc.data();
       if (data.assignedTo) {
-        throw "Already assigned to another staff!";
+        // إذا كان مُسنداً بالفعل، لا نفعل شيئاً (Idempotency)
+        return;
       }
 
       transaction.update(complaintRef, {
@@ -117,13 +118,14 @@ export async function takeOwnershipTransaction(
         actorId: userId,
         actorName: userName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم استلام البلاغ للمباشرة في العمل عليه`,
-        descriptionEn: `Taking ownership for processing`,
+        descriptionAr: `قام الموظف ${userName} باستلام البلاغ للمباشرة في العمل عليه`,
+        descriptionEn: `${userName} took ownership for processing`,
         createdAt: serverTimestamp(),
       });
     });
     return { success: true };
   } catch (e) {
+    console.error("Take Ownership Failed:", e);
     return { success: false, error: e };
   }
 }
@@ -189,8 +191,8 @@ export async function updateStatusTransaction(
           targetDepartment: targetStaff ? null : 'customer_service',
           titleAr: `تحديث فني: ${complaint.referenceNumber}`,
           titleEn: `Technical Update: ${complaint.referenceNumber}`,
-          bodyAr: `قام القسم المختص بتغيير حالة البلاغ إلى: ${labelAr}`,
-          bodyEn: `Technical department changed status to: ${labelEn}`,
+          bodyAr: `قام الموظف ${actor.name} بتغيير حالة البلاغ إلى: ${labelAr}`,
+          bodyEn: `Staff ${actor.name} changed status to: ${labelEn}`,
           type: 'STATUS',
           complaintId,
           isRead: false,
