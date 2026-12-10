@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, addDoc, updateDoc } from 'firebase/firestore';
@@ -18,7 +18,9 @@ import {
   Paperclip,
   X,
   XCircle,
-  ImageIcon
+  ImageIcon,
+  Bot,
+  UserCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,11 +87,17 @@ export default function ComplaintDetail() {
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
+  // تصفية الأحداث: إخفاء الملاحظات الداخلية فقط عن العميل
+  const filteredEvents = useMemo(() => {
+    if (!events) return [];
+    return events.filter(e => e.type !== 'INTERNAL_NOTE');
+  }, [events]);
+
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [events]);
+  }, [filteredEvents]);
 
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -177,22 +185,6 @@ export default function ComplaintDetail() {
         createdAt: serverTimestamp(),
       });
 
-      // تنبيه خدمة العملاء بالإلغاء
-      const targetDepts = ['customer_service', 'call_center'];
-      for (const dept of targetDepts) {
-        await addDoc(collection(firestore, 'notifications'), {
-          targetDepartment: dept,
-          titleAr: `إلغاء بلاغ: ${complaint?.referenceNumber}`,
-          titleEn: `Ticket Cancelled: ${complaint?.referenceNumber}`,
-          bodyAr: `قام العميل بإلغاء البلاغ من جانبه، يرجى إيقاف المعالجة.`,
-          bodyEn: `Customer has cancelled the ticket. Please stop processing.`,
-          type: 'STATUS',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
-      }
-
       toast({ 
         variant: "success",
         title: isRtl ? "تم الإلغاء" : "Cancelled",
@@ -218,16 +210,6 @@ export default function ComplaintDetail() {
       await updateDoc(complaintRef, { 
         status: 'DELETED_BY_CUSTOMER', 
         updatedAt: serverTimestamp() 
-      });
-
-      await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
-        type: 'STATUS_CHANGE',
-        actorId: user.uid,
-        actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
-        actorType: 'CUSTOMER',
-        descriptionAr: 'قام العميل بحذف البلاغ من واجهته',
-        descriptionEn: 'Customer deleted the complaint from their view',
-        createdAt: serverTimestamp(),
       });
 
       toast({ 
@@ -331,7 +313,6 @@ export default function ComplaintDetail() {
                  <p className="text-[13px] leading-relaxed font-medium text-foreground/80">{complaint.description}</p>
               </div>
 
-              {/* المرفقات الأصلية للبلاغ */}
               {complaint.attachments && complaint.attachments.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-dashed border-border/50">
                   <span className="text-[9px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
@@ -346,22 +327,6 @@ export default function ComplaintDetail() {
                   </div>
                 </div>
               )}
-              
-              {Object.keys(complaint.dynamicFields || {}).length > 0 && (
-                <div className="pt-2 border-t border-dashed border-border/50 space-y-3">
-                   <p className={cn("text-[9px] font-black text-primary uppercase tracking-widest", isRtl ? "text-right" : "text-left")}>
-                      {t('technical_info')}
-                   </p>
-                   <div className="grid grid-cols-1 gap-2">
-                      {Object.entries(complaint.dynamicFields).map(([key, val]) => (
-                        <div key={key} className={cn("flex justify-between items-center p-2.5 bg-muted/20 dark:bg-muted/5 rounded-lg border border-border/30", !isRtl && "flex-row-reverse")}>
-                           <span className="text-[10px] font-bold opacity-60 uppercase tracking-tighter">{t(key as any) || key}</span>
-                           <span className="text-[11px] font-black text-foreground">{String(val)}</span>
-                        </div>
-                      ))}
-                   </div>
-                </div>
-              )}
            </CardContent>
         </Card>
 
@@ -371,8 +336,9 @@ export default function ComplaintDetail() {
            </h3>
            
            <div className="flex flex-col gap-6">
-              {events?.filter(e => e.type !== 'INTERNAL_NOTE').map(event => {
+              {filteredEvents.map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
+                const isAI = event.actorType === 'AI';
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
@@ -387,14 +353,16 @@ export default function ComplaintDetail() {
                 
                 return (
                   <div key={event.id} className={cn(
-                    "flex flex-col gap-1.5 max-w-[88%] transition-all",
+                    "flex flex-col gap-1.5 max-w-[90%] transition-all",
                     isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
                   )}>
                      <div className={cn(
-                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-sm transition-colors border",
+                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md transition-all border",
                        isMe 
-                         ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none shadow-primary/10" 
-                         : "bg-card border-primary/5 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-md"
+                         ? "bg-premium-gradient text-white border-transparent rounded-tr-none rtl:rounded-tr-none ltr:rounded-tl-none" 
+                         : isAI 
+                         ? "bg-primary/5 border-primary/20 text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-primary/5"
+                         : "bg-card border-border text-foreground rounded-tl-none rtl:rounded-tl-none ltr:rounded-tr-none shadow-sm"
                      )}>
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
@@ -411,13 +379,13 @@ export default function ComplaintDetail() {
                         )}
                      </div>
                      <div className={cn(
-                       "flex items-center gap-2 px-1",
+                       "flex items-center gap-1.5 px-1",
                        isRtl ? (isMe ? "flex-row-reverse" : "flex-row") : (isMe ? "flex-row" : "flex-row-reverse")
                      )}>
-                        <span className={cn(
-                          "text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-70"
-                        )}>
-                           {event.actorType === 'AI' ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
+                        {isAI && <Bot className="w-3 h-3 text-primary" />}
+                        {!isMe && !isAI && <UserCheck className="w-3 h-3 text-green-500" />}
+                        <span className="text-[9px] text-muted-foreground font-black uppercase tracking-tighter opacity-70">
+                           {isAI ? t('wissal_ai_nav') : event.actorName} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm a') : '...'}
                         </span>
                      </div>
                   </div>

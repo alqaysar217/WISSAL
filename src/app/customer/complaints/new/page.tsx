@@ -56,6 +56,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
+  // مراقب ذكي لتحديث الرقم المرجعي فور صدوره من الخادم
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -67,7 +68,8 @@ export default function NewComplaint() {
               setDisplayRef(data.referenceNumber);
             }
           }
-        }
+        },
+        () => { /* تجاهل الأخطاء المؤقتة أثناء المزامنة */ }
       );
       return () => unsub();
     }
@@ -138,6 +140,7 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
+      // إرسال فوري دون انتظار (Non-blocking) لتجربة سلسة
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       setIsSuccess(true);
     } catch (err) {
@@ -146,7 +149,7 @@ export default function NewComplaint() {
     }
   };
 
-  if (!mounted) return <div className="flex justify-center items-center h-screen opacity-30"><Loader2 className="animate-spin text-primary" /></div>;
+  if (!mounted) return null;
 
   if (isSuccess) {
     const isOfficial = displayRef && !displayRef.startsWith('TEMP-');
@@ -154,30 +157,36 @@ export default function NewComplaint() {
     return (
       <div className="relative min-h-full flex flex-col bg-background p-6 text-center gap-8 animate-in fade-in duration-700">
         <div className="bg-hex-pattern" />
-        <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto shadow-xl border border-green-500/20 animate-in zoom-in duration-500">
-          <Check className="w-10 h-10 text-green-500" />
-        </div>
         
-        <div className="space-y-2">
-          <h1 className="text-2xl font-black text-foreground tracking-tight">{t('success_msg_title')}</h1>
-          <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">{t('success_msg_desc')}</p>
+        <div className="mt-12 flex flex-col items-center gap-6">
+          <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center shadow-xl border border-green-500/20 animate-in zoom-in duration-500">
+            <Check className="w-10 h-10 text-green-500" />
+          </div>
+          
+          <div className="space-y-2">
+            <h1 className="text-2xl font-black text-foreground tracking-tight">{t('success_msg_title')}</h1>
+            <p className="text-muted-foreground text-sm font-medium px-4 leading-relaxed">{t('success_msg_desc')}</p>
+          </div>
         </div>
 
-        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden border-t-4 border-t-primary">
+        <Card className="w-full bg-card/50 backdrop-blur-md border-primary/10 rounded-2xl shadow-lg overflow-hidden border-t-4 border-t-primary mt-4">
           <CardContent className="p-6 flex flex-col gap-2">
             <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{t('ref_num_label')}</span>
             <div className="flex flex-col items-center justify-center min-h-[40px]">
               <span className={cn(
                 "text-2xl font-black tracking-tighter transition-all duration-700",
-                isOfficial ? "text-primary scale-110" : "text-muted-foreground/60"
+                isOfficial ? "text-primary scale-110" : "text-muted-foreground/40"
               )}>
                 {displayRef}
               </span>
+              {!isOfficial && (
+                <span className="text-[8px] font-bold text-primary/40 uppercase mt-1 animate-pulse">جاري تفعيل الرقم الرسمي...</span>
+              )}
             </div>
           </CardContent>
         </Card>
 
-        <div className="flex flex-col w-full gap-3 mt-4">
+        <div className="flex flex-col w-full gap-3 mt-auto mb-8">
           <Button 
             className="w-full h-14 bg-premium-gradient border-none rounded-xl font-black shadow-xl shadow-primary/20 text-white group"
             onClick={() => router.push(`/customer/complaints/${newDocId}`)}
