@@ -4,7 +4,6 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -17,7 +16,9 @@ import {
   Paperclip,
   X,
   XCircle,
-  Bot
+  Bot,
+  User as UserIcon,
+  ChevronDown
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -64,6 +65,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -90,9 +92,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   }, [events]);
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollIntoView({ behavior: 'smooth' });
-    }
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [filteredEvents]);
 
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,10 +140,9 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
-    // إرسال إشعار للموظف المسؤول (أو قسم خدمة العملاء حصراً كما طلب العميل)
     await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.assignedTo || null, // إذا كان مستلماً يصله هو فقط
-      targetDepartment: complaint.assignedTo ? null : 'customer_service', // إذا لم يكن مستلماً يروح للقسم العام
+      userId: complaint.assignedTo || null,
+      targetDepartment: complaint.assignedTo ? null : 'customer_service',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
       bodyAr: msgInput.substring(0, 50) + '...',
@@ -198,7 +197,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   );
 
   return (
-    <div className="flex flex-col min-h-full bg-background pb-32">
+    <div className="flex flex-col min-h-full bg-background pb-32 transition-colors">
       <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b p-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()}>
@@ -219,41 +218,42 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="text-muted-foreground">
+            <Button variant="ghost" size="icon" className="text-muted-foreground hover:bg-primary/5 rounded-full transition-all">
               <MoreVertical className="w-5 h-5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold shadow-2xl">
+          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-56 font-bold shadow-2xl rounded-xl p-1.5 bg-card">
             {complaint.status !== 'CANCELLED' && complaint.status !== 'CLOSED' && (
-              <DropdownMenuItem onClick={() => setIsCancelDialogOpen(true)} className="gap-2 text-orange-600">
+              <DropdownMenuItem onClick={() => setIsCancelDialogOpen(true)} className="gap-2 text-orange-600 rounded-lg py-2.5">
                 <XCircle className="w-4 h-4" /> {t('cancel_complaint')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="gap-2 text-destructive">
+            <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="gap-2 text-destructive rounded-lg py-2.5">
               <Trash2 className="w-4 h-4" /> {t('delete_complaint')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      <div className="p-4 flex flex-col gap-6">
-        <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-primary/5">
-           <CardHeader className="bg-muted/10 p-3 border-b">
+      <div className="p-4 flex flex-col gap-8 max-w-2xl mx-auto w-full">
+        {/* ملخص البلاغ */}
+        <Card className="border-none shadow-sm bg-card rounded-2xl overflow-hidden border border-primary/5">
+           <CardHeader className="bg-muted/10 p-4 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
                  <AlertCircle className="w-4 h-4 text-primary" /> {t('complaint_details')}
               </CardTitle>
            </CardHeader>
-           <CardContent className="p-4 space-y-4">
-              <div className={cn("space-y-1", isRtl ? "text-right" : "text-left")}>
-                 <span className="text-[9px] font-black text-muted-foreground uppercase">{t('problem_description')}</span>
-                 <p className="text-[13px] leading-relaxed font-medium text-foreground/80">{complaint.description}</p>
+           <CardContent className="p-5 space-y-4">
+              <div className={cn("space-y-1.5", isRtl ? "text-right" : "text-left")}>
+                 <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{t('problem_description')}</span>
+                 <p className="text-[14px] leading-relaxed font-bold text-foreground/90">{complaint.description}</p>
               </div>
 
               {complaint.attachments && complaint.attachments.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-dashed">
+                <div className="grid grid-cols-3 gap-3 pt-3 border-t border-dashed border-border/50">
                   {complaint.attachments.map((att: string, idx: number) => (
-                    <div key={idx} className="relative aspect-square rounded-lg overflow-hidden border border-border">
-                      <img src={att} alt="att" className="w-full h-full object-cover" />
+                    <div key={idx} className="relative aspect-square rounded-xl overflow-hidden border border-border/50 shadow-sm group">
+                      <img src={att} alt="att" className="w-full h-full object-cover transition-transform group-hover:scale-110" />
                     </div>
                   ))}
                 </div>
@@ -261,12 +261,16 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
            </CardContent>
         </Card>
 
-        <div className="flex flex-col gap-4">
-           <h3 className="text-[10px] font-black uppercase flex items-center gap-2 px-1 text-muted-foreground">
-              <MessageSquare className="w-4 h-4 text-primary" /> {t('timeline_chat')}
-           </h3>
+        {/* التايم لاين والمحادثة */}
+        <div className="flex flex-col gap-6">
+           <div className="flex items-center justify-between px-1">
+             <h3 className="text-[11px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
+                <MessageSquare className="w-4 h-4 text-primary" /> {isRtl ? 'المحادثة والحل' : 'Chat & Resolution'}
+             </h3>
+             <div className="h-px flex-1 bg-border/50 mx-4" />
+           </div>
            
-           <div className="flex flex-col gap-6">
+           <div className="flex flex-col gap-5">
               {filteredEvents.map(event => {
                 const isMe = event.actorType === 'CUSTOMER';
                 const isAI = event.actorType === 'AI';
@@ -274,8 +278,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
                 if (isSystem) {
                   return (
-                    <div key={event.id} className="flex justify-center py-1">
-                      <div className="bg-muted/30 px-4 py-1 rounded-full text-[10px] font-bold text-muted-foreground uppercase border">
+                    <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
+                      <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[10px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">
                         {isRtl ? event.descriptionAr : event.descriptionEn} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
                       </div>
                     </div>
@@ -284,92 +288,159 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                 
                 return (
                   <div key={event.id} className={cn(
-                    "flex flex-col gap-1.5 max-w-[90%]",
-                    isMe ? (isRtl ? "mr-auto items-end" : "ml-auto items-end") : (isRtl ? "ml-auto items-start" : "mr-auto items-start")
+                    "flex flex-col gap-1.5 max-w-[85%]",
+                    isMe ? "ms-auto items-end" : "me-auto items-start",
+                    "animate-in fade-in slide-in-from-bottom-2 duration-500"
                   )}>
+                     {/* Bubble Container */}
                      <div className={cn(
-                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border",
-                       isMe ? "bg-premium-gradient text-white border-transparent" : isAI ? "bg-primary/5 border-primary/20 text-foreground" : "bg-card border-border text-foreground"
+                       "p-4 rounded-2xl text-[14px] leading-relaxed shadow-md relative group transition-all",
+                       isMe 
+                         ? "bg-premium-gradient text-white rounded-tr-none shadow-primary/10" 
+                         : isAI 
+                           ? "bg-primary/5 border border-primary/15 text-foreground rounded-tl-none shadow-blue-500/5" 
+                           : "bg-card border border-border text-foreground rounded-tl-none"
                      )}>
-                        {isAI && (
-                          <div className="flex items-center gap-2 mb-2 pb-1 border-b border-primary/10">
-                             <Bot className="w-4 h-4 text-primary" />
-                             <span className="text-[10px] font-black uppercase text-primary">{t('wissal_ai_nav')}</span>
+                        {/* Header for Non-User messages */}
+                        {!isMe && (
+                          <div className={cn(
+                            "flex items-center gap-2 mb-3 pb-2 border-b",
+                            isAI ? "border-primary/10" : "border-border/50"
+                          )}>
+                             {isAI ? <Bot className="w-4 h-4 text-primary" /> : <UserIcon className="w-4 h-4 text-muted-foreground" />}
+                             <span className={cn(
+                               "text-[10px] font-black uppercase tracking-widest",
+                               isAI ? "text-primary" : "text-muted-foreground"
+                             )}>
+                                {isAI ? t('wissal_ai_nav') : event.actorName}
+                             </span>
                           </div>
                         )}
+
+                        {/* Message Content */}
                         <div className="markdown-body">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown>
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                            {isRtl ? event.descriptionAr : event.descriptionEn}
+                          </ReactMarkdown>
                         </div>
+
+                        {/* Attachments inside bubble */}
                         {event.attachments && event.attachments.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
+                          <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-current/10">
                             {event.attachments.map((b64: string, idx: number) => (
-                              <img key={idx} src={b64} alt="att" className="rounded-lg w-full aspect-square object-cover" />
+                              <img key={idx} src={b64} alt="att" className="rounded-xl w-full aspect-square object-cover shadow-sm border border-current/5" />
                             ))}
                           </div>
                         )}
                      </div>
-                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-60">
+
+                     {/* Timestamp */}
+                     <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50 flex items-center gap-1.5">
                         {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
+                        {isMe && <div className="w-1 h-1 rounded-full bg-primary/40" />}
                      </span>
                   </div>
                 );
               })}
-              <div ref={scrollRef} className="h-4" />
+              <div ref={messagesEndRef} className="h-4" />
            </div>
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t z-50">
-         <div className="max-w-md mx-auto space-y-3">
+      {/* Input Bar */}
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t z-50 transition-all duration-300">
+         <div className="max-w-2xl mx-auto space-y-4">
             {replyAttachments.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+              <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2 duration-300">
                 {replyAttachments.map(a => (
-                  <div key={a.id} className="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 border-primary/20 bg-muted">
+                  <div key={a.id} className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 border-primary/20 bg-muted shadow-lg">
                     <img src={a.preview} className="w-full h-full object-cover" alt="prev" />
-                    <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full"><X className="w-3 h-3" /></button>
+                    <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1.5 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"><X className="w-3.5 h-3.5" /></button>
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="flex gap-2 items-center">
-              <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/10 bg-card" onClick={() => replyFileInputRef.current?.click()}><Paperclip className="w-5 h-5 text-primary" /></Button>
+            <div className="flex gap-3 items-center">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="h-12 w-12 rounded-2xl border-primary/10 bg-card shadow-sm text-primary hover:bg-primary/5 transition-all" 
+                onClick={() => replyFileInputRef.current?.click()}
+              >
+                <Paperclip className="w-5.5 h-5.5" />
+              </Button>
               <input type="file" ref={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
-              <div className="flex-1 h-12 bg-muted/40 rounded-xl border border-border/50 flex items-center px-4 shadow-inner">
-                 <input className="w-full bg-transparent outline-none text-sm font-bold" placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply...'} value={msgInput} onChange={(e) => setMsgInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleSend()} disabled={isSending} />
+              
+              <div className="flex-1 h-12 bg-muted/40 rounded-2xl border border-border/40 flex items-center px-4 shadow-inner group focus-within:bg-background focus-within:border-primary/30 transition-all">
+                 <input 
+                   className="w-full bg-transparent outline-none text-sm font-bold placeholder:text-muted-foreground/50" 
+                   placeholder={isRtl ? 'اكتب ردك هنا...' : 'Type your reply...'} 
+                   value={msgInput} 
+                   onChange={(e) => setMsgInput(e.target.value)} 
+                   onKeyDown={(e) => e.key === 'Enter' && handleSend()} 
+                   disabled={isSending} 
+                 />
               </div>
-              <Button size="icon" className="h-12 w-12 rounded-xl bg-premium-gradient shadow-lg" onClick={handleSend} disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}>
-                 {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className={cn("w-5 h-5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+
+              <Button 
+                size="icon" 
+                className="h-12 w-12 rounded-2xl bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
+                onClick={handleSend} 
+                disabled={(!msgInput.trim() && replyAttachments.length === 0) || isSending}
+              >
+                 {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
               </Button>
             </div>
          </div>
       </div>
 
+      {/* Dialogs */}
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
-        <AlertDialogContent className="max-w-[300px] rounded-xl" dir={isRtl ? 'rtl' : 'ltr'}>
-          <AlertDialogHeader className="flex flex-col items-center text-center">
-            <XCircle className="w-12 h-12 text-orange-500 mb-2" />
-            <AlertDialogTitle>{t('confirm_cancel_title')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('confirm_cancel_desc')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="grid grid-cols-2 gap-3 mt-4">
-            <AlertDialogCancel className="rounded-md">{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleCancelComplaint} className="bg-orange-600 rounded-md">{t('cancel_complaint')}</AlertDialogAction>
-          </AlertDialogFooter>
+        <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="bg-orange-500 p-6 text-white text-center flex flex-col items-center gap-4">
+             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
+                <XCircle className="w-8 h-8" />
+             </div>
+             <h3 className="text-xl font-black">{t('confirm_cancel_title')}</h3>
+          </div>
+          <div className="p-6 space-y-4">
+            <AlertDialogDescription className="text-xs font-bold text-center leading-relaxed text-muted-foreground">
+              {t('confirm_cancel_desc')}
+            </AlertDialogDescription>
+            <div className="flex flex-col gap-2">
+              <Button onClick={handleCancelComplaint} disabled={isCanceling} className="w-full h-12 bg-orange-600 hover:bg-orange-700 text-white font-black text-xs rounded-xl shadow-lg border-none">
+                {isCanceling ? <Loader2 className="w-4 h-4 animate-spin" /> : t('cancel_complaint')}
+              </Button>
+              <Button variant="ghost" onClick={() => setIsCancelDialogOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">
+                {t('cancel')}
+              </Button>
+            </div>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="max-w-[300px] rounded-xl" dir={isRtl ? 'rtl' : 'ltr'}>
-          <AlertDialogHeader className="flex flex-col items-center text-center">
-            <Trash2 className="w-12 h-12 text-destructive mb-2" />
-            <AlertDialogTitle>{t('confirm_delete_title')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('confirm_delete_desc')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="grid grid-cols-2 gap-3 mt-4">
-            <AlertDialogCancel className="rounded-md">{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteComplaint} className="bg-destructive rounded-md">{t('delete_btn')}</AlertDialogAction>
-          </AlertDialogFooter>
+        <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+          <div className="bg-destructive p-6 text-white text-center flex flex-col items-center gap-4">
+             <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
+                <Trash2 className="w-8 h-8" />
+             </div>
+             <h3 className="text-xl font-black">{t('confirm_delete_title')}</h3>
+          </div>
+          <div className="p-6 space-y-4">
+            <AlertDialogDescription className="text-xs font-bold text-center leading-relaxed text-muted-foreground">
+              {t('confirm_delete_desc')}
+            </AlertDialogDescription>
+            <div className="flex flex-col gap-2">
+              <Button onClick={handleDeleteComplaint} disabled={isDeleting} className="w-full h-12 bg-destructive hover:bg-destructive/90 text-white font-black text-xs rounded-xl shadow-lg border-none">
+                {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('delete_btn')}
+              </Button>
+              <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">
+                {t('cancel')}
+              </Button>
+            </div>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </div>
