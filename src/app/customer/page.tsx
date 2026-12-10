@@ -104,7 +104,7 @@ export default function CustomerHome() {
                   </div>
                 </div>
                 <div className="relative shrink-0">
-                   {/* الحاوية المربعة - تم تصحيح الـ Position لـ Relative ليتوافق مع Fill Image */}
+                   {/* إصلاح خطأ Fill Image بإضافة relative */}
                    <div className="relative w-14 h-14 bg-white rounded-sm flex items-center justify-center shadow-lg transform group-hover:rotate-12 transition-transform duration-500 overflow-hidden p-0.5">
                       <Image 
                         src={placeholderImages.newComplaintIcon.src} 

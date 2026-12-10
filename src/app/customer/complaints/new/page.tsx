@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -69,7 +68,7 @@ export default function NewComplaint() {
             }
           }
         },
-        () => { /* تجاهل الأخطاء المؤقتة أثناء المزامنة */ }
+        () => { /* صمت الأخطاء المؤقتة أثناء المزامنة */ }
       );
       return () => unsub();
     }
@@ -140,7 +139,6 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // إرسال فوري دون انتظار (Non-blocking) لتجربة سلسة
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       setIsSuccess(true);
     } catch (err) {
@@ -179,9 +177,6 @@ export default function NewComplaint() {
               )}>
                 {displayRef}
               </span>
-              {!isOfficial && (
-                <span className="text-[8px] font-bold text-primary/40 uppercase mt-1 animate-pulse">جاري تفعيل الرقم الرسمي...</span>
-              )}
             </div>
           </CardContent>
         </Card>
