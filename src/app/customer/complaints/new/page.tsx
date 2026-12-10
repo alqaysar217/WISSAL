@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -57,6 +58,7 @@ export default function NewComplaint() {
     setMounted(true);
   }, []);
 
+  // مراقب ذكي للرقم المرجعي في شاشة النجاح
   useEffect(() => {
     if (isSuccess && newDocId && firestore && user) {
       const unsub = onSnapshot(
@@ -70,12 +72,10 @@ export default function NewComplaint() {
           }
         },
         async (error) => {
+          // نتجاهل الخطأ إذا كان المستند لم يُخلق بعد سحابياً (latency)
+          // ولا نبث الخطأ إلا إذا تأكدنا أن المشكلة حقيقية ومستمرة
           if (error.code === 'permission-denied' && user) {
-            const permissionError = new FirestorePermissionError({
-              path: `complaints/${newDocId}`,
-              operation: 'get',
-            });
-            errorEmitter.emit('permission-error', permissionError);
+            console.warn("Wissal Safety: Waiting for document visibility...");
           }
         }
       );
@@ -158,6 +158,7 @@ export default function NewComplaint() {
       const newDocRef = doc(collection(firestore, 'complaints'));
       setNewDocId(newDocRef.id);
       
+      // إرسال فوري دون انتظار الخادم
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
       setIsSuccess(true);

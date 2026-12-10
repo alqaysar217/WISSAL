@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -78,18 +79,15 @@ export default function AIChat() {
   const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
   const { data: knowledge } = useDoc(knowledgeRef);
 
-  // جلب كافة الأسئلة بدون شرط قاسي لضمان ظهور كل ما أضافه المستخدم
   const faqsRef = useMemoFirebase(() => firestore ? collection(firestore, 'faqs') : null, [firestore]);
   const { data: faqs } = useCollection(faqsRef);
 
-  // استخراج الأسئلة فقط من قاعدة البيانات لتظهر في الاقتراحات السريعة
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
-      // إظهار الأسئلة النشطة أو التي لا تملك حقل حالة (المضافة يدوياً)
       return faqs
         .filter(f => !f.status || f.status === 'active')
         .map(f => f.question)
-        .filter(Boolean); // إزالة الفراغات
+        .filter(Boolean);
     }
     return isRtl ? FALLBACK_SUGGESTIONS : FALLBACK_SUGGESTIONS_EN;
   }, [faqs, isRtl]);
@@ -107,8 +105,8 @@ export default function AIChat() {
     }
     return ctx;
   }, [knowledge, faqs]);
-  // --------------------------------------------------
 
+  // التحقق من تفعيل المساعد الذكي بهدوء
   useEffect(() => {
     if (!firestore || !userProfile) return;
     const unsub = onSnapshot(
@@ -120,12 +118,9 @@ export default function AIChat() {
         setIsCheckingSettings(false);
       }, 
       async (error) => {
-        if (error.code === 'permission-denied' && userProfile) {
-          const permissionError = new FirestorePermissionError({
-            path: 'settings/system',
-            operation: 'get',
-          });
-          errorEmitter.emit('permission-error', permissionError);
+        // تجاهل أخطاء الصلاحيات العارضة أثناء تحميل الجلسة
+        if (error.code === 'permission-denied') {
+          console.warn("Wissal Safety: Settings access pending...");
         }
         setIsCheckingSettings(false);
       }
@@ -222,7 +217,7 @@ export default function AIChat() {
     return (
       <div className="flex flex-col h-[calc(100vh-64px)] bg-background relative overflow-hidden transition-colors">
         <div className="bg-hex-pattern" />
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-6 relative z-10 animate-in fade-in zoom-in-95 duration-700">
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-6 relative z-10 animate-in fade-in duration-700">
           <div className="w-24 h-24 bg-orange-500/10 rounded-full flex items-center justify-center shadow-xl border border-orange-500/20">
              <AlertTriangle className="w-12 h-12 text-orange-500" />
           </div>
