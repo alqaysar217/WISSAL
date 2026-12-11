@@ -96,7 +96,8 @@ export function ComplaintChatArea({
   return (
     <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full shadow-sm">
       <Tabs value={activeChannel} onValueChange={(v: any) => setActiveChannel(v)} className="flex flex-col h-full">
-        <div className="px-4 border-b bg-muted/10 flex items-center justify-between h-12 shrink-0">
+        {/* الحاوية العلوية للتبويبات - تم تغيير المحاذاة لتبدأ من الاتجاه الآخر (اليسار في RTL) */}
+        <div className="px-4 border-b bg-muted/10 flex items-center justify-end h-12 shrink-0">
           <TabsList className="bg-transparent border-none p-0 gap-6 h-full">
             <TabsTrigger value="CUSTOMER" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-[11px] font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
               <MessageSquare className="w-4 h-4" /> {isRtl ? 'قناة العميل' : 'Customer Chat'}
