@@ -21,7 +21,39 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
- * وظيفة إرسال تنبيه موحد
+ * وظيفة توليد رقم مرجعي متسلسل رسمي
+ */
+export async function generateSequentialReference(db: Firestore): Promise<string> {
+  const currentYear = new Date().getFullYear();
+  const counterRef = doc(db, 'settings', 'counters');
+  
+  try {
+    const result = await runTransaction(db, async (transaction) => {
+      const counterDoc = await transaction.get(counterRef);
+      let count = 1;
+      if (counterDoc.exists()) {
+        const data = counterDoc.data();
+        if (data.lastYear === currentYear) {
+          count = (data.complaintsCount || 0) + 1;
+        }
+      }
+      transaction.set(counterRef, {
+        complaintsCount: count,
+        lastYear: currentYear,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      
+      return `WD-${currentYear}-${count.toString().padStart(4, '0')}`;
+    });
+    return result;
+  } catch (e) {
+    // رقم احتياطي في حال فشل الاتصال
+    return `T-${currentYear}-${Math.floor(100000 + Math.random() * 900000)}`;
+  }
+}
+
+/**
+ * وظيفة إرسال تنبيه موحد مع تحديد المسار (Flow)
  */
 export async function sendNotification(
   db: Firestore, 
@@ -29,6 +61,7 @@ export async function sendNotification(
     userId?: string | null; 
     targetDepartment?: string | null; 
     recipientType: 'STAFF' | 'CUSTOMER'; 
+    flow: 'CUSTOMER_CS' | 'INTERNAL_DEPT'; // المسار الجديد
     titleAr: string;
     titleEn: string;
     bodyAr: string;
@@ -49,7 +82,7 @@ export async function sendNotification(
 }
 
 /**
- * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction) مع توثيق السجلات الجديدة
+ * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -77,7 +110,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث في سجل التدقيق الجديد
+      // 2. تسجيل الحدث في سجل التدقيق
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
@@ -88,11 +121,12 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل بتغيير الحالة
+      // 3. إشعار العميل (Flow: CUSTOMER_CS)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
         recipientType: 'CUSTOMER',
+        flow: 'CUSTOMER_CS',
         titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
         titleEn: `Update on your ticket: ${data.referenceNumber}`,
         bodyAr: `بلاغك الآن قيد المعالجة من قبل فريقنا المختص.`,
@@ -154,11 +188,12 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp()
       });
 
-      // إشعار العميل
+      // إشعار العميل (Flow: CUSTOMER_CS)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: complaintData.customerId,
         recipientType: 'CUSTOMER',
+        flow: 'CUSTOMER_CS',
         titleAr: `تحديث في حالة بلاغك: ${complaintData.referenceNumber}`,
         titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
         bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
@@ -275,7 +310,7 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data)
     .catch(error => {
-      handleGenericError(error, docPath, 'update', data);
+      handleGenericError(error, docRef.path, 'update', data);
     });
 }
 

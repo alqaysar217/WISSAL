@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -20,7 +21,8 @@ import {
   Check,
   Zap,
   ArrowRightLeft,
-  Lock
+  Lock,
+  Layers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
@@ -34,6 +36,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function StaffNotificationsPage() {
   const { t, lang, userProfile, normalizeDept, hasPermission } = useERP();
@@ -45,6 +48,7 @@ export default function StaffNotificationsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [activeFlow, setActiveFlow] = useState<'all' | 'CUSTOMER_CS' | 'INTERNAL_DEPT'>('all');
 
   const canUpdateGlobal = hasPermission('staff_notifications', 'u');
 
@@ -67,23 +71,12 @@ export default function StaffNotificationsPage() {
       return query(base, staffRecipientConstraint);
     }
     
-    // مدير القسم: رؤية كافة تنبيهات قسمه + تنبيهاته الشخصية (من نوع STAFF)
-    if (role === 'MANAGER') {
-      return query(base, and(
-        staffRecipientConstraint,
-        or(
-          where('targetDepartment', '==', dept),
-          where('userId', '==', user.uid)
-        )
-      ));
-    }
-    
-    // الموظف العادي: تنبيهاته الشخصية + تنبيهات القسم العامة (من نوع STAFF)
+    // مدير القسم والموظف: رؤية تنبيهات القسم + التنبيهات الشخصية
     return query(base, and(
       staffRecipientConstraint,
       or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', dept)
+        where('targetDepartment', '==', dept),
+        where('userId', '==', user.uid)
       )
     ));
   }, [firestore, user?.uid, userProfile, normalizeDept]);
@@ -95,7 +88,10 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
-        // فلترة إضافية في الذاكرة لضمان أن الموظف لا يرى تنبيهات زملائه الشخصية
+        // فلترة المسار (Flow)
+        if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
+
+        // فلترة إضافية في الذاكرة لضمان الخصوصية الشخصية للموظف العادي
         if (n.userId && n.userId !== user?.uid && userProfile?.role === 'EMPLOYEE') return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
@@ -111,7 +107,7 @@ export default function StaffNotificationsPage() {
         const dateB = b.createdAt?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawNotifications, searchQuery, typeFilter, isRtl, user?.uid, userProfile]);
+  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid, userProfile]);
 
   const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
@@ -207,14 +203,22 @@ export default function StaffNotificationsPage() {
           </button>
         </div>
 
-        <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex gap-3 items-center">
-          <div className="relative flex-1 group">
+        <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-4 items-center">
+          <Tabs value={activeFlow} onValueChange={(v: any) => setActiveFlow(v)} className="w-full md:w-auto">
+             <TabsList className="bg-muted/40 h-10 p-1">
+                <TabsTrigger value="all" className="text-[10px] font-black uppercase px-4 h-8">{t('all')}</TabsTrigger>
+                <TabsTrigger value="CUSTOMER_CS" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><UserIcon className="w-3 h-3" /> {isRtl ? 'تواصل العملاء' : 'Customer-CS'}</TabsTrigger>
+                <TabsTrigger value="INTERNAL_DEPT" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><Layers className="w-3 h-3" /> {isRtl ? 'المداولات الداخلية' : 'Internal-Dept'}</TabsTrigger>
+             </TabsList>
+          </Tabs>
+
+          <div className="relative flex-1 group w-full">
              <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors", isRtl ? "right-3" : "left-3")} />
              <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t('search_notif_placeholder')} className={cn("h-10 bg-background border-border/50 rounded-md text-xs font-bold focus:ring-4 focus:ring-primary/5 transition-all shadow-inner", isRtl ? "pr-10" : "pl-10")} />
           </div>
           <Popover>
             <PopoverTrigger asChild>
-              <button className={cn("w-10 h-10 flex items-center justify-center rounded-md border border-border bg-background shadow-sm transition-all active:scale-90", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "text-primary hover:bg-muted")}>
+              <button className={cn("w-10 h-10 flex items-center justify-center rounded-md border border-border bg-background shadow-sm transition-all active:scale-90 shrink-0", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "text-primary hover:bg-muted")}>
                 <Filter className="w-4.5 h-4.5" />
               </button>
             </PopoverTrigger>
@@ -251,7 +255,10 @@ export default function StaffNotificationsPage() {
                     </div>
                     <div className={cn("flex flex-col gap-1 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
                       <div className="flex justify-between items-center">
-                        <h3 className={cn("text-[14px] font-black truncate", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
+                        <div className="flex items-center gap-2 truncate">
+                           <h3 className={cn("text-[14px] font-black truncate", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
+                           <Badge variant="outline" className="text-[8px] font-black border-none bg-muted/40 uppercase px-1.5 opacity-60">{notif.flow === 'CUSTOMER_CS' ? (isRtl ? 'عميل' : 'Customer') : (isRtl ? 'داخلي' : 'Internal')}</Badge>
+                        </div>
                         <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold shrink-0 opacity-60"><Clock className="w-3 h-3" />{timeAgo}</div>
                       </div>
                       <p className={cn("text-[12px] leading-relaxed line-clamp-2", !notif.isRead ? "text-foreground font-medium" : "text-muted-foreground")}>{isRtl ? notif.bodyAr : notif.bodyEn}</p>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -148,7 +149,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 3. التأسيس الأولي
+      // 3. التأسيس الأولي للبلاغ
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -170,9 +171,33 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // ملاحظة: إرسال تنبيه البلاغ الجديد للموظفين يتم عبر Cloud Function لضمان الاستقرار.
+      // 4. توثيق شهادة ميلاد البلاغ في سجل التدقيق
+      await addDoc(collection(firestore, 'complaints', cid, 'audit_logs'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: userProfile?.name || 'Customer',
+        actorType: 'CUSTOMER',
+        descriptionAr: `تم إنشاء البلاغ بواسطة العميل: ${userProfile?.name || 'Customer'}`,
+        descriptionEn: `Complaint created by customer: ${userProfile?.name || 'Customer'}`,
+        createdAt: serverTimestamp(),
+      });
 
-      // 4. رد وصال الذكي الفوري
+      // 5. إرسال تنبيه فوري لموظفي خدمة العملاء (Flow: CUSTOMER_CS)
+      await addDoc(collection(firestore, 'notifications'), {
+        targetDepartment: 'customer_service',
+        recipientType: 'STAFF',
+        flow: 'CUSTOMER_CS',
+        titleAr: `بلاغ جديد وارد: ${tempId}`,
+        titleEn: `New Incoming Ticket: ${tempId}`,
+        bodyAr: `قام العميل ${userProfile?.name || '...'} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
+        bodyEn: `Customer ${userProfile?.name || '...'} raised a new ticket, pending ownership.`,
+        type: 'TRANSFER',
+        complaintId: cid,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+
+      // 6. رد وصال الذكي الفوري
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -180,21 +205,21 @@ export default function NewComplaint() {
       });
 
       if (aiResponse.response) {
-        // إضافة الرد في التايم لاين
-        await addDoc(collection(firestore, 'complaints', cid, 'events'), {
-          type: 'MESSAGE',
+        // إضافة الرد في المحادثة
+        await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
+          channel: 'CUSTOMER',
           actorId: 'wissal-ai',
           actorName: 'وصال الذكي',
           actorType: 'AI',
-          descriptionAr: aiResponse.response,
-          descriptionEn: aiResponse.response,
+          text: aiResponse.response,
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل (CUSTOMER)
+        // إرسال إشعار للعميل (Flow: CUSTOMER_CS)
         await addDoc(collection(firestore, 'notifications'), {
           userId: user.uid,
           recipientType: 'CUSTOMER',
+          flow: 'CUSTOMER_CS',
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
           titleEn: `Wissal AI: Instant Reply`,
           bodyAr: aiResponse.response.substring(0, 100) + '...',
@@ -289,7 +314,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

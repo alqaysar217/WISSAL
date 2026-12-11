@@ -111,18 +111,14 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId]);
   const { data: allMessages } = useCollection(messagesQuery);
 
-  // منطق الصلاحيات والخصوصية
-  const userDept = normalizeDept(userProfile?.department || '');
-  const isOwner = complaint?.assignedTo === user?.uid;
-  const isUnassigned = !complaint?.assignedTo;
-  const isSolved = complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED';
+  // 4. تعريف الصلاحيات بعد جلب البيانات لضمان عدم حدوث Initialization Error
+  const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
+  const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
+  const isUnassigned = useMemo(() => !complaint?.assignedTo, [complaint]);
+  const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
-  // هل الموظف الحالي من قسم خدمة العملاء أو إدارة عليا؟
-  const isCS = userDept === 'customer_service' || userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.isDeveloper;
-
-  // جدار الحماية: هل يحق للموظف رؤية شات العميل؟
-  // يحق فقط لخدمة العملاء أو لمالك البلاغ
-  const canSeeCustomerChat = isCS || isOwner;
+  const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || !!userProfile?.isDeveloper, [userDept, userProfile]);
+  const canSeeCustomerChat = useMemo(() => isCS || isOwner, [isCS, isOwner]);
 
   // States
   const [msgInput, setMsgInput] = useState('');
@@ -170,7 +166,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     
     // بروتوكول حماية الملكية
     if (!isOwner && !isUnassigned && !userProfile.isDeveloper) {
-      toast({ variant: "destructive", title: "مهمة مستلمة", description: "هذا البلاغ في عهدة موظف آخر حالياً." });
+      toast({ variant: "destructive", title: isRtl ? "مهمة مستلمة" : "Task Owned", description: isRtl ? "هذا البلاغ في عهدة موظف آخر حالياً." : "Owned by another staff member." });
       return;
     }
 
@@ -183,6 +179,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       }
 
       const channel = activeChannel === 'INTERNAL' ? 'INTERNAL' : 'CUSTOMER';
+      const flow = channel === 'CUSTOMER' ? 'CUSTOMER_CS' : 'INTERNAL_DEPT';
       
       await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), {
         channel: channel,
@@ -193,15 +190,31 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // إرسال تنبيهات للعميل في القناة الرسمية
+      // إرسال تنبيهات (Recipient & Flow logic)
       if (channel === 'CUSTOMER') {
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
           recipientType: 'CUSTOMER',
-          titleAr: `رد جديد على بلاغك: ${complaint.referenceNumber}`,
-          titleEn: `New Reply: ${complaint.referenceNumber}`,
+          flow: 'CUSTOMER_CS',
+          titleAr: `رد جديد من البنك: ${complaint.referenceNumber}`,
+          titleEn: `New Bank Reply: ${complaint.referenceNumber}`,
           bodyAr: msgInput.substring(0, 100) + '...',
           bodyEn: msgInput.substring(0, 100) + '...',
+          type: 'MESSAGE',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // تنبيه للأقسام المعنية (Flow: INTERNAL_DEPT)
+        await addDoc(collection(firestore, 'notifications'), {
+          targetDepartment: complaint.assignedDepartment,
+          recipientType: 'STAFF',
+          flow: 'INTERNAL_DEPT',
+          titleAr: `ملاحظة فنية جديدة: ${complaint.referenceNumber}`,
+          titleEn: `New Technical Note: ${complaint.referenceNumber}`,
+          bodyAr: msgInput.substring(0, 50) + '...',
+          bodyEn: msgInput.substring(0, 50) + '...',
           type: 'MESSAGE',
           complaintId: complaintId,
           isRead: false,
@@ -230,7 +243,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         'Ticket Solved and approved'
       );
       setIsSolveDialogOpen(false);
-      toast({ variant: "success", title: "تم حل البلاغ وإخطار العميل" });
+      toast({ variant: "success", title: isRtl ? "تم حل البلاغ وإخطار العميل" : "Solved & Notified" });
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
     } finally {
@@ -273,7 +286,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
-                 {/* لا تظهر خيارات التحكم إلا لمالك البلاغ أو المدير وطالما لم يُحل */}
                  {(isOwner || userProfile?.isDeveloper) && !isSolved ? (
                    <>
                     <DropdownMenuItem onClick={() => setIsSolveDialogOpen(true)} className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50">
@@ -305,9 +317,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-        {/* Sidebar: Customer & Audit Log */}
         <div className="lg:col-span-3 overflow-y-auto custom-scrollbar space-y-4">
-           {/* Customer Card */}
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
                  <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
@@ -326,7 +336,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </CardContent>
            </Card>
            
-           {/* Action Log (The Audit Trail) */}
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden flex flex-col max-h-[500px]">
               <CardHeader className="bg-muted/10 p-3 border-b flex flex-row items-center justify-between">
                  <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
@@ -352,7 +361,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
            </Card>
         </div>
 
-        {/* Main Interaction Area */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full shadow-sm">
            <Tabs value={activeChannel} onValueChange={(v: any) => setActiveChannel(v)} className="flex flex-col h-full">
               <div className="px-4 border-b bg-muted/10 flex items-center justify-between h-12 shrink-0">
@@ -367,14 +375,12 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar relative">
-                 {/* Original Problem Header */}
                  <div className="p-4 rounded-xl border bg-primary text-white shadow-lg space-y-2 mb-6 relative overflow-hidden shrink-0">
                     <div className="absolute top-0 right-0 w-24 h-full bg-white/5 skew-x-[-20deg] translate-x-12" />
                     <span className="text-[10px] font-black uppercase opacity-60">{isRtl ? 'وصف البلاغ الأصلي' : 'Problem Description'}</span>
                     <p className="text-sm font-bold leading-relaxed">{complaint?.description}</p>
                  </div>
 
-                 {/* Privacy Shield Message */}
                  {activeChannel === 'CUSTOMER' && !canSeeCustomerChat && (
                     <div className="flex flex-col items-center justify-center h-48 gap-4 text-center opacity-40">
                        <EyeOff className="w-12 h-12 text-muted-foreground" />
@@ -407,14 +413,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  <div ref={chatEndRef} />
               </div>
 
-              {/* Input Area */}
               {(isOwner || isUnassigned || userProfile?.isDeveloper) && !isSolved && (
                 <div className="p-3 border-t bg-card shrink-0">
                    <div className="flex gap-3 items-center">
                       <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 focus-within:bg-background focus-within:border-primary/30 transition-all">
                          <input 
                            className="flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40" 
-                           placeholder={activeChannel === 'INTERNAL' ? 'اكتب ملاحظة فنية للأقسام...' : 'اكتب رداً رسمياً للعميل...'} 
+                           placeholder={activeChannel === 'INTERNAL' ? (isRtl ? 'اكتب ملاحظة فنية للأقسام...' : 'Type tech note...') : (isRtl ? 'اكتب رداً رسمياً للعميل...' : 'Type customer reply...')} 
                            value={msgInput} 
                            onChange={e => setMsgInput(e.target.value)} 
                            onKeyDown={e => e.key === 'Enter' && handleSendMessage()} 
@@ -435,7 +440,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
-      {/* Dialogs & Alerts */}
       <AlertDialog open={isSolveDialogOpen} onOpenChange={setIsSolveDialogOpen}>
         <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-green-600 p-6 text-white flex flex-col items-center text-center gap-4">
@@ -443,12 +447,12 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               <h3 className="text-lg font-black">{isRtl ? 'تأكيد الحل النهائي' : 'Confirm Solution'}</h3>
            </div>
            <div className="p-6 space-y-4">
-              <p className="text-xs font-bold text-center text-foreground leading-relaxed">بمجرد التأكيد، سيتم إغلاق البلاغ وإخطار العميل رسمياً بالحل. لن تتمكن من التحويل أو التعديل لاحقاً.</p>
+              <p className="text-xs font-bold text-center text-foreground leading-relaxed">{isRtl ? 'بمجرد التأكيد، سيتم إغلاق البلاغ وإخطار العميل رسمياً بالحل. لن تتمكن من التحويل أو التعديل لاحقاً.' : 'Once confirmed, the ticket will be closed and the customer officially notified. No further edits allowed.'}</p>
               <div className="flex flex-col gap-2">
                  <Button onClick={handleConfirmSolve} disabled={isSolving} className="w-full h-12 rounded-xl font-black text-xs bg-green-600 hover:bg-green-700 border-none shadow-lg text-white">
-                    {isSolving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'نعم، تم حل المشكلة'}
+                    {isSolving ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نعم، تم حل المشكلة' : 'Yes, solved')}
                  </Button>
-                 <Button variant="ghost" onClick={() => setIsSolveDialogOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">تراجع</Button>
+                 <Button variant="ghost" onClick={() => setIsSolveDialogOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">{t('cancel')}</Button>
               </div>
            </div>
         </AlertDialogContent>
@@ -456,4 +460,3 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     </div>
   );
 }
-
