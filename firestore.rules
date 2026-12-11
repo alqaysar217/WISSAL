@@ -30,23 +30,42 @@ service cloud.firestore {
     // --- القواعد المحصنة والمفتوحة للمسارات الحساسة ---
 
     match /users/{userId} {
-      // السماح بالتحقق من وجود الحساب قبل الدخول (لأغراض تسجيل الدخول والاشتراك)
       allow read: if true; 
-      // السماح للمستخدم بتحديث ملفه الشخصي بعد المصادقة
       allow write: if isAuthenticated() && (request.auth.uid == userId || isControlCenter());
     }
 
     match /complaints/{complaintId} {
+      // تم إصلاح هذه القاعدة للسماح بالفلترة حسب القسم (list)
       allow read: if isAuthenticated() && (
         (resource == null) || 
         (resource.data.customerId == request.auth.uid) || 
         isControlCenter() ||
-        (isStaff() && resource.data.involvedStaff.hasAny([request.auth.uid]))
+        (isStaff() && (
+          resource.data.involvedStaff.hasAny([request.auth.uid]) ||
+          resource.data.assignedDepartment == getUserData().get('department', '')
+        ))
       );
       
       allow create: if isAuthenticated();
       allow update: if isAuthenticated();
 
+      // الجداول الفرعية الجديدة
+      match /audit_logs/{logId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+      }
+      
+      match /messages/{msgId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+      }
+      
+      match /status_history/{histId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated();
+      }
+
+      // السجل القديم للتوافق
       match /events/{eventId} {
         allow read: if isAuthenticated();
         allow create: if isAuthenticated();
@@ -60,7 +79,7 @@ service cloud.firestore {
         isControlCenter() ||
         (resource.data.targetDepartment == getUserData().get('department', ''))
       );
-      allow create: if isAuthenticated() || true; // السماح بإنشاء التنبيهات أثناء العمليات
+      allow create: if true;
     }
 
     match /auditLogs/{logId} {
@@ -69,13 +88,13 @@ service cloud.firestore {
     }
 
     match /settings/{docId} {
-      allow read: if true; // السماح بقراءة الإعدادات العامة وقاعدة المعرفة للجميع
+      allow read: if true;
       allow write: if isControlCenter();
     }
     
     match /loginSessions/{sessionId} {
       allow read: if isStaff();
-      allow create: if true; // السماح بإنشاء الجلسة فور تسجيل الدخول
+      allow create: if true;
       allow update: if isAuthenticated();
     }
 

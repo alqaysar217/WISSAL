@@ -1,3 +1,4 @@
+
 'use client';
     
 import {
@@ -20,7 +21,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
- * وظيفة إرسال تنبيه موحد - المحرك المركزي المحدث
+ * وظيفة إرسال تنبيه موحد
  */
 export async function sendNotification(
   db: Firestore, 
@@ -48,43 +49,7 @@ export async function sendNotification(
 }
 
 /**
- * وظيفة توليد الرقم المرجعي المتسلسل (WD-YYYY-XXXX)
- */
-export async function generateSequentialReference(db: Firestore): Promise<string> {
-  const counterRef = doc(db, 'settings', 'counters');
-  const currentYear = new Date().getFullYear();
-
-  try {
-    const newCount = await runTransaction(db, async (transaction) => {
-      const counterDoc = await transaction.get(counterRef);
-      
-      let count = 1;
-      if (counterDoc.exists) {
-        const data = counterDoc.data();
-        if (data.lastYear === currentYear) {
-          count = (data.complaintsCount || 0) + 1;
-        }
-      }
-
-      transaction.set(counterRef, {
-        complaintsCount: count,
-        lastYear: currentYear,
-        updatedAt: serverTimestamp()
-      }, { merge: true });
-
-      return count;
-    });
-
-    const paddedCount = newCount.toString().padStart(4, '0');
-    return `WD-${currentYear}-${paddedCount}`;
-  } catch (e) {
-    console.error("Sequence Generation Failed: ", e);
-    throw e;
-  }
-}
-
-/**
- * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
+ * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction) مع توثيق السجلات الجديدة
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -94,7 +59,7 @@ export async function takeOwnershipTransaction(
   userDept: string
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
-  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
+  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -112,9 +77,9 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث
-      transaction.set(eventRef, {
-        type: 'STATUS_CHANGE',
+      // 2. تسجيل الحدث في سجل التدقيق الجديد
+      transaction.set(auditLogRef, {
+        type: 'ASSIGN',
         actorId: userId,
         actorName: userName,
         actorType: 'EMPLOYEE',
@@ -146,7 +111,7 @@ export async function takeOwnershipTransaction(
 }
 
 /**
- * تحديث حالة البلاغ كمعاملة ذرية مع إرسال التنبيهات المناسبة
+ * تحديث حالة البلاغ مع توثيق السجل الفني
  */
 export async function updateStatusTransaction(
   db: Firestore,
@@ -157,7 +122,8 @@ export async function updateStatusTransaction(
   labelEn: string
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
-  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
+  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
+  const historyRef = doc(collection(db, 'complaints', complaintId, 'status_history'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -170,7 +136,8 @@ export async function updateStatusTransaction(
         updatedAt: serverTimestamp()
       });
 
-      transaction.set(eventRef, {
+      // توثيق في سجل التدقيق
+      transaction.set(auditLogRef, {
         type: 'STATUS_CHANGE',
         actorId: actor.uid,
         actorName: actor.name,
@@ -180,7 +147,14 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // إرسال تنبيه للعميل (CUSTOMER)
+      // توثيق في تاريخ الحالات
+      transaction.set(historyRef, {
+        status: newStatus,
+        actorName: actor.name,
+        createdAt: serverTimestamp()
+      });
+
+      // إشعار العميل
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: complaintData.customerId,
@@ -301,7 +275,7 @@ export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
   updateDoc(docRef, data)
     .catch(error => {
-      handleGenericError(error, docRef.path, 'update', data);
+      handleGenericError(error, docPath, 'update', data);
     });
 }
 
