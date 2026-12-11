@@ -25,9 +25,9 @@ import {FirestorePermissionError} from '@/firebase/errors';
 export async function sendNotification(
   db: Firestore, 
   params: {
-    userId?: string | null; // لموظف محدد
-    targetDepartment?: string | null; // لقسم كامل
-    recipientType: 'STAFF' | 'CUSTOMER'; // تمييز نوع المستلم
+    userId?: string | null; 
+    targetDepartment?: string | null; 
+    recipientType: 'STAFF' | 'CUSTOMER'; 
     titleAr: string;
     titleEn: string;
     bodyAr: string;
@@ -102,7 +102,7 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) return; // Idempotency
+      if (data.assignedTo) return; 
 
       // 1. تحديث البلاغ
       transaction.update(complaintRef, {
