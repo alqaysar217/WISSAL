@@ -5,7 +5,6 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  getDoc,
   collection,
   CollectionReference,
   DocumentReference,
@@ -17,7 +16,7 @@ import {
   doc
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
-import {FirestorePermissionError} from '@/firebase/errors';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 /**
  * وظيفة توليد رقم مرجعي متسلسل رسمي (WD-YEAR-COUNT)
@@ -70,7 +69,7 @@ export function sendNotification(
 ) {
   addDoc(collection(db, 'notifications'), {
     ...params,
-    userId: params.userId || null, // ضمان وجود الحقل للفلترة
+    userId: params.userId || null,
     isRead: false,
     createdAt: serverTimestamp()
   }).catch(e => console.warn("Notification Delivery Delayed:", e));

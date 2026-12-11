@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, or } from 'firebase/firestore';
+import { collection, query, where, or, orderBy } from 'firebase/firestore';
 import { ComplaintsHeader } from './_components/complaints-header';
 import { FiltersBar } from './_components/filters-bar';
 import { DataTable } from './_components/data-table';
@@ -25,13 +25,11 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // الاستعلام الذكي: يطبق الفلترة على مستوى الخادم للامتثال لقواعد الأمان الصارمة
+  // الاستعلام الذكي المحصن بالفهارس: يطبق الفلترة على مستوى الخادم مع ترتيب زمني
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER' || !user?.uid) return null;
 
     const baseCol = collection(firestore, 'complaints');
-    
-    // الأقسام الرقابية التي تملك حق الرؤية الشاملة
     const normalizedUserDept = normalizeDept(userProfile.department || '');
     const isControlCenter = 
       userProfile.role === 'ADMIN' || 
@@ -41,24 +39,25 @@ export default function ERPComplaintsList() {
       !!userProfile.isDeveloper;
 
     if (isControlCenter) {
-      return query(baseCol);
+      return query(baseCol, orderBy('createdAt', 'desc'));
     } else {
       /**
        * للموظف الفني: رؤية البلاغات التي في عهدة قسمه حالياً
-       * بالإضافة إلى البلاغات التي هو جزء من طاقم عملها (المنشئ أو المشارك)
-       * لضمان بقاء البلاغ ظاهراً له حتى بعد التحويل لغرض المتابعة
+       * بالإضافة إلى البلاغات التي هو جزء من طاقم عملها.
+       * ملاحظة: استعلام OR مع orderBy يحتاج فهارس مركبة لكل فرع.
        */
       return query(
         baseCol, 
         or(
           where('assignedDepartment', '==', normalizedUserDept),
           where('involvedStaff', 'array-contains', user.uid)
-        )
+        ),
+        orderBy('createdAt', 'desc')
       );
     }
   }, [firestore, userProfile, user?.uid, normalizeDept]);
 
-  const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
+  const { data: rawData, isLoading: isDataLoading, error } = useCollection<Complaint>(complaintsQuery);
 
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
@@ -86,6 +85,7 @@ export default function ERPComplaintsList() {
       return matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
+    // الترتيب الإضافي في الذاكرة لضمان دقة sortOrder المختار من المستخدم
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;
@@ -104,7 +104,12 @@ export default function ERPComplaintsList() {
     };
   }, [filteredData]);
 
-  if (isProfileLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase">{isRtl ? 'جاري التحميل...' : 'Loading...'}</p></div>;
+  if (isProfileLoading) return (
+    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <p className="text-[10px] font-black uppercase">{isRtl ? 'جاري التحميل...' : 'Loading...'}</p>
+    </div>
+  );
   
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden">

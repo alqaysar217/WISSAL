@@ -20,10 +20,11 @@ service cloud.firestore {
 
     function isControlCenter() {
       let p = getUserData();
+      let dept = p.get('department', '');
       return isAuthenticated() && (
         p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT'] || 
         p.get('isDeveloper', false) == true || 
-        p.get('department', '') in ['customer_service', 'call_center']
+        dept in ['customer_service', 'call_center']
       );
     }
 
@@ -35,49 +36,33 @@ service cloud.firestore {
     }
 
     match /complaints/{complaintId} {
-      // تم إصلاح هذه القاعدة للسماح بالفلترة حسب القسم (list)
+      // السماح بالاستعلام (list) إذا كان الموظف في نفس القسم أو مشارك في العمل
       allow read: if isAuthenticated() && (
         (resource == null) || 
         (resource.data.customerId == request.auth.uid) || 
         isControlCenter() ||
         (isStaff() && (
           resource.data.involvedStaff.hasAny([request.auth.uid]) ||
-          resource.data.assignedDepartment == getUserData().get('department', '')
+          resource.data.assignedDepartment == getUserData().get('department', '') ||
+          (resource.data.assignedDepartment == 'customer_service' && getUserData().get('department', '') == 'call_center')
         ))
       );
       
       allow create: if isAuthenticated();
       allow update: if isAuthenticated();
 
-      // الجداول الفرعية الجديدة
-      match /audit_logs/{logId} {
-        allow read: if isAuthenticated();
-        allow create: if isAuthenticated();
-      }
-      
-      match /messages/{msgId} {
-        allow read: if isAuthenticated();
-        allow create: if isAuthenticated();
-      }
-      
-      match /status_history/{histId} {
-        allow read: if isAuthenticated();
-        allow create: if isAuthenticated();
-      }
-
-      // السجل القديم للتوافق
-      match /events/{eventId} {
-        allow read: if isAuthenticated();
-        allow create: if isAuthenticated();
-        allow update, delete: if false; 
-      }
+      match /audit_logs/{logId} { allow read, create: if isAuthenticated(); }
+      match /messages/{msgId} { allow read, create: if isAuthenticated(); }
+      match /status_history/{histId} { allow read, create: if isAuthenticated(); }
+      match /events/{eventId} { allow read, create: if isAuthenticated(); }
     }
 
     match /notifications/{notificationId} {
       allow read, update: if isAuthenticated() && (
         (resource.data.userId == request.auth.uid) ||
         isControlCenter() ||
-        (resource.data.targetDepartment == getUserData().get('department', ''))
+        (resource.data.targetDepartment == getUserData().get('department', '')) ||
+        (resource.data.targetDepartment == 'customer_service' && getUserData().get('department', '') == 'call_center')
       );
       allow create: if true;
     }
