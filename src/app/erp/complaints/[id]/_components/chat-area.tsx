@@ -125,11 +125,21 @@ export function ComplaintChatArea({
           {(activeChannel === 'INTERNAL' || canSeeCustomerChat) && filteredMessages.map((msg: any) => {
             const isMe = msg.actorId === currentUserUid;
             const isAI = msg.actorType === 'AI';
+            
+            // تصحيح الاتجاه: في RTL، الـ 'Me' (الموظف) يكون على اليمين (me-auto)
+            // والـ 'Customer' يكون على اليسار (ms-auto)
             return (
-              <div key={msg.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ms-auto items-end" : "me-auto items-start")}>
+              <div key={msg.id} className={cn(
+                "flex flex-col gap-1.5 max-w-[85%]", 
+                isRtl 
+                  ? (isMe ? "me-auto items-end" : "ms-auto items-start")
+                  : (isMe ? "ms-auto items-end" : "me-auto items-start")
+              )}>
                 <div className={cn(
                   "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border relative transition-all", 
-                  isMe ? "bg-primary text-white border-primary rounded-tr-none shadow-primary/10" : "bg-card border-border rounded-tl-none",
+                  isMe 
+                    ? "bg-primary text-white border-primary rounded-tr-none shadow-primary/10" 
+                    : "bg-card border-border rounded-tl-none",
                   msg.channel === 'INTERNAL' && "border-orange-500 bg-orange-50/50 dark:bg-orange-950/20 text-orange-900"
                 )}>
                   {!isMe && (

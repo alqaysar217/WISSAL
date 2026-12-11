@@ -19,7 +19,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   const { user } = useUser();
   const firestore = useFirestore();
   const { t, lang, userProfile, isProfileLoading, allRealDepts, normalizeDept } = useERP();
-  const { toast } = useToast();
   const isRtl = lang === 'ar';
 
   const [isActionProcessing, setIsActionProcessing] = useState(false);
@@ -82,7 +81,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   const handleHandover = async (staffId: string, staffName: string) => {
     if (!firestore || !userProfile) return;
-    // Logic for internal department handover
     await addDoc(collection(firestore, 'handovers'), {
       sourceStaffId: userProfile.uid,
       sourceStaffName: userProfile.name,
@@ -100,7 +98,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     
     setIsActionProcessing(true);
     try {
-      // Auto-assign if replying to unassigned
       if (isUnassigned) await handleTakeOwnership();
 
       await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), {
@@ -113,7 +110,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
         createdAt: serverTimestamp(),
       });
 
-      // Dispatch Notifications
       if (channel === 'CUSTOMER') {
         sendNotification(firestore, {
           userId: complaint.customerId,
@@ -169,16 +165,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-        {/* 2. Left Sidebar (Profile & Logs) */}
-        <ComplaintSidebar 
-          complaint={complaint}
-          customerProfile={customerProfile}
-          auditLogs={auditLogs || []}
-          t={t}
-          isRtl={isRtl}
-        />
-
-        {/* 3. Main Chat Area */}
+        {/* 2. Main Chat Area (Ordered First to appear on the Right in RTL) */}
         <ComplaintChatArea 
           complaint={complaint}
           messages={allMessages || []}
@@ -189,6 +176,15 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           isRtl={isRtl}
           currentUserUid={user?.uid || ''}
           isLocked={isSolved}
+        />
+
+        {/* 3. Sidebar (Ordered Second to appear on the Left in RTL) */}
+        <ComplaintSidebar 
+          complaint={complaint}
+          customerProfile={customerProfile}
+          auditLogs={auditLogs || []}
+          t={t}
+          isRtl={isRtl}
         />
       </div>
     </div>
