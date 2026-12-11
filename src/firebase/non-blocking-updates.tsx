@@ -20,7 +20,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
- * وظيفة توليد رقم مرجعي متسلسل رسمي
+ * وظيفة توليد رقم مرجعي متسلسل رسمي (WD-YEAR-COUNT)
  */
 export async function generateSequentialReference(db: Firestore): Promise<string> {
   const currentYear = new Date().getFullYear();
@@ -46,12 +46,13 @@ export async function generateSequentialReference(db: Firestore): Promise<string
     });
     return result;
   } catch (e) {
+    // رقم احتياطي في حال فشل المعاملة (لضمان استمرار الخدمة)
     return `T-${currentYear}-${Math.floor(100000 + Math.random() * 900000)}`;
   }
 }
 
 /**
- * محرك التنبيهات الموحد - يدعم المسارات (Flows) والخصوصية
+ * محرك التنبيهات الموحد - يدعم المسارات (Flows) والخصوصية الفردية
  */
 export function sendNotification(
   db: Firestore, 
@@ -94,7 +95,7 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) return; 
+      if (data.assignedTo) return; // تم الاستلام مسبقاً
 
       // 1. تحديث البلاغ وربطه بالموظف
       transaction.update(complaintRef, {
@@ -197,7 +198,7 @@ export async function updateStatusTransaction(
 }
 
 /**
- * تسجيل حدث في سجل الرقابة المصرفي
+ * تسجيل حدث في سجل الرقابة المصرفي (Audit Log)
  */
 export function logAuditAction(
   db: Firestore, 

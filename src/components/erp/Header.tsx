@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 } from 'lucide-react';
@@ -18,12 +17,50 @@ import {
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, and, or } from 'firebase/firestore';
 
 export function Header() {
-  const { lang, setLang, theme, toggleTheme, userProfile, t, getDeptName } = useERP();
+  const { lang, setLang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, normalizeDept } = useERP();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // Fallback data if profile is not loaded yet
+  const userDept = normalizeDept(userProfile?.department || '');
+
+  // استعلام جلب التنبيهات غير المقروءة الموجهة للموظف (العامة لقسمه + الخاصة به)
+  const unreadNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
+    const base = collection(firestore, 'notifications');
+    
+    const staffConstraint = where('recipientType', '==', 'STAFF');
+    const unreadConstraint = where('isRead', '==', false);
+
+    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين
+    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
+      return query(base, and(staffConstraint, unreadConstraint));
+    }
+    
+    // 2. مدير القسم يرى كافة تنبيهات قسمه
+    if (userProfile.role === 'MANAGER' && userDept) {
+      return query(base, and(staffConstraint, unreadConstraint, where('targetDepartment', '==', userDept)));
+    }
+
+    // 3. الموظف يرى تنبيهاته الخاصة + العامة لقسمه
+    return query(base, and(
+      staffConstraint, 
+      unreadConstraint,
+      or(
+        where('userId', '==', user.uid),
+        and(where('targetDepartment', '==', userDept), where('userId', '==', null))
+      )
+    ));
+  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
+
+  const { data: unreadNotifications } = useCollection(unreadNotifQuery);
+  const unreadCount = unreadNotifications?.length || 0;
+
+  // Fallback data
   const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
   const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';
   const displayDept = userProfile?.department ? getDeptName(userProfile.department) : '...';
@@ -63,7 +100,17 @@ export function Header() {
         <Link href="/erp/notifications">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md relative hover:bg-primary/5 transition-colors text-muted-foreground hover:text-primary">
             <Bell className="w-4.5 h-4.5" />
-            <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card shadow-sm animate-pulse" />
+            {unreadCount > 0 && (
+              <span className={cn(
+                "absolute top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-black text-white shadow-sm ring-2 ring-card animate-in zoom-in duration-300",
+                isRtl ? "right-1" : "left-1"
+              )}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+            {unreadCount > 0 && (
+               <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card shadow-sm animate-pulse" />
+            )}
           </Button>
         </Link>
 

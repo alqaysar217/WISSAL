@@ -87,19 +87,19 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
   
-  // 1. جلب بيانات البلاغ الأساسية
+  // 1. جلب بيانات البلاغ
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user && firestore) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. جلب ملف العميل لضمان ظهور صورته الشخصية المحدثة
+  // 2. جلب ملف العميل لضمان صورته المحدثة
   const customerProfileRef = useMemoFirebase(() => 
     (complaint?.customerId && firestore) ? doc(firestore, 'users', complaint.customerId) : null
   , [firestore, complaint?.customerId]);
   const { data: customerProfile } = useDoc<UserProfile>(customerProfileRef);
 
-  // 3. جلب الجداول المنفصلة (الهندسة الثلاثية)
+  // 3. جلب الجداول المنفصلة
   const auditLogsQuery = useMemoFirebase(() => 
     (complaintId && firestore) ? query(collection(firestore, 'complaints', complaintId, 'audit_logs'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId]);
@@ -110,12 +110,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId]);
   const { data: allMessages } = useCollection(messagesQuery);
 
-  // 4. تعريف الصلاحيات بعد جلب البيانات لضمان عدم حدوث Initialization Error
+  // 4. الصلاحيات
   const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
   const isUnassigned = useMemo(() => !complaint?.assignedTo, [complaint]);
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
+  // جدار حماية الخصوصية: موظف خدمة العملاء يرى كل شيء، بينما القسم المختص يرى المداولات الداخلية فقط
   const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || !!userProfile?.isDeveloper, [userDept, userProfile]);
   const canSeeCustomerChat = useMemo(() => isCS || isOwner, [isCS, isOwner]);
 
@@ -189,7 +190,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // إرسال تنبيهات (Recipient & Flow logic)
+      // إرسال تنبيهات (Flow-based routing)
       if (channel === 'CUSTOMER') {
         sendNotification(firestore, {
           userId: complaint.customerId,
@@ -203,8 +204,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
           complaintId: complaintId
         });
       } else {
-        // تنبيه للأقسام المعنية (Flow: INTERNAL_DEPT)
+        // تنبيه خاص بالقسم المختص أو الموظف المستلم منه
         sendNotification(firestore, {
+          userId: (complaint.assignedDepartment === userDept) ? null : complaint.assignedTo,
           targetDepartment: complaint.assignedDepartment,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
@@ -249,7 +251,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   if (isCompLoading) return <div className="h-64 flex items-center justify-center opacity-40"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-500 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header Bar */}
       <div className="flex items-center justify-between bg-card p-3 rounded-md border border-border/50 shrink-0 mb-4 shadow-sm">
         <div className="flex items-center gap-3">
@@ -312,6 +314,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
+        {/* العمود الجانبي: هوية العميل + سجل الإجراءات */}
         <div className="lg:col-span-3 overflow-y-auto custom-scrollbar space-y-4">
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b">
@@ -356,6 +359,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
            </Card>
         </div>
 
+        {/* مساحة المحادثة المنفصلة */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full shadow-sm">
            <Tabs value={activeChannel} onValueChange={(v: any) => setActiveChannel(v)} className="flex flex-col h-full">
               <div className="px-4 border-b bg-muted/10 flex items-center justify-between h-12 shrink-0">
@@ -370,6 +374,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar relative">
+                 {/* وصف البلاغ الثابت */}
                  <div className="p-4 rounded-xl border bg-primary text-white shadow-lg space-y-2 mb-6 relative overflow-hidden shrink-0">
                     <div className="absolute top-0 right-0 w-24 h-full bg-white/5 skew-x-[-20deg] translate-x-12" />
                     <span className="text-[10px] font-black uppercase opacity-60">{isRtl ? 'وصف البلاغ الأصلي' : 'Problem Description'}</span>
@@ -435,6 +440,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         </div>
       </div>
 
+      {/* نافذة تأكيد الحل النهائي */}
       <AlertDialog open={isSolveDialogOpen} onOpenChange={setIsSolveDialogOpen}>
         <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
            <div className="bg-green-600 p-6 text-white flex flex-col items-center text-center gap-4">

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
@@ -19,7 +18,7 @@ export function initializeFirebase() {
     firebaseApp = getApp();
   }
 
-  // حل جذري لأخطاء الشبكة في بيئة التطوير
+  // حل جذري لأخطاء الشبكة في بيئة التطوير Google Workstation
   const firestore = initializeFirestore(firebaseApp, {
     experimentalForceLongPolling: true,
     experimentalAutoDetectLongPolling: false,
