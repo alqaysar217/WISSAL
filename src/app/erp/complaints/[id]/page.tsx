@@ -4,7 +4,7 @@
 import { useState, useMemo, useRef, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, getDocs, where } from 'firebase/firestore';
+import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, getDocs, hardships, where } from 'firebase/firestore';
 import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
@@ -47,7 +47,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogDescription
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -125,15 +124,16 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  // 2. Logic & Visibility Configuration
+  // 2. Logic & Visibility Configuration (MOVED AFTER complaint DEFINITION TO FIX ReferenceError)
   const isOwner = complaint?.assignedTo === user?.uid;
   const isUnassigned = !complaint?.assignedTo;
-  const isCS = normalizeDept(userProfile?.department || '') === 'customer_service';
+  const userDept = normalizeDept(userProfile?.department || '');
+  const isCS = userDept === 'customer_service';
   const isAdmin = userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.isDeveloper;
   const isSolved = complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED';
   
   // هل القسم الحالي هو القسم المختص الذي تم تحويل البلاغ إليه؟
-  const isSpecializedDept = normalizeDept(userProfile?.department || '') === normalizeDept(complaint?.assignedDepartment || '');
+  const isTargetDept = normalizeDept(complaint?.assignedDepartment || '') === userDept;
 
   // جلب موظفي نفس القسم لعملية التسليم (Handover)
   useEffect(() => {
@@ -158,7 +158,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     }
   }, [complaint, userProfile, complaintId, firestore]);
 
-  // فلترة سجل الإجراءات الجانبي
+  // فلترة سجل الإجراءات الجانبي (Advanced Audit Log)
   const auditTrailEvents = useMemo(() => {
     if (!events || !complaint) return [];
     return [...events].filter(e => 
@@ -166,22 +166,22 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     ).reverse();
   }, [events, complaint]);
 
-  // جدار حماية المحادثة (Chat Visibility Firewall)
+  // جدار حماية المحادثة (Chat Firewall Implementation)
   const filteredChatEvents = useMemo(() => {
     if (!events || !userProfile || !complaint) return [];
     
     return events.filter(e => {
-      // 1. الأحداث النظامية (تغيير حالة، تحويل) مرئية للجميع
-      if (['STATUS_CHANGE', 'TRANSFER', 'CREATE'].includes(e.type)) return true;
+      // 1. الأحداث النظامية مرئية للجميع
+      if (['STATUS_CHANGE', 'TRANSFER', 'CREATE', 'ASSIGN'].includes(e.type)) return true;
       
       // 2. الملاحظات الداخلية (INTERNAL_NOTE) مرئية لكافة الموظفين، ومخفية عن العميل
       if (e.type === 'INTERNAL_NOTE') return true;
 
       // 3. رسائل العميل (MESSAGE):
+      // إدارة خدمة العملاء والمديرين يرون رسائل العميل.
+      // الأقسام الفنية لا ترى شات العميل لضمان الخصوصية.
       if (e.type === 'MESSAGE') {
-        // إدارة خدمة العملاء والمديرين يرون رسائل العميل
         if (isCS || isAdmin) return true;
-        // الأقسام الفنية الأخرى لا يمكنها رؤية شات العميل
         return false;
       }
 
@@ -196,7 +196,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const handleSendMessage = async () => {
     if (isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) return;
     
-    // منع الرد إذا كان البلاغ مستلماً من زميل آخر في نفس القسم
+    // منع التداخل: إذا استلم شخص آخر البلاغ، لا يمكن لزميله الرد
     if (!isOwner && !isUnassigned && !isAdmin) {
       toast({ variant: "destructive", title: "مهمة مستلمة", description: "البلاغ قيد المعالجة من قبل موظف آخر." });
       return;
@@ -209,7 +209,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       if (isUnassigned) {
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
       } else if (complaint.status === 'NEW') {
-        // تحويل الحالة لـ "قيد العمل" إذا كان الموظف قد استلمها سابقاً لكن الحالة كانت "جديد"
         await updateDoc(doc(firestore, 'complaints', complaintId), { status: 'IN_PROGRESS', updatedAt: serverTimestamp() });
       }
 
@@ -226,6 +225,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
+      // إشعار العميل إذا كان الرد رسمياً
       if (!isInternalMode) {
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
@@ -259,8 +259,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         complaintId, 
         userProfile, 
         'SOLVED', 
-        'تم حل البلاغ واعتماد النتيجة النهائية', 
-        'Solved and final outcome approved'
+        'تم حل البلاغ واعتماد النتيجة', 
+        'Solved and outcome approved'
       );
       setIsSolveDialogOpen(false);
       toast({ variant: "success", title: isRtl ? "تم حل البلاغ بنجاح" : "Complaint Solved" });
@@ -274,7 +274,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const handleTransfer = async () => {
     if (!selectedDept || !complaint || !userProfile || !firestore) return;
     try {
-      // التحويل للقسم المختص مع بقاء الملكية للموظف الحالي (coordinator)
+      // الملكية تظل للموظف الحالي (coordinator) ولكن القسم المستهدف يتغير للمراجعة
       await updateDoc(doc(firestore, 'complaints', complaintId), {
         assignedDepartment: selectedDept,
         status: 'TRANSFERRED',
@@ -286,8 +286,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         actorId: userProfile.uid,
         actorName: userProfile.name,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم تحويل البلاغ للمراجعة في قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
-        descriptionEn: `Transferred for review to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
+        descriptionAr: `تم تحويل البلاغ للمراجعة الفنية في قسم: ${getDeptName(selectedDept)}`,
+        descriptionEn: `Transferred for tech review to: ${getDeptName(selectedDept)}`,
         createdAt: serverTimestamp(),
       });
 
@@ -313,13 +313,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         actorId: userProfile.uid,
         actorName: userProfile.name,
         actorType: 'EMPLOYEE',
-        descriptionAr: `قام ${userProfile.name} بتسليم البلاغ لزميله: ${targetStaff?.name}`,
+        descriptionAr: `تسليم وردية من ${userProfile.name} إلى الزميل: ${targetStaff?.name}`,
         descriptionEn: `Handover from ${userProfile.name} to: ${targetStaff?.name}`,
         createdAt: serverTimestamp(),
       });
 
       setIsHandoverOpen(false);
-      toast({ variant: "success", title: "تم تسليم المهمة لزميلك" });
+      toast({ variant: "success", title: "تم تسليم المهمة للزميل" });
     } catch (e) {
       toast({ variant: "destructive", title: "Handover Failed" });
     }
@@ -387,10 +387,20 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                         <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم وردية' : 'Handover'}
                     </DropdownMenuItem>
                    </>
-                 ) : (
+                 ) : isUnassigned ? (
                    <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
                       <AlertCircle className="w-3 h-3 mx-auto mb-1 opacity-50" />
-                      {isSolved ? (isRtl ? 'البلاغ محلول' : 'Solved Ticket') : (isRtl ? 'يجب استلام المهمة أولاً' : 'Must take ownership')}
+                      {isRtl ? 'يجب استلام المهمة أولاً لتفعيل الخيارات' : 'Must take ownership first'}
+                   </div>
+                 ) : isSolved ? (
+                   <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
+                      <CheckCircle2 className="w-3 h-3 mx-auto mb-1 text-green-500" />
+                      {isRtl ? 'تم حل البلاغ وإغلاقه' : 'Ticket Solved & Closed'}
+                   </div>
+                 ) : (
+                   <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
+                      <Lock className="w-3 h-3 mx-auto mb-1 opacity-50" />
+                      {isRtl ? 'المهمة في عهدة موظف آخر' : 'Task owned by someone else'}
                    </div>
                  )}
                  <div className="h-px bg-muted my-1" />
@@ -414,7 +424,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               <CardContent className="p-4">
                  <div className="flex items-center gap-4">
                     <Avatar className="h-14 w-14 rounded-xl border-2 border-primary/10 shrink-0 shadow-sm overflow-hidden bg-muted">
-                       <AvatarImage src={customerProfile?.photoURL || undefined} className="object-cover" />
+                       <AvatarImage src={customerProfile?.photoURL} className="object-cover" />
                        <AvatarFallback className="bg-primary/5 text-primary text-xl font-black">
                          {complaint.customerName?.charAt(0)}
                        </AvatarFallback>
@@ -447,9 +457,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
                       if (event.type === 'CREATE') {
                         color = "text-purple-600";
-                        if (event.actorId === 'system' || event.actorType === 'SYSTEM' || !event.actorId) {
+                        if (event.actorType === 'CUSTOMER' || event.actorId === 'system' || !event.actorId) {
                            displayActor = complaint.customerName;
-                           displayDesc = isRtl ? `رفع البلاغ من قبل العميل: ${complaint.customerName}` : `Raised by Customer: ${complaint.customerName}`;
+                           displayDesc = isRtl ? `تم إنشاء البلاغ بواسطة العميل: ${complaint.customerName}` : `Created by Customer: ${complaint.customerName}`;
+                        } else {
+                           displayDesc = isRtl ? `تم تأسيس البلاغ بواسطة الموظف: ${event.actorName}` : `Raised by Staff: ${event.actorName}`;
                         }
                       }
                       else if (event.type === 'STATUS_CHANGE' || event.type === 'ASSIGN') color = "text-blue-600";
@@ -497,20 +509,29 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
            <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar">
               <div className="p-4 rounded-xl border bg-primary text-white shadow-lg space-y-2 mb-4 relative overflow-hidden">
                  <div className="absolute top-0 right-0 w-24 h-full bg-white/5 skew-x-[-20deg] translate-x-12" />
-                 <span className="text-[10px] font-black uppercase opacity-60 relative z-10">{isRtl ? 'البلاغ الأصلي' : 'Original Ticket'}</span>
+                 <span className="text-[10px] font-black uppercase opacity-60 relative z-10">{isRtl ? 'وصف البلاغ الأصلي' : 'Original Description'}</span>
                  <p className="text-sm font-bold leading-relaxed relative z-10">{complaint.description}</p>
               </div>
 
               {filteredChatEvents.map((event) => {
                 const isMe = event.actorId === userProfile?.uid;
                 const isAI = event.actorType === 'AI';
-                const isSystem = ['STATUS_CHANGE', 'TRANSFER', 'CREATE'].includes(event.type);
+                const isSystem = ['STATUS_CHANGE', 'TRANSFER', 'CREATE', 'ASSIGN'].includes(event.type);
 
                 if (isSystem) {
-                  let label = isRtl ? 'تحديث حالة' : 'Status Update';
-                  if (event.type === 'CREATE') label = isRtl ? 'تأسيس البلاغ' : 'Ticket Created';
-                  else if (event.descriptionAr.includes('بحل') || event.type === 'SOLUTION') label = isRtl ? 'تم الحل' : 'Solved';
-                  else if (event.descriptionAr.includes('استلام')) label = isRtl ? 'قيد العمل' : 'In Progress';
+                  let label = "";
+                  if (event.type === 'STATUS_CHANGE') {
+                    if (event.descriptionAr.includes('حل')) label = isRtl ? 'تم الحل' : 'Solved';
+                    else if (event.descriptionAr.includes('استلام')) label = isRtl ? 'قيد العمل' : 'In Progress';
+                  } else if (event.type === 'TRANSFER') {
+                    label = isRtl ? 'محوّل للقسم' : 'Transferred';
+                  } else if (event.type === 'CREATE') {
+                    label = isRtl ? 'جديد' : 'New';
+                  } else if (event.type === 'ASSIGN') {
+                    label = isRtl ? 'استلام وردية' : 'Handover';
+                  }
+
+                  if (!label) return null;
 
                   return (
                     <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
@@ -660,4 +681,3 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     </div>
   );
 }
-
