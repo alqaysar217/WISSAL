@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -383,8 +382,8 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t z-50 transition-all duration-300">
-         <div className="max-w-2xl mx-auto space-y-4">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md p-4 bg-background/95 backdrop-blur-xl border-t z-50 transition-all duration-300 pb-safe shadow-2xl">
+         <div className="flex flex-col gap-4">
             {replyAttachments.length > 0 && (
               <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide animate-in slide-in-from-bottom-2 duration-300">
                 {replyAttachments.map(a => (
