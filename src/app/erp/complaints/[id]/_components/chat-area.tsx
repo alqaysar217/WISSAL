@@ -52,12 +52,10 @@ export function ComplaintChatArea({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  // منطق إظهار شات الأقسام: يظهر فقط إذا كان البلاغ محولاً أو هناك رسائل سابقة
   const showInternalTab = useMemo(() => {
     return complaint?.status === 'TRANSFERRED' || messages.some(m => m.channel === 'INTERNAL');
   }, [complaint?.status, messages]);
 
-  // ضمان العودة لقناة العميل إذا اختفت القناة الداخلية
   useEffect(() => {
     if (!showInternalTab && activeChannel === 'INTERNAL') {
       setActiveChannel('CUSTOMER');
@@ -108,7 +106,6 @@ export function ComplaintChatArea({
   return (
     <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full shadow-sm">
       <Tabs value={activeChannel} onValueChange={(v: any) => setActiveChannel(v)} className="flex flex-col h-full">
-        {/* الحاوية العلوية للتبويبات - تبدأ من الجهة اليسرى في RTL */}
         <div className="px-4 border-b bg-muted/10 flex items-center justify-end h-12 shrink-0">
           <TabsList className="bg-transparent border-none p-0 gap-6 h-full">
             <TabsTrigger value="CUSTOMER" className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-[11px] font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all">
@@ -195,7 +192,6 @@ export function ComplaintChatArea({
               )}
 
               <div className="flex gap-3 items-center">
-                {/* زر الإرسال في البداية (اليمين في RTL) */}
                 <Button 
                   size="icon" 
                   className={cn("w-12 h-12 rounded-xl shadow-lg border-none transition-all active:scale-90", activeChannel === 'INTERNAL' ? "bg-orange-600 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20")} 
@@ -205,7 +201,6 @@ export function ComplaintChatArea({
                   {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5.5 h-5.5 text-white transition-transform", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
                 </Button>
 
-                {/* حقل الإدخال في المنتصف */}
                 <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 focus-within:bg-background focus-within:border-primary/30 transition-all">
                   <input 
                     className={cn("flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")}
@@ -217,7 +212,6 @@ export function ComplaintChatArea({
                   />
                 </div>
 
-                {/* زر المرفقات في النهاية (اليسار في RTL) */}
                 <Button 
                   variant="outline" 
                   size="icon" 

@@ -5,7 +5,6 @@ import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@
 import { doc, collection, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
 import { takeOwnershipTransaction, updateStatusTransaction, sendNotification } from '@/firebase/non-blocking-updates';
 import { useERP } from '@/context/erp-context';
-import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { ComplaintSidebar } from './_components/sidebar';
 import { ComplaintChatArea } from './_components/chat-area';
@@ -146,7 +145,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* 1. Top Actions Bar */}
       <StatusActions 
         complaint={complaint}
         userProfile={userProfile}
@@ -165,7 +163,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-        {/* 2. Main Chat Area (Ordered First to appear on the Right in RTL) */}
         <ComplaintChatArea 
           complaint={complaint}
           messages={allMessages || []}
@@ -178,7 +175,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           isLocked={isSolved}
         />
 
-        {/* 3. Sidebar (Ordered Second to appear on the Left in RTL) */}
         <ComplaintSidebar 
           complaint={complaint}
           customerProfile={customerProfile}
