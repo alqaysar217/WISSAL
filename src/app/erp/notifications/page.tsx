@@ -27,7 +27,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, writeBatch, where, or, and } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch, where, or, and, orderBy } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -60,22 +60,23 @@ export default function StaffNotificationsPage() {
     if (!firestore || !user?.uid || !userProfile) return null;
     
     const base = collection(firestore, 'notifications');
-    const role = userProfile.role;
     const dept = normalizeDept(userProfile.department || '');
     
     const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
 
-    if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
-      return query(base, staffRecipientConstraint);
+    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين
+    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
+      return query(base, staffRecipientConstraint, orderBy('createdAt', 'desc'));
     }
     
+    // 2. الموظف ومدير القسم يرون: (التنبيهات الموجهة لهم) + (التنبيهات العامة لقسمهم)
     return query(base, and(
       staffRecipientConstraint,
       or(
-        where('targetDepartment', '==', dept),
-        where('userId', '==', user.uid)
+        where('userId', '==', user.uid),
+        where('targetDepartment', '==', dept)
       )
-    ));
+    ), orderBy('createdAt', 'desc'));
   }, [firestore, user?.uid, userProfile, normalizeDept]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
@@ -87,8 +88,8 @@ export default function StaffNotificationsPage() {
       .filter(n => {
         if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
 
-        // الخصوصية: التنبيه الموجه لموظف بعينه لا يراه غيره (إلا المدير)
-        if (n.userId && n.userId !== user?.uid && userProfile?.role === 'EMPLOYEE') return false;
+        // الخصوصية الفردية: إذا كان التنبيه موجه لموظف آخر، لا يظهر هنا
+        if (n.userId && n.userId !== user?.uid) return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -97,13 +98,8 @@ export default function StaffNotificationsPage() {
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
         return matchesSearch && matchesType;
-      })
-      .sort((a, b) => {
-        const dateA = a.createdAt?.toMillis() || 0;
-        const dateB = b.createdAt?.toMillis() || 0;
-        return dateB - dateA;
       });
-  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid, userProfile]);
+  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid]);
 
   const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
@@ -266,7 +262,19 @@ export default function StaffNotificationsPage() {
             })}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center py-40 gap-4 text-center"><div className="w-24 h-24 bg-primary/5 rounded-full flex items-center justify-center"><Inbox className="w-12 h-12 text-primary/20" /></div><div className="space-y-1.5"><p className="font-black text-lg">{t('no_results_found')}</p><p className="text-[12px] text-muted-foreground px-20 leading-relaxed font-medium">{isRtl ? 'لا توجد تنبيهات جديدة مسجلة في ملفك الشخصي حالياً.' : 'No new notifications recorded in your profile currently.'}</p></div></div>
+          <div className="flex flex-col items-center justify-center py-40 gap-4 text-center">
+             <div className="w-24 h-24 bg-primary/5 rounded-full flex items-center justify-center">
+                <Inbox className="w-12 h-12 text-primary/20" />
+             </div>
+             <div className="space-y-1.5">
+                <p className="font-black text-lg">{t('no_results_found')}</p>
+                <p className="text-[12px] text-muted-foreground px-20 leading-relaxed font-medium">
+                  {isRtl 
+                    ? 'لا توجد تنبيهات جديدة مسجلة حالياً. البلاغات الجديدة والرسائل الموجهة لقسمك ستظهر هنا فور وصولها.' 
+                    : 'No new notifications recorded. New complaints and messages routed to your department will appear here.'}
+                </p>
+             </div>
+          </div>
         )}
       </div>
     </div>

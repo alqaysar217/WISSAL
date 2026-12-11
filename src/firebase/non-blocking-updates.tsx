@@ -46,13 +46,12 @@ export async function generateSequentialReference(db: Firestore): Promise<string
     });
     return result;
   } catch (e) {
-    // رقم احتياطي في حال فشل المعاملة (لضمان استمرار الخدمة)
     return `T-${currentYear}-${Math.floor(100000 + Math.random() * 900000)}`;
   }
 }
 
 /**
- * محرك التنبيهات الموحد - يدعم المسارات (Flows) والخصوصية الفردية
+ * محرك التنبيهات الموحد - يضمن توجيه التنبيه (عام للقسم أو خاص لموظف)
  */
 export function sendNotification(
   db: Firestore, 
@@ -71,6 +70,7 @@ export function sendNotification(
 ) {
   addDoc(collection(db, 'notifications'), {
     ...params,
+    userId: params.userId || null, // ضمان وجود الحقل للفلترة
     isRead: false,
     createdAt: serverTimestamp()
   }).catch(e => console.warn("Notification Delivery Delayed:", e));
@@ -95,9 +95,9 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) return; // تم الاستلام مسبقاً
+      if (data.assignedTo) return;
 
-      // 1. تحديث البلاغ وربطه بالموظف
+      // 1. تحديث البلاغ
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
@@ -105,7 +105,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث الرقابي
+      // 2. تسجيل الحدث
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
@@ -116,7 +116,7 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل فوراً (المسار: CUSTOMER_CS)
+      // 3. إشعار العميل
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
@@ -140,7 +140,7 @@ export async function takeOwnershipTransaction(
 }
 
 /**
- * تحديث حالة البلاغ مع توثيق السجل وإخطار الجهات المعنية حسب المسار
+ * تحديث حالة البلاغ وإرسال تنبيهات المسار
  */
 export async function updateStatusTransaction(
   db: Firestore,
@@ -164,7 +164,6 @@ export async function updateStatusTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // توثيق التغيير
       transaction.set(auditLogRef, {
         type: 'STATUS_CHANGE',
         actorId: actor.uid,
@@ -175,7 +174,6 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // إشعار العميل (دائماً عبر مسار CUSTOMER_CS)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: complaintData.customerId,
@@ -197,9 +195,6 @@ export async function updateStatusTransaction(
   }
 }
 
-/**
- * تسجيل حدث في سجل الرقابة المصرفي (Audit Log)
- */
 export function logAuditAction(
   db: Firestore, 
   actor: { uid: string, name: string }, 
@@ -221,9 +216,6 @@ export function logAuditAction(
   }).catch(err => console.warn("Audit Failure:", err.message));
 }
 
-/**
- * نقل مستند إلى سلة المحذوفات بشكل آمن (Atomic Move)
- */
 export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
   try {
     await runTransaction(db, async (transaction) => {
@@ -244,7 +236,6 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
         reason
       });
 
-      // تسجيل العملية في السجل العام
       const auditRef = doc(collection(db, 'auditLogs'));
       transaction.set(auditRef, {
         actorId: actor.uid,

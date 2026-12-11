@@ -28,7 +28,7 @@ export function Header() {
 
   const userDept = normalizeDept(userProfile?.department || '');
 
-  // استعلام جلب التنبيهات غير المقروءة الموجهة للموظف (العامة لقسمه + الخاصة به)
+  // استعلام التنبيهات غير المقروءة الموحد (الخاصة + العامة للقسم)
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
@@ -36,23 +36,18 @@ export function Header() {
     const staffConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين
+    // 1. الإدارة العليا والديفرلوبر يرون كل شيء
     if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base, and(staffConstraint, unreadConstraint));
     }
     
-    // 2. مدير القسم يرى كافة تنبيهات قسمه
-    if (userProfile.role === 'MANAGER' && userDept) {
-      return query(base, and(staffConstraint, unreadConstraint, where('targetDepartment', '==', userDept)));
-    }
-
-    // 3. الموظف يرى تنبيهاته الخاصة + العامة لقسمه
+    // 2. طاقم العمل يرى التنبيهات الموجهة له أو العامة لقسمه
     return query(base, and(
       staffConstraint, 
       unreadConstraint,
       or(
         where('userId', '==', user.uid),
-        and(where('targetDepartment', '==', userDept), where('userId', '==', null))
+        where('targetDepartment', '==', userDept)
       )
     ));
   }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
@@ -67,36 +62,29 @@ export function Header() {
 
   return (
     <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
-      {/* Group 1: Sidebar Trigger */}
       <div className="flex items-center gap-4">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
       </div>
 
-      {/* Group 2: Utilities and Profile */}
       <div className="flex items-center gap-2 sm:gap-4">
-        {/* Language Switcher */}
         <Button 
           variant="ghost" 
           size="icon" 
           onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} 
           className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
-          title={lang === 'ar' ? 'Switch to English' : 'التحويل للعربية'}
         >
           <Languages className="w-4.5 h-4.5" />
         </Button>
 
-        {/* Dark/Light Mode */}
         <Button 
           variant="ghost" 
           size="icon" 
           onClick={toggleTheme} 
           className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
-          title={theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
         >
           {theme === 'light' ? <Moon className="w-4.5 h-4.5" /> : <Sun className="w-4.5 h-4.5" />}
         </Button>
 
-        {/* Notifications */}
         <Link href="/erp/notifications">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md relative hover:bg-primary/5 transition-colors text-muted-foreground hover:text-primary">
             <Bell className="w-4.5 h-4.5" />
@@ -116,7 +104,6 @@ export function Header() {
 
         <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
 
-        {/* Profile Info */}
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center gap-3 cursor-pointer group hover:bg-primary/5 p-1.5 px-3 rounded-md transition-all">
