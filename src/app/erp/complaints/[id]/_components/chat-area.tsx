@@ -108,7 +108,6 @@ export function ComplaintChatArea({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar relative">
-          {/* Original Problem Description Bubble */}
           <div className="p-4 rounded-xl border bg-primary text-white shadow-lg space-y-2 mb-6 relative overflow-hidden shrink-0">
             <div className="absolute top-0 right-0 w-24 h-full bg-white/5 skew-x-[-20deg] translate-x-12" />
             <span className="text-[10px] font-black uppercase opacity-60">{isRtl ? 'وصف البلاغ الأصلي' : 'Original Description'}</span>
@@ -126,8 +125,6 @@ export function ComplaintChatArea({
             const isMe = msg.actorId === currentUserUid;
             const isAI = msg.actorType === 'AI';
             
-            // تصحيح الاتجاه: في RTL، الـ 'Me' (الموظف) يكون على اليمين (me-auto)
-            // والـ 'Customer' يكون على اليسار (ms-auto)
             return (
               <div key={msg.id} className={cn(
                 "flex flex-col gap-1.5 max-w-[85%]", 
@@ -183,15 +180,13 @@ export function ComplaintChatArea({
 
               <div className="flex gap-3 items-center">
                 <Button 
-                  variant="outline" 
                   size="icon" 
-                  className="h-12 w-12 rounded-xl border-primary/10 bg-muted/10 text-primary hover:bg-primary/5 transition-all" 
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSending || isProcessingFiles}
+                  className={cn("w-12 h-12 rounded-xl shadow-lg border-none transition-all active:scale-90", activeChannel === 'INTERNAL' ? "bg-orange-600 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20")} 
+                  onClick={handleSend} 
+                  disabled={isSending || (!msgInput.trim() && attachments.length === 0)}
                 >
-                  {isProcessingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5.5 h-5.5" />}
+                  {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5.5 h-5.5 text-white transition-transform", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
                 </Button>
-                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
 
                 <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 focus-within:bg-background focus-within:border-primary/30 transition-all">
                   <input 
@@ -203,15 +198,17 @@ export function ComplaintChatArea({
                     disabled={isSending}
                   />
                 </div>
-                
+
                 <Button 
+                  variant="outline" 
                   size="icon" 
-                  className={cn("w-12 h-12 rounded-xl shadow-lg border-none transition-all active:scale-90", activeChannel === 'INTERNAL' ? "bg-orange-600 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20")} 
-                  onClick={handleSend} 
-                  disabled={isSending || (!msgInput.trim() && attachments.length === 0)}
+                  className="h-12 w-12 rounded-xl border-primary/10 bg-muted/10 text-primary hover:bg-primary/5 transition-all" 
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isSending || isProcessingFiles}
                 >
-                  {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5.5 h-5.5 text-white transition-transform", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+                  {isProcessingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5.5 h-5.5" />}
                 </Button>
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
               </div>
             </div>
           </div>
