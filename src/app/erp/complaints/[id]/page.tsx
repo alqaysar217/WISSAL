@@ -25,14 +25,12 @@ import {
   User as UserIcon,
   Activity,
   History,
-  FilePlus,
-  ShieldCheck,
-  Clock,
   Archive,
   UserPlus,
   Phone,
-  Mail,
-  AlertCircle
+  AlertCircle,
+  Clock,
+  ShieldCheck
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -127,23 +125,23 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  // 2. Permissions & Locks
+  // 2. Logic & Visibility Configuration
   const isOwner = complaint?.assignedTo === user?.uid;
   const isUnassigned = !complaint?.assignedTo;
+  const isCS = normalizeDept(userProfile?.department || '') === 'customer_service';
   const isAdmin = userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.isDeveloper;
   const isSolved = complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED';
   
-  // قفل العمليات: لا يمكن التعديل إلا إذا كان الموظف هو المالك أو مديراً عاماً
-  // كما يتم منع التعديل إذا كان البلاغ مستلماً من قبل زميل آخر في نفس القسم
-  const canModify = isOwner || isAdmin || (isUnassigned && !isSolved);
+  // هل القسم الحالي هو القسم المختص الذي تم تحويل البلاغ إليه؟
+  const isSpecializedDept = normalizeDept(userProfile?.department || '') === normalizeDept(complaint?.assignedDepartment || '');
 
   // جلب موظفي نفس القسم لعملية التسليم (Handover)
   useEffect(() => {
-    if (isHandoverOpen && firestore && complaint?.assignedDepartment) {
+    if (isHandoverOpen && firestore && userProfile?.department) {
       const fetchStaff = async () => {
         const q = query(
           collection(firestore, 'users'), 
-          where('department', '==', complaint.assignedDepartment),
+          where('department', '==', userProfile.department),
           where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
         );
         const snap = await getDocs(q);
@@ -151,7 +149,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       };
       fetchStaff();
     }
-  }, [isHandoverOpen, firestore, complaint?.assignedDepartment, user?.uid]);
+  }, [isHandoverOpen, firestore, userProfile?.department, user?.uid]);
 
   useEffect(() => {
     if (complaint && userProfile && hasLoggedView.current !== complaintId) {
@@ -160,6 +158,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     }
   }, [complaint, userProfile, complaintId, firestore]);
 
+  // فلترة سجل الإجراءات الجانبي
   const auditTrailEvents = useMemo(() => {
     if (!events || !complaint) return [];
     return [...events].filter(e => 
@@ -167,10 +166,28 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     ).reverse();
   }, [events, complaint]);
 
+  // جدار حماية المحادثة (Chat Visibility Firewall)
   const filteredChatEvents = useMemo(() => {
-    if (!events) return [];
-    return events.filter(e => (e.type === 'MESSAGE' || (e.type === 'INTERNAL_NOTE' && isInternalMode)) || ['STATUS_CHANGE', 'TRANSFER'].includes(e.type));
-  }, [events, isInternalMode]);
+    if (!events || !userProfile || !complaint) return [];
+    
+    return events.filter(e => {
+      // 1. الأحداث النظامية (تغيير حالة، تحويل) مرئية للجميع
+      if (['STATUS_CHANGE', 'TRANSFER', 'CREATE'].includes(e.type)) return true;
+      
+      // 2. الملاحظات الداخلية (INTERNAL_NOTE) مرئية لكافة الموظفين، ومخفية عن العميل
+      if (e.type === 'INTERNAL_NOTE') return true;
+
+      // 3. رسائل العميل (MESSAGE):
+      if (e.type === 'MESSAGE') {
+        // إدارة خدمة العملاء والمديرين يرون رسائل العميل
+        if (isCS || isAdmin) return true;
+        // الأقسام الفنية الأخرى لا يمكنها رؤية شات العميل
+        return false;
+      }
+
+      return false;
+    });
+  }, [events, userProfile, complaint, isCS, isAdmin]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -179,7 +196,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const handleSendMessage = async () => {
     if (isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) return;
     
-    // منع الرد إذا كان البلاغ مستلماً من زميل آخر
+    // منع الرد إذا كان البلاغ مستلماً من زميل آخر في نفس القسم
     if (!isOwner && !isUnassigned && !isAdmin) {
       toast({ variant: "destructive", title: "مهمة مستلمة", description: "البلاغ قيد المعالجة من قبل موظف آخر." });
       return;
@@ -191,6 +208,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       // أتمتة الاستلام الفوري عند الرد
       if (isUnassigned) {
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
+      } else if (complaint.status === 'NEW') {
+        // تحويل الحالة لـ "قيد العمل" إذا كان الموظف قد استلمها سابقاً لكن الحالة كانت "جديد"
+        await updateDoc(doc(firestore, 'complaints', complaintId), { status: 'IN_PROGRESS', updatedAt: serverTimestamp() });
       }
 
       const base64List = replyAttachments.map(a => a.base64);
@@ -254,9 +274,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const handleTransfer = async () => {
     if (!selectedDept || !complaint || !userProfile || !firestore) return;
     try {
+      // التحويل للقسم المختص مع بقاء الملكية للموظف الحالي (coordinator)
       await updateDoc(doc(firestore, 'complaints', complaintId), {
         assignedDepartment: selectedDept,
-        assignedTo: null, 
         status: 'TRANSFERRED',
         updatedAt: serverTimestamp()
       });
@@ -266,13 +286,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         actorId: userProfile.uid,
         actorName: userProfile.name,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم تحويل البلاغ من ${userProfile.name} إلى قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
-        descriptionEn: `Transferred by ${userProfile.name} to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
+        descriptionAr: `تم تحويل البلاغ للمراجعة في قسم: ${getDeptName(selectedDept)}. السبب: ${transferReason}`,
+        descriptionEn: `Transferred for review to: ${getDeptName(selectedDept)}. Reason: ${transferReason}`,
         createdAt: serverTimestamp(),
       });
 
       setIsTransferOpen(false);
-      toast({ variant: "success", title: "تم التحويل للقسم المختص" });
+      toast({ variant: "success", title: "تم التحويل للمراجعة الفنية" });
     } catch (e) {
        toast({ variant: "destructive", title: "Transfer Failed" });
     }
@@ -360,17 +380,17 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                     </DropdownMenuItem>
                     
                     <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
-                        <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}
+                        <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم فني' : 'Internal Transfer'}
                     </DropdownMenuItem>
                     
                     <DropdownMenuItem onClick={() => setIsHandoverOpen(true)} className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
-                        <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم لزميل (وردية)' : 'Handover'}
+                        <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم وردية' : 'Handover'}
                     </DropdownMenuItem>
                    </>
                  ) : (
                    <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
                       <AlertCircle className="w-3 h-3 mx-auto mb-1 opacity-50" />
-                      {isSolved ? (isRtl ? 'البلاغ محلول ولا يمكن تعديله' : 'Solved Ticket') : (isRtl ? 'يجب استلام المهمة أولاً' : 'Must take ownership')}
+                      {isSolved ? (isRtl ? 'البلاغ محلول' : 'Solved Ticket') : (isRtl ? 'يجب استلام المهمة أولاً' : 'Must take ownership')}
                    </div>
                  )}
                  <div className="h-px bg-muted my-1" />
@@ -411,22 +431,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </CardContent>
            </Card>
            
-           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
-              <CardHeader className="bg-muted/10 p-3 border-b">
-                 <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
-                    <ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')}
-                 </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4">
-                 <div className="grid grid-cols-2 gap-2">
-                    {complaint.attachments?.map((a, i) => (
-                      <img key={i} src={a} className="rounded-md border border-border bg-muted aspect-square object-cover" alt="att" />
-                    ))}
-                    {(!complaint.attachments || complaint.attachments.length === 0) && <p className="col-span-2 text-center text-[10px] text-muted-foreground italic py-4 opacity-50">لا توجد مرفقات</p>}
-                 </div>
-              </CardContent>
-           </Card>
-
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b flex flex-row items-center justify-between">
                  <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
@@ -443,11 +447,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
                       if (event.type === 'CREATE') {
                         color = "text-purple-600";
-                        if (event.actorId === 'system' || event.actorType === 'SYSTEM') {
+                        if (event.actorId === 'system' || event.actorType === 'SYSTEM' || !event.actorId) {
                            displayActor = complaint.customerName;
-                           displayDesc = isRtl ? `رفع البلاغ: ${complaint.customerName}` : `Raised by: ${complaint.customerName}`;
-                        } else {
-                           displayDesc = isRtl ? `تأسيس يدوي: ${event.actorName}` : `Raised by Staff: ${event.actorName}`;
+                           displayDesc = isRtl ? `رفع البلاغ من قبل العميل: ${complaint.customerName}` : `Raised by Customer: ${complaint.customerName}`;
                         }
                       }
                       else if (event.type === 'STATUS_CHANGE' || event.type === 'ASSIGN') color = "text-blue-600";
@@ -473,6 +475,22 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  </div>
               </CardContent>
            </Card>
+
+           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
+              <CardHeader className="bg-muted/10 p-3 border-b">
+                 <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
+                    <ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')}
+                 </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4">
+                 <div className="grid grid-cols-2 gap-2">
+                    {complaint.attachments?.map((a, i) => (
+                      <img key={i} src={a} className="rounded-md border border-border bg-muted aspect-square object-cover" alt="att" />
+                    ))}
+                    {(!complaint.attachments || complaint.attachments.length === 0) && <p className="col-span-2 text-center text-[10px] text-muted-foreground italic py-4 opacity-50">لا توجد مرفقات</p>}
+                 </div>
+              </CardContent>
+           </Card>
         </div>
 
         <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full">
@@ -486,17 +504,18 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               {filteredChatEvents.map((event) => {
                 const isMe = event.actorId === userProfile?.uid;
                 const isAI = event.actorType === 'AI';
-                const isSystem = ['STATUS_CHANGE', 'TRANSFER'].includes(event.type);
+                const isSystem = ['STATUS_CHANGE', 'TRANSFER', 'CREATE'].includes(event.type);
 
                 if (isSystem) {
-                  let statusLabel = isRtl ? 'تحديث حالة' : 'Status Update';
-                  if (event.descriptionAr.includes('بحل') || event.type === 'SOLUTION') statusLabel = isRtl ? 'تم الحل' : 'Solved';
-                  else if (event.descriptionAr.includes('استلام')) statusLabel = isRtl ? 'قيد العمل' : 'In Progress';
+                  let label = isRtl ? 'تحديث حالة' : 'Status Update';
+                  if (event.type === 'CREATE') label = isRtl ? 'تأسيس البلاغ' : 'Ticket Created';
+                  else if (event.descriptionAr.includes('بحل') || event.type === 'SOLUTION') label = isRtl ? 'تم الحل' : 'Solved';
+                  else if (event.descriptionAr.includes('استلام')) label = isRtl ? 'قيد العمل' : 'In Progress';
 
                   return (
                     <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
                       <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[9px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm flex items-center gap-2">
-                         {statusLabel} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                         {label} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
                       </div>
                     </div>
                   );
@@ -504,12 +523,16 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
                 return (
                   <div key={event.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isMe ? "ms-auto items-end" : "me-auto items-start")}>
-                     <div className={cn("p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border relative transition-all", isMe ? "bg-primary text-white border-primary rounded-tr-none" : "bg-card border-border rounded-tl-none")}>
+                     <div className={cn(
+                       "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border relative transition-all", 
+                       isMe ? "bg-primary text-white border-primary rounded-tr-none" : "bg-card border-border rounded-tl-none",
+                       event.type === 'INTERNAL_NOTE' && "border-orange-500 bg-orange-50/50 dark:bg-orange-950/20 text-orange-900 dark:text-orange-200"
+                     )}>
                         {!isMe && (
                           <div className={cn("flex items-center gap-2 mb-3 pb-2 border-b", isMe ? "border-white/10" : "border-border/50")}>
                              {isAI ? <Bot className={cn("w-3.5 h-3.5", isMe ? "text-white" : "text-primary")} /> : <UserIcon className={cn("w-3.5 h-3.5", isMe ? "text-white/60" : "text-muted-foreground")} />}
                              <span className={cn("text-[10px] font-black uppercase tracking-widest", isMe ? "text-white" : isAI ? "text-primary" : "text-muted-foreground")}>
-                                {isAI ? t('wissal_ai_nav') : (isRtl ? 'موظف خدمة العملاء' : 'Customer Service Staff')}
+                                {isAI ? t('wissal_ai_nav') : event.type === 'INTERNAL_NOTE' ? (isRtl ? 'ملاحظة إدارية' : 'Internal Note') : (isRtl ? 'رد موظف البنك' : 'Bank Staff Reply')}
                              </span>
                           </div>
                         )}
@@ -536,19 +559,19 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  <div className="flex bg-muted/60 p-1.5 rounded-xl border border-border/50 shrink-0 shadow-inner">
                     <button onClick={() => setIsInternalMode(false)} className={cn("p-2 rounded-lg transition-all", !isInternalMode ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:bg-primary/5")}><MessageSquare className="w-4.5 h-4.5" /></button>
                     <button 
-                      disabled={!complaint.assignedTo || complaint.status === 'SOLVED'} 
+                      disabled={isSolved} 
                       onClick={() => setIsInternalMode(true)} 
                       className={cn(
                         "p-2 rounded-lg transition-all", 
                         isInternalMode ? "bg-orange-600 text-white shadow-md" : "text-muted-foreground", 
-                        (!complaint.assignedTo || isSolved) && "opacity-20 cursor-not-allowed"
+                        isSolved && "opacity-20 cursor-not-allowed"
                       )}
                     >
                       <Lock className="w-4.5 h-4.5" />
                     </button>
                  </div>
                  <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 focus-within:bg-background focus-within:border-primary/30 transition-all">
-                    <input className="flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40" placeholder={isInternalMode ? 'ملاحظة داخلية للموظفين فقط...' : 'اكتب رداً مباشراً للعميل...'} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} />
+                    <input className="flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40" placeholder={isInternalMode ? 'ملاحظة إدارية داخلية (مخفية عن العميل)...' : 'رد رسمي سيظهر للعميل فوراً...'} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSendMessage()} />
                     <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg hover:bg-primary/5 text-primary" onClick={() => fileInputRef.current?.click()}><Paperclip className="w-4.5 h-4.5" /></Button>
                     <input type="file" ref={fileInputRef} className="hidden" multiple accept="image/*" />
                  </div>
@@ -563,7 +586,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       {/* Dialogs */}
       <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">تحويل البلاغ لقسم مختص</DialogTitle></DialogHeader></div>
+          <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">تحويل للمراجعة الفنية</DialogTitle></DialogHeader></div>
           <div className="p-8 space-y-6">
              <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">اختر القسم المستلم</Label>
@@ -576,7 +599,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                    </SelectContent>
                 </Select>
              </div>
-             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">سبب التحويل</Label><Textarea value={transferReason} onChange={e => setTransferReason(e.target.value)} placeholder="اكتب سبباً للتحويل..." className="min-h-[100px] font-medium text-xs bg-muted/20 border-primary/5 rounded-xl resize-none" /></div>
+             <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">سبب التحويل والملاحظات</Label><Textarea value={transferReason} onChange={e => setTransferReason(e.target.value)} placeholder="اكتب التعليمات الفنية للقسم الآخر..." className="min-h-[100px] font-medium text-xs bg-muted/20 border-primary/5 rounded-xl resize-none" /></div>
           </div>
           <DialogFooter className="p-6 bg-muted/20 border-t gap-3 flex flex-row justify-end"><Button variant="ghost" onClick={() => setIsTransferOpen(false)} className="font-bold text-xs h-11 px-8 rounded-xl">إلغاء</Button><Button onClick={handleTransfer} disabled={!selectedDept} className="bg-premium-gradient px-12 h-11 text-xs font-black shadow-lg text-white border-none rounded-xl active:scale-95 transition-all">تأكيد التحويل</Button></DialogFooter>
         </DialogContent>
@@ -584,7 +607,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
       <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-          <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">تسليم الوردية لزميل</DialogTitle></DialogHeader></div>
+          <div className="bg-premium-gradient p-6 text-white shrink-0">
+            <DialogHeader><DialogTitle className="text-xl font-black uppercase">تسليم الوردية لزميل</DialogTitle></DialogHeader>
+          </div>
           <div className="p-8 space-y-6">
              <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest px-1">اختر الموظف المستلم في قسمك</Label>
                 <Select value={targetStaffId} onValueChange={setTargetStaffId}>
@@ -635,3 +660,4 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     </div>
   );
 }
+
