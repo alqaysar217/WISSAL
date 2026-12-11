@@ -11,7 +11,6 @@ import {
   Check,
   Bot,
   AlertTriangle,
-  X,
   Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -73,7 +72,6 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // مزامنة حالة شريط التنقل مع المكون لضمان رؤية حقل الكتابة
   useEffect(() => {
     const handleToggle = () => setIsNavVisible(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
@@ -257,12 +255,12 @@ export default function AIChat() {
       </div>
 
       <div className={cn(
-        "fixed left-0 right-0 w-full max-w-md mx-auto p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", 
+        "fixed left-1/2 -translate-x-1/2 w-full max-w-md border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500 pb-safe shadow-2xl", 
         isNavVisible ? "bottom-16" : "bottom-0"
       )}>
-        <div className="flex flex-col gap-3 relative">
-          <div className="flex gap-2 items-center">
-            {/* زر تبديل القائمة انتقل للبداية (يميناً في RTL) */}
+        <div className="p-4 flex flex-col gap-3 relative">
+          <div className="flex gap-3 items-center w-full">
+            {/* زر تبديل القائمة (يميناً في RTL) */}
             <div className="shrink-0">
               <Button 
                 variant="outline" 
@@ -286,14 +284,14 @@ export default function AIChat() {
               />
             </div>
 
-            {/* زر الإرسال انتقل للنهاية (يساراً في RTL) */}
+            {/* زر الإرسال (يساراً في RTL) - إضافة مسافة أمان لعدم الاختفاء */}
             <Button 
               size="icon" 
               className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
               onClick={() => handleSend()} 
               disabled={!input.trim() || isLoading}
             >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <Send className={cn("w-5.5 h-5.5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
             </Button>
           </div>
         </div>
