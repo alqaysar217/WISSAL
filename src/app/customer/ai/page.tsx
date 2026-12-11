@@ -255,11 +255,11 @@ export default function AIChat() {
       </div>
 
       <div className={cn(
-        "fixed left-1/2 -translate-x-1/2 w-full max-w-md border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500 pb-safe shadow-2xl", 
+        "fixed left-1/2 -translate-x-1/2 w-full max-w-md border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500 pb-safe shadow-2xl px-4", 
         isNavVisible ? "bottom-16" : "bottom-0"
       )}>
-        <div className="p-4 flex flex-col gap-3 relative">
-          <div className="flex gap-3 items-center w-full">
+        <div className="py-4 flex flex-col gap-3 relative">
+          <div className="flex gap-3 items-center">
             {/* زر تبديل القائمة (يميناً في RTL) */}
             <div className="shrink-0">
               <Button 
@@ -272,8 +272,8 @@ export default function AIChat() {
               </Button>
             </div>
 
-            {/* حقل الإدخال في المنتصف */}
-            <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
+            {/* حقل الإدخال في المنتصف مع حماية من الانضغاط */}
+            <div className="flex-1 min-w-0 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
               <input 
                 className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
                 placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
@@ -284,7 +284,7 @@ export default function AIChat() {
               />
             </div>
 
-            {/* زر الإرسال (يساراً في RTL) - إضافة مسافة أمان لعدم الاختفاء */}
+            {/* زر الإرسال (يساراً في RTL) - محصن من الحواف */}
             <Button 
               size="icon" 
               className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
