@@ -73,7 +73,7 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // مزامنة حالة شريط التنقل مع المكون
+  // مزامنة حالة شريط التنقل مع المكون لضمان رؤية حقل الكتابة
   useEffect(() => {
     const handleToggle = () => setIsNavVisible(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
@@ -256,8 +256,11 @@ export default function AIChat() {
         )}
       </div>
 
-      <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
-        <div className="flex flex-col gap-3 max-w-md mx-auto relative">
+      <div className={cn(
+        "fixed left-0 right-0 w-full max-w-md mx-auto p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", 
+        isNavVisible ? "bottom-16" : "bottom-0"
+      )}>
+        <div className="flex flex-col gap-3 relative">
           <div className="flex gap-2 items-center">
             {/* زر تبديل القائمة انتقل للبداية (يميناً في RTL) */}
             <div className="shrink-0">
