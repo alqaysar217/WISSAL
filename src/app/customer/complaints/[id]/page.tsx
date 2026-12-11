@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -64,7 +65,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   const [isSending, setIsSending] = useState(false);
   const [replyAttachments, setReplyAttachments] = useState<{ id: string, file: File, preview: string, base64: string }[]>([]);
   const replyFileInputRef = useRef<HTMLInputElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
@@ -140,10 +140,10 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
-    // إرسال تنبيه للموظف (STAFF) - توجيه ذكي
+    // إرسال تنبيه للموظف (STAFF) - توجيه ذكي للمسؤول عن البلاغ
     await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.assignedTo || null, // إذا كان مستلماً، يذهب للموظف حصراً
-      targetDepartment: complaint.assignedTo ? complaint.assignedDepartment : 'customer_service', // الحفاظ على القسم للرقابة
+      userId: complaint.assignedTo || null,
+      targetDepartment: complaint.assignedTo ? complaint.assignedDepartment : 'customer_service',
       recipientType: 'STAFF',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
@@ -186,6 +186,15 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   };
 
+  // وظيفة تبسيط الحالات للعميل (Hybrid Mapping)
+  const getDisplayStatus = (status: string) => {
+    // العميل يرى فقط "قيد المعالجة" طالما أن البلاغ لم يُحل بعد ولم يكن جديداً
+    if (['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW'].includes(status)) {
+      return t('status_in_progress');
+    }
+    return t(`status_${status.toLowerCase()}` as any);
+  };
+
   if (!mounted || isCompLoading) return (
     <div className="flex items-center justify-center min-h-screen opacity-50"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
   );
@@ -209,7 +218,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
              <div className="flex items-center gap-2">
                 <span className="text-sm font-black text-primary uppercase">{complaint.referenceNumber}</span>
                 <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary uppercase">
-                   {t(`status_${complaint.status.toLowerCase()}` as any)}
+                   {getDisplayStatus(complaint.status)}
                 </Badge>
              </div>
              <span className="text-[10px] text-muted-foreground font-bold">
@@ -277,9 +286,18 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
+                  // حجب أسماء الموظفين عن العميل في الرسائل النظامية
                   let displayDesc = isRtl ? event.descriptionAr : event.descriptionEn;
-                  if (event.actorType === 'EMPLOYEE' && event.actorName) {
-                    displayDesc = displayDesc.replace(event.actorName, isRtl ? 'الموظف المختص' : 'Assigned Staff');
+                  
+                  // تحويل الحالات لتكون مفهومة للعميل
+                  if (event.type === 'STATUS_CHANGE') {
+                    if (displayDesc.includes('استلام') || displayDesc.includes('ownership')) {
+                      displayDesc = isRtl ? 'بدأ الموظف المختص بمراجعة بلاغك' : 'Specialized staff started reviewing your ticket';
+                    } else if (displayDesc.includes('حل') || displayDesc.includes('Solved')) {
+                      displayDesc = isRtl ? 'تم حل البلاغ واعتماد النتيجة' : 'Ticket solved and result approved';
+                    }
+                  } else if (event.type === 'TRANSFER') {
+                    displayDesc = isRtl ? 'تم توجيه بلاغك للقسم الفني المختص للمراجعة' : 'Your ticket routed to specialized tech dept';
                   }
 
                   return (
@@ -312,7 +330,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                                "text-[10px] font-black uppercase tracking-widest",
                                isAI ? "text-primary" : "text-muted-foreground"
                              )}>
-                                {isAI ? t('wissal_ai_nav') : (isRtl ? 'موظف خدمة العملاء' : 'Customer Service Staff')}
+                                {isAI ? t('wissal_ai_nav') : (isRtl ? 'الموظف المختص' : 'Assigned Staff')}
                              </span>
                           </div>
                         )}

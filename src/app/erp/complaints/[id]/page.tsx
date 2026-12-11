@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useRef, useEffect, use } from 'react';
@@ -85,7 +86,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, getDeptName, allRealDepts } = useERP();
+  const { t, lang, userProfile, getDeptName, allRealDepts, normalizeDept } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -116,7 +117,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // جلب ملف العميل لضمان ظهور صورته الشخصية
   const customerProfileRef = useMemoFirebase(() => 
     (complaint?.customerId && firestore) ? doc(firestore, 'users', complaint.customerId) : null
   , [firestore, complaint?.customerId]);
@@ -127,14 +127,15 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  // 2. Permissions
+  // 2. Permissions & Locks
   const isOwner = complaint?.assignedTo === user?.uid;
   const isUnassigned = !complaint?.assignedTo;
   const isAdmin = userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.isDeveloper;
-  const isSolved = complaint?.status === 'SOLVED';
+  const isSolved = complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED';
   
-  // لا يمكن التعديل إلا إذا كان الموظف هو المالك أو مديراً، ويجب أن يكون قد استلمها أولاً
-  const canPerformAction = (isOwner || isAdmin) && !isUnassigned && !isSolved;
+  // قفل العمليات: لا يمكن التعديل إلا إذا كان الموظف هو المالك أو مديراً عاماً
+  // كما يتم منع التعديل إذا كان البلاغ مستلماً من قبل زميل آخر في نفس القسم
+  const canModify = isOwner || isAdmin || (isUnassigned && !isSolved);
 
   // جلب موظفي نفس القسم لعملية التسليم (Handover)
   useEffect(() => {
@@ -152,7 +153,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     }
   }, [isHandoverOpen, firestore, complaint?.assignedDepartment, user?.uid]);
 
-  // تسجيل المعاينة للرقابة
   useEffect(() => {
     if (complaint && userProfile && hasLoggedView.current !== complaintId) {
       hasLoggedView.current = complaintId;
@@ -179,14 +179,16 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   const handleSendMessage = async () => {
     if (isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) return;
     
+    // منع الرد إذا كان البلاغ مستلماً من زميل آخر
     if (!isOwner && !isUnassigned && !isAdmin) {
-      toast({ variant: "destructive", title: "مهمة مستلمة من زميل آخر", description: "لا يمكنك التعديل على بلاغ قيد المعالجة من قبل موظف آخر." });
+      toast({ variant: "destructive", title: "مهمة مستلمة", description: "البلاغ قيد المعالجة من قبل موظف آخر." });
       return;
     }
 
     setIsSending(true);
     
     try {
+      // أتمتة الاستلام الفوري عند الرد
       if (isUnassigned) {
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
       }
@@ -351,36 +353,24 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
-                 {!isUnassigned ? (
+                 {!isUnassigned && !isSolved && (isOwner || isAdmin) ? (
                    <>
-                    <DropdownMenuItem 
-                      disabled={isSolved} 
-                      onClick={() => setIsSolveDialogOpen(true)} 
-                      className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer"
-                    >
+                    <DropdownMenuItem onClick={() => setIsSolveDialogOpen(true)} className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer">
                         <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem 
-                      disabled={isSolved}
-                      onClick={() => setIsTransferOpen(true)} 
-                      className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
-                    >
+                    <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
                         <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}
                     </DropdownMenuItem>
                     
-                    <DropdownMenuItem 
-                      disabled={isSolved}
-                      onClick={() => setIsHandoverOpen(true)} 
-                      className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
-                    >
+                    <DropdownMenuItem onClick={() => setIsHandoverOpen(true)} className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
                         <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم لزميل (وردية)' : 'Handover'}
                     </DropdownMenuItem>
                    </>
                  ) : (
                    <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
                       <AlertCircle className="w-3 h-3 mx-auto mb-1 opacity-50" />
-                      {isRtl ? 'يجب استلام المهمة أولاً للبدء بالإجراءات الإدارية' : 'Must take ownership first'}
+                      {isSolved ? (isRtl ? 'البلاغ محلول ولا يمكن تعديله' : 'Solved Ticket') : (isRtl ? 'يجب استلام المهمة أولاً' : 'Must take ownership')}
                    </div>
                  )}
                  <div className="h-px bg-muted my-1" />
@@ -415,11 +405,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                           <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold ltr">
                              <Phone className="w-2.5 h-2.5" /> {complaint.customerPhone}
                           </div>
-                          {complaint.dynamicFields?.referenceInfo && (
-                             <div className="flex items-center gap-1 text-[9px] text-primary font-black uppercase mt-1">
-                                <Activity className="w-2.5 h-2.5" /> {complaint.dynamicFields.referenceInfo}
-                             </div>
-                          )}
                        </div>
                     </div>
                  </div>
