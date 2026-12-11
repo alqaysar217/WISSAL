@@ -23,7 +23,10 @@ import {
   Bot,
   User as UserIcon,
   Activity,
-  History
+  History,
+  FilePlus,
+  ShieldCheck,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -109,9 +112,23 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     return events.filter(e => e.type !== 'INTERNAL_NOTE' || isInternalMode);
   }, [events, isInternalMode]);
 
+  // استخراج سجل الإجراءات فقط للعمود الجانبي (بدون الرسائل)
+  const auditTrailEvents = useMemo(() => {
+    if (!events) return [];
+    return [...events].filter(e => 
+      e.type === 'CREATE' || 
+      e.type === 'STATUS_CHANGE' || 
+      e.type === 'TRANSFER' || 
+      e.type === 'ASSIGN' || 
+      e.type === 'SOLUTION' || 
+      e.type === 'CLOSE' ||
+      e.type === 'RETURN'
+    ).reverse(); // الأحدث أولاً في السجل الجانبي
+  }, [events]);
+
   const isInternalChatAvailable = useMemo(() => {
     if (!complaint) return false;
-    return complaint.status === 'TRANSFERRED' || complaint.involvedStaff?.length > 1;
+    return complaint.status === 'TRANSFERRED' || (complaint.involvedStaff && complaint.involvedStaff.length > 1);
   }, [complaint]);
 
   useEffect(() => {
@@ -271,7 +288,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
+        {/* Sidebar Log and Info */}
         <div className="lg:col-span-3 overflow-y-auto custom-scrollbar space-y-4">
+           {/* بطاقة العميل */}
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
               <CardHeader className="bg-muted/10 p-3 border-b"><CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest"><User className="w-3.5 h-3.5 text-primary" /> {t('customer')}</CardTitle></CardHeader>
               <CardContent className="p-4 space-y-3">
@@ -280,6 +299,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </CardContent>
            </Card>
            
+           {/* بطاقة المرفقات */}
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
               <CardHeader className="bg-muted/10 p-3 border-b"><CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest"><ImageIcon className="w-3.5 h-3.5 text-primary" /> {t('attachments')}</CardTitle></CardHeader>
               <CardContent className="p-4">
@@ -291,8 +311,53 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  </div>
               </CardContent>
            </Card>
+
+           {/* سجل الإجراءات الإداري (Action Log) */}
+           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
+              <CardHeader className="bg-muted/10 p-3 border-b flex flex-row items-center justify-between">
+                 <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
+                    <History className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'سجل الإجراءات' : 'Action Log'}
+                 </CardTitle>
+                 <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">{auditTrailEvents.length}</Badge>
+              </CardHeader>
+              <CardContent className="p-0">
+                 <div className="flex flex-col">
+                    {auditTrailEvents.length > 0 ? auditTrailEvents.map((event, idx) => {
+                      let Icon = History;
+                      let color = "text-muted-foreground";
+                      
+                      if (event.type === 'CREATE') { Icon = FilePlus; color = "text-purple-600"; }
+                      else if (event.type === 'STATUS_CHANGE') { Icon = ShieldCheck; color = "text-blue-600"; }
+                      else if (event.type === 'TRANSFER') { Icon = ArrowRightLeft; color = "text-orange-600"; }
+                      else if (event.type === 'SOLUTION') { Icon = CheckCircle2; color = "text-green-600"; }
+
+                      return (
+                        <div key={event.id} className={cn(
+                          "p-3 flex gap-3 border-b border-border/30 last:border-0 hover:bg-muted/10 transition-colors",
+                          idx === 0 && "bg-primary/[0.02]"
+                        )}>
+                           <div className={cn("w-7 h-7 rounded-md bg-background border flex items-center justify-center shrink-0 shadow-sm", color.replace('text-', 'border-') + '/20')}>
+                              <Icon className={cn("w-3.5 h-3.5", color)} />
+                           </div>
+                           <div className="flex flex-col gap-0.5 min-w-0">
+                              <span className="text-[10px] font-black text-foreground truncate">{isRtl ? event.descriptionAr : event.descriptionEn}</span>
+                              <div className="flex items-center gap-2 text-[8px] font-bold text-muted-foreground uppercase opacity-60">
+                                 <span className="truncate max-w-[80px]">{event.actorName}</span>
+                                 <span>•</span>
+                                 <span className="flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</span>
+                              </div>
+                           </div>
+                        </div>
+                      );
+                    }) : (
+                      <p className="p-6 text-center text-[10px] text-muted-foreground italic opacity-50">لا يوجد سجل عمليات بعد</p>
+                    )}
+                 </div>
+              </CardContent>
+           </Card>
         </div>
 
+        {/* Chat and Conversation Area */}
         <div className="lg:col-span-9 flex flex-col bg-card rounded-xl border border-border/50 overflow-hidden h-full">
            <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar">
               <div className="p-4 rounded-xl border bg-primary text-white shadow-lg space-y-2 mb-4 relative overflow-hidden">
@@ -304,7 +369,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               {filteredEvents.map((event) => {
                 const isMe = event.actorId === userProfile?.uid;
                 const isAI = event.actorType === 'AI';
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
+                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER' || event.type === 'SOLUTION';
 
                 if (isSystem) {
                   return (
