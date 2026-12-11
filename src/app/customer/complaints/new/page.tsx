@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { collection, serverTimestamp, doc, getDocs, query, where, orderBy, limit, addDoc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { setDocumentNonBlocking, sendNotification } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -183,7 +182,7 @@ export default function NewComplaint() {
       });
 
       // 5. إرسال تنبيه فوري لموظفي خدمة العملاء (Flow: CUSTOMER_CS)
-      await addDoc(collection(firestore, 'notifications'), {
+      sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
@@ -192,9 +191,7 @@ export default function NewComplaint() {
         bodyAr: `قام العميل ${userProfile?.name || '...'} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
         bodyEn: `Customer ${userProfile?.name || '...'} raised a new ticket, pending ownership.`,
         type: 'TRANSFER',
-        complaintId: cid,
-        isRead: false,
-        createdAt: serverTimestamp()
+        complaintId: cid
       });
 
       // 6. رد وصال الذكي الفوري
@@ -216,7 +213,7 @@ export default function NewComplaint() {
         });
 
         // إرسال إشعار للعميل (Flow: CUSTOMER_CS)
-        await addDoc(collection(firestore, 'notifications'), {
+        sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
           flow: 'CUSTOMER_CS',
@@ -225,9 +222,7 @@ export default function NewComplaint() {
           bodyAr: aiResponse.response.substring(0, 100) + '...',
           bodyEn: aiResponse.response.substring(0, 100) + '...',
           type: 'MESSAGE',
-          complaintId: cid,
-          isRead: false,
-          createdAt: serverTimestamp()
+          complaintId: cid
         });
       }
 

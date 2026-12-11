@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useState, useMemo, useRef, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, getDocs, where } from 'firebase/firestore';
-import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction } from '@/firebase/non-blocking-updates';
+import { takeOwnershipTransaction, updateStatusTransaction, logAuditAction, sendNotification } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -192,7 +191,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
       // إرسال تنبيهات (Recipient & Flow logic)
       if (channel === 'CUSTOMER') {
-        await addDoc(collection(firestore, 'notifications'), {
+        sendNotification(firestore, {
           userId: complaint.customerId,
           recipientType: 'CUSTOMER',
           flow: 'CUSTOMER_CS',
@@ -201,13 +200,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
           bodyAr: msgInput.substring(0, 100) + '...',
           bodyEn: msgInput.substring(0, 100) + '...',
           type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
+          complaintId: complaintId
         });
       } else {
         // تنبيه للأقسام المعنية (Flow: INTERNAL_DEPT)
-        await addDoc(collection(firestore, 'notifications'), {
+        sendNotification(firestore, {
           targetDepartment: complaint.assignedDepartment,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
@@ -216,9 +213,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
           bodyAr: msgInput.substring(0, 50) + '...',
           bodyEn: msgInput.substring(0, 50) + '...',
           type: 'MESSAGE',
-          complaintId: complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
+          complaintId: complaintId
         });
       }
 

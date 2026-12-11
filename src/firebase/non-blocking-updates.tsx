@@ -1,4 +1,3 @@
-
 'use client';
     
 import {
@@ -47,21 +46,20 @@ export async function generateSequentialReference(db: Firestore): Promise<string
     });
     return result;
   } catch (e) {
-    // رقم احتياطي في حال فشل الاتصال
     return `T-${currentYear}-${Math.floor(100000 + Math.random() * 900000)}`;
   }
 }
 
 /**
- * وظيفة إرسال تنبيه موحد مع تحديد المسار (Flow)
+ * محرك التنبيهات الموحد - يدعم المسارات (Flows) والخصوصية
  */
-export async function sendNotification(
+export function sendNotification(
   db: Firestore, 
   params: {
     userId?: string | null; 
     targetDepartment?: string | null; 
     recipientType: 'STAFF' | 'CUSTOMER'; 
-    flow: 'CUSTOMER_CS' | 'INTERNAL_DEPT'; // المسار الجديد
+    flow: 'CUSTOMER_CS' | 'INTERNAL_DEPT'; 
     titleAr: string;
     titleEn: string;
     bodyAr: string;
@@ -70,19 +68,15 @@ export async function sendNotification(
     complaintId?: string;
   }
 ) {
-  try {
-    await addDoc(collection(db, 'notifications'), {
-      ...params,
-      isRead: false,
-      createdAt: serverTimestamp()
-    });
-  } catch (e) {
-    console.warn("Notification Failed:", e);
-  }
+  addDoc(collection(db, 'notifications'), {
+    ...params,
+    isRead: false,
+    createdAt: serverTimestamp()
+  }).catch(e => console.warn("Notification Delivery Delayed:", e));
 }
 
 /**
- * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
+ * تنفيذ عملية استلام البلاغ كمعاملة ذرية مع إشعار العميل والتحول لخاص
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -102,7 +96,7 @@ export async function takeOwnershipTransaction(
       const data = sfDoc.data();
       if (data.assignedTo) return; 
 
-      // 1. تحديث البلاغ
+      // 1. تحديث البلاغ وربطه بالموظف
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
@@ -110,7 +104,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث في سجل التدقيق
+      // 2. تسجيل الحدث الرقابي
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
@@ -121,7 +115,7 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل (Flow: CUSTOMER_CS)
+      // 3. إشعار العميل فوراً (المسار: CUSTOMER_CS)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
@@ -129,8 +123,8 @@ export async function takeOwnershipTransaction(
         flow: 'CUSTOMER_CS',
         titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
         titleEn: `Update on your ticket: ${data.referenceNumber}`,
-        bodyAr: `بلاغك الآن قيد المعالجة من قبل فريقنا المختص.`,
-        bodyEn: `Your ticket is now under processing by our team.`,
+        bodyAr: `بدأ الموظف ${userName} بمراجعة بلاغك الآن.`,
+        bodyEn: `Staff ${userName} started reviewing your ticket.`,
         type: 'STATUS',
         complaintId: complaintId,
         isRead: false,
@@ -145,7 +139,7 @@ export async function takeOwnershipTransaction(
 }
 
 /**
- * تحديث حالة البلاغ مع توثيق السجل الفني
+ * تحديث حالة البلاغ مع توثيق السجل وإخطار الجهات المعنية حسب المسار
  */
 export async function updateStatusTransaction(
   db: Firestore,
@@ -157,7 +151,6 @@ export async function updateStatusTransaction(
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
   const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
-  const historyRef = doc(collection(db, 'complaints', complaintId, 'status_history'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -170,7 +163,7 @@ export async function updateStatusTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // توثيق في سجل التدقيق
+      // توثيق التغيير
       transaction.set(auditLogRef, {
         type: 'STATUS_CHANGE',
         actorId: actor.uid,
@@ -181,14 +174,7 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // توثيق في تاريخ الحالات
-      transaction.set(historyRef, {
-        status: newStatus,
-        actorName: actor.name,
-        createdAt: serverTimestamp()
-      });
-
-      // إشعار العميل (Flow: CUSTOMER_CS)
+      // إشعار العميل (دائماً عبر مسار CUSTOMER_CS)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: complaintData.customerId,
@@ -196,8 +182,8 @@ export async function updateStatusTransaction(
         flow: 'CUSTOMER_CS',
         titleAr: `تحديث في حالة بلاغك: ${complaintData.referenceNumber}`,
         titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
-        bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
-        bodyEn: `Your ticket status changed to: ${labelEn}`,
+        bodyAr: labelAr,
+        bodyEn: labelEn,
         type: 'STATUS',
         complaintId,
         isRead: false,
@@ -211,7 +197,7 @@ export async function updateStatusTransaction(
 }
 
 /**
- * تسجيل حدث في سجل الرقابة
+ * تسجيل حدث في سجل الرقابة المصرفي
  */
 export function logAuditAction(
   db: Firestore, 
@@ -231,13 +217,11 @@ export function logAuditAction(
     target,
     severity,
     createdAt: serverTimestamp()
-  }).catch(err => {
-    console.warn("Audit Logging Failure:", err.message);
-  });
+  }).catch(err => console.warn("Audit Failure:", err.message));
 }
 
 /**
- * نقل مستند إلى سلة المحذوفات
+ * نقل مستند إلى سلة المحذوفات بشكل آمن (Atomic Move)
  */
 export async function moveToTrash(db: Firestore, docRef: DocumentReference, entityType: string, actor: {uid: string, name: string}, reason: string = '') {
   try {
@@ -247,7 +231,6 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
 
       const originalData = snap.data();
       const originalPath = docRef.path;
-      
       const trashRef = doc(collection(db, 'trash'));
       
       transaction.set(trashRef, {
@@ -260,11 +243,12 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
         reason
       });
 
+      // تسجيل العملية في السجل العام
       const auditRef = doc(collection(db, 'auditLogs'));
       transaction.set(auditRef, {
         actorId: actor.uid,
         actorName: actor.name,
-        action: `نقل عنصر لسلة المحذوفات (${entityType})`,
+        action: `نقل عنصر للسلة: ${entityType}`,
         type: 'DELETE_ITEM',
         target: originalPath,
         severity: 'medium',
@@ -274,7 +258,7 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
       transaction.delete(docRef);
     });
   } catch (error: any) {
-    console.error("Atomic Move to Trash Failed:", error);
+    console.error("Move to Trash Failed:", error);
     throw new Error('TRANSACTION_ERROR');
   }
 }
@@ -299,24 +283,20 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
 }
 
 export function addDocumentNonBlocking(colRef: CollectionReference, data: any) {
-  const promise = addDoc(colRef, data)
-    .catch(error => {
-      handleGenericError(error, colRef.path, 'create', data);
-      throw error;
-    });
-  return promise;
+  return addDoc(colRef, data).catch(error => {
+    handleGenericError(error, colRef.path, 'create', data);
+    throw error;
+  });
 }
 
 export function updateDocumentNonBlocking(docRef: DocumentReference, data: any) {
-  updateDoc(docRef, data)
-    .catch(error => {
-      handleGenericError(error, docRef.path, 'update', data);
-    });
+  updateDoc(docRef, data).catch(error => {
+    handleGenericError(error, docRef.path, 'update', data);
+  });
 }
 
 export function deleteDocumentNonBlocking(docRef: DocumentReference) {
-  deleteDoc(docRef)
-    .catch(error => {
-      handleGenericError(error, docRef.path, 'delete');
-    });
+  deleteDoc(docRef).catch(error => {
+    handleGenericError(error, docRef.path, 'delete');
+  });
 }

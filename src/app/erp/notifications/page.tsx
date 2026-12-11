@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -22,7 +21,8 @@ import {
   Zap,
   ArrowRightLeft,
   Lock,
-  Layers
+  Layers,
+  User as UserIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
@@ -63,15 +63,12 @@ export default function StaffNotificationsPage() {
     const role = userProfile.role;
     const dept = normalizeDept(userProfile.department || '');
     
-    // شرط أساسي لفلترة تنبيهات الموظفين فقط
     const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
 
-    // الإدارة العليا والديفرلوبر: رؤية شاملة لكافة تنبيهات الموظفين
     if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base, staffRecipientConstraint);
     }
     
-    // مدير القسم والموظف: رؤية تنبيهات القسم + التنبيهات الشخصية
     return query(base, and(
       staffRecipientConstraint,
       or(
@@ -88,10 +85,9 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
-        // فلترة المسار (Flow)
         if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
 
-        // فلترة إضافية في الذاكرة لضمان الخصوصية الشخصية للموظف العادي
+        // الخصوصية: التنبيه الموجه لموظف بعينه لا يراه غيره (إلا المدير)
         if (n.userId && n.userId !== user?.uid && userProfile?.role === 'EMPLOYEE') return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
