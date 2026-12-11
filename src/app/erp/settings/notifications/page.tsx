@@ -151,6 +151,7 @@ export default function NotificationManagement() {
         const notifRef = doc(collection(firestore, 'notifications'));
         batch.set(notifRef, {
           userId: userDoc.id,
+          recipientType: isCust ? 'CUSTOMER' : 'STAFF',
           titleAr: title,
           titleEn: title,
           bodyAr: body,

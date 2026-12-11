@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -23,7 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, updateDoc, doc, writeBatch } from 'firebase/firestore';
+import { collection, query, where, updateDoc, doc, writeBatch, and } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import {
@@ -41,7 +40,6 @@ export default function NotificationsPage() {
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
-  // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
 
@@ -49,18 +47,20 @@ export default function NotificationsPage() {
     setMounted(true);
   }, []);
 
-  // جلب التنبيهات الحقيقية
+  // جلب التنبيهات الموجهة للعميل حصراً
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'notifications'),
-      where('userId', '==', user.uid)
+      and(
+        where('userId', '==', user.uid),
+        where('recipientType', '==', 'CUSTOMER')
+      )
     );
   }, [firestore, user?.uid]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
-  // التصفية والترتيب في الذاكرة
   const notifications = useMemo(() => {
     if (!rawNotifications) return [];
     

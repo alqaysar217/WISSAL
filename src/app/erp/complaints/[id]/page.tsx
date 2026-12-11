@@ -109,7 +109,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     return events.filter(e => e.type !== 'INTERNAL_NOTE' || isInternalMode);
   }, [events, isInternalMode]);
 
-  // منطق قفل الشات الداخلي: يُفتح فقط إذا كان البلاغ مُحوّلاً أو في حالة المعالجة المتقدمة
   const isInternalChatAvailable = useMemo(() => {
     if (!complaint) return false;
     return complaint.status === 'TRANSFERRED' || complaint.involvedStaff?.length > 1;
@@ -124,9 +123,8 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
     setIsSending(true);
     
     try {
-      // 1. الاستلام التلقائي المطور (إشعارين + تغيير ملكية)
+      // 1. الاستلام التلقائي المطور (تغيير ملكية + إشعار حالة للعميل)
       if (!complaint.assignedTo && !isInternalMode) {
-        // takeOwnershipTransaction الآن يقوم بتغيير الحالة وإرسال إشعار الحالة الأول للعميل
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
       }
 
@@ -144,10 +142,12 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // 3. إرسال إشعار الرد (الإشعار الثاني للعميل في حالة الرد الخارجي)
+      // 3. إرسال إشعار الرد (للمستلم الصحيح)
       if (!isInternalMode) {
+        // تنبيه للعميل (CUSTOMER)
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
+          recipientType: 'CUSTOMER',
           titleAr: `رد جديد من بنك بن دول: ${complaint.referenceNumber}`,
           titleEn: `New Reply from Bank: ${complaint.referenceNumber}`,
           bodyAr: msgInput.substring(0, 50) + '...',
@@ -158,11 +158,12 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
           createdAt: serverTimestamp()
         });
       } else {
-        // تنبيه داخلي للموظفين
+        // تنبيه داخلي للموظفين (STAFF)
         const isSenderCS = normalizeDept(userProfile.department) === 'customer_service';
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.assignedTo || null,
           targetDepartment: complaint.assignedTo ? null : (isSenderCS ? complaint.assignedDepartment : 'customer_service'), 
+          recipientType: 'STAFF',
           titleAr: `ملاحظة داخلية جديدة: ${complaint.referenceNumber}`,
           titleEn: `New Internal Note: ${complaint.referenceNumber}`,
           bodyAr: `قام الموظف بإضافة ملاحظة داخلية.`,
@@ -203,8 +204,10 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
+      // إرسال تنبيه للقسم المستلم (STAFF)
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: selectedDept,
+        recipientType: 'STAFF',
         titleAr: `بلاغ محول لقسمكم: ${complaint.referenceNumber}`,
         titleEn: `Complaint Transferred to Dept: ${complaint.referenceNumber}`,
         bodyAr: `قام الموظف ${userProfile.name} بتحويل بلاغ بانتظار المراجعة.`,

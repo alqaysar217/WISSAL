@@ -8,7 +8,7 @@ import placeholderImages from '@/lib/placeholder-images.json';
 import { useCustomer } from '@/context/customer-context';
 import { cn } from '@/lib/utils';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, and } from 'firebase/firestore';
 
 export function Header() {
   const { lang, t } = useCustomer();
@@ -17,13 +17,16 @@ export function Header() {
   const { user } = useUser();
   const firestore = useFirestore();
 
-  // استعلام جلب عدد التنبيهات غير المقروءة لحظياً
+  // استعلام جلب التنبيهات الموجهة للعميل حصراً وغير المقروءة
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
       collection(firestore, 'notifications'),
-      where('userId', '==', user.uid),
-      where('isRead', '==', false)
+      and(
+        where('userId', '==', user.uid),
+        where('isRead', '==', false),
+        where('recipientType', '==', 'CUSTOMER')
+      )
     );
   }, [firestore, user?.uid]);
 

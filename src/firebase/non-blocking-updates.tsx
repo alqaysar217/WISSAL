@@ -20,13 +20,14 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import {FirestorePermissionError} from '@/firebase/errors';
 
 /**
- * وظيفة إرسال تنبيه موحد - المحرك المركزي
+ * وظيفة إرسال تنبيه موحد - المحرك المركزي المحدث
  */
 export async function sendNotification(
   db: Firestore, 
   params: {
     userId?: string; // لموظف محدد
     targetDepartment?: string; // لقسم كامل (بلاغات غير مستلمة)
+    recipientType: 'STAFF' | 'CUSTOMER'; // تمييز نوع المستلم لضبط العدادات
     titleAr: string;
     titleEn: string;
     bodyAr: string;
@@ -84,7 +85,6 @@ export async function generateSequentialReference(db: Firestore): Promise<string
 
 /**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية (Transaction)
- * مع إرسال إشعار فوري للعميل بتغيير الحالة
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -123,10 +123,11 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل بتغيير الحالة (الإشعار الأول)
+      // 3. إشعار العميل بتغيير الحالة (إشعار للعميل حصراً)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
+        recipientType: 'CUSTOMER',
         titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
         titleEn: `Update on your ticket: ${data.referenceNumber}`,
         bodyAr: `بلاغك الآن قيد المعالجة من قبل فريقنا المختص.`,
@@ -179,14 +180,14 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // منطق التنبيهات الذكي الموحد
       const normalizedDept = actor.department === 'call_center' ? 'customer_service' : actor.department;
 
       if (normalizedDept === 'customer_service') {
-        // تنبيه للعميل إذا كان المحدث هو إدارة خدمة العملاء
+        // تنبيه للعميل (CUSTOMER)
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: complaint.customerId,
+          recipientType: 'CUSTOMER',
           titleAr: `تحديث في حالة بلاغك: ${complaint.referenceNumber}`,
           titleEn: `Update on your ticket: ${complaint.referenceNumber}`,
           bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
@@ -197,12 +198,13 @@ export async function updateStatusTransaction(
           createdAt: serverTimestamp()
         });
       } else {
-        // تنبيه لموظف خدمة العملاء إذا كان المحدث هو قسم فني
+        // تنبيه للموظف المعني في خدمة العملاء (STAFF)
         const targetStaff = complaint.involvedStaff?.find((id: string) => id !== actor.uid); 
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: targetStaff || null,
           targetDepartment: targetStaff ? null : 'customer_service',
+          recipientType: 'STAFF',
           titleAr: `تحديث فني: ${complaint.referenceNumber}`,
           titleEn: `Technical Update: ${complaint.referenceNumber}`,
           bodyAr: `قام الموظف ${actor.name} بتغيير حالة البلاغ إلى: ${labelAr}`,
@@ -289,9 +291,6 @@ export async function moveToTrash(db: Firestore, docRef: DocumentReference, enti
   }
 }
 
-/**
- * إرسال تنبيه بالخطأ بناءً على نوعه
- */
 function handleGenericError(error: any, docPath: string, operation: any, data?: any) {
   if (error.code === 'permission-denied') {
     errorEmitter.emit(

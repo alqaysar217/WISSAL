@@ -140,9 +140,11 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
+    // إرسال تنبيه للموظف (STAFF)
     await addDoc(collection(firestore, 'notifications'), {
       userId: complaint.assignedTo || null,
       targetDepartment: complaint.assignedTo ? null : 'customer_service',
+      recipientType: 'STAFF',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
       bodyAr: msgInput.substring(0, 50) + '...',

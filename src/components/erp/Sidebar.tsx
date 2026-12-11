@@ -85,7 +85,6 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
-  // استعلام العدادات للبلاغات الجديدة (تصفية حسب القسم للموظف)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
@@ -96,13 +95,23 @@ export function Sidebar() {
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // استعلام التنبيهات غير المقروءة (الموظف يرى تنبيهاته الشخصية وتنبيهات قسمه)
+  // تم تعديل الاستعلام ليرى الموظف فقط التنبيهات من نوع 'STAFF'
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading) return null;
     const base = collection(firestore, 'notifications');
-    if (isControlCenter) return query(base, where('isRead', '==', false));
-    if (!userDept) return query(base, and(where('userId', '==', user.uid), where('isRead', '==', false)));
-    return query(base, and(where('isRead', '==', false), or(where('userId', '==', user.uid), where('targetDepartment', '==', userDept))));
+    
+    // شرط أساسي: التنبيه يجب أن يكون موجه لطاقم العمل وغير مقروء
+    const staffBase = and(where('isRead', '==', false), where('recipientType', '==', 'STAFF'));
+
+    if (isControlCenter) {
+      return query(base, staffBase);
+    }
+    
+    if (!userDept) {
+      return query(base, and(staffBase, where('userId', '==', user.uid)));
+    }
+
+    return query(base, and(staffBase, or(where('userId', '==', user.uid), where('targetDepartment', '==', userDept))));
   }, [firestore, user?.uid, userDept, isControlCenter, isProfileLoading]);
 
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);

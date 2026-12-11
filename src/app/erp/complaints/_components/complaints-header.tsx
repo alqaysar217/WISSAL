@@ -183,9 +183,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         metadata: { targetDept: categoryId }
       });
 
-      // إرسال التنبيه
+      // إرسال التنبيه للقسم المستلم (STAFF)
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: categoryId,
+        recipientType: 'STAFF',
         titleAr: `بلاغ وارد جديد: ${refNumber}`,
         titleEn: `New Incoming Ticket: ${refNumber}`,
         bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم، الحالة: جديد.`,

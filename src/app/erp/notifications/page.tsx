@@ -52,12 +52,6 @@ export default function StaffNotificationsPage() {
     setMounted(true);
   }, []);
 
-  /**
-   * استعلام التنبيهات المحدث:
-   * 1. المدير العام والمسؤولون يرون كل شيء.
-   * 2. مدير القسم يرى كافة تنبيهات قسمه.
-   * 3. الموظف يرى تنبيهاته الشخصية + التنبيهات العامة للقسم التي لم تُسند لأحد.
-   */
   const notifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || !userProfile) return null;
     
@@ -65,23 +59,32 @@ export default function StaffNotificationsPage() {
     const role = userProfile.role;
     const dept = normalizeDept(userProfile.department || '');
     
-    // الإدارة العليا والديفرلوبر: رؤية شاملة
+    // شرط أساسي لفلترة تنبيهات الموظفين فقط
+    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
+
+    // الإدارة العليا والديفرلوبر: رؤية شاملة لكافة تنبيهات الموظفين
     if (role === 'ADMIN' || role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
-      return query(base);
+      return query(base, staffRecipientConstraint);
     }
     
-    // مدير القسم: رؤية كافة تنبيهات قسمه + تنبيهاته الشخصية
+    // مدير القسم: رؤية كافة تنبيهات قسمه + تنبيهاته الشخصية (من نوع STAFF)
     if (role === 'MANAGER') {
-      return query(base, or(
-        where('targetDepartment', '==', dept),
-        where('userId', '==', user.uid)
+      return query(base, and(
+        staffRecipientConstraint,
+        or(
+          where('targetDepartment', '==', dept),
+          where('userId', '==', user.uid)
+        )
       ));
     }
     
-    // الموظف العادي: تنبيهاته الشخصية + تنبيهات القسم العامة فقط
-    return query(base, or(
-      where('userId', '==', user.uid),
-      where('targetDepartment', '==', dept)
+    // الموظف العادي: تنبيهاته الشخصية + تنبيهات القسم العامة (من نوع STAFF)
+    return query(base, and(
+      staffRecipientConstraint,
+      or(
+        where('userId', '==', user.uid),
+        where('targetDepartment', '==', dept)
+      )
     ));
   }, [firestore, user?.uid, userProfile, normalizeDept]);
 
@@ -92,7 +95,7 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
-        // فلترة إضافية في الذاكرة لضمان أن الموظف لا يرى تنبيهات زملائه الشخصية إذا كانت موجهة لمستخدم آخر
+        // فلترة إضافية في الذاكرة لضمان أن الموظف لا يرى تنبيهات زملائه الشخصية
         if (n.userId && n.userId !== user?.uid && userProfile?.role === 'EMPLOYEE') return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
@@ -145,12 +148,12 @@ export default function StaffNotificationsPage() {
   const getColorClass = (type: string, isRead: boolean) => {
     if (!isRead) return "bg-premium-gradient text-white shadow-lg scale-105 transition-all";
     switch (type) {
-      case 'STATUS': return 'bg-blue-500/10 text-blue-600 border border-blue-500/5';
+      case 'STATUS': return 'bg-blue-50/20 text-blue-600 border border-blue-500/5';
       case 'MESSAGE': return 'bg-primary/10 text-primary border border-primary/5';
-      case 'SUCCESS': return 'bg-green-500/10 text-green-600 border border-green-500/5';
+      case 'SUCCESS': return 'bg-green-50/20 text-green-600 border border-green-500/5';
       case 'SECURITY': return 'bg-destructive/10 text-destructive border border-destructive/5';
-      case 'SYSTEM': return 'bg-purple-500/10 text-purple-600 border border-purple-500/5';
-      case 'TRANSFER': return 'bg-orange-500/10 text-orange-600 border border-orange-500/5';
+      case 'SYSTEM': return 'bg-purple-50/20 text-purple-600 border border-purple-500/5';
+      case 'TRANSFER': return 'bg-orange-50/20 text-orange-600 border border-orange-500/5';
       default: return 'bg-muted text-muted-foreground';
     }
   };

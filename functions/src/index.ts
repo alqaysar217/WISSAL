@@ -1,4 +1,3 @@
-
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 
@@ -8,8 +7,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يقتصر عمل الخادم هنا على توليد الأرقام المرجعية الرسمية وتوجيه البلاغ لخدمة العملاء.
- * الذكاء الاصطناعي يعمل الآن من الواجهة الأمامية لضمان السرعة القصوى.
+ * تم تحديثه ليدعم recipientType: 'STAFF' لضمان دقة عداد التنبيهات في لوحة التحكم.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -48,7 +46,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
 
       transaction.update(snapshot.ref, {
         referenceNumber: generatedRef,
-        assignedDepartment: 'customer_service', // التوجيه لخدمة العملاء دائماً كما طلبت
+        assignedDepartment: 'customer_service',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
@@ -66,9 +64,10 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // إرسال إشعار لموظفي خدمة العملاء
+    // إرسال إشعار لموظفي خدمة العملاء (recipientType: STAFF)
     await db.collection("notifications").add({
       targetDepartment: 'customer_service',
+      recipientType: 'STAFF',
       titleAr: `بلاغ وارد جديد: ${officialRefNumber}`,
       titleEn: `New Incoming Ticket: ${officialRefNumber}`,
       bodyAr: `تم استلام بلاغ جديد من العميل ${data.customerName || '...'} بانتظار الفرز والمعالجة.`,

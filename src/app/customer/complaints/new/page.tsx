@@ -170,9 +170,10 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. إرسال إشعار عام لخدمة العملاء
+      // 4. إرسال إشعار عام لخدمة العملاء (STAFF)
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: 'customer_service',
+        recipientType: 'STAFF',
         titleAr: `بلاغ وارد جديد: ${tempId}`,
         titleEn: `New Complaint Received: ${tempId}`,
         bodyAr: `قام العميل بتقديم بلاغ جديد بانتظار المراجعة والفرز.`,
@@ -183,7 +184,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp()
       });
 
-      // 5. رد وصال الذكي الفوري من الواجهة لضمان السرعة
+      // 5. رد وصال الذكي الفوري
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -202,9 +203,10 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل برد وصال الذكي
+        // إرسال إشعار للعميل (CUSTOMER)
         await addDoc(collection(firestore, 'notifications'), {
           userId: user.uid,
+          recipientType: 'CUSTOMER',
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
           titleEn: `Wissal AI: Instant Reply`,
           bodyAr: aiResponse.response.substring(0, 100) + '...',
