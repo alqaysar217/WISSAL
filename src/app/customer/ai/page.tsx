@@ -4,7 +4,6 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   Send, 
-  Plus,
   ChevronUp,
   ChevronDown,
   Loader2,
@@ -12,7 +11,6 @@ import {
   Check,
   Bot,
   AlertTriangle,
-  ArrowRight,
   Paperclip,
   X
 } from 'lucide-react';
@@ -25,14 +23,12 @@ import { useCustomer } from '@/context/customer-context';
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, onSnapshot } from 'firebase/firestore';
 import Link from 'next/link';
-import { compressImage } from '@/lib/image-utils';
 
 type Message = {
   id: string;
   sender: 'AI' | 'USER';
   text: string;
   time: string;
-  attachments?: string[];
 };
 
 const FALLBACK_SUGGESTIONS = [
@@ -68,17 +64,21 @@ export default function AIChat() {
     }
   ]);
   const [input, setInput] = useState('');
-  const [attachments, setAttachments] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(6);
   const [isAiEnabled, setIsAiEnabled] = useState(true);
   const [isCheckingSettings, setIsCheckingSettings] = useState(true);
-  const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   
   const scrollRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // مزامنة حالة شريط التنقل مع المكون
+  useEffect(() => {
+    const handleToggle = () => setIsNavVisible(prev => !prev);
+    window.addEventListener('toggle-wissal-nav', handleToggle);
+    return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
+  }, []);
 
   const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
   const { data: knowledge } = useDoc(knowledgeRef);
@@ -127,44 +127,19 @@ export default function AIChat() {
     }
   }, [messages, isLoading]);
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (attachments.length + files.length > 4) {
-      toast({ variant: "destructive", title: isRtl ? "الحد الأقصى 4 صور" : "Max 4 images" });
-      return;
-    }
-    setIsProcessingFiles(true);
-    for (const file of files) {
-      try {
-        const b64 = await compressImage(file);
-        setAttachments(prev => [...prev, b64]);
-      } catch (err) {
-        console.error("Image processing error", err);
-      }
-    }
-    setIsProcessingFiles(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const removeAttachment = (idx: number) => {
-    setAttachments(prev => prev.filter((_, i) => i !== idx));
-  };
-
   const handleSend = async (customInput?: string) => {
     const textToSend = customInput || input;
-    if ((!textToSend.trim() && attachments.length === 0) || isLoading || !isAiEnabled) return;
+    if (!textToSend.trim() || isLoading || !isAiEnabled) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
       sender: 'USER',
       text: textToSend,
-      attachments: [...attachments],
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
     setMessages(prev => [...prev, userMsg]);
     if (!customInput) setInput('');
-    setAttachments([]);
     setIsLoading(true);
 
     try {
@@ -235,14 +210,6 @@ export default function AIChat() {
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
                 </div>
               )}
-
-              {msg.attachments && msg.attachments.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-current/10">
-                  {msg.attachments.map((att, idx) => (
-                    <img key={idx} src={att} alt="attachment" className="rounded-lg w-full aspect-square object-cover shadow-sm" />
-                  ))}
-                </div>
-              )}
               
               {msg.sender === 'AI' && (
                 <button 
@@ -291,38 +258,18 @@ export default function AIChat() {
 
       <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
         <div className="flex flex-col gap-3 max-w-md mx-auto relative">
-          
-          {attachments.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide animate-in slide-in-from-bottom-2 duration-300">
-              {attachments.map((b64, idx) => (
-                <div key={idx} className="relative shrink-0 w-14 h-14 rounded-lg overflow-hidden border border-primary/20 shadow-lg">
-                  <img src={b64} className="w-full h-full object-cover" alt="prev" />
-                  <button onClick={() => removeAttachment(idx)} className="absolute top-0.5 right-0.5 p-1 bg-destructive text-white rounded-full shadow-md"><X className="w-2.5 h-2.5" /></button>
-                </div>
-              ))}
-            </div>
-          )}
-
           <div className="flex gap-2 items-center">
-            {/* Attachment & Toggle Group moved to the Start */}
-            <div className="flex gap-1.5 shrink-0">
-               <Button 
-                variant="outline" 
-                size="icon" 
-                className="h-12 w-12 rounded-xl border-primary/10 bg-card shadow-sm text-primary hover:bg-primary/5 transition-all" 
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isLoading || isProcessingFiles}
-              >
-                {isProcessingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5.5 h-5.5" />}
-              </Button>
-              <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
-              
-              <Button variant="outline" size="icon" className="rounded-xl h-12 w-12 border-primary/10 text-primary bg-card shadow-sm" onClick={() => window.dispatchEvent(new CustomEvent('toggle-wissal-nav'))}>
-                {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
-              </Button>
-            </div>
+            {/* زر الإرسال انتقل للبداية (يميناً في RTL) بناءً على طلب سابق */}
+            <Button 
+              size="icon" 
+              className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
+              onClick={() => handleSend()} 
+              disabled={!input.trim() || isLoading}
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+            </Button>
 
-            {/* Input field in the middle */}
+            {/* حقل الإدخال في المنتصف */}
             <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
               <input 
                 className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
@@ -334,10 +281,17 @@ export default function AIChat() {
               />
             </div>
 
-            {/* Send button moved to the End */}
-            <Button size="icon" className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" onClick={() => handleSend()} disabled={(!input.trim() && attachments.length === 0) || isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
-            </Button>
+            {/* زر تبديل القائمة انتقل للنهاية (يساراً في RTL) وتم حذف زر المرفقات */}
+            <div className="flex gap-1.5 shrink-0">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="rounded-xl h-12 w-12 border-primary/10 text-primary bg-card shadow-sm hover:bg-primary/5 transition-all" 
+                onClick={() => window.dispatchEvent(new CustomEvent('toggle-wissal-nav'))}
+              >
+                {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
