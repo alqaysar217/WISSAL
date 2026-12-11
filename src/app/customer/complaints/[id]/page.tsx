@@ -76,24 +76,49 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     setMounted(true);
   }, []);
 
+  // 1. جلب بيانات البلاغ
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user && firestore) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
+  // 2. جلب الأحداث النظامية (تغيير الحالة، التحويل، إلخ)
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  const filteredEvents = useMemo(() => {
-    if (!events) return [];
-    return events.filter(e => e.type !== 'INTERNAL_NOTE');
-  }, [events]);
+  // 3. جلب المراسلات الفعلية (ردود الموظفين والذكاء الاصطناعي الموجهة للعميل)
+  const messagesQuery = useMemoFirebase(() => 
+    (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'messages'), orderBy('createdAt', 'asc')) : null
+  , [firestore, complaintId, user]);
+  const { data: messages } = useCollection(messagesQuery);
+
+  // 4. دمج وتصفية التايم لاين الموحد
+  const unifiedTimeline = useMemo(() => {
+    const systemEvents = (events || []).filter(e => e.type !== 'INTERNAL_NOTE').map(e => ({
+      ...e,
+      isSystem: true,
+      text: isRtl ? e.descriptionAr : e.descriptionEn
+    }));
+
+    const chatMessages = (messages || []).filter(m => m.channel === 'CUSTOMER').map(m => ({
+      ...m,
+      isSystem: false,
+      descriptionAr: m.text,
+      descriptionEn: m.text
+    }));
+
+    return [...systemEvents, ...chatMessages].sort((a, b) => {
+      const dateA = a.createdAt?.toMillis() || 0;
+      const dateB = b.createdAt?.toMillis() || 0;
+      return dateA - dateB;
+    });
+  }, [events, messages, isRtl]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [filteredEvents]);
+  }, [unifiedTimeline]);
 
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -127,28 +152,28 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     setIsSending(true);
     const base64List = replyAttachments.map(a => a.base64);
     
-    const eventData = {
-      type: 'MESSAGE',
+    // إرسال الرد لقناة المراسلات الموحدة
+    const messageData = {
+      channel: 'CUSTOMER',
       actorId: user.uid,
       actorName: user.displayName || (isRtl ? 'أنت' : 'You'),
       actorType: 'CUSTOMER',
-      descriptionAr: msgInput,
-      descriptionEn: msgInput,
+      text: msgInput,
       attachments: base64List,
       createdAt: serverTimestamp(),
     };
 
-    await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
+    await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
-    // إرسال تنبيه للموظف (STAFF) - توجيه ذكي للمسؤول عن البلاغ
+    // إرسال تنبيه للموظف المسؤول
     await addDoc(collection(firestore, 'notifications'), {
       userId: complaint.assignedTo || null,
       targetDepartment: complaint.assignedTo ? complaint.assignedDepartment : 'customer_service',
       recipientType: 'STAFF',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
-      bodyAr: msgInput.substring(0, 50) + '...',
-      bodyEn: msgInput.substring(0, 50) + '...',
+      bodyAr: msgInput.substring(0, 50) + (msgInput.length > 50 ? '...' : ''),
+      bodyEn: msgInput.substring(0, 50) + (msgInput.length > 50 ? '...' : ''),
       type: 'MESSAGE',
       complaintId: complaintId,
       isRead: false,
@@ -186,9 +211,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     }
   };
 
-  // وظيفة تبسيط الحالات للعميل (Hybrid Mapping)
   const getDisplayStatus = (status: string) => {
-    // العميل يرى فقط "قيد المعالجة" طالما أن البلاغ لم يُحل بعد ولم يكن جديداً
     if (['IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW'].includes(status)) {
       return t('status_in_progress');
     }
@@ -280,37 +303,35 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
            </div>
            
            <div className="flex flex-col gap-5">
-              {filteredEvents.map(event => {
-                const isMe = event.actorType === 'CUSTOMER';
-                const isAI = event.actorType === 'AI';
-                const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
+              {unifiedTimeline.map((item: any) => {
+                const isMe = item.actorType === 'CUSTOMER';
+                const isAI = item.actorType === 'AI';
+                const isSystem = item.isSystem;
 
                 if (isSystem) {
-                  // حجب أسماء الموظفين عن العميل في الرسائل النظامية
-                  let displayDesc = isRtl ? event.descriptionAr : event.descriptionEn;
+                  let displayDesc = isRtl ? item.descriptionAr : item.descriptionEn;
                   
-                  // تحويل الحالات لتكون مفهومة للعميل
-                  if (event.type === 'STATUS_CHANGE') {
+                  if (item.type === 'STATUS_CHANGE') {
                     if (displayDesc.includes('استلام') || displayDesc.includes('ownership')) {
                       displayDesc = isRtl ? 'بدأ الموظف المختص بمراجعة بلاغك' : 'Specialized staff started reviewing your ticket';
                     } else if (displayDesc.includes('حل') || displayDesc.includes('Solved')) {
                       displayDesc = isRtl ? 'تم حل البلاغ واعتماد النتيجة' : 'Ticket solved and result approved';
                     }
-                  } else if (event.type === 'TRANSFER') {
+                  } else if (item.type === 'TRANSFER') {
                     displayDesc = isRtl ? 'تم توجيه بلاغك للقسم الفني المختص للمراجعة' : 'Your ticket routed to specialized tech dept';
                   }
 
                   return (
-                    <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
+                    <div key={item.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
                       <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[10px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">
-                        {displayDesc} • {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}
+                        {displayDesc} • {item.createdAt ? format(item.createdAt.toDate(), 'HH:mm') : '...'}
                       </div>
                     </div>
                   );
                 }
                 
                 return (
-                  <div key={event.id} className={cn(
+                  <div key={item.id} className={cn(
                     "flex flex-col gap-1.5 max-w-[85%]",
                     isMe ? "ms-auto items-end" : "me-auto items-start",
                     "animate-in fade-in slide-in-from-bottom-2 duration-500"
@@ -337,13 +358,13 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {isRtl ? event.descriptionAr : event.descriptionEn}
+                            {isRtl ? item.descriptionAr : item.descriptionEn}
                           </ReactMarkdown>
                         </div>
 
-                        {event.attachments && event.attachments.length > 0 && (
+                        {item.attachments && item.attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-current/10">
-                            {event.attachments.map((b64: string, idx: number) => (
+                            {item.attachments.map((b64: string, idx: number) => (
                               <img key={idx} src={b64} alt="att" className="rounded-xl w-full aspect-square object-cover shadow-sm border border-current/5" />
                             ))}
                           </div>
@@ -351,7 +372,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                      </div>
 
                      <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50 flex items-center gap-1.5">
-                        {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
+                        {item.createdAt ? format(item.createdAt.toDate(), 'hh:mm a') : '...'}
                         {isMe && <div className="w-1 h-1 rounded-full bg-primary/40" />}
                      </span>
                   </div>
