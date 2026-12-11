@@ -304,21 +304,7 @@ export default function AIChat() {
           )}
 
           <div className="flex gap-2 items-center">
-            <Button size="icon" className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" onClick={() => handleSend()} disabled={(!input.trim() && attachments.length === 0) || isLoading}>
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
-            </Button>
-
-            <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
-              <input 
-                className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
-                placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
-                value={input} 
-                onChange={(e) => setInput(e.target.value)} 
-                onKeyDown={(e) => e.key === 'Enter' && handleSend()} 
-                disabled={isLoading} 
-              />
-            </div>
-
+            {/* Attachment & Toggle Group moved to the Start */}
             <div className="flex gap-1.5 shrink-0">
                <Button 
                 variant="outline" 
@@ -335,6 +321,23 @@ export default function AIChat() {
                 {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
               </Button>
             </div>
+
+            {/* Input field in the middle */}
+            <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
+              <input 
+                className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
+                placeholder={isRtl ? "اكتب استفسارك هنا..." : "Type your query here..."} 
+                value={input} 
+                onChange={(e) => setInput(e.target.value)} 
+                onKeyDown={(e) => e.key === 'Enter' && handleSend()} 
+                disabled={isLoading} 
+              />
+            </div>
+
+            {/* Send button moved to the End */}
+            <Button size="icon" className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" onClick={() => handleSend()} disabled={(!input.trim() && attachments.length === 0) || isLoading}>
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+            </Button>
           </div>
         </div>
       </div>
