@@ -148,7 +148,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 3. التأسيس الأولي (التوجيه لخدمة العملاء دائماً كمحطة أولى)
+      // 3. التأسيس الأولي
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -170,21 +170,9 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. إرسال إشعار عام لخدمة العملاء (STAFF)
-      await addDoc(collection(firestore, 'notifications'), {
-        targetDepartment: 'customer_service',
-        recipientType: 'STAFF',
-        titleAr: `بلاغ وارد جديد: ${tempId}`,
-        titleEn: `New Complaint Received: ${tempId}`,
-        bodyAr: `قام العميل بتقديم بلاغ جديد بانتظار المراجعة والفرز.`,
-        bodyEn: `A customer submitted a new complaint pending review.`,
-        type: 'STATUS',
-        complaintId: cid,
-        isRead: false,
-        createdAt: serverTimestamp()
-      });
+      // ملاحظة: إرسال تنبيه البلاغ الجديد للموظفين يتم عبر Cloud Function لضمان الاستقرار.
 
-      // 5. رد وصال الذكي الفوري
+      // 4. رد وصال الذكي الفوري
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -301,7 +289,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

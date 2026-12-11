@@ -25,9 +25,9 @@ import {FirestorePermissionError} from '@/firebase/errors';
 export async function sendNotification(
   db: Firestore, 
   params: {
-    userId?: string; // لموظف محدد
-    targetDepartment?: string; // لقسم كامل (بلاغات غير مستلمة)
-    recipientType: 'STAFF' | 'CUSTOMER'; // تمييز نوع المستلم لضبط العدادات
+    userId?: string | null; // لموظف محدد
+    targetDepartment?: string | null; // لقسم كامل
+    recipientType: 'STAFF' | 'CUSTOMER'; // تمييز نوع المستلم
     titleAr: string;
     titleEn: string;
     bodyAr: string;
@@ -123,7 +123,7 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل بتغيير الحالة (إشعار للعميل حصراً)
+      // 3. إشعار العميل بتغيير الحالة
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
@@ -163,7 +163,7 @@ export async function updateStatusTransaction(
     await runTransaction(db, async (transaction) => {
       const snap = await transaction.get(complaintRef);
       if (!snap.exists()) return;
-      const complaint = snap.data();
+      const complaintData = snap.data();
 
       transaction.update(complaintRef, {
         status: newStatus,
@@ -180,41 +180,20 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      const normalizedDept = actor.department === 'call_center' ? 'customer_service' : actor.department;
-
-      if (normalizedDept === 'customer_service') {
-        // تنبيه للعميل (CUSTOMER)
-        const notifRef = doc(collection(db, 'notifications'));
-        transaction.set(notifRef, {
-          userId: complaint.customerId,
-          recipientType: 'CUSTOMER',
-          titleAr: `تحديث في حالة بلاغك: ${complaint.referenceNumber}`,
-          titleEn: `Update on your ticket: ${complaint.referenceNumber}`,
-          bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
-          bodyEn: `Your ticket status changed to: ${labelEn}`,
-          type: 'STATUS',
-          complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
-      } else {
-        // تنبيه للموظف المعني في خدمة العملاء (STAFF)
-        const targetStaff = complaint.involvedStaff?.find((id: string) => id !== actor.uid); 
-        const notifRef = doc(collection(db, 'notifications'));
-        transaction.set(notifRef, {
-          userId: targetStaff || null,
-          targetDepartment: targetStaff ? null : 'customer_service',
-          recipientType: 'STAFF',
-          titleAr: `تحديث فني: ${complaint.referenceNumber}`,
-          titleEn: `Technical Update: ${complaint.referenceNumber}`,
-          bodyAr: `قام الموظف ${actor.name} بتغيير حالة البلاغ إلى: ${labelAr}`,
-          bodyEn: `Staff ${actor.name} changed status to: ${labelEn}`,
-          type: 'STATUS',
-          complaintId,
-          isRead: false,
-          createdAt: serverTimestamp()
-        });
-      }
+      // إرسال تنبيه للعميل (CUSTOMER)
+      const notifRef = doc(collection(db, 'notifications'));
+      transaction.set(notifRef, {
+        userId: complaintData.customerId,
+        recipientType: 'CUSTOMER',
+        titleAr: `تحديث في حالة بلاغك: ${complaintData.referenceNumber}`,
+        titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
+        bodyAr: `تم تغيير حالة بلاغك إلى: ${labelAr}`,
+        bodyEn: `Your ticket status changed to: ${labelEn}`,
+        type: 'STATUS',
+        complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
     });
     return { success: true };
   } catch (e) {

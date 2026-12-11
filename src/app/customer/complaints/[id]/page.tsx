@@ -140,10 +140,10 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'events'), eventData);
     
-    // إرسال تنبيه للموظف (STAFF)
+    // إرسال تنبيه للموظف (STAFF) - توجيه ذكي
     await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.assignedTo || null,
-      targetDepartment: complaint.assignedTo ? null : 'customer_service',
+      userId: complaint.assignedTo || null, // إذا كان مستلماً، يذهب للموظف حصراً
+      targetDepartment: complaint.assignedTo ? complaint.assignedDepartment : 'customer_service', // الحفاظ على القسم للرقابة
       recipientType: 'STAFF',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
@@ -238,7 +238,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
       </div>
 
       <div className="p-4 flex flex-col gap-8 max-w-2xl mx-auto w-full">
-        {/* ملخص البلاغ */}
         <Card className="border-none shadow-sm bg-card rounded-2xl overflow-hidden border border-primary/5">
            <CardHeader className="bg-muted/10 p-4 border-b">
               <CardTitle className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2">
@@ -263,7 +262,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
            </CardContent>
         </Card>
 
-        {/* التايم لاين والمحادثة */}
         <div className="flex flex-col gap-6">
            <div className="flex items-center justify-between px-1">
              <h3 className="text-[11px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
@@ -279,7 +277,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                 const isSystem = event.type === 'STATUS_CHANGE' || event.type === 'CREATE' || event.type === 'TRANSFER';
 
                 if (isSystem) {
-                  // تنظيف اسم الموظف من رسائل النظام لضمان خصوصية طاقم العمل أمام العميل
                   let displayDesc = isRtl ? event.descriptionAr : event.descriptionEn;
                   if (event.actorType === 'EMPLOYEE' && event.actorName) {
                     displayDesc = displayDesc.replace(event.actorName, isRtl ? 'الموظف المختص' : 'Assigned Staff');
@@ -300,14 +297,12 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                     isMe ? "ms-auto items-end" : "me-auto items-start",
                     "animate-in fade-in slide-in-from-bottom-2 duration-500"
                   )}>
-                     {/* Bubble Container - AI and Staff now look the same */}
                      <div className={cn(
                        "p-4 rounded-2xl text-[14px] leading-relaxed shadow-md relative group transition-all",
                        isMe 
                          ? "bg-premium-gradient text-white rounded-tr-none shadow-primary/10" 
                          : "bg-card border border-border text-foreground rounded-tl-none"
                      )}>
-                        {/* Header for Non-User messages */}
                         {!isMe && (
                           <div className={cn(
                             "flex items-center gap-2 mb-3 pb-2 border-b border-border/50"
@@ -322,14 +317,12 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                           </div>
                         )}
 
-                        {/* Message Content */}
                         <div className="markdown-body">
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>
                             {isRtl ? event.descriptionAr : event.descriptionEn}
                           </ReactMarkdown>
                         </div>
 
-                        {/* Attachments inside bubble */}
                         {event.attachments && event.attachments.length > 0 && (
                           <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-current/10">
                             {event.attachments.map((b64: string, idx: number) => (
@@ -339,7 +332,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                         )}
                      </div>
 
-                     {/* Timestamp */}
                      <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50 flex items-center gap-1.5">
                         {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
                         {isMe && <div className="w-1 h-1 rounded-full bg-primary/40" />}
@@ -352,7 +344,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
         </div>
       </div>
 
-      {/* Input Bar */}
       <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/95 backdrop-blur-xl border-t z-50 transition-all duration-300">
          <div className="max-w-2xl mx-auto space-y-4">
             {replyAttachments.length > 0 && (
@@ -400,7 +391,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
          </div>
       </div>
 
-      {/* Dialogs */}
       <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
         <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-orange-500 p-6 text-white text-center flex flex-col items-center gap-4">

@@ -85,6 +85,7 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
+  // استعلام البلاغات الجديدة حسب القسم
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
@@ -95,24 +96,35 @@ export function Sidebar() {
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // تم تعديل الاستعلام ليرى الموظف فقط التنبيهات من نوع 'STAFF'
+  // هندسة التنبيهات المتقدمة: عرض التنبيهات الموجهة للموظف (العامة لقسمه + الخاصة به)
   const unreadNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || isProfileLoading) return null;
+    if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    // شرط أساسي: التنبيه يجب أن يكون موجه لطاقم العمل وغير مقروء
-    const staffBase = and(where('isRead', '==', false), where('recipientType', '==', 'STAFF'));
+    // الفلترة الأساسية: تنبيهات الموظفين غير المقروءة
+    const staffConstraint = where('recipientType', '==', 'STAFF');
+    const unreadConstraint = where('isRead', '==', false);
 
-    if (isControlCenter) {
-      return query(base, staffBase);
+    // 1. المدير العام والديفرلوبر يرى كل شيء
+    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
+      return query(base, and(staffConstraint, unreadConstraint));
     }
     
-    if (!userDept) {
-      return query(base, and(staffBase, where('userId', '==', user.uid)));
+    // 2. مدير القسم يرى كافة تنبيهات قسمه (عامة وخاصة بموظفيه)
+    if (userProfile.role === 'MANAGER' && userDept) {
+      return query(base, and(staffConstraint, unreadConstraint, where('targetDepartment', '==', userDept)));
     }
 
-    return query(base, and(staffBase, or(where('userId', '==', user.uid), where('targetDepartment', '==', userDept))));
-  }, [firestore, user?.uid, userDept, isControlCenter, isProfileLoading]);
+    // 3. الموظف العادي يرى تنبيهاته الخاصة + العامة لقسمه (التي لم تسند لأحد بعد)
+    return query(base, and(
+      staffConstraint, 
+      unreadConstraint,
+      or(
+        where('userId', '==', user.uid),
+        and(where('targetDepartment', '==', userDept), where('userId', '==', null))
+      )
+    ));
+  }, [firestore, user?.uid, userDept, isControlCenter, isProfileLoading, userProfile]);
 
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);
 
