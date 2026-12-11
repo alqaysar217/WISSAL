@@ -30,13 +30,14 @@ import {
   Archive,
   UserPlus,
   Phone,
-  Mail
+  Mail,
+  AlertCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Complaint, ComplaintEvent } from '@/lib/types/wissal';
+import { Complaint, ComplaintEvent, UserProfile } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { useERP } from '@/context/erp-context';
 import ReactMarkdown from 'react-markdown';
@@ -74,7 +75,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, normalizeDept, getDeptName, allRealDepts } = useERP();
+  const { t, lang, userProfile, getDeptName, allRealDepts } = useERP();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -103,16 +104,24 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
+  // جلب ملف العميل لضمان ظهور صورته الشخصية
+  const customerProfileRef = useMemoFirebase(() => 
+    (complaint?.customerId && firestore) ? doc(firestore, 'users', complaint.customerId) : null
+  , [firestore, complaint?.customerId]);
+  const { data: customerProfile } = useDoc<UserProfile>(customerProfileRef);
+
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
 
-  // 2. Permissions (Safely defined after data fetch)
+  // 2. Permissions & Procedural Logic
   const isOwner = complaint?.assignedTo === user?.uid;
   const isUnassigned = !complaint?.assignedTo;
   const isAdmin = userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || userProfile?.isDeveloper;
-  const canModify = isOwner || isUnassigned || isAdmin;
+  
+  // لا يمكن التعديل (حل، تحويل، تسليم) إلا إذا كان الموظف هو المالك أو مديراً، ويجب أن يكون قد استلمها أولاً
+  const canPerformAction = (isOwner || isAdmin) && !isUnassigned;
 
   // جلب موظفي نفس القسم لعملية التسليم (Handover)
   useEffect(() => {
@@ -139,11 +148,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   }, [complaint, userProfile, complaintId, firestore]);
 
   const auditTrailEvents = useMemo(() => {
-    if (!events) return [];
+    if (!events || !complaint) return [];
     return [...events].filter(e => 
       ['CREATE', 'STATUS_CHANGE', 'TRANSFER', 'ASSIGN', 'SOLUTION', 'CLOSE', 'RETURN'].includes(e.type)
     ).reverse();
-  }, [events]);
+  }, [events, complaint]);
 
   const filteredChatEvents = useMemo(() => {
     if (!events) return [];
@@ -155,22 +164,24 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   }, [filteredChatEvents]);
 
   const handleSendMessage = async () => {
-    if (!canModify || isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) {
-      if (!canModify) toast({ variant: "destructive", title: "مهمة مستلمة من زميل آخر", description: "لا يمكنك التعديل على بلاغ قيد المعالجة من قبل موظف آخر." });
+    if (isSending || !msgInput.trim() || !complaint || !userProfile || !firestore) return;
+    
+    // إذا لم يكن الموظف هو المالك ولم يكن البلاغ شاغراً، نمنع الرد (إلا للمدير)
+    if (!isOwner && !isUnassigned && !isAdmin) {
+      toast({ variant: "destructive", title: "مهمة مستلمة من زميل آخر", description: "لا يمكنك التعديل على بلاغ قيد المعالجة من قبل موظف آخر." });
       return;
     }
-    
+
     setIsSending(true);
     
     try {
-      // 1. الاستلام التلقائي إذا لم يكن مستلماً وتغيير الحالة
-      if (isUnassigned && !isInternalMode) {
+      // الاستلام التلقائي إذا كان البلاغ شاغراً
+      if (isUnassigned) {
         await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
       }
 
       const base64List = replyAttachments.map(a => a.base64);
       
-      // 2. تسجيل الرد
       await addDoc(collection(firestore, 'complaints', complaintId, 'events'), {
         type: isInternalMode ? 'INTERNAL_NOTE' : 'MESSAGE',
         actorId: userProfile.uid,
@@ -182,7 +193,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         createdAt: serverTimestamp(),
       });
 
-      // 3. إرسال تنبيه الرد الجديد للعميل (إذا لم يكن ملاحظة داخلية)
       if (!isInternalMode) {
         await addDoc(collection(firestore, 'notifications'), {
           userId: complaint.customerId,
@@ -262,7 +272,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
   };
 
   const handleArchive = async () => {
-    if (!complaintRef || !canModify) return;
+    if (!complaintRef) return;
     try {
       await updateDoc(complaintRef, { status: 'CLOSED', updatedAt: serverTimestamp() });
       toast({ variant: "success", title: "تم نقل البلاغ للأرشيف بنجاح" });
@@ -294,7 +304,10 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
 
         <div className="flex items-center gap-2">
            {isUnassigned && (
-             <Button onClick={() => takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department)} className="h-8 bg-blue-600 text-white font-black text-[10px] rounded-lg gap-1.5 px-4 shadow-sm">
+             <Button 
+               onClick={() => takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department)} 
+               className="h-8 bg-blue-600 text-white font-black text-[10px] rounded-lg gap-1.5 px-4 shadow-sm"
+             >
                 <CheckCircle2 className="w-3.5 h-3.5" /> {isRtl ? 'استلام المهمة' : 'Take Task'}
              </Button>
            )}
@@ -304,27 +317,35 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 <Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
-                 <DropdownMenuItem 
-                   disabled={!canModify || complaint.status === 'SOLVED'} 
-                   onClick={() => updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم حل البلاغ واعتماد النتيجة', 'Solved and outcome approved')} 
-                   className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer"
-                 >
-                    <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
-                 </DropdownMenuItem>
-                 <DropdownMenuItem 
-                   disabled={!canModify} 
-                   onClick={() => setIsTransferOpen(true)} 
-                   className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
-                 >
-                    <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}
-                 </DropdownMenuItem>
-                 <DropdownMenuItem 
-                   disabled={!canModify || isUnassigned} 
-                   onClick={() => setIsHandoverOpen(true)} 
-                   className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
-                 >
-                    <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم لزميل (وردية)' : 'Handover'}
-                 </DropdownMenuItem>
+                 {/* لا يمكن الحل أو التحويل أو التسليم إلا بعد الاستلام */}
+                 {!isUnassigned ? (
+                   <>
+                    <DropdownMenuItem 
+                      disabled={complaint.status === 'SOLVED'} 
+                      onClick={() => updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم حل البلاغ واعتماد النتيجة', 'Solved and outcome approved')} 
+                      className="gap-2 text-green-600 text-[11px] py-2.5 rounded-lg hover:bg-green-50 cursor-pointer"
+                    >
+                        <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => setIsTransferOpen(true)} 
+                      className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
+                    >
+                        <ArrowRightLeft className="w-4 h-4" /> {isRtl ? 'تحويل لقسم آخر' : 'Transfer'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => setIsHandoverOpen(true)} 
+                      className="gap-2 text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer"
+                    >
+                        <UserPlus className="w-4 h-4" /> {isRtl ? 'تسليم لزميل (وردية)' : 'Handover'}
+                    </DropdownMenuItem>
+                   </>
+                 ) : (
+                   <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1">
+                      <AlertCircle className="w-3 h-3 mx-auto mb-1 opacity-50" />
+                      {isRtl ? 'يجب استلام المهمة أولاً للبدء بالإجراءات الإدارية' : 'Must take ownership to perform administrative actions'}
+                   </div>
+                 )}
                  <div className="h-px bg-muted my-1" />
                  <DropdownMenuItem onClick={() => setIsArchiveDialogOpen(true)} className="gap-2 text-primary text-[11px] py-2.5 rounded-lg hover:bg-primary/5 cursor-pointer">
                     <Archive className="w-4 h-4" /> {isRtl ? 'نقل للأرشيف' : 'Archive'}
@@ -346,9 +367,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </CardHeader>
               <CardContent className="p-4">
                  <div className="flex items-center gap-4">
-                    <Avatar className="h-14 w-14 rounded-xl border-2 border-primary/10 shrink-0">
-                       <AvatarImage src={complaint.customerPhoto || ''} className="object-cover" />
-                       <AvatarFallback className="bg-primary/5 text-primary text-xl font-black">{complaint.customerName?.charAt(0)}</AvatarFallback>
+                    <Avatar className="h-14 w-14 rounded-xl border-2 border-primary/10 shrink-0 shadow-sm overflow-hidden bg-muted">
+                       <AvatarImage src={customerProfile?.photoURL || undefined} className="object-cover" />
+                       <AvatarFallback className="bg-primary/5 text-primary text-xl font-black">
+                         {complaint.customerName?.charAt(0)}
+                       </AvatarFallback>
                     </Avatar>
                     <div className="flex flex-col gap-0.5 min-w-0">
                        <p className="text-sm font-black text-foreground truncate">{complaint.customerName}</p>
@@ -357,7 +380,7 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                              <Phone className="w-2.5 h-2.5" /> {complaint.customerPhone}
                           </div>
                           {complaint.dynamicFields?.referenceInfo && (
-                             <div className="flex items-center gap-1 text-[9px] text-primary font-black uppercase">
+                             <div className="flex items-center gap-1 text-[9px] text-primary font-black uppercase mt-1">
                                 <Activity className="w-2.5 h-2.5" /> {complaint.dynamicFields.referenceInfo}
                              </div>
                           )}
@@ -384,11 +407,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
               </CardContent>
            </Card>
 
-           {/* Full Action Log (Sidebar) */}
+           {/* سجل الإجراءات الشامل (Action Log) */}
            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
               <CardHeader className="bg-muted/10 p-3 border-b flex flex-row items-center justify-between">
                  <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
-                    <History className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'سجل الإجراءات' : 'Action Log'}
+                    <History className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'سجل الرقابة والتحركات' : 'Action Log'}
                  </CardTitle>
                  <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">{auditTrailEvents.length}</Badge>
               </CardHeader>
@@ -396,7 +419,16 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                  <div className="flex flex-col max-h-[400px] overflow-y-auto custom-scrollbar">
                     {auditTrailEvents.length > 0 ? auditTrailEvents.map((event, idx) => {
                       let color = "text-muted-foreground";
-                      if (event.type === 'CREATE') color = "text-purple-600";
+                      let displayActor = event.actorName;
+                      let displayDesc = isRtl ? event.descriptionAr : event.descriptionEn;
+
+                      if (event.type === 'CREATE') {
+                        color = "text-purple-600";
+                        if (event.actorId === 'system' || event.actorType === 'SYSTEM') {
+                           displayActor = complaint.customerName;
+                           displayDesc = isRtl ? `تم إنشاء البلاغ بواسطة العميل: ${complaint.customerName}` : `Ticket raised by customer: ${complaint.customerName}`;
+                        }
+                      }
                       else if (event.type === 'STATUS_CHANGE' || event.type === 'ASSIGN') color = "text-blue-600";
                       else if (event.type === 'TRANSFER') color = "text-orange-600";
                       else if (event.type === 'SOLUTION') color = "text-green-600";
@@ -407,9 +439,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                               <Activity className={cn("w-3.5 h-3.5", color)} />
                            </div>
                            <div className="flex flex-col gap-0.5 min-w-0">
-                              <span className="text-[10px] font-black text-foreground leading-tight">{isRtl ? event.descriptionAr : event.descriptionEn}</span>
+                              <span className="text-[10px] font-black text-foreground leading-tight">{displayDesc}</span>
                               <div className="flex items-center gap-2 text-[8px] font-bold text-muted-foreground uppercase opacity-60">
-                                 <span className="truncate max-w-[100px]">{event.actorName}</span>
+                                 <span className="truncate max-w-[100px]">{displayActor}</span>
                                  <span>•</span>
                                  <span className="flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> {event.createdAt ? format(event.createdAt.toDate(), 'HH:mm') : '...'}</span>
                               </div>
@@ -438,9 +470,9 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                 const isSystem = ['STATUS_CHANGE', 'TRANSFER'].includes(event.type);
 
                 if (isSystem) {
-                  const statusLabel = event.descriptionAr.includes('بحل') ? (isRtl ? 'تم الحل' : 'Solved') : 
-                                    event.descriptionAr.includes('استلام') ? (isRtl ? 'قيد العمل' : 'In Progress') : 
-                                    (isRtl ? 'تحديث حالة' : 'Status Update');
+                  let statusLabel = isRtl ? 'تحديث حالة' : 'Status Update';
+                  if (event.descriptionAr.includes('بحل')) statusLabel = isRtl ? 'تم الحل' : 'Solved';
+                  else if (event.descriptionAr.includes('استلام')) statusLabel = isRtl ? 'قيد العمل' : 'In Progress';
 
                   return (
                     <div key={event.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
@@ -466,6 +498,13 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                           </div>
                         )}
                         <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{isRtl ? event.descriptionAr : event.descriptionEn}</ReactMarkdown></div>
+                        {event.attachments && event.attachments.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-current/10">
+                            {event.attachments.map((b64: string, idx: number) => (
+                              <img key={idx} src={b64} alt="att" className="rounded-xl w-full aspect-square object-cover shadow-sm border border-current/5" />
+                            ))}
+                          </div>
+                        )}
                      </div>
                      <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">
                         {event.createdAt ? format(event.createdAt.toDate(), 'hh:mm a') : '...'}
@@ -502,15 +541,11 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
                     {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5 h-5 text-white", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
                  </Button>
               </div>
-              {!canModify && (
-                <p className="text-[9px] text-destructive font-bold text-center mt-2 animate-pulse">هذا البلاغ مستلم من زميل آخر، لا يمكنك الرد حالياً.</p>
-              )}
            </div>
         </div>
       </div>
 
       {/* Dialogs */}
-      {/* Transfer Dialog */}
       <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">تحويل البلاغ لقسم مختص</DialogTitle></DialogHeader></div>
@@ -532,7 +567,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         </DialogContent>
       </Dialog>
 
-      {/* Handover Dialog */}
       <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white shrink-0"><DialogHeader><DialogTitle className="text-xl font-black uppercase">تسليم الوردية لزميل</DialogTitle></DialogHeader></div>
@@ -550,7 +584,6 @@ export default function ComplaintDetails({ params }: { params: Promise<{ id: str
         </DialogContent>
       </Dialog>
 
-      {/* Archive Dialog */}
       <Dialog open={isArchiveDialogOpen} onOpenChange={setIsArchiveDialogOpen}>
         <DialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card animate-in fade-in zoom-in-95 duration-300">
            <div className="bg-premium-gradient p-6 text-white flex flex-col items-center text-center gap-4">
