@@ -30,6 +30,7 @@ import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebas
 import { collection, query, updateDoc, doc, writeBatch, where, or, and, orderBy } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
+import { Badge } from '@/components/ui/badge';
 import {
   Popover,
   PopoverContent,
