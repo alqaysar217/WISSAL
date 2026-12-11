@@ -11,8 +11,8 @@ import {
   Check,
   Bot,
   AlertTriangle,
-  Paperclip,
-  X
+  X,
+  Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { bankingInquiry } from '@/ai/flows/banking-inquiry';
@@ -259,15 +259,17 @@ export default function AIChat() {
       <div className={cn("fixed left-0 right-0 p-4 border-t bg-background/95 backdrop-blur-md z-[70] transition-all duration-500", isNavVisible ? "bottom-16" : "bottom-0")}>
         <div className="flex flex-col gap-3 max-w-md mx-auto relative">
           <div className="flex gap-2 items-center">
-            {/* زر الإرسال انتقل للبداية (يميناً في RTL) بناءً على طلب سابق */}
-            <Button 
-              size="icon" 
-              className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
-              onClick={() => handleSend()} 
-              disabled={!input.trim() || isLoading}
-            >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
-            </Button>
+            {/* زر تبديل القائمة انتقل للبداية (يميناً في RTL) */}
+            <div className="shrink-0">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="rounded-xl h-12 w-12 border-primary/10 text-primary bg-card shadow-sm hover:bg-primary/5 transition-all" 
+                onClick={() => window.dispatchEvent(new CustomEvent('toggle-wissal-nav'))}
+              >
+                {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
+              </Button>
+            </div>
 
             {/* حقل الإدخال في المنتصف */}
             <div className="flex-1 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
@@ -281,17 +283,15 @@ export default function AIChat() {
               />
             </div>
 
-            {/* زر تبديل القائمة انتقل للنهاية (يساراً في RTL) وتم حذف زر المرفقات */}
-            <div className="flex gap-1.5 shrink-0">
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="rounded-xl h-12 w-12 border-primary/10 text-primary bg-card shadow-sm hover:bg-primary/5 transition-all" 
-                onClick={() => window.dispatchEvent(new CustomEvent('toggle-wissal-nav'))}
-              >
-                {isNavVisible ? <ChevronDown className="w-6 h-6" /> : <ChevronUp className="w-6 h-6" />}
-              </Button>
-            </div>
+            {/* زر الإرسال انتقل للنهاية (يساراً في RTL) */}
+            <Button 
+              size="icon" 
+              className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
+              onClick={() => handleSend()} 
+              disabled={!input.trim() || isLoading}
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className={cn("w-5.5 h-5.5", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
+            </Button>
           </div>
         </div>
       </div>
