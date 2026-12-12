@@ -129,6 +129,7 @@ export default function NewComplaint() {
       }
 
       const base64Attachments = attachments.map(a => a.base64);
+      // رقم مرجعي مؤقت حتى تقوم الوظيفة السحابية بتوليد الرقم الرسمي WD-
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempId);
       
@@ -157,34 +158,10 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 2. رفع البلاغ الرئيسي
+      // 2. رفع البلاغ الرئيسي (الوظيفة السحابية ستتولى إنشاء سجل التأسيس INITIAL_CREATE)
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 3. توثيق هوية المنشئ (العميل) في سجل الأحداث فوراً
-      await addDoc(collection(firestore, 'complaints', cid, 'events'), {
-        type: 'CREATE',
-        actorId: user.uid,
-        actorName: customerFullName,
-        actorType: 'CUSTOMER',
-        descriptionAr: `المُنشئ: ${customerFullName} (تم تقديم البلاغ عبر تطبيق وصال)`,
-        descriptionEn: `Raised by: ${customerFullName} (Submitted via Wissal App)`,
-        createdAt: serverTimestamp(),
-      });
-
-      // 4. إرسال تنبيه فوري لموظفي خدمة العملاء
-      sendNotification(firestore, {
-        targetDepartment: 'customer_service',
-        recipientType: 'STAFF',
-        flow: 'CUSTOMER_CS',
-        titleAr: `بلاغ جديد وارد: ${tempId}`,
-        titleEn: `New Incoming Ticket: ${tempId}`,
-        bodyAr: `قام العميل ${customerFullName} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
-        bodyEn: `Customer ${customerFullName} raised a new ticket.`,
-        type: 'TRANSFER',
-        complaintId: cid
-      });
-
-      // 5. رد وصال الذكي الفوري (TRIAGE)
+      // 3. رد وصال الذكي الفوري (TRIAGE)
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -213,7 +190,8 @@ export default function NewComplaint() {
           bodyAr: finalAiText.substring(0, 100) + '...',
           bodyEn: finalAiText.substring(0, 100) + '...',
           type: 'MESSAGE',
-          complaintId: cid
+          complaintId: cid,
+          actorId: 'wissal-ai'
         });
       }
 
@@ -305,7 +283,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

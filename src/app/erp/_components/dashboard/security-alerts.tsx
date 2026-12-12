@@ -24,6 +24,8 @@ export function SecurityAlerts() {
   }, []);
 
   // جلب البلاغات الحرجة الحقيقية للقسم
+  // تم تصحيح الاستعلام: لا يمكن الجمع بين 'in' و 'not-in' في استعلام واحد في Firestore
+  // سنقوم بالفلترة حسب الأولوية برمجياً والفلترة حسب الحالة في الذاكرة
   const criticalQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const dept = normalizeDept(userProfile.department || '');
@@ -31,13 +33,21 @@ export function SecurityAlerts() {
       collection(firestore, 'complaints'),
       where('assignedDepartment', '==', dept),
       where('priority', 'in', ['CRITICAL', 'HIGH']),
-      where('status', 'not-in', ['SOLVED', 'CLOSED', 'CANCELLED', 'REJECTED']),
       orderBy('createdAt', 'desc'),
-      limit(5)
+      limit(20) // جلب كمية كافية لفلترتها في الذاكرة
     );
   }, [firestore, userProfile, normalizeDept]);
 
-  const { data: alerts, isLoading } = useCollection<Complaint>(criticalQuery);
+  const { data: rawAlerts, isLoading } = useCollection<Complaint>(criticalQuery);
+
+  // تصفية البلاغات النشطة فقط (غير المغلقة أو المحلولة) في الذاكرة
+  const alerts = useMemo(() => {
+    if (!rawAlerts) return [];
+    const activeStatuses = ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW'];
+    return rawAlerts
+      .filter(item => activeStatuses.includes(item.status))
+      .slice(0, 5); // عرض أول 5 بلاغات فقط
+  }, [rawAlerts]);
 
   if (!mounted) return null;
 
