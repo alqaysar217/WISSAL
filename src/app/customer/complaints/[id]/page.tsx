@@ -121,10 +121,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
   const handleReplyFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    if (replyAttachments.length + files.length > 4) {
-      toast({ variant: "destructive", title: isRtl ? "الحد الأقصى 4 صور" : "Max 4 images" });
-      return;
-    }
     for (const file of files) {
       try {
         const b64 = await compressImage(file);
@@ -151,7 +147,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
     setIsSending(true);
     const base64List = replyAttachments.map(a => a.base64);
     
-    // إرسال الرد لقناة المراسلات الموحدة
     const messageData = {
       channel: 'CUSTOMER',
       actorId: user.uid,
@@ -164,11 +159,12 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
-    // إرسال تنبيه للموظف المسؤول
+    // إرسال تنبيه: التوجيه الشخصي للموظف المستلم لتقليل الإزعاج
     await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.assignedTo || null,
-      targetDepartment: complaint.assignedTo ? complaint.assignedDepartment : 'customer_service',
+      userId: complaint.assignedTo || null, // توجيه شخصي للموظف المسؤول فقط
+      targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'),
       recipientType: 'STAFF',
+      flow: 'CUSTOMER_CS',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
       titleEn: `New Reply from Customer: ${complaint.referenceNumber}`,
       bodyAr: msgInput.substring(0, 50) + (msgInput.length > 50 ? '...' : ''),

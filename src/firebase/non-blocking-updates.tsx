@@ -70,6 +70,7 @@ export function sendNotification(
   addDoc(collection(db, 'notifications'), {
     ...params,
     userId: params.userId || null,
+    targetDepartment: params.userId ? null : (params.targetDepartment || null),
     isRead: false,
     createdAt: serverTimestamp()
   }).catch(e => console.warn("Notification Delivery Delayed:", e));
@@ -110,12 +111,12 @@ export async function transferToDeptTransaction(
       if (isFromCS) {
         updateData.lastCsOwnerId = actor.uid;
         updateData.lastCsOwnerName = actor.name;
-        updateData.assignedTo = null; // القسم الفني يجب أن يستلمها
+        updateData.assignedTo = null; // القسم الفني يجب أن يستلمها كإشعار عام أولاً
       } else {
-        // 2. إذا كان بلاغاً عائداً لخدمة العملاء، نعيده تلقائياً للمالك السابق
+        // 2. إذا كان بلاغاً عائداً لخدمة العملاء، نعيده تلقائياً للمالك السابق (توجيه شخصي)
         if (isToCS && data.lastCsOwnerId) {
           updateData.assignedTo = data.lastCsOwnerId;
-          updateData.status = 'IN_PROGRESS'; // يعود بحالة العمل النشط للموظف السابق
+          updateData.status = 'IN_PROGRESS'; 
         } else {
           updateData.assignedTo = null;
         }
@@ -134,11 +135,11 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
-      // إرسال التنبيه للقسم أو الموظف المستلم فقط (STAFF)
+      // إرسال التنبيه: إذا عاد لخدمة العملاء وكان هناك مالك سابق، نوجهه له شخصياً
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
-        userId: updateData.assignedTo || null,
-        targetDepartment: updateData.assignedTo ? null : targetDeptId,
+        userId: (isToCS && data.lastCsOwnerId) ? data.lastCsOwnerId : null,
+        targetDepartment: (isToCS && data.lastCsOwnerId) ? null : targetDeptId,
         recipientType: 'STAFF',
         flow: 'INTERNAL_DEPT',
         titleAr: `بلاغ وارد جديد: ${data.referenceNumber}`,
@@ -216,10 +217,11 @@ export async function takeOwnershipTransaction(
           createdAt: serverTimestamp()
         });
       } else if (!isCS) {
-        // تنبيه لخدمة العملاء بأن الفني استلم المهمة
+        // تنبيه موظف خدمة العملاء المسؤول (شخصياً) بأن الفني استلم المهمة
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
-          targetDepartment: 'customer_service',
+          userId: data.lastCsOwnerId || null,
+          targetDepartment: data.lastCsOwnerId ? null : 'customer_service',
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
           titleAr: `استلام فني للبلاغ: ${data.referenceNumber}`,
@@ -293,9 +295,14 @@ export async function updateStatusTransaction(
           createdAt: serverTimestamp()
         });
       } else {
+        // تنبيه إداري موجه للشخص المسؤول (إذا كان موجوداً) بدلاً من القسم كاملاً
+        const isFromTech = actor.department !== 'customer_service';
+        const targetUserId = isFromTech ? complaintData.lastCsOwnerId : complaintData.assignedTo;
+        
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
-          targetDepartment: 'customer_service',
+          userId: targetUserId || null,
+          targetDepartment: targetUserId ? null : (isFromTech ? 'customer_service' : complaintData.assignedDepartment),
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
           titleAr: `تحديث تقني: ${complaintData.referenceNumber}`,

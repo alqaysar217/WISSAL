@@ -33,7 +33,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   , [firestore, complaint?.customerId]);
   const { data: customerProfile } = useDoc<UserProfile>(customerProfileRef);
 
-  // تم التعديل للاستماع إلى جدول الأحداث الموحد (events)
   const eventsQuery = useMemoFirebase(() => 
     (complaintId && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId]);
@@ -51,7 +50,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
   
   const isUnassigned = useMemo(() => {
-    // البلاغ يعتبر "غير مسند" فقط إذا لم يكن هناك assignedTo إطلاقاً
     return !complaint?.assignedTo;
   }, [complaint]);
 
@@ -89,7 +87,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     
     setIsActionProcessing(true);
     try {
-      // إذا كان البلاغ في قسم الموظف الحالي ولكنه لم يستلمه بعد، نقوم بالاستلام التلقائي
+      // استلام تلقائي إذا كان الموظف في نفس القسم المالك للبلاغ حالياً
       if (isUnassigned && normalizeDept(complaint.assignedDepartment || '') === userDept) {
         await handleTakeOwnership();
       }
@@ -105,6 +103,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       });
 
       if (channel === 'CUSTOMER' && isCS) {
+        // تنبيه موجه للعميل
         sendNotification(firestore, {
           userId: complaint.customerId,
           recipientType: 'CUSTOMER',
@@ -117,9 +116,17 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           complaintId
         });
       } else if (channel === 'INTERNAL') {
+        // توجيه شخصي ذكي لتقليل الإزعاج
         const isFromTech = userDept !== 'customer_service';
+        
+        // إذا كان الفني يرسل لخدمة العملاء: نوجه للشخص الذي بدأ الرحلة (lastCsOwnerId)
+        // إذا كانت خدمة العملاء ترسل للفني: نوجه للشخص المستلم للمهمة هناك (assignedTo)
+        const targetUserId = isFromTech ? complaint.lastCsOwnerId : complaint.assignedTo;
+        const targetDept = isFromTech ? 'customer_service' : complaint.assignedDepartment;
+
         sendNotification(firestore, {
-          targetDepartment: isFromTech ? 'customer_service' : complaint.assignedDepartment,
+          userId: targetUserId || null, // التوجيه الشخصي له الأولوية
+          targetDepartment: targetUserId ? null : targetDept, // إذا لم يستلمها أحد، تذهب للقسم كاملاً
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
           titleAr: `رسالة داخلية من ${getDeptName(userDept)}: ${complaint.referenceNumber}`,
