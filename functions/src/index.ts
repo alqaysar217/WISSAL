@@ -7,7 +7,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * تم تحديثه ليظهر اسم العميل بوضوح في سجل الأحداث عند الإنشاء.
+ * يقوم بتوثيق هوية المنشئ (العميل) بشكل رسمي في سجل الأحداث.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -53,26 +53,27 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس الرسمي في التايم لاين مع إظهار اسم العميل
+    // تسجيل حدث التأسيس الرسمي: المُنشئ هو العميل
     const customerName = data.customerName || 'عميل وصال';
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
       actorId: data.customerId || 'customer',
       actorName: customerName,
       actorType: 'CUSTOMER',
-      descriptionAr: `تم استلام بلاغ جديد من العميل: ${customerName} برقم مرجعي: ${officialRefNumber}`,
-      descriptionEn: `New complaint received from: ${customerName} with Ref: ${officialRefNumber}`,
+      descriptionAr: `المُنشئ: ${customerName} (تم استلام البلاغ برقم مرجعي: ${officialRefNumber})`,
+      descriptionEn: `Raised by: ${customerName} (Complaint received with Ref: ${officialRefNumber})`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // إرسال إشعار لموظفي خدمة العملاء (recipientType: STAFF)
+    // إرسال إشعار لموظفي خدمة العملاء
     await db.collection("notifications").add({
       targetDepartment: 'customer_service',
       recipientType: 'STAFF',
+      flow: 'CUSTOMER_CS',
       titleAr: `بلاغ وارد جديد: ${officialRefNumber}`,
       titleEn: `New Incoming Ticket: ${officialRefNumber}`,
-      bodyAr: `تم استلام بلاغ جديد من العميل ${customerName} بانتظار الفرز والمعالجة.`,
-      bodyEn: `New ticket received from ${customerName} pending review.`,
+      bodyAr: `قام العميل ${customerName} برفع بلاغ جديد بانتظار الفرز.`,
+      bodyEn: `Customer ${customerName} raised a new ticket.`,
       type: 'TRANSFER',
       complaintId: complaintId,
       isRead: false,

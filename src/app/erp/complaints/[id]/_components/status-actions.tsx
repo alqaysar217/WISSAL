@@ -18,7 +18,8 @@ import {
   ShieldCheck,
   XCircle,
   Building2,
-  AlertTriangle
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -85,6 +86,7 @@ export function StatusActions({
   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
   const [isSolveConfirmOpen, setIsSolveConfirmOpen] = useState(false);
   const [isArchiveConfirmOpen, setIsArchiveConfirmOpen] = useState(false);
+  const [isReturnConfirmOpen, setIsReturnConfirmOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [selectedDept, setSelectedDept] = useState('');
@@ -92,15 +94,16 @@ export function StatusActions({
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [staffSearch, setStaffSearch] = useState('');
 
-  // تحديد هل المستخدم ينتمي لخدمة العملاء (الجهة التي تملك صلاحية الحل النهائي)
-  const isCS = userProfile?.department === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper;
+  const userDept = userProfile?.department || '';
+  const isCS = userDept === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper;
+  const isCurrentDeptOwner = complaint?.assignedDepartment === userDept || (isCS && complaint?.assignedDepartment === 'customer_service');
 
   useEffect(() => {
-    if (isHandoverOpen && firestore && userProfile?.department) {
+    if (isHandoverOpen && firestore && userDept) {
       const fetchStaff = async () => {
         const q = query(
           collection(firestore, 'users'), 
-          where('department', '==', userProfile.department),
+          where('department', '==', userDept),
           where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
         );
         const snap = await getDocs(q);
@@ -108,7 +111,7 @@ export function StatusActions({
       };
       fetchStaff();
     }
-  }, [isHandoverOpen, firestore, userProfile?.department, userProfile?.uid]);
+  }, [isHandoverOpen, firestore, userDept, userProfile?.uid]);
 
   const handleAction = async (fn: () => Promise<void>) => {
     setIsProcessing(true);
@@ -120,6 +123,11 @@ export function StatusActions({
     if (!selectedDept) return;
     await handleAction(() => onTransfer(selectedDept));
     setIsTransferOpen(false);
+  };
+
+  const handleReturnToCS = async () => {
+    await handleAction(() => onTransfer('customer_service'));
+    setIsReturnConfirmOpen(false);
   };
 
   const handleHandoverExec = async () => {
@@ -146,8 +154,8 @@ export function StatusActions({
       </div>
 
       <div className="flex items-center gap-2">
-        {/* زر الاستلام يظهر فقط إذا كان البلاغ غير مسند لأي موظف حالياً */}
-        {isUnassigned && !isSolved && (
+        {/* زر الاستلام يظهر فقط إذا كان البلاغ في عهدة قسم الموظف حالياً وغير مسند لأحد */}
+        {isUnassigned && isCurrentDeptOwner && !isSolved && (
           <Button 
             onClick={() => handleAction(onTakeOwnership)} 
             disabled={isProcessing}
@@ -160,26 +168,27 @@ export function StatusActions({
         
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted transition-colors">
+              <MoreVertical className="w-4 h-4 text-muted-foreground" />
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
              {(isOwner || userProfile?.isDeveloper) && !isSolved ? (
                <>
-                {/* صلاحية الحل محصورة بمركز خدمة العملاء فقط */}
                 {isCS ? (
-                  <DropdownMenuItem onClick={() => setIsSolveConfirmOpen(true)} className="gap-2 text-green-600 text-[11px] py-3 rounded-lg hover:bg-green-50 cursor-pointer">
-                      <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
-                  </DropdownMenuItem>
+                  <>
+                    <DropdownMenuItem onClick={() => setIsSolveConfirmOpen(true)} className="gap-2 text-green-600 text-[11px] py-3 rounded-lg hover:bg-green-50 cursor-pointer">
+                        <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
+                        <ArrowRightLeft className="w-4 h-4 text-blue-500" /> {isRtl ? 'تحويل للقسم المختص' : 'Transfer to Dept'}
+                    </DropdownMenuItem>
+                  </>
                 ) : (
-                  <div className="p-3 text-[9px] text-orange-600 bg-orange-50 rounded-md mb-1 flex items-start gap-2">
-                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                     {isRtl ? 'القسم الفني: يرجى كتابة الرد في المداولات لتحويله للعميل عبر خدمة العملاء.' : 'Tech Dept: Please reply in Room for CS to update Client.'}
-                  </div>
+                  <DropdownMenuItem onClick={() => setIsReturnConfirmOpen(true)} className="gap-2 text-orange-600 text-[11px] py-3 rounded-lg hover:bg-orange-50 cursor-pointer">
+                      <RotateCcw className="w-4 h-4" /> {isRtl ? 'إعادة لخدمة العملاء' : 'Return to CS'}
+                  </DropdownMenuItem>
                 )}
-
-                <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                    <ArrowRightLeft className="w-4 h-4 text-blue-500" /> {isRtl ? 'تحويل للقسم المختص' : 'Transfer to Dept'}
-                </DropdownMenuItem>
                 
                 <DropdownMenuItem onClick={() => setIsHandoverOpen(true)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
                     <UserPlus className="w-4 h-4 text-orange-500" /> {isRtl ? 'تسليم وردية (زميل)' : 'Handover Task'}
@@ -189,13 +198,16 @@ export function StatusActions({
                <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1 flex flex-col items-center gap-2">
                   <Lock className="w-4 h-4 opacity-50" /> {isRtl ? 'تم حل البلاغ وإغلاق الصلاحيات' : 'Solved and locked'}
                </div>
-             ) : !isUnassigned && (
+             ) : !isCurrentDeptOwner ? (
+               <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1 flex flex-col items-center gap-2">
+                  <Lock className="w-4 h-4 opacity-50" /> {isRtl ? 'البلاغ في عهدة قسم آخر' : 'Owned by another dept'}
+               </div>
+             ) : !isOwner && (
                <div className="p-3 text-[9px] text-muted-foreground text-center italic bg-muted/20 rounded-md mb-1 flex flex-col items-center gap-2">
                   <Lock className="w-4 h-4 opacity-50" /> {isRtl ? 'المهمة في عهدة موظف آخر' : 'Owned by someone else'}
                </div>
              )}
              
-             {/* حظر خيار الأرشيف عن الأقسام الفنية */}
              {isCS && (
                <>
                 <div className="h-px bg-muted my-1" />
@@ -229,6 +241,26 @@ export function StatusActions({
         </AlertDialogContent>
       </AlertDialog>
 
+      <AlertDialog open={isReturnConfirmOpen} onOpenChange={setIsReturnConfirmOpen}>
+        <AlertDialogContent className="max-w-[340px] rounded-2xl border-none shadow-2xl p-0 overflow-hidden bg-card" dir={isRtl ? 'rtl' : 'ltr'}>
+           <div className="bg-orange-500 p-6 text-white flex flex-col items-center text-center gap-4">
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl"><RotateCcw className="w-8 h-8" /></div>
+              <h3 className="text-lg font-black">{isRtl ? 'إعادة لخدمة العملاء' : 'Return to CS'}</h3>
+           </div>
+           <div className="p-6 space-y-4">
+              <p className="text-xs font-bold text-center text-foreground leading-relaxed">
+                {isRtl ? 'هل انتهيت من معالجة البلاغ وتريد إعادته لخدمة العملاء لإخطار العميل بالنتيجة؟' : 'Have you finished processing and want to return this to CS for client update?'}
+              </p>
+              <div className="flex flex-col gap-2">
+                 <Button onClick={handleReturnToCS} disabled={isProcessing} className="w-full h-12 rounded-xl font-black text-xs bg-orange-600 hover:bg-orange-700 border-none shadow-lg text-white">
+                    {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نعم، إعادة الآن' : 'Yes, Return Now')}
+                 </Button>
+                 <Button variant="ghost" onClick={() => setIsReturnConfirmOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">{t('cancel')}</Button>
+              </div>
+           </div>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white">
@@ -242,7 +274,7 @@ export function StatusActions({
                       <SelectValue placeholder={t('select_dept')} />
                    </SelectTrigger>
                    <SelectContent className="font-bold">
-                      {allDepts.filter(d => d.id !== (complaint.assignedDepartment || userProfile?.department)).map(dept => (
+                      {allDepts.filter(d => d.id !== (complaint.assignedDepartment || userDept)).map(dept => (
                         <SelectItem key={dept.id} value={dept.id}>{isRtl ? dept.nameAr : dept.nameEn}</SelectItem>
                       ))}
                    </SelectContent>

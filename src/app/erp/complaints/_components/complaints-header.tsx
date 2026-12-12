@@ -43,8 +43,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useUser, addDocumentNonBlocking, generateSequentialReference } from '@/firebase';
-import { collection, serverTimestamp, addDoc, doc, writeBatch } from 'firebase/firestore';
+import { useFirestore, useUser, generateSequentialReference } from '@/firebase';
+import { collection, serverTimestamp, addDoc, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { ComplaintPriority } from '@/lib/types/wissal';
@@ -158,14 +158,14 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
       const ref = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      // توثيق الحدث الأول: الرفع مع إظهار اسم المنشئ (الموظف)
+      // توثيق الحدث الأول: المُنشئ هو الموظف
       await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
         actorName: actorName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `قام الموظف ${actorName} بتأسيس البلاغ يدوياً برقم مرجعي: ${refNumber}`,
-        descriptionEn: `Staff ${actorName} manually raised complaint with Ref: ${refNumber}`,
+        descriptionAr: `المُنشئ (يدوياً): ${actorName} (تم التأسيس برقم مرجعي: ${refNumber})`,
+        descriptionEn: `Raised by (Manual): ${actorName} (Ticket created with Ref: ${refNumber})`,
         createdAt: serverTimestamp(),
       });
 
@@ -175,25 +175,10 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         actorId: user.uid,
         actorName: actorName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم تحويل البلاغ فوراً للمراجعة الفنية في قسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
-        descriptionEn: `Immediately routed to technical dept: ${selectedCategory?.nameEn}`,
+        descriptionAr: `تم توجيه البلاغ فوراً للمراجعة في قسم: ${isRtl ? selectedCategory?.nameAr : selectedCategory?.nameEn}`,
+        descriptionEn: `Immediately routed to dept: ${selectedCategory?.nameEn}`,
         createdAt: serverTimestamp(),
         metadata: { targetDept: categoryId }
-      });
-
-      // إرسال التنبيه للقسم المستلم (STAFF)
-      await addDoc(collection(firestore, 'notifications'), {
-        targetDepartment: categoryId,
-        recipientType: 'STAFF',
-        flow: 'INTERNAL_DEPT',
-        titleAr: `بلاغ وارد جديد: ${refNumber}`,
-        titleEn: `New Incoming Ticket: ${refNumber}`,
-        bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم.`,
-        bodyEn: `Staff registered and routed a new ticket to your department.`,
-        type: 'TRANSFER',
-        complaintId: ref.id,
-        isRead: false,
-        createdAt: serverTimestamp()
       });
 
       setIsOpen(false);
