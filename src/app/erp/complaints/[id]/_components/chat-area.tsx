@@ -137,6 +137,14 @@ export function ComplaintChatArea({
           {(activeChannel === 'INTERNAL' || canSeeCustomerChat) && filteredMessages.map((msg: any) => {
             const isMe = msg.actorId === currentUserUid;
             const isAI = msg.actorType === 'AI';
+            const isCustomer = msg.actorType === 'CUSTOMER';
+            
+            // تصحيح منطق الاسم ليكون ذكياً: "أنت" للموظف، واسم العميل الفعلي للعميل
+            const displayLabel = isMe 
+              ? (isRtl ? 'أنت' : 'You') 
+              : isCustomer 
+                ? (complaint?.customerName || (isRtl ? 'العميل' : 'Customer'))
+                : msg.actorName;
             
             return (
               <div key={msg.id} className={cn(
@@ -152,12 +160,14 @@ export function ComplaintChatArea({
                     : "bg-card border-border rounded-tl-none",
                   msg.channel === 'INTERNAL' && "border-orange-500 bg-orange-50/50 dark:bg-orange-950/20 text-orange-900"
                 )}>
-                  {!isMe && (
-                    <div className={cn("flex items-center gap-2 mb-2 pb-1.5 border-b", isMe ? "border-white/10" : "border-border/50")}>
-                      {isAI ? <Bot className="w-3.5 h-3.5 text-primary" /> : <UserIcon className="w-3.5 h-3.5 text-muted-foreground" />}
-                      <span className="text-[9px] font-black uppercase tracking-widest opacity-60">{msg.actorName}</span>
-                    </div>
-                  )}
+                  {/* الرأس الآن يظهر للجميع لضمان وضوح الهوية المصرفية */}
+                  <div className={cn("flex items-center gap-2 mb-2 pb-1.5 border-b", isMe ? "border-white/10" : "border-border/50")}>
+                    {isAI ? <Bot className="w-3.5 h-3.5 text-primary" /> : <UserIcon className={cn("w-3.5 h-3.5", isMe ? "text-white/60" : "text-muted-foreground")} />}
+                    <span className={cn("text-[9px] font-black uppercase tracking-widest", isMe ? "text-white/80" : "opacity-60")}>
+                      {displayLabel}
+                    </span>
+                  </div>
+
                   <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown></div>
                   
                   {msg.attachments && msg.attachments.length > 0 && (
