@@ -76,6 +76,88 @@ export function sendNotification(
 }
 
 /**
+ * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
+ * تضمن هذه المعاملة تحديث القسم المالك لكي يظهر البلاغ في قائمة القسم المستلم فوراً.
+ */
+export async function transferToDeptTransaction(
+  db: Firestore,
+  complaintId: string,
+  actor: { uid: string, name: string, role: string, department: string },
+  targetDeptId: string,
+  labelAr: string,
+  labelEn: string
+) {
+  const complaintRef = doc(db, 'complaints', complaintId);
+  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
+
+  try {
+    await runTransaction(db, async (transaction) => {
+      const snap = await transaction.get(complaintRef);
+      if (!snap.exists()) return;
+
+      const data = snap.data();
+
+      // 1. تحديث البلاغ: نقل القسم المالك وتحرير الموظف الحالي
+      transaction.update(complaintRef, {
+        status: 'TRANSFERRED',
+        assignedDepartment: targetDeptId,
+        assignedTo: null, // تحرير الملكية ليتمكن موظفو القسم الجديد من استلامها
+        involvedStaff: arrayUnion(actor.uid),
+        updatedAt: serverTimestamp()
+      });
+
+      // 2. توثيق الحدث في سجل الحركات (Timeline)
+      transaction.set(auditLogRef, {
+        type: 'TRANSFER',
+        actorId: actor.uid,
+        actorName: actor.name,
+        actorType: 'EMPLOYEE',
+        descriptionAr: labelAr,
+        descriptionEn: labelEn,
+        createdAt: serverTimestamp(),
+        metadata: { targetDept: targetDeptId }
+      });
+
+      // 3. إرسال تنبيه رسمي لموظفي القسم المستلم
+      const notifRef = doc(collection(db, 'notifications'));
+      transaction.set(notifRef, {
+        targetDepartment: targetDeptId,
+        recipientType: 'STAFF',
+        flow: 'INTERNAL_DEPT',
+        titleAr: `بلاغ محول لقسمكم: ${data.referenceNumber}`,
+        titleEn: `Ticket transferred to your dept: ${data.referenceNumber}`,
+        bodyAr: labelAr,
+        bodyEn: labelEn,
+        type: 'TRANSFER',
+        complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+      
+      // 4. إشعار العميل بتوجيه بلاغه للجهة المختصة
+      const customerNotifRef = doc(collection(db, 'notifications'));
+      transaction.set(customerNotifRef, {
+        userId: data.customerId,
+        recipientType: 'CUSTOMER',
+        flow: 'CUSTOMER_CS',
+        titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
+        titleEn: `Update on your ticket: ${data.referenceNumber}`,
+        bodyAr: labelAr,
+        bodyEn: labelEn,
+        type: 'STATUS',
+        complaintId,
+        isRead: false,
+        createdAt: serverTimestamp()
+      });
+    });
+    return { success: true };
+  } catch (e) {
+    console.error("Transfer Transaction Failed:", e);
+    return { success: false, error: e };
+  }
+}
+
+/**
  * تنفيذ عملية استلام البلاغ كمعاملة ذرية مع إشعار العميل والتحول لخاص
  */
 export async function takeOwnershipTransaction(

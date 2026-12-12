@@ -3,7 +3,7 @@
 import { useMemo, useState, use } from 'react';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, addDoc, serverTimestamp } from 'firebase/firestore';
-import { takeOwnershipTransaction, updateStatusTransaction, sendNotification } from '@/firebase/non-blocking-updates';
+import { takeOwnershipTransaction, updateStatusTransaction, transferToDeptTransaction, sendNotification } from '@/firebase/non-blocking-updates';
 import { useERP } from '@/context/erp-context';
 import { Loader2 } from 'lucide-react';
 import { ComplaintSidebar } from './_components/sidebar';
@@ -67,15 +67,15 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     if (!firestore || !userProfile) return;
     const targetDeptName = allRealDepts.find(d => d.id === deptId)?.nameAr || deptId;
     
-    await updateStatusTransaction(firestore, complaintId, userProfile, 'TRANSFERRED', `تم تحويل البلاغ لقسم: ${targetDeptName}`, `Transferred to: ${deptId}`);
-    await addDoc(collection(firestore, 'complaints', complaintId, 'audit_logs'), {
-      type: 'TRANSFER',
-      actorId: userProfile.uid,
-      actorName: userProfile.name,
-      descriptionAr: `تحويل إداري للقسم الفني: ${targetDeptName}`,
-      descriptionEn: `Routed to tech dept: ${deptId}`,
-      createdAt: serverTimestamp(),
-    });
+    // استخدام المعاملة الجديدة التي تضمن تغيير القسم المالك assignedDepartment
+    await transferToDeptTransaction(
+      firestore, 
+      complaintId, 
+      userProfile, 
+      deptId, 
+      `تم تحويل البلاغ لقسم: ${targetDeptName}`, 
+      `Transferred to: ${deptId}`
+    );
   };
 
   const handleHandover = async (staffId: string, staffName: string) => {
