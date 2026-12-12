@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { 
@@ -107,18 +107,21 @@ export function ComplaintChatArea({
              </Badge>
           </div>
           <TabsList className="bg-transparent border-none p-0 gap-6 h-full">
-            <TabsTrigger 
-              value="CUSTOMER" 
-              className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-[11px] font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all"
-            >
-              <MessageSquare className="w-4 h-4" /> {isRtl ? 'مراسلات العميل' : 'Customer Chat'}
-            </TabsTrigger>
+            {/* حذف تبويب العميل تماماً للأقسام الفنية لضمان الخصوصية والاحترافية */}
+            {canSeeCustomerChat && (
+              <TabsTrigger 
+                value="CUSTOMER" 
+                className="data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:border-b-2 data-[state=active]:border-primary text-[11px] font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all"
+              >
+                <MessageSquare className="w-4 h-4" /> {isRtl ? 'مراسلات العميل' : 'Customer Chat'}
+              </TabsTrigger>
+            )}
             
             <TabsTrigger 
               value="INTERNAL" 
               className="data-[state=active]:bg-transparent data-[state=active]:text-orange-600 data-[state=active]:border-b-2 data-[state=active]:border-orange-600 text-[11px] font-black rounded-none h-full px-0 gap-2 border-b-2 border-transparent transition-all"
             >
-              <ShieldCheck className="w-4 h-4" /> {isRtl ? 'القسم الفني' : 'Tech-Room'}
+              <ShieldCheck className="w-4 h-4" /> {isRtl ? 'غرفة المداولات' : 'Tech-Room'}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -129,22 +132,6 @@ export function ComplaintChatArea({
             <span className="text-[10px] font-black uppercase text-primary/60">{isRtl ? 'وصف البلاغ الأصلي' : 'Original Description'}</span>
             <p className="text-sm font-bold leading-relaxed text-foreground">{complaint?.description}</p>
           </div>
-
-          {activeChannel === 'CUSTOMER' && !canSeeCustomerChat && (
-            <div className="flex flex-col items-center justify-center h-64 gap-6 text-center animate-in fade-in duration-500">
-              <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center shadow-inner">
-                <EyeOff className="w-10 h-10 text-muted-foreground/30" />
-              </div>
-              <div className="space-y-2 max-w-sm">
-                <p className="text-sm font-black text-foreground">{isRtl ? 'قناة العميل مغلقة' : 'Customer Chat Locked'}</p>
-                <p className="text-[11px] text-muted-foreground font-medium leading-relaxed px-10">
-                  {isRtl 
-                    ? 'هذه القناة مخصصة حصراً لمركز خدمة العملاء لضمان استقلالية القسم الفني والسرية المصرفية. يرجى استخدام "غرفة المداولات" للتواصل مع الموظف المختص.' 
-                    : 'This channel is reserved for CS only to ensure tech dept independence. Please use "Tech-Room" to communicate with the assigned staff.'}
-                </p>
-              </div>
-            </div>
-          )}
 
           {(activeChannel === 'INTERNAL' || canSeeCustomerChat) && filteredMessages.map((msg: any) => {
             const isMe = msg.actorId === currentUserUid;
@@ -256,6 +243,6 @@ export function ComplaintChatArea({
   );
 }
 
-function Badge({ children, variant, className }: any) {
+function Badge({ children, className }: any) {
   return <div className={cn("px-2 py-0.5 rounded-full border text-[10px] font-bold", className)}>{children}</div>;
 }

@@ -119,6 +119,7 @@ export async function transferToDeptTransaction(
       });
 
       // 3. إرسال تنبيه رسمي لموظفي القسم المستلم فقط (STAFF)
+      // تم إلغاء إشعار العميل هنا بناءً على طلب الإدارة للخصوصية الداخلية
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         targetDepartment: targetDeptId,
@@ -133,8 +134,6 @@ export async function transferToDeptTransaction(
         isRead: false,
         createdAt: serverTimestamp()
       });
-      
-      // ملاحظة: تم إلغاء إشعار العميل هنا بناءً على التوجيهات
     });
     return { success: true };
   } catch (e) {
@@ -165,6 +164,7 @@ export async function takeOwnershipTransaction(
       if (data.assignedTo) return;
 
       const isCS = userDept === 'customer_service';
+      const isNewTicket = data.status === 'NEW';
 
       // 1. تحديث البلاغ
       transaction.update(complaintRef, {
@@ -186,8 +186,8 @@ export async function takeOwnershipTransaction(
       });
 
       // 3. التنبيهات المشروطة
-      if (isCS) {
-        // إذا كان الموظف من خدمة العملاء، نُخطر العميل
+      // يتم إخطار العميل فقط إذا كانت هذه هي المرة الأولى التي يستلم فيها موظف البلاغ (من الحالة NEW)
+      if (isCS && isNewTicket) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: data.customerId,
@@ -202,8 +202,8 @@ export async function takeOwnershipTransaction(
           isRead: false,
           createdAt: serverTimestamp()
         });
-      } else {
-        // إذا كان الموظف فني، نُخطر خدمة العملاء فقط
+      } else if (!isCS) {
+        // إذا كان الموظف فني، نُخطر خدمة العملاء دائماً بأن القسم المختص باشر العمل
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',
@@ -262,12 +262,10 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // العميل يستلم إشعار فقط في حالة الحل النهائي أو بدء العمل من قبل CS
-      const isCS = actor.department === 'customer_service' || actor.role === 'ADMIN';
+      // العميل يستلم إشعار فقط في حالة الحل النهائي أو الإجراءات التي تتطلب رده
       const isFinalSolution = newStatus === 'SOLVED' || newStatus === 'CLOSED';
-      const isStartingWork = newStatus === 'IN_PROGRESS' && isCS;
 
-      if (isFinalSolution || isStartingWork) {
+      if (isFinalSolution) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           userId: complaintData.customerId,
@@ -277,7 +275,7 @@ export async function updateStatusTransaction(
           titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
           bodyAr: labelAr,
           bodyEn: labelEn,
-          type: isFinalSolution ? 'SUCCESS' : 'STATUS',
+          type: 'SUCCESS',
           complaintId,
           isRead: false,
           createdAt: serverTimestamp()
