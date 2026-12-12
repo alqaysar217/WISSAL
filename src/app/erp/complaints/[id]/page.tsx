@@ -17,7 +17,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   
   const { user } = useUser();
   const firestore = useFirestore();
-  const { t, lang, userProfile, isProfileLoading, allRealDepts, normalizeDept } = useERP();
+  const { t, lang, userProfile, isProfileLoading, allRealDepts, normalizeDept, getDeptName } = useERP();
   const isRtl = lang === 'ar';
 
   const [isActionProcessing, setIsActionProcessing] = useState(false);
@@ -45,17 +45,12 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   // 2. Permissions & Business Logic
   const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
+  const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper, [userDept, userProfile]);
   
-  // هل الموظف هو المالك الحالي؟
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
-  
-  // هل البلاغ في عهدة القسم الحالي ولكن لم يستلمه أحد بعد؟
   const isUnassigned = useMemo(() => !complaint?.assignedTo && complaint?.assignedDepartment === userDept, [complaint, userDept]);
-  
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
-  // صلاحية رؤية قناة العميل محصورة بمركز خدمة العملاء أو المالك (في حال كان من خدمة العملاء)
-  const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper, [userDept, userProfile]);
   const canSeeCustomerChat = useMemo(() => isCS, [isCS]);
 
   // 3. Action Handlers
@@ -102,7 +97,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     
     setIsActionProcessing(true);
     try {
-      // إذا لم يكن هناك مالك، يتم الاستلام تلقائياً عند أول رد (للمصرح لهم فقط)
       if (isUnassigned) await handleTakeOwnership();
 
       await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), {
@@ -115,7 +109,8 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
         createdAt: serverTimestamp(),
       });
 
-      if (channel === 'CUSTOMER') {
+      if (channel === 'CUSTOMER' && isCS) {
+        // تنبيه العميل فقط إذا كان المرسل هو خدمة العملاء
         sendNotification(firestore, {
           userId: complaint.customerId,
           recipientType: 'CUSTOMER',
@@ -127,15 +122,17 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           type: 'MESSAGE',
           complaintId
         });
-      } else {
-        // إذا أرسل القسم الفني رداً، نُرسل تنبيهاً لمركز خدمة العملاء
+      } else if (channel === 'INTERNAL') {
+        // توجيه ذكي للمراسلات الداخلية
         const isFromTech = userDept !== 'customer_service';
+        
         sendNotification(firestore, {
+          // إذا كان المرسل فني يذهب لـ CS، وإذا كان CS يذهب للقسم المختص
           targetDepartment: isFromTech ? 'customer_service' : complaint.assignedDepartment,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
-          titleAr: `ملاحظة فنية من ${getDeptName(userDept)}: ${complaint.referenceNumber}`,
-          titleEn: `Tech Note from ${userDept}: ${complaint.referenceNumber}`,
+          titleAr: `رسالة داخلية من ${getDeptName(userDept)}: ${complaint.referenceNumber}`,
+          titleEn: `Internal Message from ${userDept}: ${complaint.referenceNumber}`,
           bodyAr: text.substring(0, 100),
           bodyEn: text.substring(0, 100),
           type: 'MESSAGE',
@@ -192,9 +189,4 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       </div>
     </div>
   );
-}
-
-function getDeptName(id: string) {
-    if (id === 'customer_service') return 'خدمة العملاء';
-    return id;
 }

@@ -77,6 +77,7 @@ export function sendNotification(
 
 /**
  * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
+ * التنبيه يذهب للقسم المستلم فقط. العميل لا يعلم بالتحويلات الداخلية.
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -117,13 +118,13 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
-      // 3. إرسال تنبيه رسمي لموظفي القسم المستلم
+      // 3. إرسال تنبيه رسمي لموظفي القسم المستلم فقط (STAFF)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         targetDepartment: targetDeptId,
         recipientType: 'STAFF',
         flow: 'INTERNAL_DEPT',
-        titleAr: `بلاغ محول لقسمكم: ${data.referenceNumber}`,
+        titleAr: `بلاغ وارد جديد: ${data.referenceNumber}`,
         titleEn: `Ticket transferred to your dept: ${data.referenceNumber}`,
         bodyAr: labelAr,
         bodyEn: labelEn,
@@ -133,21 +134,7 @@ export async function transferToDeptTransaction(
         createdAt: serverTimestamp()
       });
       
-      // 4. إشعار العميل بتوجيه بلاغه للجهة المختصة
-      const customerNotifRef = doc(collection(db, 'notifications'));
-      transaction.set(customerNotifRef, {
-        userId: data.customerId,
-        recipientType: 'CUSTOMER',
-        flow: 'CUSTOMER_CS',
-        titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
-        titleEn: `Update on your ticket: ${data.referenceNumber}`,
-        bodyAr: labelAr,
-        bodyEn: labelEn,
-        type: 'STATUS',
-        complaintId,
-        isRead: false,
-        createdAt: serverTimestamp()
-      });
+      // ملاحظة: تم إلغاء إشعار العميل هنا بناءً على التوجيهات
     });
     return { success: true };
   } catch (e) {
@@ -177,6 +164,8 @@ export async function takeOwnershipTransaction(
       const data = sfDoc.data();
       if (data.assignedTo) return;
 
+      const isCS = userDept === 'customer_service';
+
       // 1. تحديث البلاغ
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
@@ -185,7 +174,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث مع ذكر القسم
+      // 2. تسجيل الحدث
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
@@ -196,21 +185,40 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل (بشكل غير مباشر عبر تغيير الحالة)
-      const notifRef = doc(collection(db, 'notifications'));
-      transaction.set(notifRef, {
-        userId: data.customerId,
-        recipientType: 'CUSTOMER',
-        flow: 'CUSTOMER_CS',
-        titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
-        titleEn: `Update on your ticket: ${data.referenceNumber}`,
-        bodyAr: `بدأ الموظف المختص بمراجعة بلاغك الآن لضمان معالجة دقيقة.`,
-        bodyEn: `A specialized staff started reviewing your ticket for accurate processing.`,
-        type: 'STATUS',
-        complaintId: complaintId,
-        isRead: false,
-        createdAt: serverTimestamp()
-      });
+      // 3. التنبيهات المشروطة
+      if (isCS) {
+        // إذا كان الموظف من خدمة العملاء، نُخطر العميل
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          userId: data.customerId,
+          recipientType: 'CUSTOMER',
+          flow: 'CUSTOMER_CS',
+          titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
+          titleEn: `Update on your ticket: ${data.referenceNumber}`,
+          bodyAr: `بدأ موظف خدمة العملاء بمراجعة بلاغك الآن.`,
+          bodyEn: `A customer service staff started reviewing your ticket.`,
+          type: 'STATUS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // إذا كان الموظف فني، نُخطر خدمة العملاء فقط
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          targetDepartment: 'customer_service',
+          recipientType: 'STAFF',
+          flow: 'INTERNAL_DEPT',
+          titleAr: `استلام فني للبلاغ: ${data.referenceNumber}`,
+          titleEn: `Tech ownership taken: ${data.referenceNumber}`,
+          bodyAr: `قام الموظف ${userName} من القسم المختص باستلام المهمة.`,
+          bodyEn: `Staff ${userName} from tech dept took ownership.`,
+          type: 'STATUS',
+          complaintId: complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      }
     });
     return { success: true };
   } catch (e) {
@@ -220,7 +228,7 @@ export async function takeOwnershipTransaction(
 }
 
 /**
- * تحديث حالة البلاغ وإرسال تنبيهات المسار
+ * تحديث حالة البلاغ وإرسال تنبيهات المسار المفلترة
  */
 export async function updateStatusTransaction(
   db: Firestore,
@@ -254,20 +262,43 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      const notifRef = doc(collection(db, 'notifications'));
-      transaction.set(notifRef, {
-        userId: complaintData.customerId,
-        recipientType: 'CUSTOMER',
-        flow: 'CUSTOMER_CS',
-        titleAr: `تحديث في حالة بلاغك: ${complaintData.referenceNumber}`,
-        titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
-        bodyAr: labelAr,
-        bodyEn: labelEn,
-        type: 'STATUS',
-        complaintId,
-        isRead: false,
-        createdAt: serverTimestamp()
-      });
+      // العميل يستلم إشعار فقط في حالة الحل النهائي أو بدء العمل من قبل CS
+      const isCS = actor.department === 'customer_service' || actor.role === 'ADMIN';
+      const isFinalSolution = newStatus === 'SOLVED' || newStatus === 'CLOSED';
+      const isStartingWork = newStatus === 'IN_PROGRESS' && isCS;
+
+      if (isFinalSolution || isStartingWork) {
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          userId: complaintData.customerId,
+          recipientType: 'CUSTOMER',
+          flow: 'CUSTOMER_CS',
+          titleAr: `تحديث في حالة بلاغك: ${complaintData.referenceNumber}`,
+          titleEn: `Update on your ticket: ${complaintData.referenceNumber}`,
+          bodyAr: labelAr,
+          bodyEn: labelEn,
+          type: isFinalSolution ? 'SUCCESS' : 'STATUS',
+          complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      } else {
+        // للحركات التقنية، نُخطر خدمة العملاء فقط
+        const notifRef = doc(collection(db, 'notifications'));
+        transaction.set(notifRef, {
+          targetDepartment: 'customer_service',
+          recipientType: 'STAFF',
+          flow: 'INTERNAL_DEPT',
+          titleAr: `تحديث تقني: ${complaintData.referenceNumber}`,
+          titleEn: `Technical Update: ${complaintData.referenceNumber}`,
+          bodyAr: labelAr,
+          bodyEn: labelEn,
+          type: 'STATUS',
+          complaintId,
+          isRead: false,
+          createdAt: serverTimestamp()
+        });
+      }
     });
     return { success: true };
   } catch (e) {

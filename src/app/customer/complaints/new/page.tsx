@@ -38,7 +38,7 @@ export default function NewComplaint() {
   const [mounted, setMounted] = useState(false);
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const [description, setDescription] = useState('');
-  const [attachments, setAttachments] = useState<{ id: string, name: string, preview: string, isImage: boolean, base64: string }[]>([]);
+  const [attachments, setAttachments] = useState<{ id: string, name: string, preview: string, base64: string }[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   
@@ -63,20 +63,17 @@ export default function NewComplaint() {
       return;
     }
     setIsProcessingFiles(true);
-    const results = [];
     for (const file of files) {
       const res = await validateAndProcessFile(file);
       if (res.success && res.base64) {
-        results.push({
+        setAttachments(prev => [...prev, {
           id: Math.random().toString(36).substr(2, 9),
           name: file.name,
-          preview: file.type.startsWith('image/') ? res.base64 : '',
-          isImage: file.type.startsWith('image/'),
-          base64: res.base64
-        });
+          preview: res.base64!,
+          base64: res.base64!
+        }]);
       }
     }
-    setAttachments(prev => [...prev, ...results]);
     setIsProcessingFiles(false);
   };
 
@@ -112,7 +109,6 @@ export default function NewComplaint() {
     
     try {
       // 1. فحص البلاغات المكررة (Anti-Duplicate Check)
-      // البحث عن بلاغ نشط بنفس الوصف تماماً لهذا المستخدم
       const dupQuery = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -126,47 +122,11 @@ export default function NewComplaint() {
         toast({ 
           variant: "destructive", 
           title: isRtl ? "بلاغ مكرر" : "Duplicate Complaint", 
-          description: isRtl ? "لقد قمت برفع هذا البلاغ مسبقاً وهو قيد المعالجة حالياً." : "You have already submitted this ticket and it's under review." 
+          description: isRtl ? "لقد قمت برفع هذا البلاغ مسبقاً وهو قيد المعالجة حالياً." : "You have already submitted this ticket." 
         });
         setIsSubmitting(false);
         return;
       }
-
-      // 2. فحص الإغراق (Anti-Spam Refined)
-      const q = query(
-        collection(firestore, 'complaints'),
-        where('customerId', '==', user.uid),
-        where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED']),
-        orderBy('createdAt', 'desc'),
-        limit(5)
-      );
-      
-      const snap = await getDocs(q);
-      if (snap.size >= 5) {
-        const last = snap.docs[0].data();
-        const lastTime = last.createdAt?.toMillis() || 0;
-        const now = Date.now();
-        const diffSeconds = (now - lastTime) / 1000;
-
-        if (diffSeconds < 30) {
-          toast({ 
-            variant: "destructive", 
-            title: isRtl ? "هدئ من سرعتك" : "Slow Down", 
-            description: isRtl ? "لديك بلاغات كثيرة قيد المعالجة. يرجى الانتظار 30 ثانية قبل رفع بلاغ جديد." : "You have many active reports. Please wait 30 seconds." 
-          });
-          setIsSubmitting(false);
-          return;
-        }
-      }
-
-      // 3. تحليل الأولوية التلقائي
-      let finalPriority = 'MEDIUM';
-      const descLower = description.toLowerCase();
-      const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost', 'سمعة', 'reputation'];
-      const highKeywords = ['رصيد', 'مبلغ', 'خصم', 'حوالة', 'تحويل', 'balance', 'deduction', 'transfer'];
-
-      if (criticalKeywords.some(k => descLower.includes(k))) finalPriority = 'CRITICAL';
-      else if (highKeywords.some(k => descLower.includes(k))) finalPriority = 'HIGH';
 
       const base64Attachments = attachments.map(a => a.base64);
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -176,7 +136,6 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 4. التأسيس الأولي للبلاغ
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -185,7 +144,7 @@ export default function NewComplaint() {
         categoryId: 'general-inquiry', 
         typeId: 'inq-other',
         status: 'NEW',
-        priority: finalPriority,
+        priority: 'MEDIUM',
         description: description.trim(),
         dynamicFields: {},
         attachments: base64Attachments,
@@ -198,18 +157,7 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 5. توثيق الحدث في سجل التدقيق
-      await addDoc(collection(firestore, 'complaints', cid, 'audit_logs'), {
-        type: 'CREATE',
-        actorId: user.uid,
-        actorName: userProfile?.name || 'Customer',
-        actorType: 'CUSTOMER',
-        descriptionAr: `تم إنشاء البلاغ بواسطة العميل: ${userProfile?.name || 'Customer'}`,
-        descriptionEn: `Complaint created by customer: ${userProfile?.name || 'Customer'}`,
-        createdAt: serverTimestamp(),
-      });
-
-      // 6. إرسال تنبيه فوري لموظفي خدمة العملاء
+      // 6. إرسال تنبيه فوري لموظفي خدمة العملاء فقط (STAFF)
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -217,12 +165,12 @@ export default function NewComplaint() {
         titleAr: `بلاغ جديد وارد: ${tempId}`,
         titleEn: `New Incoming Ticket: ${tempId}`,
         bodyAr: `قام العميل ${userProfile?.name || '...'} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
-        bodyEn: `Customer ${userProfile?.name || '...'} raised a new ticket, pending ownership.`,
+        bodyEn: `Customer ${userProfile?.name || '...'} raised a new ticket.`,
         type: 'TRANSFER',
         complaintId: cid
       });
 
-      // 7. رد وصال الذكي الفوري (وضع الفرز TRIAGE)
+      // 7. رد وصال الذكي الفوري (وضع الفرز TRIAGE) - يذهب للعميل (CUSTOMER)
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -233,7 +181,6 @@ export default function NewComplaint() {
       let finalAiText = aiResponse.response;
       
       if (finalAiText) {
-        // إضافة الرد في المحادثة
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
           channel: 'CUSTOMER',
           actorId: 'wissal-ai',
@@ -243,7 +190,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل
+        // إرسال إشعار للعميل بالرد الآلي
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
@@ -324,9 +271,7 @@ export default function NewComplaint() {
               )}
             </div>
             <div className={cn("flex flex-col flex-1 min-w-0 gap-0.5", isRtl ? "text-right" : "text-left")}>
-              <div className={cn("flex items-center gap-1.5", isRtl ? "flex-row" : "flex-row-reverse justify-end")}>
-                <span className="text-[14px] font-black text-foreground truncate">{userProfile?.name || '...'}</span>
-              </div>
+              <span className="text-[14px] font-black text-foreground truncate">{userProfile?.name || '...'}</span>
               <span className="text-[11px] font-bold text-muted-foreground opacity-80" dir="ltr">{userProfile?.phone || '...'}</span>
             </div>
           </div>
@@ -347,7 +292,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
