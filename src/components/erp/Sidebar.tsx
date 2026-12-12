@@ -98,7 +98,6 @@ export function Sidebar() {
     if (!userDept) return null;
     
     // الأقسام المختصة: ترى البلاغات (الجديدة أو المحولة) التي تتبع قسمها ولم تُسند لموظف بعد
-    // هذا يضمن ظهور العداد عند تحويل بلاغ من خدمة العملاء للقسم المختص
     return query(baseCol, and(
       where('assignedDepartment', '==', userDept),
       where('status', 'in', ['NEW', 'TRANSFERRED']),
@@ -113,10 +112,10 @@ export function Sidebar() {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
+    const staffConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين غير المقروءة
+    // 1. الإدارة العليا والديفرلوبر يرون كل شيء
     if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base, and(staffConstraint, unreadConstraint));
     }
