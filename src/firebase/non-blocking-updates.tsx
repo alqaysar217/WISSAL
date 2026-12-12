@@ -77,7 +77,7 @@ export function sendNotification(
 
 /**
  * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
- * التنبيه يذهب للقسم المستلم فقط. العميل لا يعلم بالتحويلات الداخلية.
+ * تم تأمين هذه الوظيفة بحيث لا ترسل أي إشعار للعميل نهائياً لضمان الخصوصية.
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -119,7 +119,7 @@ export async function transferToDeptTransaction(
       });
 
       // 3. إرسال تنبيه رسمي لموظفي القسم المستلم فقط (STAFF)
-      // تم إلغاء إشعار العميل نهائياً هنا لضمان خصوصية التحركات الداخلية
+      // الحماية: العميل لا يستلم أي إشعار هنا لضمان مهنية المسار الداخلي
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         targetDepartment: targetDeptId,
@@ -161,8 +161,7 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      // إذا كان البلاغ مُسنداً بالفعل لشخص آخر، نتوقف
-      if (data.assignedTo) return;
+      if (data.assignedTo) return; // منع الازدواجية
 
       const isCS = userDept === 'customer_service';
       const isNewTicket = data.status === 'NEW';
@@ -186,8 +185,8 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. التنبيهات المشروطة (التحصين ضد التكرار)
-      // يتم إخطار العميل فقط إذا كان البلاغ في حالة "جديد" (NEW) لكي لا تصله إشعارات مكررة عند كل استلام
+      // 3. التنبيهات المشروطة (التحصين ضد التكرار والمزعجات)
+      // إرسال تنبيه للعميل فقط إذا كانت هذه هي المرة الأولى (من حالة NEW)
       if (isCS && isNewTicket) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
@@ -204,7 +203,7 @@ export async function takeOwnershipTransaction(
           createdAt: serverTimestamp()
         });
       } else if (!isCS) {
-        // إذا كان الموظف فني، نُخطر خدمة العملاء فقط (الوسيط)
+        // الفني لا يرسل إشعارات للعميل، بل لخدمة العملاء فقط
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',
@@ -263,7 +262,7 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // العميل يستلم إشعار فقط في حالة الحل النهائي أو الإجراءات التي تتطلب رده
+      // العميل يستلم إشعار فقط في حالة الحل النهائي أو الإغلاق
       const isFinalSolution = newStatus === 'SOLVED' || newStatus === 'CLOSED';
 
       if (isFinalSolution) {
@@ -282,7 +281,7 @@ export async function updateStatusTransaction(
           createdAt: serverTimestamp()
         });
       } else {
-        // للحركات التقنية، نُخطر خدمة العملاء فقط
+        // للحركات التقنية، نُخطر خدمة العملاء فقط كفريق وسيط
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',

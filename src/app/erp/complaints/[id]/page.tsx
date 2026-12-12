@@ -22,7 +22,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   const [isActionProcessing, setIsActionProcessing] = useState(false);
 
-  // 1. Core Data Fetching
+  // 1. جلب البيانات الأساسية
   const complaintRef = useMemoFirebase(() => 
     (complaintId && user && firestore) ? doc(firestore, 'complaints', complaintId) : null
   , [firestore, complaintId, user]);
@@ -43,24 +43,33 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   , [firestore, complaintId]);
   const { data: allMessages } = useCollection(messagesQuery);
 
-  // 2. Permissions & Business Logic
+  // 2. تحليل الصلاحيات والمسارات الوظيفية
   const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
   const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper, [userDept, userProfile]);
   
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
-  const isUnassigned = useMemo(() => !complaint?.assignedTo && complaint?.assignedDepartment === userDept, [complaint, userDept]);
+  
+  // منطق الاستلام الذكي: يظهر الزر لموظفي خدمة العملاء فقط في الحالات العامة، 
+  // وللموظف الفني فقط إذا كان البلاغ في عهدة قسمه حالياً ولم يُستلم بعد.
+  const isUnassigned = useMemo(() => {
+    if (complaint?.assignedTo) return false;
+    const currentAssignedDept = complaint?.assignedDepartment || 'customer_service';
+    return currentAssignedDept === userDept;
+  }, [complaint, userDept]);
+
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
+  // عزل المحادثات: فقط خدمة العملاء والإدارة يرون شات العميل
   const canSeeCustomerChat = useMemo(() => isCS, [isCS]);
 
-  // 3. Action Handlers
+  // 3. معالجة الإجراءات
   const handleTakeOwnership = async () => {
     if (!firestore || !userProfile) return;
     await takeOwnershipTransaction(firestore, complaintId, userProfile.uid, userProfile.name, userProfile.department);
   };
 
   const handleSolve = async () => {
-    if (!firestore || !userProfile) return;
+    if (!firestore || !userProfile || !isCS) return; // حصر الحل بـ CS فقط
     await updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم حل البلاغ واعتماد النتيجة', 'Ticket Solved and approved');
   };
 
@@ -76,20 +85,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       `تم تحويل البلاغ لقسم: ${targetDeptName}`, 
       `Transferred to: ${deptId}`
     );
-  };
-
-  const handleHandover = async (staffId: string, staffName: string) => {
-    if (!firestore || !userProfile) return;
-    await addDoc(collection(firestore, 'handovers'), {
-      sourceStaffId: userProfile.uid,
-      sourceStaffName: userProfile.name,
-      targetStaffId: staffId,
-      targetStaffName: staffName,
-      department: userProfile.department,
-      taskIds: [complaintId],
-      status: 'PENDING',
-      createdAt: serverTimestamp()
-    });
   };
 
   const handleSendMessage = async (text: string, channel: 'CUSTOMER' | 'INTERNAL', attachments: string[]) => {
@@ -110,7 +105,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       });
 
       if (channel === 'CUSTOMER' && isCS) {
-        // تنبيه العميل فقط إذا كان المرسل هو خدمة العملاء
         sendNotification(firestore, {
           userId: complaint.customerId,
           recipientType: 'CUSTOMER',
@@ -123,11 +117,8 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           complaintId
         });
       } else if (channel === 'INTERNAL') {
-        // توجيه ذكي للمراسلات الداخلية
         const isFromTech = userDept !== 'customer_service';
-        
         sendNotification(firestore, {
-          // إذا كان المرسل فني يذهب لـ CS، وإذا كان CS يذهب للقسم المختص
           targetDepartment: isFromTech ? 'customer_service' : complaint.assignedDepartment,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
@@ -158,7 +149,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
         onTakeOwnership={handleTakeOwnership}
         onSolve={handleSolve}
         onTransfer={handleTransfer}
-        onHandover={handleHandover}
+        onHandover={async () => {}}
         onArchive={async () => {}}
         allDepts={allRealDepts}
         firestore={firestore}
@@ -184,6 +175,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           t={t}
           isRtl={isRtl}
           currentUserUid={user?.uid || ''}
+          userDept={userDept}
           isLocked={isSolved}
         />
       </div>

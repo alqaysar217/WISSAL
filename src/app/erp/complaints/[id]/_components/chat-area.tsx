@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { 
@@ -12,7 +12,8 @@ import {
   Loader2, 
   X,
   Bot,
-  User as UserIcon 
+  User as UserIcon,
+  Lock
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
@@ -30,6 +31,7 @@ interface ChatAreaProps {
   t: any;
   isRtl: boolean;
   currentUserUid: string;
+  userDept: string;
   isLocked: boolean;
 }
 
@@ -42,9 +44,9 @@ export function ComplaintChatArea({
   t, 
   isRtl, 
   currentUserUid,
+  userDept,
   isLocked
 }: ChatAreaProps) {
-  // الافتراضي للموظف الفني هو المداولات، ولخدمة العملاء هو العميل
   const [activeChannel, setActiveChannel] = useState<'CUSTOMER' | 'INTERNAL'>(canSeeCustomerChat ? 'CUSTOMER' : 'INTERNAL');
   const [msgInput, setMsgInput] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -56,6 +58,24 @@ export function ComplaintChatArea({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, activeChannel]);
+
+  // محرك ذكاء قفل الإدخال لضمان انضباط المسارات
+  const isInputDisabled = useMemo(() => {
+    if (isLocked) return true;
+    
+    const currentAssignedDept = complaint?.assignedDepartment || 'customer_service';
+    const isCS = userDept === 'customer_service';
+
+    if (activeChannel === 'INTERNAL') {
+      // موظف CS لا يمكنه الكتابة في المداولات إلا إذا كان البلاغ موجهاً لقسم فني
+      if (isCS && currentAssignedDept === 'customer_service') return true;
+      
+      // الموظف الفني لا يمكنه الكتابة إلا إذا كان البلاغ في عهده قسمه حالياً
+      if (!isCS && currentAssignedDept !== userDept) return true;
+    }
+
+    return false;
+  }, [isLocked, activeChannel, complaint, userDept]);
 
   const filteredMessages = messages.filter(m => {
     if (activeChannel === 'CUSTOMER') {
@@ -103,11 +123,10 @@ export function ComplaintChatArea({
                "px-2 py-0.5 rounded-full border text-[10px] font-black uppercase",
                activeChannel === 'CUSTOMER' ? "bg-primary/10 text-primary border-primary/20" : "bg-orange-500/10 text-orange-600 border-orange-500/20"
              )}>
-               {activeChannel === 'CUSTOMER' ? (isRtl ? 'قناة التواصل مع العميل' : 'Customer Facing') : (isRtl ? 'غرفة المداولات الفنية' : 'Technical Deliberations')}
+               {activeChannel === 'CUSTOMER' ? (isRtl ? 'قناة التواصل مع العميل' : 'Customer Facing') : (isRtl ? 'غرفة المداولات الفنية' : 'Technical Tech-Room')}
              </div>
           </div>
           <TabsList className="bg-transparent border-none p-0 gap-6 h-full">
-            {/* إخفاء التبويب تماماً عن الفنيين لضمان عدم وجود أي مسار تواصل غير مصرح به */}
             {canSeeCustomerChat && (
               <TabsTrigger 
                 value="CUSTOMER" 
@@ -136,56 +155,40 @@ export function ComplaintChatArea({
             const isMe = msg.actorId === currentUserUid;
             const isAI = msg.actorType === 'AI';
             const isCustomer = msg.actorType === 'CUSTOMER';
-            
-            // تحديد التسمية الصحيحة لإنهاء حالة الارتباك
-            const displayLabel = isMe 
-              ? (isRtl ? 'أنت' : 'You') 
-              : isCustomer 
-                ? (complaint?.customerName || (isRtl ? 'العميل' : 'Customer'))
-                : msg.actorName;
+            const displayLabel = isMe ? (isRtl ? 'أنت' : 'You') : isCustomer ? (complaint?.customerName || (isRtl ? 'العميل' : 'Customer')) : msg.actorName;
             
             return (
-              <div key={msg.id} className={cn(
-                "flex flex-col gap-1.5 max-w-[85%]", 
-                isRtl 
-                  ? (isMe ? "me-auto items-end" : "ms-auto items-start")
-                  : (isMe ? "ms-auto items-end" : "me-auto items-start")
-              )}>
-                <div className={cn(
-                  "p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border relative transition-all", 
-                  isMe 
-                    ? "bg-primary text-white border-primary rounded-tr-none shadow-primary/10" 
-                    : "bg-card border-border rounded-tl-none",
-                  msg.channel === 'INTERNAL' && !isMe && "border-orange-500/30 bg-orange-50/50 dark:bg-orange-950/10"
-                )}>
+              <div key={msg.id} className={cn("flex flex-col gap-1.5 max-w-[85%]", isRtl ? (isMe ? "me-auto items-end" : "ms-auto items-start") : (isMe ? "ms-auto items-end" : "me-auto items-start"))}>
+                <div className={cn("p-4 rounded-2xl text-[13px] leading-relaxed shadow-md border relative transition-all", isMe ? "bg-primary text-white border-primary rounded-tr-none shadow-primary/10" : "bg-card border-border rounded-tl-none", msg.channel === 'INTERNAL' && !isMe && "border-orange-500/30 bg-orange-50/50 dark:bg-orange-950/10")}>
                   <div className={cn("flex items-center gap-2 mb-2 pb-1.5 border-b", isMe ? "border-white/10" : "border-border/50")}>
                     {isAI ? <Bot className="w-3.5 h-3.5 text-primary" /> : <UserIcon className={cn("w-3.5 h-3.5", isMe ? "text-white/60" : "text-muted-foreground")} />}
-                    <span className={cn("text-[9px] font-black uppercase tracking-widest", isMe ? "text-white/80" : "opacity-60")}>
-                      {displayLabel}
-                    </span>
+                    <span className={cn("text-[9px] font-black uppercase tracking-widest", isMe ? "text-white/80" : "opacity-60")}>{displayLabel}</span>
                   </div>
-
                   <div className="markdown-body"><ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown></div>
-                  
                   {msg.attachments && msg.attachments.length > 0 && (
                     <div className="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-current/10">
                       {msg.attachments.map((b64: string, idx: number) => (
-                        <img key={idx} src={b64} alt="attachment" className="rounded-xl w-full aspect-square object-cover shadow-sm border border-current/5" />
+                        <img key={idx} src={b64} alt="att" className="rounded-xl w-full aspect-square object-cover shadow-sm border border-current/5" />
                       ))}
                     </div>
                   )}
                 </div>
-                <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">
-                  {msg.createdAt ? format(msg.createdAt.toDate(), 'hh:mm a') : '...'}
-                </span>
+                <span className="text-[9px] text-muted-foreground font-black uppercase px-2 opacity-50">{msg.createdAt ? format(msg.createdAt.toDate(), 'hh:mm a') : '...'}</span>
               </div>
             );
           })}
           <div ref={chatEndRef} />
         </div>
 
-        {(!isLocked && (activeChannel === 'INTERNAL' || canSeeCustomerChat)) ? (
-          <div className="p-3 border-t bg-card shrink-0">
+        <div className="p-3 border-t bg-card shrink-0">
+          {isInputDisabled ? (
+            <div className="flex items-center justify-center p-4 bg-muted/20 border border-dashed rounded-xl gap-3 text-muted-foreground/60">
+               <Lock className="w-4 h-4" />
+               <span className="text-[10px] font-black uppercase tracking-widest">
+                  {isLocked ? (isRtl ? 'تم حل البلاغ - الدردشة مغلقة' : 'Solved - Chat Locked') : (isRtl ? 'المحادثة غير متاحة في هذا المسار حالياً' : 'Chat not available in this route')}
+               </span>
+            </div>
+          ) : (
             <div className="flex flex-col gap-3">
               {attachments.length > 0 && (
                 <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
@@ -199,44 +202,22 @@ export function ComplaintChatArea({
               )}
 
               <div className="flex gap-3 items-center">
-                <Button 
-                  size="icon" 
-                  className={cn("w-12 h-12 rounded-xl shadow-lg border-none transition-all active:scale-90", activeChannel === 'INTERNAL' ? "bg-orange-600 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20")} 
-                  onClick={handleSend} 
-                  disabled={isSending || (!msgInput.trim() && attachments.length === 0)}
-                >
+                <Button size="icon" className={cn("w-12 h-12 rounded-xl shadow-lg border-none transition-all active:scale-90", activeChannel === 'INTERNAL' ? "bg-orange-600 shadow-orange-500/20" : "bg-premium-gradient shadow-primary/20")} onClick={handleSend} disabled={isSending || (!msgInput.trim() && attachments.length === 0)}>
                   {isSending ? <Loader2 className="w-5 h-5 animate-spin text-white" /> : <Send className={cn("w-5.5 h-5.5 text-white transition-transform", isRtl ? "-rotate-[135deg]" : "rotate-45")} />}
                 </Button>
 
                 <div className="flex-1 flex gap-2 p-1.5 border rounded-xl items-center shadow-inner h-12 bg-muted/10 focus-within:bg-background focus-within:border-primary/30 transition-all">
-                  <input 
-                    className={cn("flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")}
-                    placeholder={activeChannel === 'INTERNAL' ? (isRtl ? 'اكتب ملاحظة فنية لخدمة العملاء...' : 'Type note for CS...') : (isRtl ? 'اكتب رداً رسمياً للعميل...' : 'Type customer reply...')} 
-                    value={msgInput} 
-                    onChange={e => setMsgInput(e.target.value)} 
-                    onKeyDown={e => e.key === 'Enter' && handleSend()} 
-                    disabled={isSending}
-                  />
+                  <input className={cn("flex-1 bg-transparent border-none outline-none text-sm font-bold px-3 placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} placeholder={activeChannel === 'INTERNAL' ? (isRtl ? 'اكتب ملاحظة فنية لمركز خدمة العملاء...' : 'Type note for CS...') : (isRtl ? 'اكتب رداً رسمياً للعميل...' : 'Type customer reply...')} value={msgInput} onChange={e => setMsgInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSend()} disabled={isSending} />
                 </div>
 
-                <Button 
-                  variant="outline" 
-                  size="icon" 
-                  className="h-12 w-12 rounded-xl border-primary/10 bg-muted/10 text-primary hover:bg-primary/5 transition-all" 
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSending || isProcessingFiles}
-                >
+                <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl border-primary/10 bg-muted/10 text-primary hover:bg-primary/5 transition-all" onClick={() => fileInputRef.current?.click()} disabled={isSending || isProcessingFiles}>
                   {isProcessingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <Paperclip className="w-5.5 h-5.5" />}
                 </Button>
                 <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileChange} />
               </div>
             </div>
-          </div>
-        ) : !isLocked && (
-          <div className="p-6 text-center border-t bg-muted/20 opacity-60">
-             <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'لا تملك صلاحية الكتابة في هذه القناة' : 'No write access to this channel'}</p>
-          </div>
-        )}
+          )}
+        </div>
       </Tabs>
     </div>
   );
