@@ -108,7 +108,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص البلاغات المكررة (Anti-Duplicate Check)
+      // 1. فحص البلاغات المكررة
       const dupQuery = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -136,10 +136,12 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
+      const customerFullName = userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer');
+
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
-        customerName: userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer'),
+        customerName: customerFullName,
         customerPhone: userProfile?.phone || user.phoneNumber || '',
         categoryId: 'general-inquiry', 
         typeId: 'inq-other',
@@ -155,22 +157,34 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
+      // 2. رفع البلاغ الرئيسي
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 6. إرسال تنبيه فوري لموظفي خدمة العملاء فقط (STAFF)
+      // 3. توثيق هوية المنشئ (العميل) في سجل الأحداث فوراً
+      await addDoc(collection(firestore, 'complaints', cid, 'events'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: customerFullName,
+        actorType: 'CUSTOMER',
+        descriptionAr: `المُنشئ: ${customerFullName} (تم تقديم البلاغ عبر تطبيق وصال)`,
+        descriptionEn: `Raised by: ${customerFullName} (Submitted via Wissal App)`,
+        createdAt: serverTimestamp(),
+      });
+
+      // 4. إرسال تنبيه فوري لموظفي خدمة العملاء
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
         titleAr: `بلاغ جديد وارد: ${tempId}`,
         titleEn: `New Incoming Ticket: ${tempId}`,
-        bodyAr: `قام العميل ${userProfile?.name || '...'} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
-        bodyEn: `Customer ${userProfile?.name || '...'} raised a new ticket.`,
+        bodyAr: `قام العميل ${customerFullName} برفع بلاغ جديد، بانتظار الاستلام والفرز.`,
+        bodyEn: `Customer ${customerFullName} raised a new ticket.`,
         type: 'TRANSFER',
         complaintId: cid
       });
 
-      // 7. رد وصال الذكي الفوري (وضع الفرز TRIAGE) - يذهب للعميل (CUSTOMER)
+      // 5. رد وصال الذكي الفوري (TRIAGE)
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -190,7 +204,6 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل بالرد الآلي
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
@@ -292,7 +305,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

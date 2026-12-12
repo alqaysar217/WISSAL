@@ -7,7 +7,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يقوم بتوثيق هوية المنشئ (العميل) بشكل رسمي في سجل الأحداث.
+ * يتولى فقط المهام التي تحتاج صلاحيات إدارية مثل توليد الأرقام المرجعية المتسلسلة.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -17,8 +17,8 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار اللانهائي (الأرقام المؤقتة تبدأ بـ T-)
-  if (data.referenceNumber && !data.referenceNumber.startsWith("T-")) return;
+  // الحماية من التكرار (الأرقام المرجعية الرسمية تبدأ بـ WD-)
+  if (data.referenceNumber && data.referenceNumber.startsWith("WD-")) return;
 
   try {
     const currentYear = new Date().getFullYear();
@@ -53,32 +53,8 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس الرسمي: المُنشئ هو العميل
-    const customerName = data.customerName || 'عميل وصال';
-    await snapshot.ref.collection("events").add({
-      type: 'CREATE',
-      actorId: data.customerId || 'customer',
-      actorName: customerName,
-      actorType: 'CUSTOMER',
-      descriptionAr: `المُنشئ: ${customerName} (تم استلام البلاغ برقم مرجعي: ${officialRefNumber})`,
-      descriptionEn: `Raised by: ${customerName} (Complaint received with Ref: ${officialRefNumber})`,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-    // إرسال إشعار لموظفي خدمة العملاء
-    await db.collection("notifications").add({
-      targetDepartment: 'customer_service',
-      recipientType: 'STAFF',
-      flow: 'CUSTOMER_CS',
-      titleAr: `بلاغ وارد جديد: ${officialRefNumber}`,
-      titleEn: `New Incoming Ticket: ${officialRefNumber}`,
-      bodyAr: `قام العميل ${customerName} برفع بلاغ جديد بانتظار الفرز.`,
-      bodyEn: `Customer ${customerName} raised a new ticket.`,
-      type: 'TRANSFER',
-      complaintId: complaintId,
-      isRead: false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    // ملاحظة: تم نقل تسجيل حدث التأسيس (CREATE) إلى جهة العميل والموظف مباشرة
+    // لضمان السرعة والدقة في تحديد "هوية المنشئ" فور الإرسال.
 
   } catch (error) {
     console.error("Critical Failure in Cloud Function:", error);
