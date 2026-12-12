@@ -233,7 +233,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                     {userToEdit ? (isRtl ? 'تعديل بيانات الموظف' : 'Edit Employee') : t('add_user')}
                   </DialogTitle>
                   <DialogDescription className="text-white/70 font-medium">
-                    {userToEdit ? (isRtl ? 'تحديث معلومات وصلاحيات الموظف الحالي في النظام' : 'Update info and permissions of existing staff') : t('add_user_desc')}
+                    {userToEdit ? (isRtl ? 'تحديث معلومات وصاحيات الموظف الحالي في النظام' : 'Update info and permissions of existing staff') : t('add_user_desc')}
                   </DialogDescription>
                 </div>
              </div>
@@ -318,7 +318,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                                {allDepts.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
                                  <button key={dept.id} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
-                                   {isRtl ? d.nameAr : d.nameEn}
+                                   {isRtl ? dept.nameAr : dept.nameEn}
                                  </button>
                                ))}
                                {allDepts.length === 0 && (
