@@ -307,18 +307,25 @@ export default function NewComplaint() {
       <div className="space-y-6">
         <div className="bg-card/80 backdrop-blur-md p-5 rounded-2xl border border-primary/5 space-y-6 shadow-sm">
           <div className="p-3 bg-primary/5 rounded-xl flex items-center gap-4 border border-primary/10">
-            <Avatar className="w-12 h-12 rounded-xl border-2 border-background shadow-md">
-              <AvatarImage src={userProfile?.photoURL} className="object-cover" />
-              <AvatarFallback className="bg-premium-gradient text-white text-base font-black">
-                {userProfile?.name?.charAt(0) || <User className="w-6 h-6" />}
-              </AvatarFallback>
-            </Avatar>
+            <div className="relative">
+              <Avatar className="w-12 h-12 rounded-xl border-2 border-background shadow-md">
+                <AvatarImage src={userProfile?.photoURL} className="object-cover" />
+                <AvatarFallback className="bg-premium-gradient text-white text-base font-black">
+                  {userProfile?.name?.charAt(0) || <User className="w-6 h-6" />}
+                </AvatarFallback>
+              </Avatar>
+              {userProfile?.verified && (
+                <div className={cn(
+                  "absolute -bottom-1 p-0.5 bg-blue-500 rounded-md shadow-lg z-20 border-2 border-background",
+                  isRtl ? "-left-1" : "-right-1"
+                )}>
+                  <ShieldCheck className="w-2.5 h-2.5 text-white" />
+                </div>
+              )}
+            </div>
             <div className={cn("flex flex-col flex-1 min-w-0 gap-0.5", isRtl ? "text-right" : "text-left")}>
               <div className={cn("flex items-center gap-1.5", isRtl ? "flex-row" : "flex-row-reverse justify-end")}>
                 <span className="text-[14px] font-black text-foreground truncate">{userProfile?.name || '...'}</span>
-                {userProfile?.verified && (
-                  <ShieldCheck className="w-4 h-4 text-blue-500 fill-blue-500/10 shadow-sm" />
-                )}
               </div>
               <span className="text-[11px] font-bold text-muted-foreground opacity-80" dir="ltr">{userProfile?.phone || '...'}</span>
             </div>

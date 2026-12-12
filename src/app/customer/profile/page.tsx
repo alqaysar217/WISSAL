@@ -110,12 +110,22 @@ export default function Profile() {
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-md -translate-y-1/2 translate-x-1/2 blur-2xl" />
           
           <div className="relative z-10 shrink-0">
-            <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
-              <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
-              <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
-                {userProfile?.name?.charAt(0) || <User className="w-9 h-9" />}
-              </AvatarFallback>
-            </Avatar>
+            <div className="relative">
+              <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
+                <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
+                <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
+                  {userProfile?.name?.charAt(0) || <User className="w-9 h-9" />}
+                </AvatarFallback>
+              </Avatar>
+              {userProfile?.verified && (
+                <div className={cn(
+                  "absolute -bottom-1.5 p-1 bg-blue-500 rounded-md shadow-lg z-20 border-2 border-[#122244]",
+                  isRtl ? "-left-1.5" : "-right-1.5"
+                )}>
+                  <ShieldCheck className="w-3.5 h-3.5 text-white shadow-sm" />
+                </div>
+              )}
+            </div>
           </div>
 
           <div className={cn("relative z-10 flex flex-col gap-2 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
@@ -126,9 +136,6 @@ export default function Profile() {
                     <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
                         {userProfile?.name || t('home')}
                     </h2>
-                    {userProfile?.verified && (
-                      <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0 shadow-xl fill-blue-400/20" />
-                    )}
                   </div>
               </div>
               <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
