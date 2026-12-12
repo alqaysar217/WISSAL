@@ -29,7 +29,7 @@ export async function generateSequentialReference(db: Firestore): Promise<string
     const result = await runTransaction(db, async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
-      if (counterDoc.exists()) {
+      if (counterDoc.exists) {
         const data = counterDoc.data();
         if (data.lastYear === currentYear) {
           count = (data.complaintsCount || 0) + 1;
@@ -77,6 +77,7 @@ export function sendNotification(
 
 /**
  * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
+ * تم التحديث لحفظ ملكية خدمة العملاء (lastCsOwner) وإعادتها تلقائياً عند الرجوع للقسم.
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -95,14 +96,32 @@ export async function transferToDeptTransaction(
       if (!snap.exists()) return;
 
       const data = snap.data();
+      const isFromCS = actor.department === 'customer_service';
+      const isToCS = targetDeptId === 'customer_service';
 
-      transaction.update(complaintRef, {
+      const updateData: any = {
         status: 'TRANSFERRED',
         assignedDepartment: targetDeptId,
-        assignedTo: null, 
         involvedStaff: arrayUnion(actor.uid),
         updatedAt: serverTimestamp()
-      });
+      };
+
+      // 1. إذا كان الموظف المحول من خدمة العملاء، نحفظ هويته كمالك أصلي
+      if (isFromCS) {
+        updateData.lastCsOwnerId = actor.uid;
+        updateData.lastCsOwnerName = actor.name;
+        updateData.assignedTo = null; // القسم الفني يجب أن يستلمها
+      } else {
+        // 2. إذا كان بلاغاً عائداً لخدمة العملاء، نعيده تلقائياً للمالك السابق
+        if (isToCS && data.lastCsOwnerId) {
+          updateData.assignedTo = data.lastCsOwnerId;
+          updateData.status = 'IN_PROGRESS'; // يعود بحالة العمل النشط للموظف السابق
+        } else {
+          updateData.assignedTo = null;
+        }
+      }
+
+      transaction.update(complaintRef, updateData);
 
       transaction.set(eventRef, {
         type: 'TRANSFER',
@@ -115,9 +134,11 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
+      // إرسال التنبيه للقسم أو الموظف المستلم فقط (STAFF)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
-        targetDepartment: targetDeptId,
+        userId: updateData.assignedTo || null,
+        targetDepartment: updateData.assignedTo ? null : targetDeptId,
         recipientType: 'STAFF',
         flow: 'INTERNAL_DEPT',
         titleAr: `بلاغ وارد جديد: ${data.referenceNumber}`,
@@ -178,6 +199,7 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
+      // إرسال إشعار للعميل فقط عند أول استلام للبلاغ من الحالة "جديد"
       if (isCS && isNewTicket) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
@@ -194,6 +216,7 @@ export async function takeOwnershipTransaction(
           createdAt: serverTimestamp()
         });
       } else if (!isCS) {
+        // تنبيه لخدمة العملاء بأن الفني استلم المهمة
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',

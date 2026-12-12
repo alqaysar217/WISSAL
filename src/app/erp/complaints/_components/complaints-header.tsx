@@ -63,7 +63,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [processingImages, setProcessingImages] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
   const [customerName, setCustomerName] = useState('');
@@ -156,18 +156,16 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         updatedAt: serverTimestamp(),
       };
 
-      const complaintRefPromise = addDoc(collection(firestore, 'complaints'), complaintData);
+      const ref = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      const ref = await complaintRefPromise;
-      
-      // توثيق الحدث الأول: الرفع
+      // توثيق الحدث الأول: الرفع مع إظهار اسم المنشئ (الموظف)
       await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
         actorName: actorName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `تم تأسيس البلاغ يدوياً في النظام برقم مرجعي: ${refNumber}`,
-        descriptionEn: `Complaint manually raised with Ref: ${refNumber}`,
+        descriptionAr: `قام الموظف ${actorName} بتأسيس البلاغ يدوياً برقم مرجعي: ${refNumber}`,
+        descriptionEn: `Staff ${actorName} manually raised complaint with Ref: ${refNumber}`,
         createdAt: serverTimestamp(),
       });
 
@@ -189,8 +187,8 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         recipientType: 'STAFF',
         titleAr: `بلاغ وارد جديد: ${refNumber}`,
         titleEn: `New Incoming Ticket: ${refNumber}`,
-        bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم، الحالة: جديد.`,
-        bodyEn: `Staff registered and routed a new ticket to your department, Status: NEW.`,
+        bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم.`,
+        bodyEn: `Staff registered and routed a new ticket to your department.`,
         type: 'TRANSFER',
         complaintId: ref.id,
         isRead: false,
@@ -202,7 +200,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       toast({
         variant: "success",
         title: isRtl ? 'تم الرفع والتحويل' : 'Raised & Routed',
-        description: isRtl ? `الرقم المرجعي: ${refNumber} (جديد للقسم)` : `Ref: ${refNumber} (NEW for Dept)`
+        description: isRtl ? `الرقم المرجعي: ${refNumber}` : `Ref: ${refNumber}`
       });
     } catch (err) {
       console.error("Save Error:", err);

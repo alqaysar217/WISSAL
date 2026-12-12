@@ -7,7 +7,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * تم تحديثه ليدعم recipientType: 'STAFF' لضمان دقة عداد التنبيهات في لوحة التحكم.
+ * تم تحديثه ليظهر اسم العميل بوضوح في سجل الأحداث عند الإنشاء.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -53,14 +53,15 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       return generatedRef;
     });
 
-    // تسجيل حدث التأسيس الرسمي في التايم لاين
+    // تسجيل حدث التأسيس الرسمي في التايم لاين مع إظهار اسم العميل
+    const customerName = data.customerName || 'عميل وصال';
     await snapshot.ref.collection("events").add({
       type: 'CREATE',
-      actorId: 'system',
-      actorName: 'نظام وصال',
-      actorType: 'SYSTEM',
-      descriptionAr: `تم تسجيل البلاغ رسمياً بالرقم المرجعي: ${officialRefNumber} وتحويله لمركز خدمة العملاء للمراجعة.`,
-      descriptionEn: `Ticket registered officially with Ref: ${officialRefNumber}.`,
+      actorId: data.customerId || 'customer',
+      actorName: customerName,
+      actorType: 'CUSTOMER',
+      descriptionAr: `تم استلام بلاغ جديد من العميل: ${customerName} برقم مرجعي: ${officialRefNumber}`,
+      descriptionEn: `New complaint received from: ${customerName} with Ref: ${officialRefNumber}`,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
@@ -70,8 +71,8 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       recipientType: 'STAFF',
       titleAr: `بلاغ وارد جديد: ${officialRefNumber}`,
       titleEn: `New Incoming Ticket: ${officialRefNumber}`,
-      bodyAr: `تم استلام بلاغ جديد من العميل ${data.customerName || '...'} بانتظار الفرز والمعالجة.`,
-      bodyEn: `New ticket received from ${data.customerName || '...'} pending review.`,
+      bodyAr: `تم استلام بلاغ جديد من العميل ${customerName} بانتظار الفرز والمعالجة.`,
+      bodyEn: `New ticket received from ${customerName} pending review.`,
       type: 'TRANSFER',
       complaintId: complaintId,
       isRead: false,

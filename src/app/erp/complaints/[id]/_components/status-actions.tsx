@@ -146,7 +146,7 @@ export function StatusActions({
       </div>
 
       <div className="flex items-center gap-2">
-        {/* زر الاستلام يظهر لموظفي القسم الذي يملك البلاغ حالياً فقط */}
+        {/* زر الاستلام يظهر فقط إذا كان البلاغ غير مسند لأي موظف حالياً */}
         {isUnassigned && !isSolved && (
           <Button 
             onClick={() => handleAction(onTakeOwnership)} 

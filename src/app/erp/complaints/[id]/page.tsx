@@ -51,10 +51,9 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
   
   const isUnassigned = useMemo(() => {
-    if (complaint?.assignedTo) return false;
-    const currentAssignedDept = complaint?.assignedDepartment || 'customer_service';
-    return currentAssignedDept === userDept;
-  }, [complaint, userDept]);
+    // البلاغ يعتبر "غير مسند" فقط إذا لم يكن هناك assignedTo إطلاقاً
+    return !complaint?.assignedTo;
+  }, [complaint]);
 
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
@@ -90,7 +89,10 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     
     setIsActionProcessing(true);
     try {
-      if (isUnassigned) await handleTakeOwnership();
+      // إذا كان البلاغ في قسم الموظف الحالي ولكنه لم يستلمه بعد، نقوم بالاستلام التلقائي
+      if (isUnassigned && normalizeDept(complaint.assignedDepartment || '') === userDept) {
+        await handleTakeOwnership();
+      }
 
       await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), {
         channel,
