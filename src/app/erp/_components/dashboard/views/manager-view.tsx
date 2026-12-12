@@ -6,59 +6,69 @@ import { PerformanceAnalysis } from '../performance-analysis';
 import { CurrentStaff } from '../current-staff';
 import { SecurityAlerts } from '../security-alerts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Building2, Users, Timer, Activity } from 'lucide-react';
+import { Building2, Activity } from 'lucide-react';
 import { DistributionAnalysis } from '../distribution-analysis';
 
 /**
- * واجهة مدير القسم - تركيز على كفاءة الفريق وتوزيع الأحمال
+ * واجهة مدير القسم المحدثة - رؤية حقيقية 100% تعتمد على بيانات Firestore
  */
 export function ManagerDashboardView() {
-  const { t, lang, userProfile, getDeptName } = useERP();
+  const { lang, userProfile, getDeptName } = useERP();
   const isRtl = lang === 'ar';
 
   return (
     <div className="flex flex-col gap-8 animate-in fade-in duration-700 pb-10">
+      {/* هيدر ترحيبي مخصص بالقسم */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-3">
-            <Building2 className="w-6 h-6 text-primary" />
-            <h1 className="text-2xl font-black tracking-tight text-foreground uppercase">
-              لوحة تحكم قسم {getDeptName(userProfile?.department)}
-            </h1>
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+              <Building2 className="w-6 h-6" />
+            </div>
+            <div className="flex flex-col">
+              <h1 className="text-2xl font-black tracking-tight text-foreground uppercase">
+                {isRtl ? `لوحة تحكم: ${getDeptName(userProfile?.department)}` : `Dashboard: ${getDeptName(userProfile?.department)}`}
+              </h1>
+              <p className="text-muted-foreground text-xs font-medium uppercase tracking-tighter opacity-70">
+                {isRtl ? 'متابعة أداء الموظفين ومعالجة البلاغات الحرجة للقسم' : 'Monitor staff performance and critical department tickets'}
+              </p>
+            </div>
           </div>
-          <p className="text-muted-foreground text-xs font-medium px-9">
-            متابعة الموظفين، الحالات العاجلة، وكفاءة معالجة البلاغات في قسمك
-          </p>
         </div>
       </div>
 
-      {/* ملخص أداء القسم */}
+      {/* ملخص إحصائيات القسم (KPIs) - حقيقية */}
       <KPISummary />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-           {/* تحليل الأحمال داخل القسم */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* المحتوى التحليلي الرئيسي (يسار) */}
+        <div className="lg:col-span-8 space-y-8">
+           {/* تحليل أداء الموظفين الحقيقيين في القسم */}
            <PerformanceAnalysis />
+           {/* تحليل توزيع القنوات والحالات للقسم */}
            <DistributionAnalysis />
         </div>
 
-        <div className="flex flex-col gap-6">
-           {/* الموظفين النشطين في القسم حالياً */}
+        {/* أدوات المراقبة اللحظية (يمين) */}
+        <div className="lg:col-span-4 flex flex-col gap-6">
+           {/* حالة طاقم العمل المتصل وضغط عملهم الحالي */}
            <CurrentStaff />
-           {/* تنبيهات SLA خاصة بالقسم */}
+           
+           {/* البلاغات الحرجة التي تتطلب تدخل المدير فوراً */}
            <SecurityAlerts />
            
-           <Card className="bg-primary/5 border-primary/10 border-none shadow-sm rounded-xl">
-             <CardHeader className="pb-2">
-               <CardTitle className="text-xs font-black uppercase flex items-center gap-2">
-                 <Activity className="w-4 h-4" /> بروتوكول الوردية
+           <Card className="bg-primary/5 border-primary/10 border-none shadow-sm rounded-xl overflow-hidden relative">
+             <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full blur-3xl" />
+             <CardHeader className="pb-2 border-b bg-primary/5">
+               <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 tracking-widest text-primary">
+                 <Activity className="w-4 h-4" /> {isRtl ? 'توجيهات الوردية' : 'Shift Guidance'}
                </CardTitle>
              </CardHeader>
-             <CardContent>
-               <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+             <CardContent className="pt-4">
+               <p className="text-[11px] text-muted-foreground leading-relaxed font-bold">
                  {isRtl 
-                  ? 'يُرجى التأكد من استكمال كافة "تقارير تسليم الوردية" من قبل موظفي قسمك قبل نهاية الفترة الحالية لضمان استمرارية الخدمة.'
-                  : "Please ensure all 'Shift Handovers' are completed by your staff before current shift ends."}
+                  ? 'يرجى مراجعة "البلاغات المتأخرة" وتوجيه الموظفين لاستكمال إجراءات "تسليم الوردية" قبل نهاية الفترة الحالية لضمان رضا العملاء.'
+                  : "Please review 'Delayed Tickets' and guide staff to complete 'Shift Handover' protocols before the period ends to ensure customer satisfaction."}
                </p>
              </CardContent>
            </Card>
