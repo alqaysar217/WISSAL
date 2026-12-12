@@ -111,37 +111,27 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار (Anti-Spam) - منع رفع نفس البلاغ خلال وقت قصير
+      // 1. فحص السبام (Anti-Spam Refined)
+      // السماح بالرفع، ولكن إذا تجاوز 5 بلاغات "نشطة" يطلب الانتظار 30 ثانية
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
-        orderBy('createdAt', 'desc'),
-        limit(1)
+        where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED']),
+        orderBy('createdAt', 'desc')
       );
       
       const snap = await getDocs(q);
-      if (!snap.empty) {
+      if (snap.size >= 5) {
         const last = snap.docs[0].data();
         const lastTime = last.createdAt?.toMillis() || 0;
         const now = Date.now();
-        const diffMinutes = (now - lastTime) / 60000;
+        const diffSeconds = (now - lastTime) / 1000;
 
-        // إذا كان نفس الوصف تماماً، أو إذا كان يرفع بلاغاً جديداً في أقل من دقيقة
-        if (last.description === description.trim() && last.status !== 'CANCELLED') {
+        if (diffSeconds < 30) {
           toast({ 
             variant: "destructive", 
-            title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى انتظار رد الفريق المختص." : "You already sent this complaint." 
-          });
-          setIsSubmitting(false);
-          return;
-        }
-        
-        if (diffMinutes < 1) {
-          toast({ 
-            variant: "destructive", 
-            title: isRtl ? "محاولة سريعة جداً" : "Slow Down", 
-            description: isRtl ? "يرجى الانتظار دقيقة واحدة بين كل بلاغ والآخر." : "Please wait a minute before sending another ticket." 
+            title: isRtl ? "هدئ من سرعتك" : "Slow Down", 
+            description: isRtl ? "لديك بلاغات كثيرة قيد المعالجة. يرجى الانتظار 30 ثانية قبل رفع بلاغ جديد." : "You have many active reports. Please wait 30 seconds." 
           });
           setIsSubmitting(false);
           return;
@@ -211,7 +201,7 @@ export default function NewComplaint() {
         complaintId: cid
       });
 
-      // 6. رد وصال الذكي الفوري (وضع الفرز TRIAGE)
+      // 6. رد وصال الذكي الفوري (وضع الفرز TRIAGE) مع معالجة فشل المحرك
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -219,14 +209,22 @@ export default function NewComplaint() {
         bankContext: bankContext
       });
 
-      if (aiResponse.response) {
+      let finalAiText = aiResponse.response;
+      // إذا فشل الرد أو عاد بنص تقني، نستخدم الرد الرسمي الموحد
+      if (!finalAiText || finalAiText.includes('إعادة المحاولة') || finalAiText.includes('مشكلة تقنية')) {
+        finalAiText = isRtl 
+          ? "شكراً لتواصلكم مع خدمة العملاء في بنك بن دول الإسلامي. لقد تم استلام بلاغكم، ويقوم موظفونا الآن بمراجعته بعناية فائقة لضمان أمنكم وحقوقكم، وسيتم الرد عليكم في أقرب وقت ممكن عبر هذا التايم لاين."
+          : "Thank you for contacting Bin Dowal Islamic Bank. Your report has been received, and our specialized team is reviewing it to ensure your rights. We will respond soon.";
+      }
+
+      if (finalAiText) {
         // إضافة الرد في المحادثة
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
           channel: 'CUSTOMER',
           actorId: 'wissal-ai',
           actorName: 'وصال الذكي',
           actorType: 'AI',
-          text: aiResponse.response,
+          text: finalAiText,
           createdAt: serverTimestamp(),
         });
 
@@ -237,8 +235,8 @@ export default function NewComplaint() {
           flow: 'CUSTOMER_CS',
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
           titleEn: `Wissal AI: Instant Reply`,
-          bodyAr: aiResponse.response.substring(0, 100) + '...',
-          bodyEn: aiResponse.response.substring(0, 100) + '...',
+          bodyAr: finalAiText.substring(0, 100) + '...',
+          bodyEn: finalAiText.substring(0, 100) + '...',
           type: 'MESSAGE',
           complaintId: cid
         });
@@ -327,7 +325,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
