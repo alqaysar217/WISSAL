@@ -17,7 +17,8 @@ import {
   User as UserIcon,
   ShieldCheck,
   XCircle,
-  Building2
+  Building2,
+  AlertTriangle
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -91,7 +92,9 @@ export function StatusActions({
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [staffSearch, setStaffSearch] = useState('');
 
-  // Fetch staff for handover when modal opens
+  // تحديد هل المستخدم ينتمي لخدمة العملاء (الجهة التي تملك صلاحية الحل النهائي)
+  const isCS = userProfile?.department === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper;
+
   useEffect(() => {
     if (isHandoverOpen && firestore && userProfile?.department) {
       const fetchStaff = async () => {
@@ -143,6 +146,7 @@ export function StatusActions({
       </div>
 
       <div className="flex items-center gap-2">
+        {/* زر الاستلام يظهر لموظفي القسم الذي يملك البلاغ حالياً فقط */}
         {isUnassigned && !isSolved && (
           <Button 
             onClick={() => handleAction(onTakeOwnership)} 
@@ -150,7 +154,7 @@ export function StatusActions({
             className="h-8 bg-blue-600 hover:bg-blue-700 text-white font-black text-[10px] rounded-lg gap-1.5 px-4 shadow-sm active:scale-95 transition-all"
           >
             {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-            {isRtl ? 'استلام المهمة' : 'Take Ownership'}
+            {isRtl ? 'استلام ملف البلاغ' : 'Take Ownership'}
           </Button>
         )}
         
@@ -158,17 +162,27 @@ export function StatusActions({
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-md hover:bg-muted"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-60 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
+          <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
              {(isOwner || userProfile?.isDeveloper) && !isSolved ? (
                <>
-                <DropdownMenuItem onClick={() => setIsSolveConfirmOpen(true)} className="gap-2 text-green-600 text-[11px] py-3 rounded-lg hover:bg-green-50 cursor-pointer">
-                    <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
-                </DropdownMenuItem>
+                {/* صلاحية الحل محصورة بمركز خدمة العملاء فقط */}
+                {isCS ? (
+                  <DropdownMenuItem onClick={() => setIsSolveConfirmOpen(true)} className="gap-2 text-green-600 text-[11px] py-3 rounded-lg hover:bg-green-50 cursor-pointer">
+                      <CheckCircle2 className="w-4 h-4" /> {t('status_solved')}
+                  </DropdownMenuItem>
+                ) : (
+                  <div className="p-3 text-[9px] text-orange-600 bg-orange-50 rounded-md mb-1 flex items-start gap-2">
+                     <AlertTriangle className="w-4 h-4 shrink-0" />
+                     {isRtl ? 'القسم الفني: يرجى كتابة الرد في المداولات لتحويله للعميل عبر خدمة العملاء.' : 'Tech Dept: Please reply in Room for CS to update Client.'}
+                  </div>
+                )}
+
                 <DropdownMenuItem onClick={() => setIsTransferOpen(true)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                    <ArrowRightLeft className="w-4 h-4 text-blue-500" /> {isRtl ? 'تحويل لقسم فني' : 'Transfer to Dept'}
+                    <ArrowRightLeft className="w-4 h-4 text-blue-500" /> {isRtl ? 'تحويل للقسم المختص' : 'Transfer to Dept'}
                 </DropdownMenuItem>
+                
                 <DropdownMenuItem onClick={() => setIsHandoverOpen(true)} className="gap-2 text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                    <UserPlus className="w-4 h-4 text-orange-500" /> {isRtl ? 'تسليم وردية' : 'Handover Task'}
+                    <UserPlus className="w-4 h-4 text-orange-500" /> {isRtl ? 'تسليم وردية (زميل)' : 'Handover Task'}
                 </DropdownMenuItem>
                </>
              ) : isSolved ? (
@@ -182,7 +196,7 @@ export function StatusActions({
              )}
              <div className="h-px bg-muted my-1" />
              <DropdownMenuItem onClick={() => setIsArchiveConfirmOpen(true)} className="gap-2 text-primary text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                <Archive className="w-4 h-4" /> {isRtl ? 'نقل للأرشيف' : 'Archive'}
+                <Archive className="w-4 h-4" /> {isRtl ? 'نقل للأرشيف الإداري' : 'Archive'}
              </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -209,7 +223,6 @@ export function StatusActions({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Transfer Dialog */}
       <Dialog open={isTransferOpen} onOpenChange={setIsTransferOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white">
@@ -223,7 +236,7 @@ export function StatusActions({
                       <SelectValue placeholder={t('select_dept')} />
                    </SelectTrigger>
                    <SelectContent className="font-bold">
-                      {allDepts.filter(d => d.id !== userProfile?.department).map(dept => (
+                      {allDepts.filter(d => d.id !== (complaint.assignedDepartment || userProfile?.department)).map(dept => (
                         <SelectItem key={dept.id} value={dept.id}>{isRtl ? dept.nameAr : dept.nameEn}</SelectItem>
                       ))}
                    </SelectContent>
@@ -239,7 +252,6 @@ export function StatusActions({
         </DialogContent>
       </Dialog>
 
-      {/* Handover Dialog */}
       <Dialog open={isHandoverOpen} onOpenChange={setIsHandoverOpen}>
         <DialogContent className="max-w-md rounded-2xl bg-card border-none shadow-2xl p-0 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="bg-premium-gradient p-6 text-white">

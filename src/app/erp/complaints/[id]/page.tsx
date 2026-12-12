@@ -45,12 +45,18 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   // 2. Permissions & Business Logic
   const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
+  
+  // هل الموظف هو المالك الحالي؟
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
-  const isUnassigned = useMemo(() => !complaint?.assignedTo, [complaint]);
+  
+  // هل البلاغ في عهدة القسم الحالي ولكن لم يستلمه أحد بعد؟
+  const isUnassigned = useMemo(() => !complaint?.assignedTo && complaint?.assignedDepartment === userDept, [complaint, userDept]);
+  
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
-  const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT' || !!userProfile?.isDeveloper, [userDept, userProfile]);
-  const canSeeCustomerChat = useMemo(() => isCS || isOwner, [isCS, isOwner]);
+  // صلاحية رؤية قناة العميل محصورة بمركز خدمة العملاء أو المالك (في حال كان من خدمة العملاء)
+  const isCS = useMemo(() => userDept === 'customer_service' || userProfile?.role === 'ADMIN' || !!userProfile?.isDeveloper, [userDept, userProfile]);
+  const canSeeCustomerChat = useMemo(() => isCS, [isCS]);
 
   // 3. Action Handlers
   const handleTakeOwnership = async () => {
@@ -67,7 +73,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     if (!firestore || !userProfile) return;
     const targetDeptName = allRealDepts.find(d => d.id === deptId)?.nameAr || deptId;
     
-    // استخدام المعاملة الجديدة التي تضمن تغيير القسم المالك assignedDepartment
     await transferToDeptTransaction(
       firestore, 
       complaintId, 
@@ -97,6 +102,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
     
     setIsActionProcessing(true);
     try {
+      // إذا لم يكن هناك مالك، يتم الاستلام تلقائياً عند أول رد (للمصرح لهم فقط)
       if (isUnassigned) await handleTakeOwnership();
 
       await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), {
@@ -122,13 +128,14 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           complaintId
         });
       } else {
+        // إذا أرسل القسم الفني رداً، نُرسل تنبيهاً لمركز خدمة العملاء
+        const isFromTech = userDept !== 'customer_service';
         sendNotification(firestore, {
-          userId: (complaint.assignedDepartment === userDept) ? null : complaint.assignedTo,
-          targetDepartment: complaint.assignedDepartment,
+          targetDepartment: isFromTech ? 'customer_service' : complaint.assignedDepartment,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
-          titleAr: `ملاحظة فنية: ${complaint.referenceNumber}`,
-          titleEn: `Tech Note: ${complaint.referenceNumber}`,
+          titleAr: `ملاحظة فنية من ${getDeptName(userDept)}: ${complaint.referenceNumber}`,
+          titleEn: `Tech Note from ${userDept}: ${complaint.referenceNumber}`,
           bodyAr: text.substring(0, 100),
           bodyEn: text.substring(0, 100),
           type: 'MESSAGE',
@@ -163,7 +170,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-        {/* Sidebar comes first in DOM for RTL correct right-side positioning */}
         <ComplaintSidebar 
           complaint={complaint}
           customerProfile={customerProfile}
@@ -186,4 +192,9 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       </div>
     </div>
   );
+}
+
+function getDeptName(id: string) {
+    if (id === 'customer_service') return 'خدمة العملاء';
+    return id;
 }

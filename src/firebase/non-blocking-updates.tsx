@@ -77,7 +77,6 @@ export function sendNotification(
 
 /**
  * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
- * تضمن هذه المعاملة تحديث القسم المالك لكي يظهر البلاغ في قائمة القسم المستلم فوراً.
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -101,7 +100,7 @@ export async function transferToDeptTransaction(
       transaction.update(complaintRef, {
         status: 'TRANSFERRED',
         assignedDepartment: targetDeptId,
-        assignedTo: null, // تحرير الملكية ليتمكن موظفو القسم الجديد من استلامها
+        assignedTo: null, 
         involvedStaff: arrayUnion(actor.uid),
         updatedAt: serverTimestamp()
       });
@@ -158,7 +157,7 @@ export async function transferToDeptTransaction(
 }
 
 /**
- * تنفيذ عملية استلام البلاغ كمعاملة ذرية مع إشعار العميل والتحول لخاص
+ * تنفيذ عملية استلام البلاغ كمعاملة ذرية
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -186,18 +185,18 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث
+      // 2. تسجيل الحدث مع ذكر القسم
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
         actorName: userName,
         actorType: 'EMPLOYEE',
-        descriptionAr: `قام الموظف ${userName} باستلام البلاغ للمباشرة في العمل عليه`,
-        descriptionEn: `${userName} took ownership for processing`,
+        descriptionAr: `قام الموظف ${userName} باستلام ملف البلاغ وبدأ العمل عليه`,
+        descriptionEn: `${userName} took ownership of the ticket for processing`,
         createdAt: serverTimestamp(),
       });
 
-      // 3. إشعار العميل
+      // 3. إشعار العميل (بشكل غير مباشر عبر تغيير الحالة)
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: data.customerId,
@@ -205,8 +204,8 @@ export async function takeOwnershipTransaction(
         flow: 'CUSTOMER_CS',
         titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
         titleEn: `Update on your ticket: ${data.referenceNumber}`,
-        bodyAr: `بدأ الموظف ${userName} بمراجعة بلاغك الآن.`,
-        bodyEn: `Staff ${userName} started reviewing your ticket.`,
+        bodyAr: `بدأ الموظف المختص بمراجعة بلاغك الآن لضمان معالجة دقيقة.`,
+        bodyEn: `A specialized staff started reviewing your ticket for accurate processing.`,
         type: 'STATUS',
         complaintId: complaintId,
         isRead: false,
