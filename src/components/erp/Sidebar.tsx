@@ -32,7 +32,6 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
-import { signOut } from 'firebase/auth';
 import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp, or, and } from 'firebase/firestore';
 import { logAuditAction } from '@/firebase/non-blocking-updates';
 import {
@@ -105,7 +104,7 @@ export function Sidebar() {
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // استعلام التنبيهات الموحد
+  // استعلام التنبيهات الموحد: يضمن عدم ظهور التنبيهات التي لا تخص الموظف أو التي قام بها بنفسه
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
@@ -113,10 +112,7 @@ export function Sidebar() {
     const staffConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    if (isControlCenter) {
-      return query(base, and(staffConstraint, unreadConstraint));
-    }
-    
+    // حتى بالنسبة للمدراء، نظهر فقط ما يخص قسمهم لتقليل الضجيج في القائمة الجانبية
     return query(base, and(
       staffConstraint, 
       unreadConstraint,
@@ -125,7 +121,7 @@ export function Sidebar() {
         where('targetDepartment', '==', userDept)
       )
     ));
-  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile, isControlCenter]);
+  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
 
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);
 
@@ -178,7 +174,6 @@ export function Sidebar() {
           permissionId: 'all_complaints',
           subItems: [
             { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints', badge: newComplaintsCount },
-            // حظر ظهور الأرشيف للأقسام الفنية
             ...(isControlCenter ? [{ icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' }] : []),
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
             { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications', badge: unreadNotifsCount },

@@ -7,7 +7,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يتولى فقط المهام التي تحتاج صلاحيات إدارية مثل توليد الأرقام المرجعية المتسلسلة.
+ * يتولى توليد الأرقام المرجعية الرسمية دون التدخل في ملكية الأقسام المحددة يدوياً.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -24,8 +24,8 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     const currentYear = new Date().getFullYear();
     const counterRef = db.doc("settings/counters");
 
-    // الخطوة 1: توليد الرقم المرجعي الرسمي (Atomic Transaction)
-    const officialRefNumber = await db.runTransaction(async (transaction) => {
+    // توليد الرقم المرجعي الرسمي (Atomic Transaction)
+    await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
 
@@ -44,17 +44,14 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
+      // تحديث الرقم فقط والحفاظ على القسم الذي حدده الموظف في الواجهة
       transaction.update(snapshot.ref, {
         referenceNumber: generatedRef,
-        assignedDepartment: 'customer_service',
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
       return generatedRef;
     });
-
-    // ملاحظة: تم نقل تسجيل حدث التأسيس (CREATE) إلى جهة العميل والموظف مباشرة
-    // لضمان السرعة والدقة في تحديد "هوية المنشئ" فور الإرسال.
 
   } catch (error) {
     console.error("Critical Failure in Cloud Function:", error);

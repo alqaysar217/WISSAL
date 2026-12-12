@@ -53,7 +53,6 @@ export default function StaffNotificationsPage() {
 
   const canUpdateGlobal = hasPermission('staff_notifications', 'u');
   
-  // تحديد هل الموظف هو من "مركز التحكم" (CS أو إدارة) أم قسم مختص
   const isControlCenter = useMemo(() => {
     if (!userProfile) return false;
     const dept = normalizeDept(userProfile.department || '');
@@ -75,10 +74,11 @@ export default function StaffNotificationsPage() {
     
     const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
 
-    if (isControlCenter) {
-      return query(base, staffRecipientConstraint, orderBy('createdAt', 'desc'));
-    }
-    
+    /**
+     * بروتوكول الهدوء في قائمة التنبيهات:
+     * الموظف لا يرى إلا التنبيهات التي مصدرها أشخاص آخرون أو النظام،
+     * والموجهة له شخصياً أو لقسمه.
+     */
     return query(base, and(
       staffRecipientConstraint,
       or(
@@ -86,7 +86,7 @@ export default function StaffNotificationsPage() {
         where('targetDepartment', '==', dept)
       )
     ), orderBy('createdAt', 'desc'));
-  }, [firestore, user?.uid, userProfile, normalizeDept, isControlCenter]);
+  }, [firestore, user?.uid, userProfile, normalizeDept]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
@@ -95,10 +95,10 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
-        // للأقسام المختصة، نقوم بتصفية التنبيهات لتشمل فقط ما يخصهم برمجياً
         if (!isControlCenter && n.flow === 'CUSTOMER_CS' && n.type !== 'TRANSFER') return false;
-        
         if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
+        
+        // تصفية أمان إضافية لضمان عدم تداخل التوجيه الشخصي
         if (n.userId && n.userId !== user?.uid) return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
@@ -215,7 +215,6 @@ export default function StaffNotificationsPage() {
         </div>
 
         <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-4 items-center">
-          {/* إظهار التبويبات فقط لموظفي خدمة العملاء والإدارة */}
           {isControlCenter && (
             <Tabs value={activeFlow} onValueChange={(v: any) => setActiveFlow(v)} className="w-full md:w-auto">
                <TabsList className="bg-muted/40 h-10 p-1">
@@ -294,8 +293,8 @@ export default function StaffNotificationsPage() {
                 <p className="font-black text-lg">{t('no_results_found')}</p>
                 <p className="text-[12px] text-muted-foreground px-20 leading-relaxed font-medium">
                   {isRtl 
-                    ? 'لا توجد تنبيهات جديدة مسجلة حالياً. البلاغات الجديدة والرسائل الموجهة لقسمك ستظهر هنا فور وصولها.' 
-                    : 'No new notifications recorded. New complaints and messages routed to your department will appear here.'}
+                    ? 'لا توجد تنبيهات جديدة موجهة إليك حالياً. الإشعارات والرسائل الموجهة لقسمك ستظهر هنا فور وصولها.' 
+                    : 'No new notifications directed to you. Alerts and messages routed to your department will appear here.'}
                 </p>
              </div>
           </div>

@@ -28,22 +28,21 @@ export function Header() {
 
   const userDept = normalizeDept(userProfile?.department || '');
 
-  // استعلام التنبيهات غير المقروءة الموحد (الخاصة + العامة للقسم)
+  // استعلام التنبيهات الموحد: يركز على ما يخص الموظف فعلياً ويستبعد الضجيج الإداري
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    const staffConstraint = where('recipientType', '==', 'STAFF');
+    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    // 1. الإدارة العليا والديفرلوبر يرون كل شيء
-    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
-      return query(base, and(staffConstraint, unreadConstraint));
-    }
-    
-    // 2. طاقم العمل يرى التنبيهات الموجهة له أو العامة لقسمه
+    /**
+     * منطق الهدوء: الموظف (حتى لو كان مديراً) يرى فقط:
+     * 1. التنبيهات الموجهة له شخصياً (userId == UID)
+     * 2. التنبيهات العامة الموجهة لقسمه (targetDepartment == Dept)
+     */
     return query(base, and(
-      staffConstraint, 
+      staffRecipientConstraint, 
       unreadConstraint,
       or(
         where('userId', '==', user.uid),
@@ -55,7 +54,6 @@ export function Header() {
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);
   const unreadCount = unreadNotifications?.length || 0;
 
-  // Fallback data
   const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
   const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';
   const displayDept = userProfile?.department ? getDeptName(userProfile.department) : '...';
