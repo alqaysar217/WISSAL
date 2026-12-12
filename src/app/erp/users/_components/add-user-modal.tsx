@@ -180,10 +180,18 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
       resetForm();
     } catch (err: any) {
       console.error("Operation Error:", err);
+      
+      let errorDesc = err.message;
+      if (err.code === 'auth/email-already-in-use') {
+        errorDesc = isRtl 
+          ? "عذراً، هذا البريد الإلكتروني مسجل بالفعل لموظف آخر في النظام." 
+          : "Sorry, this email is already registered to another staff member.";
+      }
+
       toast({ 
         variant: "destructive", 
-        title: isRtl ? "خطأ في العملية" : "Operation Error", 
-        description: err.message 
+        title: isRtl ? "فشل تنفيذ العملية" : "Operation Failed", 
+        description: errorDesc 
       });
     } finally {
       setIsSaving(false);
@@ -310,7 +318,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                              <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
                                {allDepts.filter(d => (isRtl ? d.nameAr : d.nameEn).toLowerCase().includes(deptSearch.toLowerCase())).map(dept => (
                                  <button key={dept.id} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-[11px] font-bold hover:bg-primary/5 transition-colors", selectedDept === dept.id ? "bg-primary/5 text-primary" : "text-foreground")} onClick={() => { setSelectedDept(dept.id); setIsDeptOpen(false); }}>
-                                   {isRtl ? dept.nameAr : dept.nameEn}
+                                   {isRtl ? d.nameAr : d.nameEn}
                                  </button>
                                ))}
                                {allDepts.length === 0 && (
