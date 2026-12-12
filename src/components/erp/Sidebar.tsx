@@ -26,7 +26,8 @@ import {
   Trash2,
   Zap,
   Eraser,
-  LayoutGrid
+  LayoutGrid,
+  Loader2
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
@@ -65,6 +66,7 @@ export function Sidebar() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -104,21 +106,21 @@ export function Sidebar() {
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // استعلام التنبيهات الموحد: يضمن عدم ظهور التنبيهات التي لا تخص الموظف أو التي قام بها بنفسه
+  // استعلام التنبيهات الموحد
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
+    const dept = normalizeDept(userProfile.department || '');
     
     const staffConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    // حتى بالنسبة للمدراء، نظهر فقط ما يخص قسمهم لتقليل الضجيج في القائمة الجانبية
     return query(base, and(
       staffConstraint, 
       unreadConstraint,
       or(
         where('userId', '==', user.uid),
-        where('targetDepartment', '==', userDept)
+        where('targetDepartment', '==', dept)
       )
     ));
   }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
@@ -131,29 +133,43 @@ export function Sidebar() {
   if (!mounted) return null;
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
     try {
-      if (auth && firestore && userProfile) {
+      if (auth && firestore && user) {
+        // 1. إغلاق الجلسة النشطة في سجلات الدخول
         const sessionsRef = collection(firestore, 'loginSessions');
         const q = query(
           sessionsRef, 
-          where('staffId', '==', userProfile.uid), 
+          where('staffId', '==', user.uid), 
           where('status', '==', 'active')
         );
-        const querySnapshot = await getDocs(q);
+        const querySnapshot = await getDocs(q).catch(() => null);
         
-        for (const sessionDoc of querySnapshot.docs) {
-          await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
-            logoutTime: serverTimestamp(),
-            status: 'completed'
-          });
+        if (querySnapshot) {
+          for (const sessionDoc of querySnapshot.docs) {
+            await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
+              logoutTime: serverTimestamp(),
+              status: 'completed'
+            }).catch(() => {});
+          }
         }
 
-        logAuditAction(firestore, { uid: userProfile.uid, name: userProfile.name }, 'تسجيل خروج آمن', 'LOGOUT', `User: ${userProfile.name}`, 'low');
+        // 2. توثيق الخروج في سجل الرقابة
+        if (userProfile) {
+          logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, 'تسجيل خروج آمن من النظام الإداري', 'LOGOUT', `User Session End`, 'low');
+        }
+
+        // 3. تسجيل الخروج الفعلي
         await signOut(auth);
       }
       router.push('/erp/login');
     } catch (error) {
+      console.error("Logout Error:", error);
       router.push('/erp/login');
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -347,9 +363,23 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button onClick={handleLogout} className={cn("w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold", isRtl ? "text-right" : "text-left")}>
-          <LogOut className={cn("w-4.5 h-4.5", isRtl && "rotate-180")} />
-          <span className="group-data-[collapsible=icon]:hidden">{t('logout')}</span>
+        <button 
+          onClick={handleLogout} 
+          disabled={isLoggingOut}
+          className={cn(
+            "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold", 
+            isRtl ? "text-right" : "text-left",
+            isLoggingOut && "opacity-50 cursor-not-allowed"
+          )}
+        >
+          {isLoggingOut ? (
+            <Loader2 className="w-4.5 h-4.5 animate-spin" />
+          ) : (
+            <LogOut className={cn("w-4.5 h-4.5", isRtl && "rotate-180")} />
+          )}
+          <span className="group-data-[collapsible=icon]:hidden">
+            {isLoggingOut ? (isRtl ? 'جاري الخروج...' : 'Signing out...') : t('logout')}
+          </span>
         </button>
       </SidebarFooter>
     </SidebarComponent>
