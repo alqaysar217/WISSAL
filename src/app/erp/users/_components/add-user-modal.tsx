@@ -12,7 +12,8 @@ import {
   Key,
   Loader2,
   X,
-  Edit
+  Edit,
+  Lock
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -36,7 +37,7 @@ import { PermissionTable } from './permission-table';
 // Firebase Imports
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
-import { doc, serverTimestamp, collection, query } from 'firebase/firestore';
+import { doc, serverTimestamp, collection } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
 import { useFirestore, useCollection, useMemoFirebase, setDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 
@@ -76,7 +77,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
   const [isRoleOpen, setIsRoleOpen] = useState(false);
 
   // Dynamic Departments from Firestore
-  const deptsQuery = useMemoFirebase(() => collection(firestore, 'departments'), [firestore]);
+  const deptsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'departments') : null, [firestore]);
   const { data: departments } = useCollection(deptsQuery);
 
   // Unified Departments Logic (System + Dynamic)
@@ -132,7 +133,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
 
     try {
       if (userToEdit) {
-        const userDocRef = doc(firestore, 'users', userToEdit.id);
+        const userDocRef = doc(firestore!, 'users', userToEdit.id);
         updateDocumentNonBlocking(userDocRef, {
           name,
           phone,
@@ -144,6 +145,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
         });
         
         toast({ 
+          variant: "success",
           title: isRtl ? "تم التحديث" : "Updated", 
           description: isRtl ? "تم تحديث بيانات الموظف بنجاح" : "Staff data updated successfully" 
         });
@@ -151,11 +153,29 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
         const secondaryApp = getApps().find(a => a.name === 'secondary-creation') || initializeApp(firebaseConfig, 'secondary-creation');
         const secondaryAuth = getAuth(secondaryApp);
         
-        const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        // محاولة إنشاء الحساب مع معالجة خطأ البريد المستخدم
+        let userCredential;
+        try {
+          userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        } catch (authErr: any) {
+          if (authErr.code === 'auth/email-already-in-use') {
+            toast({
+              variant: "destructive",
+              title: isRtl ? "البريد مستخدم" : "Email Already in Use",
+              description: isRtl 
+                ? "عذراً، هذا البريد الإلكتروني مسجل بالفعل لموظف آخر في النظام." 
+                : "This email is already registered to another staff member."
+            });
+            setIsSaving(false);
+            return;
+          }
+          throw authErr;
+        }
+
         const newUid = userCredential.user.uid;
         await signOut(secondaryAuth);
 
-        const userDocRef = doc(firestore, 'users', newUid);
+        const userDocRef = doc(firestore!, 'users', newUid);
         setDocumentNonBlocking(userDocRef, {
           uid: newUid,
           name,
@@ -171,6 +191,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
         }, { merge: true });
 
         toast({ 
+          variant: "success",
           title: isRtl ? "تم الإنشاء" : "Created", 
           description: isRtl ? "تم إنشاء حساب الموظف بنجاح" : "Staff account created successfully" 
         });
@@ -179,19 +200,11 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
       setIsOpen(false);
       resetForm();
     } catch (err: any) {
-      console.error("Operation Error:", err);
-      
-      let errorDesc = err.message;
-      if (err.code === 'auth/email-already-in-use') {
-        errorDesc = isRtl 
-          ? "عذراً، هذا البريد الإلكتروني مسجل بالفعل لموظف آخر في النظام." 
-          : "Sorry, this email is already registered to another staff member.";
-      }
-
+      console.error("Critical Operation Error:", err);
       toast({ 
         variant: "destructive", 
         title: isRtl ? "فشل تنفيذ العملية" : "Operation Failed", 
-        description: errorDesc 
+        description: err.message || (isRtl ? "حدث خطأ غير متوقع" : "An unexpected error occurred")
       });
     } finally {
       setIsSaving(false);
@@ -233,7 +246,7 @@ export function AddUserModal({ isOpen, setIsOpen, userToEdit }: AddUserModalProp
                     {userToEdit ? (isRtl ? 'تعديل بيانات الموظف' : 'Edit Employee') : t('add_user')}
                   </DialogTitle>
                   <DialogDescription className="text-white/70 font-medium">
-                    {userToEdit ? (isRtl ? 'تحديث معلومات وصاحيات الموظف الحالي في النظام' : 'Update info and permissions of existing staff') : t('add_user_desc')}
+                    {userToEdit ? (isRtl ? 'تحديث معلومات وصلاحيات الموظف الحالي في النظام' : 'Update info and permissions of existing staff') : t('add_user_desc')}
                   </DialogDescription>
                 </div>
              </div>
