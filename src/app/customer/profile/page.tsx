@@ -111,36 +111,37 @@ export default function Profile() {
           
           <div className="relative z-10 shrink-0">
             <div className="relative">
-              <Avatar className="w-20 h-20 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
+              {/* تصغير حجم الـ Avatar قليلاً للأناقة من w-20 إلى w-16 */}
+              <Avatar className="w-16 h-16 border-2 border-white/30 shadow-2xl rounded-md overflow-hidden bg-white/10">
                 <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
-                <AvatarFallback className="bg-white/10 backdrop-blur-md text-2xl font-bold">
-                  {userProfile?.name?.charAt(0) || <User className="w-9 h-9" />}
+                <AvatarFallback className="bg-white/10 backdrop-blur-md text-xl font-bold">
+                  {userProfile?.name?.charAt(0) || <User className="w-7 h-7" />}
                 </AvatarFallback>
               </Avatar>
               {userProfile?.verified && (
                 <div className={cn(
-                  "absolute -bottom-1.5 p-1 bg-blue-500 rounded-md shadow-lg z-20 border-2 border-[#122244]",
-                  isRtl ? "-left-1.5" : "-right-1.5"
+                  "absolute -bottom-1 p-0.5 bg-blue-500 rounded-md shadow-lg z-20 border-2 border-[#122244]",
+                  isRtl ? "-left-1" : "-right-1"
                 )}>
-                  <ShieldCheck className="w-3.5 h-3.5 text-white shadow-sm" />
+                  <ShieldCheck className="w-3 h-3 text-white shadow-sm" />
                 </div>
               )}
             </div>
           </div>
 
-          <div className={cn("relative z-10 flex flex-col gap-2 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
-            <div className="space-y-1.5">
+          <div className={cn("relative z-10 flex flex-col gap-1.5 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
+            <div className="space-y-1">
               <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
-                  <User className="w-4 h-4 text-white/50" />
+                  <User className="w-3.5 h-3.5 text-white/50" />
                   <div className="flex items-center gap-2 overflow-hidden">
-                    <h2 className="text-lg font-bold tracking-tight truncate leading-tight">
+                    <h2 className="text-base font-bold tracking-tight truncate leading-tight">
                         {userProfile?.name || t('home')}
                     </h2>
                   </div>
               </div>
               <div className={cn("flex items-center gap-2", !isRtl && "flex-row-reverse")}>
-                  <Phone className="w-3.5 h-3.5 text-white/50" />
-                  <p className="text-[12px] text-white/80 font-medium ltr opacity-80 tracking-wider">
+                  <Phone className="w-3 h-3 text-white/50" />
+                  <p className="text-[11px] text-white/80 font-medium ltr opacity-80 tracking-wider">
                       {userProfile?.phone || '...'}
                   </p>
               </div>

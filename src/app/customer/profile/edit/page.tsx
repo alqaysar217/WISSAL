@@ -110,10 +110,11 @@ export default function EditProfile() {
 
         <div className="flex flex-col items-center gap-4 py-6">
           <div className="relative group">
-            <Avatar className="w-28 h-28 border-4 border-card shadow-xl transition-all group-hover:brightness-90">
+            {/* تصغير حجم الصورة من w-28 إلى w-24 للأناقة */}
+            <Avatar className="w-24 h-24 border-4 border-card shadow-xl transition-all group-hover:brightness-90">
               <AvatarImage src={photoPreview || undefined} />
               <AvatarFallback className="bg-premium-gradient text-white text-3xl font-bold">
-                {name.charAt(0) || <User className="w-12 h-12" />}
+                {name.charAt(0) || <User className="w-10 h-10" />}
               </AvatarFallback>
             </Avatar>
             <button 
