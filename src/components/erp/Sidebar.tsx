@@ -85,19 +85,17 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
-  // استعلام البلاغات الجديدة والواردة غير المُسندة (صندوق الوارد للقسم)
+  // استعلام البلاغات الجديدة والواردة غير المُسندة
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
     
     if (isControlCenter) {
-      // مركز التحكم يرى كافة البلاغات الجديدة في النظام
       return query(baseCol, where('status', '==', 'NEW'));
     }
     
     if (!userDept) return null;
     
-    // الأقسام المختصة: ترى البلاغات (الجديدة أو المحولة) التي تتبع قسمها ولم تُسند لموظف بعد
     return query(baseCol, and(
       where('assignedDepartment', '==', userDept),
       where('status', 'in', ['NEW', 'TRANSFERRED']),
@@ -107,29 +105,27 @@ export function Sidebar() {
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // استعلام التنبيهات الموحد: يجمع تنبيهات الموظف الخاصة + تنبيهات القسم العامة
+  // استعلام التنبيهات الموحد
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    const isStaffConstraint = where('recipientType', '==', 'STAFF');
-    const isUnreadConstraint = where('isRead', '==', false);
+    const staffConstraint = where('recipientType', '==', 'STAFF');
+    const unreadConstraint = where('isRead', '==', false);
 
-    // 1. الإدارة العليا والديفرلوبر يرون كل شيء
-    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
-      return query(base, and(isStaffConstraint, isUnreadConstraint));
+    if (isControlCenter) {
+      return query(base, and(staffConstraint, unreadConstraint));
     }
     
-    // 2. موظفو الأقسام المختصة: يرون تنبيهاتهم الشخصية + تنبيهات القسم العامة
     return query(base, and(
-      isStaffConstraint, 
-      isUnreadConstraint,
+      staffConstraint, 
+      unreadConstraint,
       or(
         where('userId', '==', user.uid),
         where('targetDepartment', '==', userDept)
       )
     ));
-  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
+  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile, isControlCenter]);
 
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);
 
@@ -182,7 +178,8 @@ export function Sidebar() {
           permissionId: 'all_complaints',
           subItems: [
             { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints', badge: newComplaintsCount },
-            { icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' },
+            // حظر ظهور الأرشيف للأقسام الفنية
+            ...(isControlCenter ? [{ icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' }] : []),
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
             { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications', badge: unreadNotifsCount },
           ]

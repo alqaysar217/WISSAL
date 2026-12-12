@@ -77,7 +77,6 @@ export function sendNotification(
 
 /**
  * تنفيذ عملية التحويل لقسم فني آخر (نقل الملكية الإدارية والرقابية)
- * تم تأمين هذه الوظيفة بحيث لا ترسل أي إشعار للعميل نهائياً لضمان الخصوصية.
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -88,7 +87,7 @@ export async function transferToDeptTransaction(
   labelEn: string
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
-  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
+  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -97,7 +96,6 @@ export async function transferToDeptTransaction(
 
       const data = snap.data();
 
-      // 1. تحديث البلاغ: نقل القسم المالك وتحرير الموظف الحالي
       transaction.update(complaintRef, {
         status: 'TRANSFERRED',
         assignedDepartment: targetDeptId,
@@ -106,8 +104,7 @@ export async function transferToDeptTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. توثيق الحدث في سجل الحركات (Timeline)
-      transaction.set(auditLogRef, {
+      transaction.set(eventRef, {
         type: 'TRANSFER',
         actorId: actor.uid,
         actorName: actor.name,
@@ -118,8 +115,6 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
-      // 3. إرسال تنبيه رسمي لموظفي القسم المستلم فقط (STAFF)
-      // الحماية: العميل لا يستلم أي إشعار هنا لضمان مهنية المسار الداخلي
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         targetDepartment: targetDeptId,
@@ -153,7 +148,7 @@ export async function takeOwnershipTransaction(
   userDept: string
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
-  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
+  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -161,12 +156,11 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) return; // منع الازدواجية
+      if (data.assignedTo) return;
 
       const isCS = userDept === 'customer_service';
       const isNewTicket = data.status === 'NEW';
 
-      // 1. تحديث البلاغ
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
@@ -174,8 +168,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث في التايم لاين
-      transaction.set(auditLogRef, {
+      transaction.set(eventRef, {
         type: 'ASSIGN',
         actorId: userId,
         actorName: userName,
@@ -185,8 +178,6 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. التنبيهات المشروطة (التحصين ضد التكرار والمزعجات)
-      // إرسال تنبيه للعميل فقط إذا كانت هذه هي المرة الأولى (من حالة NEW)
       if (isCS && isNewTicket) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
@@ -203,7 +194,6 @@ export async function takeOwnershipTransaction(
           createdAt: serverTimestamp()
         });
       } else if (!isCS) {
-        // الفني لا يرسل إشعارات للعميل، بل لخدمة العملاء فقط
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',
@@ -239,7 +229,7 @@ export async function updateStatusTransaction(
   labelEn: string
 ) {
   const complaintRef = doc(db, 'complaints', complaintId);
-  const auditLogRef = doc(collection(db, 'complaints', complaintId, 'audit_logs'));
+  const eventRef = doc(collection(db, 'complaints', complaintId, 'events'));
 
   try {
     await runTransaction(db, async (transaction) => {
@@ -252,7 +242,7 @@ export async function updateStatusTransaction(
         updatedAt: serverTimestamp()
       });
 
-      transaction.set(auditLogRef, {
+      transaction.set(eventRef, {
         type: 'STATUS_CHANGE',
         actorId: actor.uid,
         actorName: actor.name,
@@ -262,7 +252,6 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // العميل يستلم إشعار فقط في حالة الحل النهائي أو الإغلاق
       const isFinalSolution = newStatus === 'SOLVED' || newStatus === 'CLOSED';
 
       if (isFinalSolution) {
@@ -281,7 +270,6 @@ export async function updateStatusTransaction(
           createdAt: serverTimestamp()
         });
       } else {
-        // للحركات التقنية، نُخطر خدمة العملاء فقط كفريق وسيط
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',

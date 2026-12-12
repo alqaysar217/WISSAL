@@ -43,7 +43,7 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
              <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{t('reference_info')}</span>
              <div className="text-xs font-bold text-foreground bg-muted/30 p-2.5 rounded-lg border border-border/40 flex items-center gap-2">
                 <Paperclip className="w-3 h-3 text-primary/40" />
-                {complaint.dynamicFields?.referenceInfo || '---'}
+                {complaint.dynamicFields?.referenceInfo || complaint.referenceNumber}
              </div>
            </div>
 
@@ -111,11 +111,11 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
         </CardContent>
       </Card>
 
-      {/* 3. سجل الإجراءات الرقابي (Audit Log) */}
+      {/* 3. سجل الإجراءات الرقابي الموحد (Unified Event Log) */}
       <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden flex flex-col flex-1 min-h-[300px]">
         <CardHeader className="bg-muted/10 p-3 border-b flex flex-row items-center justify-between sticky top-0 z-10">
           <CardTitle className="text-[10px] font-black uppercase flex items-center gap-2 text-muted-foreground tracking-widest">
-            <History className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'سجل الإجراءات الرقابي' : 'Action Log'}
+            <History className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'سجل العمليات والتايم لاين' : 'Timeline & Events'}
           </CardTitle>
           <Badge variant="outline" className="text-[8px] font-black border-none bg-primary/5 text-primary">
             {auditLogs.length}
@@ -126,7 +126,7 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
             auditLogs.slice().reverse().map((log: any, idx: number) => (
               <div key={log.id} className={cn("p-3 flex gap-3 border-b border-border/30 last:border-0 hover:bg-muted/10 transition-colors", idx === 0 && "bg-primary/[0.02]")}>
                 <div className="w-7 h-7 rounded-md bg-background border border-primary/20 flex items-center justify-center shrink-0 shadow-sm">
-                  <Activity className="w-3.5 h-3.5 text-primary" />
+                  {log.type === 'CREATE' ? <Paperclip className="w-3.5 h-3.5 text-green-600" /> : <Activity className="w-3.5 h-3.5 text-primary" />}
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="text-[10px] font-black text-foreground leading-tight">

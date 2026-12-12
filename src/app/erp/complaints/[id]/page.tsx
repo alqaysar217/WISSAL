@@ -33,10 +33,11 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   , [firestore, complaint?.customerId]);
   const { data: customerProfile } = useDoc<UserProfile>(customerProfileRef);
 
-  const auditLogsQuery = useMemoFirebase(() => 
-    (complaintId && firestore) ? query(collection(firestore, 'complaints', complaintId, 'audit_logs'), orderBy('createdAt', 'asc')) : null
+  // تم التعديل للاستماع إلى جدول الأحداث الموحد (events)
+  const eventsQuery = useMemoFirebase(() => 
+    (complaintId && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId]);
-  const { data: auditLogs } = useCollection(auditLogsQuery);
+  const { data: events } = useCollection(eventsQuery);
 
   const messagesQuery = useMemoFirebase(() => 
     (complaintId && firestore) ? query(collection(firestore, 'complaints', complaintId, 'messages'), orderBy('createdAt', 'asc')) : null
@@ -49,8 +50,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   
   const isOwner = useMemo(() => complaint?.assignedTo === user?.uid, [complaint, user]);
   
-  // منطق الاستلام الذكي: يظهر الزر لموظفي خدمة العملاء فقط في الحالات العامة، 
-  // وللموظف الفني فقط إذا كان البلاغ في عهدة قسمه حالياً ولم يُستلم بعد.
   const isUnassigned = useMemo(() => {
     if (complaint?.assignedTo) return false;
     const currentAssignedDept = complaint?.assignedDepartment || 'customer_service';
@@ -59,7 +58,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
 
   const isSolved = useMemo(() => complaint?.status === 'SOLVED' || complaint?.status === 'CLOSED', [complaint]);
   
-  // عزل المحادثات: فقط خدمة العملاء والإدارة يرون شات العميل
   const canSeeCustomerChat = useMemo(() => isCS, [isCS]);
 
   // 3. معالجة الإجراءات
@@ -69,7 +67,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
   };
 
   const handleSolve = async () => {
-    if (!firestore || !userProfile || !isCS) return; // حصر الحل بـ CS فقط
+    if (!firestore || !userProfile || !isCS) return;
     await updateStatusTransaction(firestore, complaintId, userProfile, 'SOLVED', 'تم حل البلاغ واعتماد النتيجة', 'Ticket Solved and approved');
   };
 
@@ -161,7 +159,7 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
         <ComplaintSidebar 
           complaint={complaint}
           customerProfile={customerProfile}
-          auditLogs={auditLogs || []}
+          auditLogs={events || []}
           t={t}
           isRtl={isRtl}
         />

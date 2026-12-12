@@ -194,10 +194,16 @@ export function StatusActions({
                   <Lock className="w-4 h-4 opacity-50" /> {isRtl ? 'المهمة في عهدة موظف آخر' : 'Owned by someone else'}
                </div>
              )}
-             <div className="h-px bg-muted my-1" />
-             <DropdownMenuItem onClick={() => setIsArchiveConfirmOpen(true)} className="gap-2 text-primary text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
-                <Archive className="w-4 h-4" /> {isRtl ? 'نقل للأرشيف الإداري' : 'Archive'}
-             </DropdownMenuItem>
+             
+             {/* حظر خيار الأرشيف عن الأقسام الفنية */}
+             {isCS && (
+               <>
+                <div className="h-px bg-muted my-1" />
+                <DropdownMenuItem onClick={() => setIsArchiveConfirmOpen(true)} className="gap-2 text-primary text-[11px] py-3 rounded-lg hover:bg-primary/5 cursor-pointer">
+                    <Archive className="w-4 h-4" /> {isRtl ? 'نقل للأرشيف الإداري' : 'Archive'}
+                </DropdownMenuItem>
+               </>
+             )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
