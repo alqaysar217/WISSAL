@@ -63,7 +63,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [processingImages, setProcessingImages] = useState(false);
-  fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
   const [customerName, setCustomerName] = useState('');
@@ -185,6 +185,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
       await addDoc(collection(firestore, 'notifications'), {
         targetDepartment: categoryId,
         recipientType: 'STAFF',
+        flow: 'INTERNAL_DEPT',
         titleAr: `بلاغ وارد جديد: ${refNumber}`,
         titleEn: `New Incoming Ticket: ${refNumber}`,
         bodyAr: `قام الموظف بتسجيل بلاغ جديد وتوجيهه لقسمكم.`,
