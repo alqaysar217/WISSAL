@@ -163,6 +163,15 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
+        {/* Sidebar comes first in DOM for RTL correct right-side positioning */}
+        <ComplaintSidebar 
+          complaint={complaint}
+          customerProfile={customerProfile}
+          auditLogs={auditLogs || []}
+          t={t}
+          isRtl={isRtl}
+        />
+
         <ComplaintChatArea 
           complaint={complaint}
           messages={allMessages || []}
@@ -173,14 +182,6 @@ export default function ComplaintDetailsRefactored({ params }: { params: Promise
           isRtl={isRtl}
           currentUserUid={user?.uid || ''}
           isLocked={isSolved}
-        />
-
-        <ComplaintSidebar 
-          complaint={complaint}
-          customerProfile={customerProfile}
-          auditLogs={auditLogs || []}
-          t={t}
-          isRtl={isRtl}
         />
       </div>
     </div>
