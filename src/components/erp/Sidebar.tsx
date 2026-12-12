@@ -85,46 +85,52 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
-  // استعلام البلاغات الجديدة حسب القسم
+  // استعلام البلاغات الجديدة والواردة غير المُسندة (صندوق الوارد للقسم)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
-    if (isControlCenter) return query(baseCol, where('status', '==', 'NEW'));
+    
+    if (isControlCenter) {
+      // مركز التحكم يرى كافة البلاغات الجديدة في النظام
+      return query(baseCol, where('status', '==', 'NEW'));
+    }
+    
     if (!userDept) return null;
-    return query(baseCol, and(where('status', '==', 'NEW'), where('assignedDepartment', '==', userDept)));
+    
+    // الأقسام المختصة: ترى البلاغات (الجديدة أو المحولة) التي تتبع قسمها ولم تُسند لموظف بعد
+    // هذا يضمن ظهور العداد عند تحويل بلاغ من خدمة العملاء للقسم المختص
+    return query(baseCol, and(
+      where('assignedDepartment', '==', userDept),
+      where('status', 'in', ['NEW', 'TRANSFERRED']),
+      where('assignedTo', '==', null)
+    ));
   }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
 
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // هندسة التنبيهات المتقدمة: عرض التنبيهات الموجهة للموظف (العامة لقسمه + الخاصة به)
+  // استعلام التنبيهات الموحد: يجمع تنبيهات الموظف الخاصة + تنبيهات القسم العامة
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    // الفلترة الأساسية: تنبيهات الموظفين غير المقروءة
-    const staffConstraint = where('recipientType', '==', 'STAFF');
+    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
     const unreadConstraint = where('isRead', '==', false);
 
-    // 1. المدير العام والديفرلوبر يرى كل شيء
+    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين غير المقروءة
     if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
       return query(base, and(staffConstraint, unreadConstraint));
     }
     
-    // 2. مدير القسم يرى كافة تنبيهات قسمه (عامة وخاصة بموظفيه)
-    if (userProfile.role === 'MANAGER' && userDept) {
-      return query(base, and(staffConstraint, unreadConstraint, where('targetDepartment', '==', userDept)));
-    }
-
-    // 3. الموظف العادي يرى تنبيهاته الخاصة + العامة لقسمه (التي لم تسند لأحد بعد)
+    // 2. موظفو الأقسام المختصة: يرون تنبيهاتهم الشخصية + تنبيهات القسم العامة
     return query(base, and(
       staffConstraint, 
       unreadConstraint,
       or(
         where('userId', '==', user.uid),
-        and(where('targetDepartment', '==', userDept), where('userId', '==', null))
+        where('targetDepartment', '==', userDept)
       )
     ));
-  }, [firestore, user?.uid, userDept, isControlCenter, isProfileLoading, userProfile]);
+  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
 
   const { data: unreadNotifications } = useCollection(unreadNotifQuery);
 
