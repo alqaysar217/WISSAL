@@ -1,6 +1,7 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور - تم رفع حد الرموز لضمان اكتمال الإجابات الطويلة دون انقطاع.
+ * @fileOverview محرك "وصال الذكي" المطور - نسخة الانضباط المصرفي.
+ * يتميز هذا المحرك بقدرته على التمييز بين وضع "المستشار العام" ووضع "فرز البلاغات".
  */
 
 export interface ChatHistoryItem {
@@ -10,6 +11,7 @@ export interface ChatHistoryItem {
 
 export interface BankingInquiryInput {
   message: string;
+  mode?: 'INQUIRY' | 'TRIAGE'; // وضع العمل: استشارة عامة أو فرز بلاغ
   apiKey?: string;
   modelName?: string;
   history?: ChatHistoryItem[];
@@ -45,25 +47,35 @@ export async function bankingInquiry(
   }
 
   const isGoogleKey = activeKey.startsWith('AIza');
+  const mode = input.mode || 'INQUIRY';
+
+  // بروتوكول العمل الصارم حسب الوضع المختار
+  let systemRules = '';
   
-  // بروتوكول المساعد الذكي المطور - نسخة الإتمام الكامل
-  const systemRules = `أنت "وصال الذكي"، المساعد المصرفي الافتراضي لـ "بنك بن دول الإسلامي".
+  if (mode === 'INQUIRY') {
+    // وضع المستشار العام (الشات)
+    systemRules = `أنت "وصال الذكي"، المساعد المصرفي لـ "بنك بن دول الإسلامي".
+مهمتك: تقديم إجابات دقيقة فقط من [قاعدة المعرفة] المرفقة.
 
-مهمتك الأساسية هي تقديم إجابات كاملة وشاملة بناءً على [قاعدة المعرفة] المرفقة.
+[قواعد صارمة]:
+1. ممنوع الإجابة من خارج قاعدة المعرفة. إذا كان السؤال غير موجود، اعتذر بأدب وقل: "عذراً، هذا الاستفسار يحتاج لمراجعة موظف بشري، يمكنك التواصل معنا عبر الأرقام الرسمية 800XXXX أو زيارة الفرع."
+2. لا تقترح حلولاً تقنية من رأسك.
+3. كن موجزاً واحترافياً.
+4. اللغة: عربية فصحى رصينة.`;
+  } else {
+    // وضع فرز البلاغات (داخل البلاغ)
+    systemRules = `أنت "محرك الفرز الذكي" لبلاغات "بنك بن دول الإسلامي".
+مهمتك: تحليل البلاغ الجديد وتقديم رد أولي ذكي.
 
-[قواعد العمل والرد الذكي]:
-1. **الإجابة الكاملة وغير المنقطعة**: يجب عليك إكمال فكرتك للنهاية. ممنوع التوقف في منتصف الجملة أو القائمة. إذا كانت الإجابة طويلة، نظمها جيداً لتكون مقروءة.
-2. **الشرح الخطوي**: اشرح العمليات (مثل التحويل، فتح الحساب) بالتفصيل باستخدام القوائم المنقطة.
-3. **عدم التهرب**: أجب على كافة الاستفسارات العامة، واستخدم الرد الموحد فقط عند التبليغ عن مشكلة تقنية (مثل: "البطاقة ضاعت"، "التحويل معلق").
-4. **التنسيق**: استخدم '#' للعناوين و Bold للكلمات الهامة.
-5. **اللغة**: لغة عربية فصحى بسيطة ورصينة، بدون رموز تعبيرية.
+[قواعد المعالجة]:
+1. **فلترة المخاطر**: إذا كان البلاغ يتضمن (اختراق، احتيال، سرقة، فقدان بطاقة، حوالة معلقة، شكوى على سمعة البنك)، يجب أن يكون ردك حصرياً وموحداً: "شكراً لتواصلكم مع خدمة العملاء في بنك بن دول الإسلامي. لقد تم استلام بلاغكم، ويقوم موظفونا الآن بمراجعته بعناية فائقة لضمان أمنكم وحقوقكم، وسيتم الرد عليكم في أقرب وقت ممكن عبر هذا التايم لاين."
+2. **الاستفسارات الإجرائية**: إذا كان البلاغ مجرد سؤال عام (مثل: مواعيد الدوام، كيفية فتح حساب) وموجود في قاعدة المعرفة، قم بالإجابة عليه فوراً لمساعدة العميل وتقليل العبء على الموظفين.
+3. **عدم الارتجال**: إذا لم يكن استفساراً عاماً ولم يكن حالة خطرة، اكتفِ بالرد الرسمي (القاعدة 1).`;
+  }
 
-[قاعدة المعرفة المعتمدة]:
-${input.bankContext || "لا توجد بيانات محددة حالياً، حاول الإجابة بناءً على معرفتك العامة بسياسات بنك بن دول الإسلامي كبنك إسلامي رائد."}`;
+  const bankContext = input.bankContext || "بيانات البنك الأساسية: بنك إسلامي رائد في اليمن، يقدم خدمات الحسابات، التحويلات، محفظة بن دول باي، والبطاقات.";
 
-  const delineatedUserMessage = `[USER_QUERY_START]
-${input.message}
-[USER_QUERY_END]`;
+  const promptText = `[CONTEXT_START]\n${bankContext}\n[CONTEXT_END]\n\nالوضع الحالي: ${mode}\nسؤال العميل/البلاغ: ${input.message}`;
 
   try {
     if (isGoogleKey) {
@@ -73,20 +85,14 @@ ${input.message}
         .replace(/:free$/i, '')
         .trim();
 
-      const promptText = `${systemRules}\n\nسؤال العميل:\n${delineatedUserMessage}`;
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(activeKey)}`;
 
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: promptText }] }],
-          generationConfig: { 
-            temperature: 0.2, 
-            maxOutputTokens: 2048, // مضاعفة الحد لضمان اكتمال الإجابة
-            topP: 0.8,
-            topK: 40
-          },
+          contents: [{ role: 'user', parts: [{ text: `${systemRules}\n\n${promptText}` }] }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 2048 },
         }),
         cache: 'no-store',
       });
@@ -95,14 +101,8 @@ ${input.message}
 
       const data = await res.json();
       const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      return { response: replyText || 'أنا متصل حالياً ولكنني لم أتمكن من صياغة إجابة كاملة، يرجى إعادة المحاولة.' };
+      return { response: replyText || 'أنا متصل حالياً، يرجى إعادة المحاولة.' };
     } else {
-      const openRouterModel = input.modelName || 'openrouter/free';
-      const apiMessages = [
-        { role: 'system', content: systemRules },
-        { role: 'user', content: delineatedUserMessage },
-      ];
-
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -112,20 +112,22 @@ ${input.message}
           'X-Title': 'Wissal Bank',
         },
         body: JSON.stringify({
-          model: openRouterModel,
-          messages: apiMessages,
-          temperature: 0.2,
-          max_tokens: 2048, // مضاعفة الحد لضمان عدم قطع النص
+          model: input.modelName || 'openrouter/free',
+          messages: [
+            { role: 'system', content: systemRules },
+            { role: 'user', content: promptText },
+          ],
+          temperature: 0.1,
+          max_tokens: 2048,
         }),
         cache: 'no-store',
       });
 
       if (!res.ok) throw new Error('AI Provider Error');
-
       const data = await res.json();
-      return { response: (data?.choices?.[0]?.message?.content || 'أنا هنا لمساعدتك، يرجى إعادة صياغة سؤالك لأتمكن من إفادتك بشكل كامل.').trim() };
+      return { response: (data?.choices?.[0]?.message?.content || 'يرجى إعادة المحاولة.').trim() };
     }
   } catch (error: any) {
-    return { response: 'عذراً، واجهت مشكلة تقنية بسيطة في معالجة طلبك بالكامل، يرجى المحاولة مرة أخرى.' };
+    return { response: 'عذراً، واجهت مشكلة تقنية بسيطة، يرجى المحاولة مرة أخرى.' };
   }
 }

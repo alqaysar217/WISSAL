@@ -72,6 +72,7 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // مزامنة حالة البار السفلي
   useEffect(() => {
     const handleToggle = () => setIsNavVisible(prev => !prev);
     window.addEventListener('toggle-wissal-nav', handleToggle);
@@ -146,8 +147,10 @@ export default function AIChat() {
         content: m.text
       }));
 
+      // استدعاء المساعد في وضع الاستشارة (INQUIRY)
       const { response } = await bankingInquiry({ 
         message: textToSend, 
+        mode: 'INQUIRY',
         history,
         bankContext 
       });

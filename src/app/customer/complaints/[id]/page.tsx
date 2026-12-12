@@ -389,7 +389,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
                 {replyAttachments.map(a => (
                   <div key={a.id} className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 border-primary/20 bg-muted shadow-lg">
                     <img src={a.preview} className="w-full h-full object-cover" alt="prev" />
-                    <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1.5 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"><X className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => removeReplyAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-full shadow-lg hover:scale-110 transition-transform"><X className="w-3.5 h-3.5" /></button>
                   </div>
                 ))}
               </div>
@@ -469,7 +469,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               <Button onClick={handleDeleteComplaint} disabled={isDeleting} className="w-full h-12 bg-destructive hover:bg-destructive/90 text-white font-black text-xs rounded-xl shadow-lg border-none">
                 {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : t('delete_btn')}
               </Button>
-              <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="w-full h-10 text-[11px] font-bold text-muted-foreground">
+              <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 text-[11px] font-bold text-muted-foreground">
                 {t('cancel')}
               </Button>
             </div>

@@ -181,7 +181,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
-      // 5. إرسال تنبيه فوري لموظفي خدمة العملاء (Flow: CUSTOMER_CS)
+      // 5. إرسال تنبيه فوري لموظفي خدمة العملاء
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -194,10 +194,11 @@ export default function NewComplaint() {
         complaintId: cid
       });
 
-      // 6. رد وصال الذكي الفوري
+      // 6. رد وصال الذكي الفوري (وضع الفرز TRIAGE)
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
+        mode: 'TRIAGE',
         bankContext: bankContext
       });
 
@@ -212,7 +213,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال إشعار للعميل (Flow: CUSTOMER_CS)
+        // إرسال إشعار للعميل
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
