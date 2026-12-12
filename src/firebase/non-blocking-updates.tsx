@@ -119,7 +119,7 @@ export async function transferToDeptTransaction(
       });
 
       // 3. إرسال تنبيه رسمي لموظفي القسم المستلم فقط (STAFF)
-      // تم إلغاء إشعار العميل هنا بناءً على طلب الإدارة للخصوصية الداخلية
+      // تم إلغاء إشعار العميل نهائياً هنا لضمان خصوصية التحركات الداخلية
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         targetDepartment: targetDeptId,
@@ -161,6 +161,7 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
+      // إذا كان البلاغ مُسنداً بالفعل لشخص آخر، نتوقف
       if (data.assignedTo) return;
 
       const isCS = userDept === 'customer_service';
@@ -174,7 +175,7 @@ export async function takeOwnershipTransaction(
         updatedAt: serverTimestamp()
       });
 
-      // 2. تسجيل الحدث
+      // 2. تسجيل الحدث في التايم لاين
       transaction.set(auditLogRef, {
         type: 'ASSIGN',
         actorId: userId,
@@ -185,8 +186,8 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // 3. التنبيهات المشروطة
-      // يتم إخطار العميل فقط إذا كانت هذه هي المرة الأولى التي يستلم فيها موظف البلاغ (من الحالة NEW)
+      // 3. التنبيهات المشروطة (التحصين ضد التكرار)
+      // يتم إخطار العميل فقط إذا كان البلاغ في حالة "جديد" (NEW) لكي لا تصله إشعارات مكررة عند كل استلام
       if (isCS && isNewTicket) {
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
@@ -203,7 +204,7 @@ export async function takeOwnershipTransaction(
           createdAt: serverTimestamp()
         });
       } else if (!isCS) {
-        // إذا كان الموظف فني، نُخطر خدمة العملاء دائماً بأن القسم المختص باشر العمل
+        // إذا كان الموظف فني، نُخطر خدمة العملاء فقط (الوسيط)
         const notifRef = doc(collection(db, 'notifications'));
         transaction.set(notifRef, {
           targetDepartment: 'customer_service',

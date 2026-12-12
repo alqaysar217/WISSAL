@@ -44,7 +44,7 @@ export function ComplaintChatArea({
   currentUserUid,
   isLocked
 }: ChatAreaProps) {
-  // للقسم الفني: التبويب الافتراضي هو المداولات الداخلية دائماً
+  // الافتراضي للموظف الفني هو المداولات، ولخدمة العملاء هو العميل
   const [activeChannel, setActiveChannel] = useState<'CUSTOMER' | 'INTERNAL'>(canSeeCustomerChat ? 'CUSTOMER' : 'INTERNAL');
   const [msgInput, setMsgInput] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -99,15 +99,15 @@ export function ComplaintChatArea({
       <Tabs value={activeChannel} onValueChange={(v: any) => setActiveChannel(v)} className="flex flex-col h-full">
         <div className="px-4 border-b bg-muted/10 flex items-center justify-between h-12 shrink-0">
           <div className="flex items-center gap-2">
-             <Badge variant="outline" className={cn(
-               "text-[9px] font-black uppercase border-none",
-               activeChannel === 'CUSTOMER' ? "bg-primary/10 text-primary" : "bg-orange-500/10 text-orange-600"
+             <div className={cn(
+               "px-2 py-0.5 rounded-full border text-[10px] font-black uppercase",
+               activeChannel === 'CUSTOMER' ? "bg-primary/10 text-primary border-primary/20" : "bg-orange-500/10 text-orange-600 border-orange-500/20"
              )}>
                {activeChannel === 'CUSTOMER' ? (isRtl ? 'قناة التواصل مع العميل' : 'Customer Facing') : (isRtl ? 'غرفة المداولات الفنية' : 'Technical Deliberations')}
-             </Badge>
+             </div>
           </div>
           <TabsList className="bg-transparent border-none p-0 gap-6 h-full">
-            {/* حذف تبويب العميل تماماً للأقسام الفنية لضمان الخصوصية والاحترافية */}
+            {/* إخفاء التبويب تماماً عن الفنيين لضمان عدم وجود أي مسار تواصل غير مصرح به */}
             {canSeeCustomerChat && (
               <TabsTrigger 
                 value="CUSTOMER" 
@@ -127,17 +127,17 @@ export function ComplaintChatArea({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-muted/5 custom-scrollbar relative">
-          {/* وصف البلاغ دائماً ظاهر كمرجع أساسي */}
           <div className="p-4 rounded-xl border-l-4 border-l-primary bg-primary/5 shadow-sm space-y-2 mb-6">
             <span className="text-[10px] font-black uppercase text-primary/60">{isRtl ? 'وصف البلاغ الأصلي' : 'Original Description'}</span>
             <p className="text-sm font-bold leading-relaxed text-foreground">{complaint?.description}</p>
           </div>
 
-          {(activeChannel === 'INTERNAL' || canSeeCustomerChat) && filteredMessages.map((msg: any) => {
+          {filteredMessages.map((msg: any) => {
             const isMe = msg.actorId === currentUserUid;
             const isAI = msg.actorType === 'AI';
             const isCustomer = msg.actorType === 'CUSTOMER';
             
+            // تحديد التسمية الصحيحة لإنهاء حالة الارتباك
             const displayLabel = isMe 
               ? (isRtl ? 'أنت' : 'You') 
               : isCustomer 
@@ -184,7 +184,6 @@ export function ComplaintChatArea({
           <div ref={chatEndRef} />
         </div>
 
-        {/* حقل الكتابة: القسم الفني لا يمكنه الكتابة في قناة العميل */}
         {(!isLocked && (activeChannel === 'INTERNAL' || canSeeCustomerChat)) ? (
           <div className="p-3 border-t bg-card shrink-0">
             <div className="flex flex-col gap-3">
@@ -241,8 +240,4 @@ export function ComplaintChatArea({
       </Tabs>
     </div>
   );
-}
-
-function Badge({ children, className }: any) {
-  return <div className={cn("px-2 py-0.5 rounded-full border text-[10px] font-bold", className)}>{children}</div>;
 }

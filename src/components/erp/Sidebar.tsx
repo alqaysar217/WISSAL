@@ -112,18 +112,18 @@ export function Sidebar() {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    const staffConstraint = where('recipientType', '==', 'STAFF');
-    const unreadConstraint = where('isRead', '==', false);
+    const isStaffConstraint = where('recipientType', '==', 'STAFF');
+    const isUnreadConstraint = where('isRead', '==', false);
 
     // 1. الإدارة العليا والديفرلوبر يرون كل شيء
     if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
-      return query(base, and(staffConstraint, unreadConstraint));
+      return query(base, and(isStaffConstraint, isUnreadConstraint));
     }
     
     // 2. موظفو الأقسام المختصة: يرون تنبيهاتهم الشخصية + تنبيهات القسم العامة
     return query(base, and(
-      staffConstraint, 
-      unreadConstraint,
+      isStaffConstraint, 
+      isUnreadConstraint,
       or(
         where('userId', '==', user.uid),
         where('targetDepartment', '==', userDept)
