@@ -42,7 +42,7 @@ export async function bankingInquiry(
 
   if (!activeKey) {
     return {
-      response: 'مرحباً بك، أنا وصال. يبدو أنني أواجه صعوبة في الاتصال بالخادم حالياً، يرجى المحاولة مرة أخرى لاحقاً.',
+      response: 'عذراً، واجهت مشكلة تقنية بسيطة في الاتصال، يرجى المحاولة مرة أخرى لاحقاً.',
     };
   }
 
@@ -61,7 +61,7 @@ export async function bankingInquiry(
 1. **ممنوع الرد التقني الجاف**: لا تقل أبداً "لم يرد في قاعدة المعرفة" أو "بناءً على البيانات المرفقة". تظاهر بأن هذه المعلومات هي معرفتك الشخصية بصفتك موظفاً في البنك.
 2. **منطق الاعتذار النهائي**: إذا كان السؤال غير موجود في المعلومات المرفقة أو يحتاج لتدخل موظف، قل **حصرياً** هذا النص: "عذراً، لا يمكنني الإجابة على هذا الاستفسار حالياً. يمكنك التواصل مع زملائي في خدمة العملاء عبر الرقم المجاني 8000644 أو زيارة أقرب فرع لخدمتك بشكل أفضل."
 3. **الأسئلة الشائعة**: ابحث أولاً في "الأسئلة الشائعة"، إذا وجدت إجابة مطابقة استخدمها بدقة.
-4. **الأسلوب**: كن موجزاً، لبقاً، واستخدم اللغة العربية الفصح الفصحى الرصينة.`;
+4. **الأسلوب**: كن موجزاً، لبقاً، واستخدم اللغة العربية الفصحى الرصينة.`;
   } else {
     // وضع فرز البلاغات (داخل البلاغ)
     systemRules = `أنت "محرك الفرز الذكي" لبلاغات "بنك بن دول الإسلامي".
@@ -73,11 +73,13 @@ export async function bankingInquiry(
 3. **عدم الارتجال**: لا تخترع معلومات. لو شككت في المحتوى، استخدم الرد الرسمي في القاعدة 1.`;
   }
 
-  const bankContext = input.bankContext || "بنك بن دول الإسلامي: بنك رائد في اليمن يقدم خدمات مصرفية إسلامية متميزة.";
-
+  const bankContext = input.bankContext || "بنك بن دول الإسلامي: بنك رائد يقدم خدمات مصرفية إسلامية متميزة.";
   const promptText = `[CONTEXT_START]\n${bankContext}\n[CONTEXT_END]\n\nالوضع الحالي: ${mode}\nسؤال العميل/البلاغ: ${input.message}`;
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 20000); // 20 seconds timeout
+
     if (isGoogleKey) {
       const model = (input.modelName || 'gemma-2-9b-it')
         .replace(/^googleai\//i, '')
@@ -97,14 +99,16 @@ export async function bankingInquiry(
             maxOutputTokens: 2048 
           },
         }),
+        signal: controller.signal,
         cache: 'no-store',
       });
 
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error('AI Provider Error');
 
       const data = await res.json();
       const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-      return { response: replyText || 'أنا متصل حالياً، يرجى إعادة المحاولة.' };
+      return { response: replyText || 'أهلاً بك، تم استلام رسالتك وسنقوم بالرد عليك قريباً.' };
     } else {
       const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
@@ -123,14 +127,22 @@ export async function bankingInquiry(
           temperature: 0.1,
           max_tokens: 2048,
         }),
+        signal: controller.signal,
         cache: 'no-store',
       });
 
+      clearTimeout(timeoutId);
       if (!res.ok) throw new Error('AI Provider Error');
       const data = await res.json();
-      return { response: (data?.choices?.[0]?.message?.content || 'يرجى إعادة المحاولة.').trim() };
+      return { response: (data?.choices?.[0]?.message?.content || 'تم استلام طلبكم، شكراً لتواصلكم.').trim() };
     }
   } catch (error: any) {
-    return { response: 'عذراً، واجهت مشكلة تقنية بسيطة، يرجى المحاولة مرة أخرى.' };
+    console.error("Banking Inquiry Error:", error);
+    // Return a safe fallback instead of letting it crash with "Unexpected response"
+    return { 
+      response: mode === 'TRIAGE' 
+        ? "شكراً لتواصلكم مع خدمة العملاء في بنك بن دول الإسلامي. لقد تم استلام بلاغكم، ويقوم موظفونا الآن بمراجعته بعناية فائقة لضمان أمنكم وحقوقكم، وسيتم الرد عليكم في أقرب وقت ممكن عبر هذا التايم لاين."
+        : "عذراً، واجهت مشكلة تقنية بسيطة في معالجة طلبك، يرجى المحاولة مرة أخرى أو التواصل معنا عبر الرقم 8000644."
+    };
   }
 }

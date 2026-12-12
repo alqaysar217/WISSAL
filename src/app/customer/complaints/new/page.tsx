@@ -111,13 +111,34 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص السبام (Anti-Spam Refined)
-      // السماح بالرفع، ولكن إذا تجاوز 5 بلاغات "نشطة" يطلب الانتظار 30 ثانية
+      // 1. فحص البلاغات المكررة (Anti-Duplicate Check)
+      // البحث عن بلاغ نشط بنفس الوصف تماماً لهذا المستخدم
+      const dupQuery = query(
+        collection(firestore, 'complaints'),
+        where('customerId', '==', user.uid),
+        where('description', '==', description.trim()),
+        where('status', 'not-in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED']),
+        limit(1)
+      );
+      
+      const dupSnap = await getDocs(dupQuery);
+      if (!dupSnap.empty) {
+        toast({ 
+          variant: "destructive", 
+          title: isRtl ? "بلاغ مكرر" : "Duplicate Complaint", 
+          description: isRtl ? "لقد قمت برفع هذا البلاغ مسبقاً وهو قيد المعالجة حالياً." : "You have already submitted this ticket and it's under review." 
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. فحص الإغراق (Anti-Spam Refined)
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
         where('status', 'in', ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED']),
-        orderBy('createdAt', 'desc')
+        orderBy('createdAt', 'desc'),
+        limit(5)
       );
       
       const snap = await getDocs(q);
@@ -138,7 +159,7 @@ export default function NewComplaint() {
         }
       }
 
-      // 2. تحليل الأولوية التلقائي
+      // 3. تحليل الأولوية التلقائي
       let finalPriority = 'MEDIUM';
       const descLower = description.toLowerCase();
       const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost', 'سمعة', 'reputation'];
@@ -155,7 +176,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // 3. التأسيس الأولي للبلاغ
+      // 4. التأسيس الأولي للبلاغ
       const complaintData = {
         referenceNumber: tempId,
         customerId: user.uid,
@@ -177,7 +198,7 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. توثيق الحدث في سجل التدقيق
+      // 5. توثيق الحدث في سجل التدقيق
       await addDoc(collection(firestore, 'complaints', cid, 'audit_logs'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -188,7 +209,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
-      // 5. إرسال تنبيه فوري لموظفي خدمة العملاء
+      // 6. إرسال تنبيه فوري لموظفي خدمة العملاء
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -201,7 +222,7 @@ export default function NewComplaint() {
         complaintId: cid
       });
 
-      // 6. رد وصال الذكي الفوري (وضع الفرز TRIAGE) مع معالجة فشل المحرك
+      // 7. رد وصال الذكي الفوري (وضع الفرز TRIAGE)
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -210,13 +231,7 @@ export default function NewComplaint() {
       });
 
       let finalAiText = aiResponse.response;
-      // إذا فشل الرد أو عاد بنص تقني، نستخدم الرد الرسمي الموحد
-      if (!finalAiText || finalAiText.includes('إعادة المحاولة') || finalAiText.includes('مشكلة تقنية')) {
-        finalAiText = isRtl 
-          ? "شكراً لتواصلكم مع خدمة العملاء في بنك بن دول الإسلامي. لقد تم استلام بلاغكم، ويقوم موظفونا الآن بمراجعته بعناية فائقة لضمان أمنكم وحقوقكم، وسيتم الرد عليكم في أقرب وقت ممكن عبر هذا التايم لاين."
-          : "Thank you for contacting Bin Dowal Islamic Bank. Your report has been received, and our specialized team is reviewing it to ensure your rights. We will respond soon.";
-      }
-
+      
       if (finalAiText) {
         // إضافة الرد في المحادثة
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
