@@ -65,6 +65,7 @@ export function sendNotification(
     bodyEn: string;
     type: 'STATUS' | 'MESSAGE' | 'SYSTEM' | 'SECURITY' | 'SUCCESS' | 'TRANSFER';
     complaintId?: string;
+    actorId?: string; // معرف الشخص الذي تسبب في الإشعار لمنع الإشعار الذاتي
   }
 ) {
   addDoc(collection(db, 'notifications'), {
@@ -135,7 +136,7 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
-      // إرسال التنبيه: إذا عاد لخدمة العملاء وكان هناك مالك سابق، نوجهه له شخصياً
+      // إرسال التنبيه: توجيه شخصي للمالك السابق أو عام للقسم
       const notifRef = doc(collection(db, 'notifications'));
       transaction.set(notifRef, {
         userId: (isToCS && data.lastCsOwnerId) ? data.lastCsOwnerId : null,
@@ -148,6 +149,7 @@ export async function transferToDeptTransaction(
         bodyEn: labelEn,
         type: 'TRANSFER',
         complaintId,
+        actorId: actor.uid,
         isRead: false,
         createdAt: serverTimestamp()
       });
@@ -213,6 +215,7 @@ export async function takeOwnershipTransaction(
           bodyEn: `A customer service staff started reviewing your ticket.`,
           type: 'STATUS',
           complaintId: complaintId,
+          actorId: userId,
           isRead: false,
           createdAt: serverTimestamp()
         });
@@ -230,6 +233,7 @@ export async function takeOwnershipTransaction(
           bodyEn: `Staff ${userName} from tech dept took ownership.`,
           type: 'STATUS',
           complaintId: complaintId,
+          actorId: userId,
           isRead: false,
           createdAt: serverTimestamp()
         });
@@ -291,11 +295,12 @@ export async function updateStatusTransaction(
           bodyEn: labelEn,
           type: 'SUCCESS',
           complaintId,
+          actorId: actor.uid,
           isRead: false,
           createdAt: serverTimestamp()
         });
       } else {
-        // تنبيه إداري موجه للشخص المسؤول (إذا كان موجوداً) بدلاً من القسم كاملاً
+        // تنبيه إداري موجه للشخص المسؤول
         const isFromTech = actor.department !== 'customer_service';
         const targetUserId = isFromTech ? complaintData.lastCsOwnerId : complaintData.assignedTo;
         
@@ -311,6 +316,7 @@ export async function updateStatusTransaction(
           bodyEn: labelEn,
           type: 'STATUS',
           complaintId,
+          actorId: actor.uid,
           isRead: false,
           createdAt: serverTimestamp()
         });

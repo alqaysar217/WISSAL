@@ -34,6 +34,7 @@ import Image from 'next/image';
 import { useERP } from '@/context/erp-context';
 import { useAuth, useFirestore, useUser, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, getDocs, updateDoc, doc, serverTimestamp, or, and } from 'firebase/firestore';
+import { signOut } from 'firebase/auth';
 import { logAuditAction } from '@/firebase/non-blocking-updates';
 import {
   Sidebar as SidebarComponent,
@@ -112,12 +113,9 @@ export function Sidebar() {
     const base = collection(firestore, 'notifications');
     const dept = normalizeDept(userProfile.department || '');
     
-    const staffConstraint = where('recipientType', '==', 'STAFF');
-    const unreadConstraint = where('isRead', '==', false);
-
     return query(base, and(
-      staffConstraint, 
-      unreadConstraint,
+      where('recipientType', '==', 'STAFF'), 
+      where('isRead', '==', false),
       or(
         where('userId', '==', user.uid),
         where('targetDepartment', '==', dept)
@@ -125,20 +123,25 @@ export function Sidebar() {
     ));
   }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
 
-  const { data: unreadNotifications } = useCollection(unreadNotifQuery);
+  const { data: rawUnread } = useCollection(unreadNotifQuery);
+
+  // فلترة الإشعارات الذاتية لضمان عدم الإزعاج
+  const unreadNotifsCount = useMemo(() => {
+    if (!rawUnread || !user) return 0;
+    return rawUnread.filter(n => n.actorId !== user.uid).length;
+  }, [rawUnread, user]);
 
   const newComplaintsCount = newComplaints?.length || 0;
-  const unreadNotifsCount = unreadNotifications?.length || 0;
 
   if (!mounted) return null;
 
   const handleLogout = async () => {
-    if (isLoggingOut) return;
+    if (isLoggingOut || !auth || !user) return;
     setIsLoggingOut(true);
 
     try {
-      if (auth && firestore && user) {
-        // 1. إغلاق الجلسة النشطة في سجلات الدخول
+      if (firestore) {
+        // 1. إغلاق الجلسة النشطة
         const sessionsRef = collection(firestore, 'loginSessions');
         const q = query(
           sessionsRef, 
@@ -160,10 +163,10 @@ export function Sidebar() {
         if (userProfile) {
           logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, 'تسجيل خروج آمن من النظام الإداري', 'LOGOUT', `User Session End`, 'low');
         }
-
-        // 3. تسجيل الخروج الفعلي
-        await signOut(auth);
       }
+
+      // 3. تسجيل الخروج الفعلي
+      await signOut(auth);
       router.push('/erp/login');
     } catch (error) {
       console.error("Logout Error:", error);

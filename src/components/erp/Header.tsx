@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, and, or } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 export function Header() {
   const { lang, setLang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, normalizeDept } = useERP();
@@ -28,22 +29,14 @@ export function Header() {
 
   const userDept = normalizeDept(userProfile?.department || '');
 
-  // استعلام التنبيهات الموحد: يركز على ما يخص الموظف فعلياً ويستبعد الضجيج الإداري
+  // استعلام التنبيهات الموحد
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
     const base = collection(firestore, 'notifications');
     
-    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
-    const unreadConstraint = where('isRead', '==', false);
-
-    /**
-     * منطق الهدوء: الموظف (حتى لو كان مديراً) يرى فقط:
-     * 1. التنبيهات الموجهة له شخصياً (userId == UID)
-     * 2. التنبيهات العامة الموجهة لقسمه (targetDepartment == Dept)
-     */
     return query(base, and(
-      staffRecipientConstraint, 
-      unreadConstraint,
+      where('recipientType', '==', 'STAFF'), 
+      where('isRead', '==', false),
       or(
         where('userId', '==', user.uid),
         where('targetDepartment', '==', userDept)
@@ -51,8 +44,13 @@ export function Header() {
     ));
   }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
 
-  const { data: unreadNotifications } = useCollection(unreadNotifQuery);
-  const unreadCount = unreadNotifications?.length || 0;
+  const { data: rawUnread } = useCollection(unreadNotifQuery);
+
+  // فلترة الإشعارات الذاتية لضمان عدم الإزعاج والشفافية
+  const unreadCount = useMemo(() => {
+    if (!rawUnread || !user) return 0;
+    return rawUnread.filter(n => n.actorId !== user.uid).length;
+  }, [rawUnread, user]);
 
   const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
   const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';

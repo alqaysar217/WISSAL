@@ -72,15 +72,8 @@ export default function StaffNotificationsPage() {
     const base = collection(firestore, 'notifications');
     const dept = normalizeDept(userProfile.department || '');
     
-    const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
-
-    /**
-     * بروتوكول الهدوء في قائمة التنبيهات:
-     * الموظف لا يرى إلا التنبيهات التي مصدرها أشخاص آخرون أو النظام،
-     * والموجهة له شخصياً أو لقسمه.
-     */
     return query(base, and(
-      staffRecipientConstraint,
+      where('recipientType', '==', 'STAFF'),
       or(
         where('userId', '==', user.uid),
         where('targetDepartment', '==', dept)
@@ -91,16 +84,16 @@ export default function StaffNotificationsPage() {
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
   const notifications = useMemo(() => {
-    if (!rawNotifications) return [];
+    if (!rawNotifications || !user) return [];
     
     return [...rawNotifications]
       .filter(n => {
+        // فلترة الإشعارات الذاتية لمنع الضجيج والشفافية
+        if (n.actorId === user.uid) return false;
+
         if (!isControlCenter && n.flow === 'CUSTOMER_CS' && n.type !== 'TRANSFER') return false;
         if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
         
-        // تصفية أمان إضافية لضمان عدم تداخل التوجيه الشخصي
-        if (n.userId && n.userId !== user?.uid) return false;
-
         const matchesSearch = searchQuery.trim() === '' || 
           (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
@@ -109,7 +102,7 @@ export default function StaffNotificationsPage() {
         
         return matchesSearch && matchesType;
       });
-  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid, isControlCenter]);
+  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user, isControlCenter]);
 
   const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
