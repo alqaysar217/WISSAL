@@ -86,17 +86,19 @@ export default function NewComplaint() {
 
   const getKnowledgeContext = async () => {
     if (!firestore) return "";
-    let ctx = "قاعدة المعرفة والأسئلة الشائعة الموثقة:\n";
+    let ctx = "";
     try {
       const kSnap = await getDocs(query(collection(firestore, 'settings'), where('__name__', '==', 'knowledge')));
       if (!kSnap.empty) {
-        ctx += `[نصوص السياسات]:\n${kSnap.docs[0].data().sourceText}\n\n`;
+        ctx += `\n[سياسات البنك المعتمدة]:\n${kSnap.docs[0].data().sourceText}\n`;
       }
       const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
-      ctx += `[الأسئلة الشائعة]:\n`;
-      fSnap.forEach(d => {
-        ctx += `- س: ${d.data().question}\n  ج: ${d.data().answer}\n`;
-      });
+      if (!fSnap.empty) {
+        ctx += `\n[الأسئلة الشائعة والإجابات النموذجية]:\n`;
+        fSnap.forEach(d => {
+          ctx += `- السؤال: ${d.data().question}\n  الإجابة: ${d.data().answer}\n`;
+        });
+      }
     } catch (e) {
       console.warn("Wissal Knowledge Fetch Warning:", e);
     }
@@ -109,7 +111,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص التكرار (Anti-Spam)
+      // 1. فحص التكرار (Anti-Spam) - منع رفع نفس البلاغ خلال وقت قصير
       const q = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -120,11 +122,26 @@ export default function NewComplaint() {
       const snap = await getDocs(q);
       if (!snap.empty) {
         const last = snap.docs[0].data();
+        const lastTime = last.createdAt?.toMillis() || 0;
+        const now = Date.now();
+        const diffMinutes = (now - lastTime) / 60000;
+
+        // إذا كان نفس الوصف تماماً، أو إذا كان يرفع بلاغاً جديداً في أقل من دقيقة
         if (last.description === description.trim() && last.status !== 'CANCELLED') {
           toast({ 
             variant: "destructive", 
             title: isRtl ? "بلاغ مكرر" : "Duplicate Entry", 
-            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل منذ قليل." : "You already sent this complaint." 
+            description: isRtl ? "لقد قمت بإرسال هذا البلاغ بالفعل. يرجى انتظار رد الفريق المختص." : "You already sent this complaint." 
+          });
+          setIsSubmitting(false);
+          return;
+        }
+        
+        if (diffMinutes < 1) {
+          toast({ 
+            variant: "destructive", 
+            title: isRtl ? "محاولة سريعة جداً" : "Slow Down", 
+            description: isRtl ? "يرجى الانتظار دقيقة واحدة بين كل بلاغ والآخر." : "Please wait a minute before sending another ticket." 
           });
           setIsSubmitting(false);
           return;
@@ -134,7 +151,7 @@ export default function NewComplaint() {
       // 2. تحليل الأولوية التلقائي
       let finalPriority = 'MEDIUM';
       const descLower = description.toLowerCase();
-      const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost'];
+      const criticalKeywords = ['سرقة', 'اختراق', 'احتيال', 'فقدان', 'stolen', 'fraud', 'hacked', 'lost', 'سمعة', 'reputation'];
       const highKeywords = ['رصيد', 'مبلغ', 'خصم', 'حوالة', 'تحويل', 'balance', 'deduction', 'transfer'];
 
       if (criticalKeywords.some(k => descLower.includes(k))) finalPriority = 'CRITICAL';
@@ -170,7 +187,7 @@ export default function NewComplaint() {
 
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 4. توثيق شهادة ميلاد البلاغ في سجل التدقيق
+      // 4. توثيق الحدث في سجل التدقيق
       await addDoc(collection(firestore, 'complaints', cid, 'audit_logs'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -310,7 +327,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
