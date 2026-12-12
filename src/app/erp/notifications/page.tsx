@@ -52,6 +52,16 @@ export default function StaffNotificationsPage() {
   const [activeFlow, setActiveFlow] = useState<'all' | 'CUSTOMER_CS' | 'INTERNAL_DEPT'>('all');
 
   const canUpdateGlobal = hasPermission('staff_notifications', 'u');
+  
+  // تحديد هل الموظف هو من "مركز التحكم" (CS أو إدارة) أم قسم مختص
+  const isControlCenter = useMemo(() => {
+    if (!userProfile) return false;
+    const dept = normalizeDept(userProfile.department || '');
+    return userProfile.role === 'ADMIN' || 
+           userProfile.role === 'TOP_MANAGEMENT' || 
+           dept === 'customer_service' || 
+           !!userProfile.isDeveloper;
+  }, [userProfile, normalizeDept]);
 
   useEffect(() => {
     setMounted(true);
@@ -65,12 +75,10 @@ export default function StaffNotificationsPage() {
     
     const staffRecipientConstraint = where('recipientType', '==', 'STAFF');
 
-    // 1. الإدارة العليا ترى كافة تنبيهات الموظفين
-    if (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userProfile.isDeveloper) {
+    if (isControlCenter) {
       return query(base, staffRecipientConstraint, orderBy('createdAt', 'desc'));
     }
     
-    // 2. الموظف ومدير القسم يرون: (التنبيهات الموجهة لهم) + (التنبيهات العامة لقسمهم)
     return query(base, and(
       staffRecipientConstraint,
       or(
@@ -78,7 +86,7 @@ export default function StaffNotificationsPage() {
         where('targetDepartment', '==', dept)
       )
     ), orderBy('createdAt', 'desc'));
-  }, [firestore, user?.uid, userProfile, normalizeDept]);
+  }, [firestore, user?.uid, userProfile, normalizeDept, isControlCenter]);
 
   const { data: rawNotifications, isLoading } = useCollection(notifQuery);
 
@@ -87,9 +95,10 @@ export default function StaffNotificationsPage() {
     
     return [...rawNotifications]
       .filter(n => {
+        // للأقسام المختصة، نقوم بتصفية التنبيهات لتشمل فقط ما يخصهم برمجياً
+        if (!isControlCenter && n.flow === 'CUSTOMER_CS' && n.type !== 'TRANSFER') return false;
+        
         if (activeFlow !== 'all' && n.flow !== activeFlow) return false;
-
-        // الخصوصية الفردية: إذا كان التنبيه موجه لموظف آخر، لا يظهر هنا
         if (n.userId && n.userId !== user?.uid) return false;
 
         const matchesSearch = searchQuery.trim() === '' || 
@@ -100,7 +109,7 @@ export default function StaffNotificationsPage() {
         
         return matchesSearch && matchesType;
       });
-  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid]);
+  }, [rawNotifications, searchQuery, typeFilter, activeFlow, isRtl, user?.uid, isControlCenter]);
 
   const handleMarkAsRead = async (id: string, isRead: boolean, complaintId?: string) => {
     if (!firestore) return;
@@ -159,12 +168,17 @@ export default function StaffNotificationsPage() {
     }
   };
 
-  const typeOptions = [
+  const typeOptions = isControlCenter ? [
     { value: 'all', label: t('all_types') },
     { value: 'MESSAGE', label: t('notif_customer_reply') },
     { value: 'TRANSFER', label: t('notif_dept_transfer') },
     { value: 'STATUS', label: t('notif_status_update') },
     { value: 'SECURITY', label: t('notif_security_alert') },
+  ] : [
+    { value: 'all', label: t('all_types') },
+    { value: 'MESSAGE', label: isRtl ? 'رسائل خدمة العملاء' : 'CS Messages' },
+    { value: 'TRANSFER', label: isRtl ? 'تحويلات واردة للقسم' : 'Incoming Transfers' },
+    { value: 'STATUS', label: t('notif_status_update') },
   ];
 
   if (!mounted) return <div className="flex flex-col items-center justify-center h-[50vh] opacity-30"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
@@ -179,8 +193,12 @@ export default function StaffNotificationsPage() {
                 <Bell className="w-6 h-6" />
              </div>
              <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-               <h1 className="text-2xl font-black tracking-tight text-foreground">{t('staff_notifications')}</h1>
-               <p className="text-muted-foreground text-xs font-medium">{t('staff_notifications_desc')}</p>
+               <h1 className="text-2xl font-black tracking-tight text-foreground">
+                 {isControlCenter ? t('staff_notifications') : (isRtl ? 'تنبيهات القسم المختص' : 'Dept Notifications')}
+               </h1>
+               <p className="text-muted-foreground text-xs font-medium">
+                 {isControlCenter ? t('staff_notifications_desc') : (isRtl ? 'متابعة المهام والمراسلات الواردة من مركز خدمة العملاء' : 'Monitor tasks and messages from CS')}
+               </p>
              </div>
           </div>
           <button 
@@ -197,13 +215,16 @@ export default function StaffNotificationsPage() {
         </div>
 
         <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-4 items-center">
-          <Tabs value={activeFlow} onValueChange={(v: any) => setActiveFlow(v)} className="w-full md:w-auto">
-             <TabsList className="bg-muted/40 h-10 p-1">
-                <TabsTrigger value="all" className="text-[10px] font-black uppercase px-4 h-8">{t('all')}</TabsTrigger>
-                <TabsTrigger value="CUSTOMER_CS" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><UserIcon className="w-3 h-3" /> {isRtl ? 'تواصل العملاء' : 'Customer-CS'}</TabsTrigger>
-                <TabsTrigger value="INTERNAL_DEPT" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><Layers className="w-3 h-3" /> {isRtl ? 'المداولات الداخلية' : 'Internal-Dept'}</TabsTrigger>
-             </TabsList>
-          </Tabs>
+          {/* إظهار التبويبات فقط لموظفي خدمة العملاء والإدارة */}
+          {isControlCenter && (
+            <Tabs value={activeFlow} onValueChange={(v: any) => setActiveFlow(v)} className="w-full md:w-auto">
+               <TabsList className="bg-muted/40 h-10 p-1">
+                  <TabsTrigger value="all" className="text-[10px] font-black uppercase px-4 h-8">{t('all')}</TabsTrigger>
+                  <TabsTrigger value="CUSTOMER_CS" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><UserIcon className="w-3 h-3" /> {isRtl ? 'تواصل العملاء' : 'Customer-CS'}</TabsTrigger>
+                  <TabsTrigger value="INTERNAL_DEPT" className="text-[10px] font-black uppercase px-4 h-8 gap-2"><Layers className="w-3 h-3" /> {isRtl ? 'المداولات الداخلية' : 'Internal-Dept'}</TabsTrigger>
+               </TabsList>
+            </Tabs>
+          )}
 
           <div className="relative flex-1 group w-full">
              <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors", isRtl ? "right-3" : "left-3")} />
@@ -250,7 +271,9 @@ export default function StaffNotificationsPage() {
                       <div className="flex justify-between items-center">
                         <div className="flex items-center gap-2 truncate">
                            <h3 className={cn("text-[14px] font-black truncate", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
-                           <Badge variant="outline" className="text-[8px] font-black border-none bg-muted/40 uppercase px-1.5 opacity-60">{notif.flow === 'CUSTOMER_CS' ? (isRtl ? 'عميل' : 'Customer') : (isRtl ? 'داخلي' : 'Internal')}</Badge>
+                           {isControlCenter && (
+                             <Badge variant="outline" className="text-[8px] font-black border-none bg-muted/40 uppercase px-1.5 opacity-60">{notif.flow === 'CUSTOMER_CS' ? (isRtl ? 'عميل' : 'Customer') : (isRtl ? 'داخلي' : 'Internal')}</Badge>
+                           )}
                         </div>
                         <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold shrink-0 opacity-60"><Clock className="w-3 h-3" />{timeAgo}</div>
                       </div>
