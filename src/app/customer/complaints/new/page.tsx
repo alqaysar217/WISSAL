@@ -69,8 +69,8 @@ export default function NewComplaint() {
     setIsProcessingFiles(false);
   };
 
-  const removeAttachment = (id: string) => {
-    setAttachments(prev => prev.filter(a => a.id !== id));
+  const removeAttachment = (aid: string) => {
+    setAttachments(prev => prev.filter(a => a.id !== aid));
   };
 
   const getKnowledgeContext = async () => {
@@ -132,15 +132,18 @@ export default function NewComplaint() {
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 2. توثيق "حدث التأسيس" فوراً في التايم لاين (باسم العميل)
-      await addDoc(collection(firestore, 'complaints', cid, 'events'), {
-        type: 'CREATE',
-        actorId: user.uid,
-        actorName: customerFullName,
-        actorType: 'CUSTOMER',
-        descriptionAr: `المُنشئ: ${customerFullName} (تم تقديم البلاغ عبر تطبيق وصال)`,
-        descriptionEn: `Raised by: ${customerFullName} (Submitted via Wissal App)`,
-        createdAt: serverTimestamp(),
+      // 2. إرسال تنبيه عام فوري لموظفي خدمة العملاء بالبلاغ الجديد
+      sendNotification(firestore, {
+        targetDepartment: 'customer_service',
+        recipientType: 'STAFF',
+        flow: 'CUSTOMER_CS',
+        titleAr: `بلاغ وارد جديد: ${tempRef}`,
+        titleEn: `New Ticket Received: ${tempRef}`,
+        bodyAr: `تم استلام بلاغ جديد من العميل ${customerFullName} بانتظار المراجعة.`,
+        bodyEn: `New ticket received from ${customerFullName} pending review.`,
+        type: 'TRANSFER',
+        complaintId: cid,
+        actorId: user.uid
       });
 
       // 3. استدعاء المساعد الذكي (TRIAGE) عبر محرك Genkit المستقر

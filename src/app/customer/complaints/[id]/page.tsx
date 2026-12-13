@@ -87,7 +87,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   , [firestore, complaintId, user]);
   const { data: messages } = useCollection(messagesQuery);
 
-  // 3. عرض المراسلات فقط (إخفاء أحداث النظام بناءً على طلب المستخدم لأن الإشعارات كافية)
+  // 3. عرض المراسلات فقط (إخفاء أحداث النظام بناءً على طلب المستخدم لأن التنبيهات كافية)
   const unifiedTimeline = useMemo(() => {
     return (messages || [])
       .filter(m => m.channel === 'CUSTOMER')
@@ -148,6 +148,9 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
+    // محرك التنبيهات الذكي:
+    // إذا كان البلاغ مسنداً لموظف، يرسل تنبيهاً خاصاً له.
+    // إذا لم يكن مسنداً، يرسل تنبيهاً عاماً للقسم المسؤول ليتمكن الجميع من رؤية رد العميل.
     sendNotification(firestore, {
       userId: complaint.assignedTo || null, 
       targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'),
