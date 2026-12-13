@@ -23,12 +23,10 @@ import { collection, query, where, and } from 'firebase/firestore';
 import { useMemo } from 'react';
 
 export function Header() {
-  const { lang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, normalizeDept } = useERP();
+  const { lang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, isControlCenter, userDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
-
-  const userDept = normalizeDept(userProfile?.department || '');
 
   const privateUnreadQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
@@ -38,10 +36,9 @@ export function Header() {
 
   const publicUnreadQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
-    const isControl = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || normalizeDept(userProfile.department) === 'customer_service';
-    if (isControl) return query(collection(firestore, 'publicNotifications'), where('isRead', '==', false));
+    if (isControlCenter) return query(collection(firestore, 'publicNotifications'), where('isRead', '==', false));
     return query(collection(firestore, 'publicNotifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
-  }, [firestore, userProfile, userDept]);
+  }, [firestore, userProfile, userDept, isControlCenter]);
   const { data: publicUnread } = useCollection(publicUnreadQuery);
 
   const unreadCount = useMemo(() => {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
@@ -22,6 +23,8 @@ interface ERPContextType {
   normalizeDept: (id: string) => string;
   getDeptName: (id: string) => string;
   hasPermission: (feature: string, action: 'v' | 'c' | 'u' | 'd') => boolean;
+  isControlCenter: boolean;
+  userDept: string;
   permissions: {
     canCreate: boolean;
     canUpdate: boolean;
@@ -103,16 +106,25 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     return Array.from(merged.values());
   }, [dynamicDepartments]);
 
-  /**
-   * تم تعديل الوظيفة لتعيد المعرف الخام لضمان توافق الأقسام الديناميكية
-   * مع القواعد والاستعلامات دون تحويل الحروف أو الرموز.
-   */
   const normalizeDept = (id: string) => {
     if (!id) return '';
-    // Map legacy call_center to customer_service
-    if (id.trim() === 'call_center') return 'customer_service';
-    return id.trim(); 
+    const cleanId = id.trim();
+    if (cleanId === 'call_center') return 'customer_service';
+    return cleanId; 
   };
+
+  const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile]);
+
+  const isControlCenter = useMemo(() => {
+    if (!userProfile) return false;
+    const role = userProfile.role;
+    const dept = userDept;
+    return role === 'ADMIN' || 
+           role === 'TOP_MANAGEMENT' || 
+           role === 'MANAGER' ||
+           dept === 'customer_service' || 
+           !!userProfile.isDeveloper;
+  }, [userProfile, userDept]);
 
   const getDeptName = (id: string) => {
     if (!id) return '';
@@ -161,7 +173,9 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
       allRealDepts,
       normalizeDept,
       getDeptName,
-      hasPermission
+      hasPermission,
+      isControlCenter,
+      userDept
     }}>
       {children}
     </ERPContext.Provider>

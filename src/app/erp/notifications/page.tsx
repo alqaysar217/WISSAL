@@ -41,7 +41,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function StaffNotificationsPage() {
-  const { t, lang, userProfile, normalizeDept, hasPermission } = useERP();
+  const { t, lang, userProfile, isControlCenter, userDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -49,13 +49,6 @@ export default function StaffNotificationsPage() {
   const [mounted, setMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
-
-  const canUpdateGlobal = hasPermission('staff_notifications', 'u');
-  const userDept = useMemo(() => normalizeDept(userProfile?.department || ''), [userProfile, normalizeDept]);
-  const isControlCenter = useMemo(() => {
-    if (!userProfile) return false;
-    return userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || userDept === 'customer_service';
-  }, [userProfile, userDept]);
 
   useEffect(() => {
     setMounted(true);

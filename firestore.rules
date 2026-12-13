@@ -8,15 +8,20 @@ service cloud.firestore {
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
+
+    // وظيفة توحيد أسماء الأقسام لضمان تطابق القواعد مع الكود البرمجي
+    function getNormalizedDept(d) {
+      return d == 'call_center' ? 'customer_service' : d;
+    }
     
     function isControlCenter() {
       let p = getUserData();
       let role = p.get('role', '');
-      let dept = p.get('department', '');
+      let dept = getNormalizedDept(p.get('department', ''));
       return isAuthenticated() && (
         role in ['ADMIN', 'TOP_MANAGEMENT', 'MANAGER'] || 
         p.get('isDeveloper', false) == true || 
-        dept in ['customer_service', 'call_center']
+        dept == 'customer_service'
       );
     }
 
@@ -28,7 +33,7 @@ service cloud.firestore {
     match /publicNotifications/{id} {
       allow read: if isAuthenticated() && (
         isControlCenter() || 
-        resource.data.targetDepartment == getUserData().get('department', '')
+        getNormalizedDept(resource.data.targetDepartment) == getNormalizedDept(getUserData().get('department', ''))
       );
       allow write: if isAuthenticated();
     }
@@ -43,8 +48,8 @@ service cloud.firestore {
         resource == null || 
         resource.data.customerId == request.auth.uid || 
         isControlCenter() ||
-        resource.data.assignedDepartment == getUserData().get('department', '') ||
-        resource.data.involvedStaff.hasAny([request.auth.uid])
+        getNormalizedDept(resource.data.assignedDepartment) == getNormalizedDept(getUserData().get('department', '')) ||
+        (resource.data.keys().contains('involvedStaff') && resource.data.involvedStaff.hasAny([request.auth.uid]))
       );
       allow write: if isAuthenticated();
       match /events/{eventId} { allow read, write: if isAuthenticated(); }
@@ -57,5 +62,11 @@ service cloud.firestore {
     match /loginSessions/{id} { allow read, write: if isAuthenticated(); }
     match /trash/{id} { allow read, write: if isControlCenter(); }
     match /handovers/{id} { allow read, write: if isAuthenticated(); }
+    
+    // سجل الرقابة محمي للقراءة فقط للمسؤولين
+    match /auditLogs/{id} {
+      allow read: if isControlCenter();
+      allow create: if isAuthenticated();
+    }
   }
 }

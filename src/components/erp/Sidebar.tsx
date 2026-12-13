@@ -60,7 +60,7 @@ import {
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { t, lang, userProfile, isProfileLoading, hasPermission, normalizeDept } = useERP();
+  const { t, lang, userProfile, isProfileLoading, hasPermission, normalizeDept, isControlCenter, userDept } = useERP();
   const { state } = useSidebar();
   const auth = useAuth();
   const { user } = useUser();
@@ -73,21 +73,7 @@ export function Sidebar() {
     setMounted(true);
   }, []);
 
-  const userDept = useMemo(() => {
-    if (!userProfile || isProfileLoading) return '';
-    return normalizeDept(userProfile.department || '');
-  }, [userProfile, isProfileLoading, normalizeDept]);
-
-  const isControlCenter = useMemo(() => {
-    if (!userProfile || isProfileLoading) return false;
-    const dept = normalizeDept(userProfile.department || '');
-    return userProfile.role === 'ADMIN' || 
-           userProfile.role === 'TOP_MANAGEMENT' || 
-           dept === 'customer_service' || 
-           !!userProfile.isDeveloper;
-  }, [userProfile, isProfileLoading, normalizeDept]);
-
-  // 1. استعلام البلاغات الجديدة (عام)
+  // 1. استعلام البلاغات الجديدة
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
@@ -101,7 +87,7 @@ export function Sidebar() {
   }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // 2. استعلام الإشعارات الخاصة (Peer-to-Peer)
+  // 2. استعلام الإشعارات الخاصة
   const privateNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
@@ -112,17 +98,14 @@ export function Sidebar() {
   }, [firestore, user?.uid]);
   const { data: privateUnread } = useCollection(privateNotifQuery);
 
-  // 3. استعلام الإشعارات العامة (Department/Broadcast)
+  // 3. استعلام الإشعارات العامة
   const publicNotifQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
-    const q = isControlCenter 
-      ? query(collection(firestore, 'publicNotifications'), where('isRead', '==', false))
-      : query(collection(firestore, 'publicNotifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
-    return q;
+    if (isControlCenter) return query(collection(firestore, 'publicNotifications'), where('isRead', '==', false));
+    return query(collection(firestore, 'publicNotifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
   }, [firestore, userProfile, userDept, isControlCenter]);
   const { data: publicUnread } = useCollection(publicNotifQuery);
 
-  // تصفية الضجيج (عدم إظهار إشعارات من إنتاج المستخدم نفسه)
   const totalUnreadCount = useMemo(() => {
     const pvt = privateUnread?.filter(n => n.actorId !== user?.uid).length || 0;
     const pub = publicUnread?.filter(n => n.actorId !== user?.uid).length || 0;

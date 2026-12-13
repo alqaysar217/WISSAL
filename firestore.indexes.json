@@ -34,66 +34,44 @@
       ]
     },
     {
-      "collectionGroup": "complaints",
+      "collectionGroup": "publicNotifications",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "assignedDepartment", "order": "ASCENDING" },
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "notifications",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
-        { "fieldPath": "createdAt", "order": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "notifications",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
+        { "fieldPath": "targetDepartment", "order": "ASCENDING" },
         { "fieldPath": "isRead", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
-      "collectionGroup": "notifications",
+      "collectionGroup": "publicNotifications",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
-        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "isRead", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
-      "collectionGroup": "notifications",
+      "collectionGroup": "publicNotifications",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
         { "fieldPath": "targetDepartment", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
-      "collectionGroup": "notifications",
+      "collectionGroup": "privateNotifications",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
-        { "fieldPath": "isRead", "order": "ASCENDING" },
         { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "isRead", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     },
     {
-      "collectionGroup": "notifications",
+      "collectionGroup": "privateNotifications",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "recipientType", "order": "ASCENDING" },
-        { "fieldPath": "isRead", "order": "ASCENDING" },
-        { "fieldPath": "targetDepartment", "order": "ASCENDING" },
+        { "fieldPath": "userId", "order": "ASCENDING" },
         { "fieldPath": "createdAt", "order": "DESCENDING" }
       ]
     }
