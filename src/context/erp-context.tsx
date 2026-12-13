@@ -119,6 +119,7 @@ export function ERPProvider({ children }: { children: React.ReactNode }) {
     if (!userProfile) return false;
     const role = userProfile.role;
     const dept = userDept;
+    // تم توحيد رتبة المانجر (رئيس القسم) ضمن مركز التحكم لضمان صلاحيات الاستعراض
     return role === 'ADMIN' || 
            role === 'TOP_MANAGEMENT' || 
            role === 'MANAGER' ||

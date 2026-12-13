@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Sidebar } from '@/components/erp/Sidebar';
@@ -7,13 +8,15 @@ import { ERPProvider, useERP } from '@/context/erp-context';
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useMemo } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Loader2, ShieldAlert, ArrowRight } from 'lucide-react';
+import { Loader2, ShieldAlert, ArrowRight, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useUser } from '@/firebase';
+import { useUser, useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
 
 function ERPLayoutContent({ children }: { children: React.ReactNode }) {
-  const { lang, theme, userProfile, isProfileLoading, t, hasPermission, normalizeDept } = useERP();
+  const { lang, theme, userProfile, isProfileLoading, t, hasPermission } = useERP();
   const { user, isUserLoading } = useUser();
+  const auth = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -33,7 +36,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, isUserLoading, user, router, isLoginPage]);
 
-  // مصفوفة حماية الواجهات (18 واجهة)
+  // مصفوفة حماية الواجهات
   const isAccessAllowed = useMemo(() => {
     if (isLoginPage || isUserLoading || isProfileLoading || !userProfile || userProfile.isDeveloper) return true;
     
@@ -69,7 +72,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     return true; 
   }, [pathname, userProfile, isUserLoading, isProfileLoading, isLoginPage, hasPermission]);
 
-  // شاشة التحميل لمنع الوميض وفقدان المسار عند التحديث
+  // شاشة التحميل لمنع الوميض
   if (!mounted || isUserLoading || (user && isProfileLoading)) {
     if (isLoginPage) return <div className="w-full h-full">{children}</div>;
     return (
@@ -85,7 +88,33 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
   if (isLoginPage) return <div className="w-full h-full">{children}</div>;
   if (!user) return null;
 
-  // 1. منع العملاء من دخول واجهة الموظفين
+  // 1. التحقق من وجود ملف شخصي صالح للموظف (منع ghost users)
+  if (!userProfile && !isProfileLoading && !isLoginPage) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
+        <div className="w-20 h-20 bg-destructive/10 rounded-full flex items-center justify-center shadow-xl border border-destructive/20">
+          <ShieldAlert className="w-10 h-10 text-destructive" />
+        </div>
+        <div className="space-y-2">
+          <h2 className="text-xl font-black text-foreground">{lang === 'ar' ? 'خطأ في التعرف على الموظف' : 'Staff Profile Missing'}</h2>
+          <p className="text-sm text-muted-foreground max-w-xs mx-auto font-medium">
+            {lang === 'ar' 
+              ? 'عذراً، لم نتمكن من العثور على سجل وظيفي لهذا الحساب. يرجى التواصل مع إدارة تقنية المعلومات.' 
+              : 'Sorry, we couldn\'t find a staff profile for this account. Please contact IT management.'}
+          </p>
+        </div>
+        <Button 
+          onClick={() => signOut(auth!)} 
+          variant="outline"
+          className="h-12 border-border text-muted-foreground font-bold rounded-xl gap-2"
+        >
+          <LogOut className="w-4 h-4" /> {lang === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
+        </Button>
+      </div>
+    );
+  }
+
+  // 2. منع العملاء من دخول واجهة الموظفين
   if (userProfile?.role === 'CUSTOMER') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">
@@ -110,7 +139,7 @@ function ERPLayoutContent({ children }: { children: React.ReactNode }) {
     );
   }
   
-  // 2. التحقق من صلاحية الوصول للواجهة المحددة
+  // 3. التحقق من صلاحية الوصول للواجهة المحددة
   if (!isAccessAllowed) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center gap-6 animate-in fade-in duration-700">

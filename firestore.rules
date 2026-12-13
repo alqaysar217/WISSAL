@@ -5,6 +5,7 @@ service cloud.firestore {
     
     function isAuthenticated() { return request.auth != null; }
     
+    // جلب بيانات المستخدم بشكل آمن وصحيح
     function getUserData() {
       let path = /databases/$(database)/documents/users/$(request.auth.uid);
       return exists(path) ? get(path).data : {};
@@ -15,6 +16,7 @@ service cloud.firestore {
       return d == 'call_center' ? 'customer_service' : d;
     }
     
+    // تعريف مركز التحكم (الإدارة العليا + خدمة العملاء)
     function isControlCenter() {
       let p = getUserData();
       let role = p.get('role', '');
@@ -45,17 +47,17 @@ service cloud.firestore {
     }
 
     match /complaints/{complaintId} {
-      // السماح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو في مركز التحكم، 
-      // أو إذا كان البلاغ موجهاً لقسمه، أو إذا كان من ضمن طاقم العمل المشارك.
+      // القراءة مسموحة لمن يملك الصلاحية الإدارية، أو صاحب البلاغ، أو القسم المختص، أو طاقم العمل المشارك
       allow read: if isAuthenticated() && (
-        resource == null || 
-        resource.data.customerId == request.auth.uid || 
         isControlCenter() ||
+        resource.data.customerId == request.auth.uid || 
         resource.data.assignedDepartment == getUserData().get('department', '') ||
         getNormalizedDept(resource.data.assignedDepartment) == getNormalizedDept(getUserData().get('department', '')) ||
-        (resource.data.keys().contains('involvedStaff') && request.auth.uid in resource.data.involvedStaff)
+        request.auth.uid in resource.data.get('involvedStaff', [])
       );
+      
       allow write: if isAuthenticated();
+      
       match /events/{eventId} { allow read, write: if isAuthenticated(); }
       match /messages/{msgId} { allow read, write: if isAuthenticated(); }
     }
@@ -67,7 +69,6 @@ service cloud.firestore {
     match /trash/{id} { allow read, write: if isControlCenter(); }
     match /handovers/{id} { allow read, write: if isAuthenticated(); }
     
-    // سجل الرقابة محمي للقراءة فقط للمسؤولين
     match /auditLogs/{id} {
       allow read: if isControlCenter();
       allow create: if isAuthenticated();
