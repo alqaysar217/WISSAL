@@ -13,7 +13,7 @@ import { useERP } from '@/context/erp-context';
 export default function ArchivedComplaints() {
   const firestore = useFirestore();
   const { user } = useUser();
-  const { userProfile, lang, normalizeDept } = useERP();
+  const { userProfile, lang, isControlCenter, userDept } = useERP();
   const isRtl = lang === 'ar';
   
   const [search, setSearch] = useState('');
@@ -27,15 +27,7 @@ export default function ArchivedComplaints() {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER' || !user?.uid) return null;
     
     const baseCol = collection(firestore, 'complaints');
-    const normalizedUserDept = normalizeDept(userProfile.department || '');
     
-    const isControlCenter = 
-      userProfile.isDeveloper || 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' ||
-      normalizedUserDept === 'customer_service' || 
-      normalizedUserDept === 'call_center';
-
     if (isControlCenter) {
       return query(baseCol);
     } else {
@@ -45,12 +37,12 @@ export default function ArchivedComplaints() {
       return query(
         baseCol, 
         or(
-          where('assignedDepartment', '==', normalizedUserDept),
+          where('assignedDepartment', '==', userDept),
           where('involvedStaff', 'array-contains', user.uid)
         )
       );
     }
-  }, [firestore, userProfile, user?.uid, normalizeDept]);
+  }, [firestore, userProfile, user?.uid, isControlCenter, userDept]);
 
   const { data: rawData, isLoading } = useCollection<Complaint>(archivedQuery);
 

@@ -6,7 +6,8 @@ service cloud.firestore {
     function isAuthenticated() { return request.auth != null; }
     
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : {};
     }
 
     // وظيفة توحيد أسماء الأقسام لضمان تطابق القواعد مع الكود البرمجي
@@ -44,12 +45,15 @@ service cloud.firestore {
     }
 
     match /complaints/{complaintId} {
+      // السماح بالقراءة إذا كان المستخدم هو صاحب البلاغ، أو في مركز التحكم، 
+      // أو إذا كان البلاغ موجهاً لقسمه، أو إذا كان من ضمن طاقم العمل المشارك.
       allow read: if isAuthenticated() && (
         resource == null || 
         resource.data.customerId == request.auth.uid || 
         isControlCenter() ||
+        resource.data.assignedDepartment == getUserData().get('department', '') ||
         getNormalizedDept(resource.data.assignedDepartment) == getNormalizedDept(getUserData().get('department', '')) ||
-        (resource.data.keys().contains('involvedStaff') && resource.data.involvedStaff.hasAny([request.auth.uid]))
+        (resource.data.keys().contains('involvedStaff') && request.auth.uid in resource.data.involvedStaff)
       );
       allow write: if isAuthenticated();
       match /events/{eventId} { allow read, write: if isAuthenticated(); }

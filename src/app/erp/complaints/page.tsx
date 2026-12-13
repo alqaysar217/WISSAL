@@ -15,7 +15,7 @@ import { useERP } from '@/context/erp-context';
 export default function ERPComplaintsList() {
   const firestore = useFirestore();
   const { user } = useUser();
-  const { userProfile, isProfileLoading, lang, normalizeDept } = useERP();
+  const { userProfile, isProfileLoading, lang, normalizeDept, isControlCenter, userDept } = useERP();
   const isRtl = lang === 'ar';
   
   const [search, setSearch] = useState('');
@@ -25,18 +25,11 @@ export default function ERPComplaintsList() {
   const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // الاستعلام الذكي المحصن بالفهارس: يطبق الفلترة على مستوى الخادم مع ترتيب زمني
+  // الاستعلام الذكي المحصن بالفهارس
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || userProfile.role === 'CUSTOMER' || !user?.uid) return null;
 
     const baseCol = collection(firestore, 'complaints');
-    const normalizedUserDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' ||
-      normalizedUserDept === 'customer_service' || 
-      normalizedUserDept === 'call_center' ||
-      !!userProfile.isDeveloper;
 
     if (isControlCenter) {
       return query(baseCol, orderBy('createdAt', 'desc'));
@@ -44,20 +37,19 @@ export default function ERPComplaintsList() {
       /**
        * للموظف الفني: رؤية البلاغات التي في عهدة قسمه حالياً
        * بالإضافة إلى البلاغات التي هو جزء من طاقم عملها.
-       * ملاحظة: استعلام OR مع orderBy يحتاج فهارس مركبة لكل فرع.
        */
       return query(
         baseCol, 
         or(
-          where('assignedDepartment', '==', normalizedUserDept),
+          where('assignedDepartment', '==', userDept),
           where('involvedStaff', 'array-contains', user.uid)
         ),
         orderBy('createdAt', 'desc')
       );
     }
-  }, [firestore, userProfile, user?.uid, normalizeDept]);
+  }, [firestore, userProfile, user?.uid, isControlCenter, userDept]);
 
-  const { data: rawData, isLoading: isDataLoading, error } = useCollection<Complaint>(complaintsQuery);
+  const { data: rawData, isLoading: isDataLoading } = useCollection<Complaint>(complaintsQuery);
 
   const filteredData = useMemo(() => {
     if (!rawData || !userProfile) return [];
@@ -85,7 +77,7 @@ export default function ERPComplaintsList() {
       return matchesStatus && matchesPriority && matchesDateFrom && matchesDateTo;
     });
 
-    // الترتيب الإضافي في الذاكرة لضمان دقة sortOrder المختار من المستخدم
+    // الترتيب الإضافي في الذاكرة لضمان دقة sortOrder
     result.sort((a, b) => {
       const dateA = a.createdAt?.toMillis() || 0;
       const dateB = b.createdAt?.toMillis() || 0;

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -50,7 +51,7 @@ import { Complaint } from '@/lib/types/wissal';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ComparisonEngine() {
-  const { t, lang, getDeptName, userProfile, normalizeDept } = useERP();
+  const { t, lang, getDeptName, userProfile, isControlCenter, userDept } = useERP();
   const firestore = useFirestore();
   const { toast } = useToast();
   const isRtl = lang === 'ar';
@@ -71,19 +72,12 @@ export default function ComparisonEngine() {
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
-    const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' || 
-      userDept === 'customer_service' || 
-      userDept === 'call_center' || 
-      !!userProfile.isDeveloper;
-
+    
     if (isControlCenter) return query(baseCol);
     
     // التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
     return query(baseCol, where('assignedDepartment', '==', userDept));
-  }, [firestore, userProfile, normalizeDept]);
+  }, [firestore, userProfile, isControlCenter, userDept]);
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
@@ -179,7 +173,7 @@ export default function ComparisonEngine() {
     })).sort((x, y) => y.periodB - x.periodB).slice(0, 8);
 
     return { statsA, statsB, volumeChart, statusChart, deptChart, calcTrend };
-  }, [complaints, periodAStart, periodAEnd, periodBStart, periodBEnd]);
+  }, [complaints, periodAStart, periodAEnd, periodBStart, periodBEnd, t]);
 
   const handleExport = () => {
     if (!comparisonData) return;
