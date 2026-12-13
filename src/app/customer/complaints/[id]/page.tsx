@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query, orderBy, serverTimestamp, updateDoc, addDoc } from 'firebase/firestore';
+import { sendNotification } from '@/firebase/non-blocking-updates';
 import { 
   ArrowRight, 
   MessageSquare, 
@@ -159,9 +160,10 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
-    // إرسال تنبيه: التوجيه الشخصي للموظف المستلم لتقليل الإزعاج
-    await addDoc(collection(firestore, 'notifications'), {
-      userId: complaint.assignedTo || null, // توجيه شخصي للموظف المسؤول فقط
+    // إرسال تنبيه باستخدام المحرك الموحد لضمان التوجيه الصحيح
+    // التوجيه الشخصي للموظف المسؤول يمنع تشتيت بقية الفريق
+    sendNotification(firestore, {
+      userId: complaint.assignedTo || null, 
       targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'),
       recipientType: 'STAFF',
       flow: 'CUSTOMER_CS',
@@ -171,8 +173,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
       bodyEn: msgInput.substring(0, 50) + (msgInput.length > 50 ? '...' : ''),
       type: 'MESSAGE',
       complaintId: complaintId,
-      isRead: false,
-      createdAt: serverTimestamp()
+      actorId: user.uid
     });
 
     setMsgInput('');
@@ -400,7 +401,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               >
                 <Paperclip className="w-5.5 h-5.5" />
               </Button>
-              <input type="file" ref={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
+              <input type="file" replyFileInputRef={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
               
               <div className="flex-1 h-12 bg-muted/40 rounded-2xl border border-border/40 flex items-center px-4 shadow-inner group focus-within:bg-background focus-within:border-primary/30 transition-all">
                  <input 

@@ -18,10 +18,11 @@ export function Header() {
   const firestore = useFirestore();
 
   // استعلام جلب التنبيهات الموجهة للعميل حصراً وغير المقروءة
+  // تم التحديث للقراءة من privateNotifications لأن العميل لا يصله إلا إشعارات خاصة
   const unreadNotifQuery = useMemoFirebase(() => {
     if (!firestore || !user?.uid) return null;
     return query(
-      collection(firestore, 'notifications'),
+      collection(firestore, 'privateNotifications'),
       and(
         where('userId', '==', user.uid),
         where('isRead', '==', false),
@@ -38,7 +39,6 @@ export function Header() {
       <div className="h-16 bg-background/80 dark:bg-card/80 backdrop-blur-md border-b border-border flex items-center justify-between px-4">
         {/* Logo and Identity Container */}
         <div className="flex items-center gap-3">
-          {/* الحاوية المربعة للشعار - خلفية بيضاء ثابتة وزوايا حادة */}
           <div className="relative w-9 h-9 shrink-0 rounded-sm overflow-hidden bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] border border-border flex items-center justify-center p-0.5 transition-transform hover:scale-105 z-10">
             <div className="relative w-full h-full">
               <Image
@@ -52,7 +52,6 @@ export function Header() {
             </div>
           </div>
 
-          {/* الهوية النصية المحدثة بالتنسيق الفاخر */}
           <div className={cn(
             "flex flex-col justify-center",
             isRtl ? "text-right" : "text-left"
@@ -71,7 +70,6 @@ export function Header() {
           </div>
         </div>
         
-        {/* أدوات المساعدة (البحث والتنبيهات) */}
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="rounded-md w-8 h-8 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-colors">
             <Search className="w-4 h-4" />
