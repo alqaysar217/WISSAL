@@ -3,89 +3,59 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // --- وظائف المساعدة المحسنة ---
-    
-    function isAuthenticated() { 
-      return request.auth != null; 
-    }
+    function isAuthenticated() { return request.auth != null; }
     
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     
-    function isStaff() {
-      let role = getUserData().get('role', '');
-      return isAuthenticated() && role in ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT'];
-    }
-
     function isControlCenter() {
       let p = getUserData();
+      let role = p.get('role', '');
       let dept = p.get('department', '');
       return isAuthenticated() && (
-        p.get('role', '') in ['ADMIN', 'TOP_MANAGEMENT', 'MANAGER'] || 
+        role in ['ADMIN', 'TOP_MANAGEMENT', 'MANAGER'] || 
         p.get('isDeveloper', false) == true || 
         dept in ['customer_service', 'call_center']
       );
     }
 
-    // --- القواعد المحصنة والمفتوحة للمسارات الحساسة ---
-
     match /users/{userId} {
-      allow read: if true; 
+      allow read: if true;
       allow write: if isAuthenticated() && (request.auth.uid == userId || isControlCenter());
     }
 
-    match /complaints/{complaintId} {
-      // السماح بالاستعلام (list) إذا كان الموظف في نفس القسم أو مشارك في العمل
+    match /publicNotifications/{id} {
       allow read: if isAuthenticated() && (
-        (resource == null) || 
-        (resource.data.customerId == request.auth.uid) || 
-        isControlCenter() ||
-        (isStaff() && (
-          resource.data.involvedStaff.hasAny([request.auth.uid]) ||
-          resource.data.assignedDepartment == getUserData().get('department', '') ||
-          (resource.data.assignedDepartment == 'customer_service' && getUserData().get('department', '') == 'call_center')
-        ))
+        isControlCenter() || 
+        resource.data.targetDepartment == getUserData().get('department', '')
       );
-      
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-
-      match /audit_logs/{logId} { allow read, create: if isAuthenticated(); }
-      match /messages/{msgId} { allow read, create: if isAuthenticated(); }
-      match /status_history/{histId} { allow read, create: if isAuthenticated(); }
-      match /events/{eventId} { allow read, create: if isAuthenticated(); }
+      allow write: if isAuthenticated();
     }
 
-    match /notifications/{notificationId} {
-      allow read, update: if isAuthenticated() && (
-        (resource.data.userId == request.auth.uid) ||
-        isControlCenter() ||
-        (resource.data.targetDepartment == getUserData().get('department', '')) ||
-        (resource.data.targetDepartment == 'customer_service' && getUserData().get('department', '') == 'call_center')
-      );
-      allow create: if true;
-    }
-
-    match /auditLogs/{logId} {
-      allow read: if isControlCenter();
+    match /privateNotifications/{id} {
+      allow read, update: if isAuthenticated() && resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated();
     }
 
-    match /settings/{docId} {
-      allow read: if true;
-      allow write: if isControlCenter();
-    }
-    
-    match /loginSessions/{sessionId} {
-      allow read: if isStaff();
-      allow create: if true;
-      allow update: if isAuthenticated();
+    match /complaints/{complaintId} {
+      allow read: if isAuthenticated() && (
+        resource == null || 
+        resource.data.customerId == request.auth.uid || 
+        isControlCenter() ||
+        resource.data.assignedDepartment == getUserData().get('department', '') ||
+        resource.data.involvedStaff.hasAny([request.auth.uid])
+      );
+      allow write: if isAuthenticated();
+      match /events/{eventId} { allow read, write: if isAuthenticated(); }
+      match /messages/{msgId} { allow read, write: if isAuthenticated(); }
     }
 
-    match /departments/{deptId} { allow read: if true; allow write: if isControlCenter(); }
-    match /faqs/{faqId} { allow read: if true; allow write: if isStaff(); }
-    match /handovers/{handoverId} { allow read, write: if isStaff(); }
-    match /trash/{itemId} { allow read, write: if isControlCenter(); }
+    match /departments/{id} { allow read: if true; allow write: if isControlCenter(); }
+    match /faqs/{id} { allow read: if true; allow write: if isAuthenticated(); }
+    match /settings/{id} { allow read: if true; allow write: if isControlCenter(); }
+    match /loginSessions/{id} { allow read, write: if isAuthenticated(); }
+    match /trash/{id} { allow read, write: if isControlCenter(); }
+    match /handovers/{id} { allow read, write: if isAuthenticated(); }
   }
 }

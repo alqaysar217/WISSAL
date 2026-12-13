@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Bell, Sun, Moon, Languages, User, Mail, Phone, ShieldCheck, Building2 } from 'lucide-react';
@@ -18,104 +19,75 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, and, or } from 'firebase/firestore';
+import { collection, query, where, and } from 'firebase/firestore';
 import { useMemo } from 'react';
 
 export function Header() {
-  const { lang, setLang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, normalizeDept } = useERP();
+  const { lang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
   const userDept = normalizeDept(userProfile?.department || '');
 
-  // استعلام التنبيهات الموحد
-  const unreadNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
-    const base = collection(firestore, 'notifications');
-    
-    return query(base, and(
-      where('recipientType', '==', 'STAFF'), 
-      where('isRead', '==', false),
-      or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', userDept)
-      )
-    ));
-  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
+  const privateUnreadQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(collection(firestore, 'privateNotifications'), where('userId', '==', user.uid), where('isRead', '==', false));
+  }, [firestore, user?.uid]);
+  const { data: privateUnread } = useCollection(privateUnreadQuery);
 
-  const { data: rawUnread } = useCollection(unreadNotifQuery);
+  const publicUnreadQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const isControl = userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT' || normalizeDept(userProfile.department) === 'customer_service';
+    if (isControl) return query(collection(firestore, 'publicNotifications'), where('isRead', '==', false));
+    return query(collection(firestore, 'publicNotifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
+  }, [firestore, userProfile, userDept]);
+  const { data: publicUnread } = useCollection(publicUnreadQuery);
 
-  // فلترة الإشعارات الذاتية لضمان عدم الإزعاج والشفافية
   const unreadCount = useMemo(() => {
-    if (!rawUnread || !user) return 0;
-    return rawUnread.filter(n => n.actorId !== user.uid).length;
-  }, [rawUnread, user]);
+    const pvt = privateUnread?.filter(n => n.actorId !== user?.uid).length || 0;
+    const pub = publicUnread?.filter(n => n.actorId !== user?.uid).length || 0;
+    return pvt + pub;
+  }, [privateUnread, publicUnread, user?.uid]);
 
   const displayName = userProfile?.name || (isRtl ? 'جاري التحميل...' : 'Loading...');
   const displayRole = userProfile?.role ? t(userProfile.role.toLowerCase() as any) : '...';
   const displayDept = userProfile?.department ? getDeptName(userProfile.department) : '...';
 
   return (
-    <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 transition-colors duration-300 shrink-0">
+    <header className="h-16 border-b bg-card/80 backdrop-blur-md sticky top-0 z-40 flex items-center justify-between px-4 border-border/50 shrink-0">
       <div className="flex items-center gap-4">
         <SidebarTrigger className="text-primary hover:bg-primary/5 h-10 w-10 rounded-md transition-colors" />
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} 
-          className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
-        >
+        <Button variant="ghost" size="icon" onClick={() => {}} className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary">
           <Languages className="w-4.5 h-4.5" />
         </Button>
-
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={toggleTheme} 
-          className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
-        >
+        <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary">
           {theme === 'light' ? <Moon className="w-4.5 h-4.5" /> : <Sun className="w-4.5 h-4.5" />}
         </Button>
-
         <Link href="/erp/notifications">
           <Button variant="ghost" size="icon" className="h-9 w-9 rounded-md relative hover:bg-primary/5 transition-colors text-muted-foreground hover:text-primary">
             <Bell className="w-4.5 h-4.5" />
             {unreadCount > 0 && (
-              <span className={cn(
-                "absolute top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-black text-white shadow-sm ring-2 ring-card animate-in zoom-in duration-300",
-                isRtl ? "right-1" : "left-1"
-              )}>
+              <span className={cn("absolute top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 text-[9px] font-black text-white shadow-sm ring-2 ring-card animate-in zoom-in duration-300", isRtl ? "right-1" : "left-1")}>
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
-            {unreadCount > 0 && (
-               <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-destructive rounded-full border border-card shadow-sm animate-pulse" />
-            )}
           </Button>
         </Link>
-
         <div className="h-6 w-px bg-border/50 mx-1 hidden sm:block" />
-
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center gap-3 cursor-pointer group hover:bg-primary/5 p-1.5 px-3 rounded-md transition-all">
               <div className={cn("flex flex-col hidden md:flex", isRtl ? "text-right" : "text-left")}>
-                <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">
-                  {displayName}
-                </span>
-                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter flex items-center gap-1">
-                  {displayRole} <span className="opacity-30 mx-0.5">•</span> {displayDept}
-                </span>
+                <span className="text-[11px] font-black text-foreground leading-tight uppercase group-hover:text-primary transition-colors">{displayName}</span>
+                <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter flex items-center gap-1">{displayRole} • {displayDept}</span>
               </div>
               <Avatar className="w-10 h-10 rounded-md border-2 border-primary/10 shadow-sm transition-transform group-hover:scale-105">
                 <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
-                <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">
-                  {userProfile?.name?.charAt(0) || 'U'}
-                </AvatarFallback>
+                <AvatarFallback className="bg-premium-gradient text-white text-xs font-black">{userProfile?.name?.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
             </div>
           </DialogTrigger>
@@ -125,68 +97,24 @@ export function Header() {
               <div className="flex flex-col items-center gap-4 relative z-10">
                 <Avatar className="w-24 h-24 border-4 border-white/20 shadow-2xl rounded-xl">
                   <AvatarImage src={userProfile?.photoURL || undefined} className="object-cover" />
-                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">
-                    {userProfile?.name?.charAt(0) || 'U'}
-                  </AvatarFallback>
+                  <AvatarFallback className="bg-white/10 backdrop-blur-md text-3xl font-black">{userProfile?.name?.charAt(0) || 'U'}</AvatarFallback>
                 </Avatar>
                 <div className="text-center space-y-1">
                   <DialogTitle className="text-2xl font-black">{displayName}</DialogTitle>
-                  <p className="text-white/70 text-sm font-bold uppercase tracking-wider">
-                    {displayRole} ({displayDept})
-                  </p>
+                  <p className="text-white/70 text-sm font-bold uppercase tracking-wider">{displayRole} ({displayDept})</p>
                 </div>
               </div>
             </div>
-
             <div className="p-6 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
                <div className="grid grid-cols-1 gap-5">
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                       <User className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الاسم الكامل' : 'Full Name'}
-                    </Label>
-                    <Input disabled value={displayName} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100" />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                       <Mail className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'البريد الإلكتروني' : 'Email Address'}
-                    </Label>
-                    <Input disabled value={userProfile?.email || '---'} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                       <Phone className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'رقم الهاتف' : 'Phone Number'}
-                    </Label>
-                    <Input disabled value={userProfile?.phone || '---'} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" />
-                  </div>
-
+                  <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><User className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'الاسم الكامل' : 'Full Name'}</Label><Input disabled value={displayName} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100" /></div>
+                  <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'البريد الإلكتروني' : 'Email'}</Label><Input disabled value={userProfile?.email || '---'} className="h-11 font-bold bg-muted/30 border-primary/5 text-foreground opacity-100 ltr text-left" /></div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                         <Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم' : 'Department'}
-                      </Label>
-                      <Input disabled value={displayDept} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2">
-                         <ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'المستوى' : 'Level'}
-                      </Label>
-                      <Input disabled value={displayRole} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" />
-                    </div>
+                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><Building2 className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'القسم' : 'Dept'}</Label><Input disabled value={displayDept} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" /></div>
+                    <div className="space-y-1.5"><Label className="text-[10px] font-black uppercase text-muted-foreground tracking-widest flex items-center gap-2"><ShieldCheck className="w-3.5 h-3.5 text-primary" /> {isRtl ? 'المستوى' : 'Role'}</Label><Input disabled value={displayRole} className="h-10 font-bold bg-muted/30 border-primary/5 text-xs opacity-100" /></div>
                   </div>
                </div>
-
-               <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm">
-                  <div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0">
-                     <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-                    {isRtl 
-                      ? 'هذه البيانات للقراءة فقط. لتعديل معلومات ملفك الشخصي، يرجى مراجعة إدارة الموارد البشرية أو مسؤول النظام.' 
-                      : 'These details are read-only. To update your profile information, please contact HR or a System Administrator.'}
-                  </p>
-               </div>
+               <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm"><div className="p-2 bg-white rounded-lg shadow-sm text-primary shrink-0"><ShieldCheck className="w-4 h-4" /></div><p className="text-[10px] text-muted-foreground leading-relaxed font-medium">{isRtl ? 'هذه البيانات للقراءة فقط من قبل النظام الإداري.' : 'These details are read-only for admin purposes.'}</p></div>
             </div>
           </DialogContent>
         </Dialog>

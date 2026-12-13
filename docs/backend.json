@@ -9,135 +9,88 @@
         "name": { "type": "string" },
         "phone": { "type": "string" },
         "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "MANAGER", "ADMIN"] },
-        "department": { "type": "string", "description": "خاص بالموظفين" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "MANAGER", "ADMIN", "TOP_MANAGEMENT"] },
+        "department": { "type": "string" },
         "branch": { "type": "string" },
         "photoURL": { "type": "string" },
         "isOnline": { "type": "boolean" },
         "isDeveloper": { "type": "boolean" },
-        "permissions": { "type": "object", "description": "مصفوفة الصلاحيات التفصيلية" },
+        "permissions": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "role"]
     },
-    "LoginSession": {
-      "title": "Login Session",
-      "description": "سجلات دخول وخروج الموظفين",
+    "PublicNotification": {
+      "title": "Public Notification",
+      "description": "تنبيهات عامة للأقسام أو النظام",
       "type": "object",
       "properties": {
-        "staffId": { "type": "string" },
-        "staffName": { "type": "string" },
-        "role": { "type": "string" },
-        "loginTime": { "type": "string", "format": "date-time" },
-        "logoutTime": { "type": "string", "format": "date-time" },
-        "deviceInfo": { "type": "object" },
-        "ip": { "type": "string" },
-        "location": { "type": "string" },
-        "status": { "type": "string", "enum": ["active", "completed"] }
-      },
-      "required": ["staffId", "loginTime", "status"]
+        "targetDepartment": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "type": { "type": "string", "enum": ["SYSTEM", "TRANSFER", "SECURITY", "STATUS"] },
+        "complaintId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PrivateNotification": {
+      "title": "Private Notification",
+      "description": "تنبيهات شخصية موجهة لمستخدم محدد",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "titleAr": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "bodyAr": { "type": "string" },
+        "bodyEn": { "type": "string" },
+        "type": { "type": "string", "enum": ["MESSAGE", "STATUS", "SUCCESS", "SECURITY"] },
+        "complaintId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
     },
     "Complaint": {
       "title": "Complaint",
       "description": "سجل الشكوى الرئيسي",
       "type": "object",
       "properties": {
-        "referenceNumber": { "type": "string", "description": "رقم مرجعي فريد" },
+        "referenceNumber": { "type": "string" },
         "customerId": { "type": "string" },
         "customerName": { "type": "string" },
-        "customerPhone": { "type": "string" },
-        "status": { "type": "string", "enum": ["NEW", "IN_REVIEW", "SOLVED", "CLOSED", "TRANSFERRED", "REJECTED"] },
-        "priority": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
-        "categoryId": { "type": "string" },
-        "typeId": { "type": "string" },
-        "description": { "type": "string" },
-        "dynamicFields": { "type": "object", "description": "الحقول المتغيرة حسب النوع" },
-        "assignedTo": { "type": "string", "description": "الموظف المالك حالياً" },
-        "involvedStaff": { "type": "array", "items": { "type": "string" }, "description": "قائمة الموظفين الذين عملوا على هذه الشكوى" },
-        "assignedDepartment": { "type": "string", "description": "القسم المالك حالياً" },
-        "createdBy": { "type": "string", "description": "الموظف الذي أنشأ البلاغ" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["referenceNumber", "customerId", "status", "categoryId", "typeId"]
-    },
-    "ComplaintEvent": {
-      "title": "Complaint Event",
-      "description": "سجل الحركات (Timeline) للشكوى",
-      "type": "object",
-      "properties": {
-        "type": { "type": "string", "enum": ["CREATE", "STATUS_CHANGE", "ASSIGN", "TRANSFER", "MESSAGE", "INTERNAL_NOTE"] },
-        "actorId": { "type": "string" },
-        "actorName": { "type": "string" },
-        "actorType": { "type": "string", "enum": ["CUSTOMER", "EMPLOYEE", "SYSTEM", "AI"] },
-        "descriptionAr": { "type": "string" },
-        "descriptionEn": { "type": "string" },
-        "metadata": { "type": "object" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "assignedDepartment": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "lastCsOwnerId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
-    },
-    "Notification": {
-      "title": "Notification",
-      "description": "تنبيه للمستخدم (عميل أو موظف)",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "targetDepartment": { "type": "string", "description": "توجيه التنبيه لقسم كامل" },
-        "titleAr": { "type": "string" },
-        "titleEn": { "type": "string" },
-        "bodyAr": { "type": "string" },
-        "bodyEn": { "type": "string" },
-        "type": { "type": "string", "enum": ["STATUS", "MESSAGE", "SYSTEM", "SECURITY", "SUCCESS", "TRANSFER"] },
-        "complaintId": { "type": "string" },
-        "isRead": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["titleAr", "isRead"]
-    },
-    "AuditLog": {
-      "title": "Audit Log",
-      "description": "سجل العمليات الرقابية المصرفية",
-      "type": "object",
-      "properties": {
-        "actorId": { "type": "string" },
-        "actorName": { "type": "string" },
-        "action": { "type": "string" },
-        "type": { "type": "string" },
-        "target": { "type": "string" },
-        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["actorId", "action", "type", "severity"]
     }
   },
   "auth": {
-    "providers": ["phone", "password", "anonymous"]
+    "providers": ["phone", "password"]
   },
   "firestore": {
     "/users/{userId}": {
       "schema": "UserProfile",
-      "description": "ملفات المستخدمين والصلاحيات"
+      "description": "ملفات المستخدمين"
     },
-    "/loginSessions/{sessionId}": {
-      "schema": "LoginSession",
-      "description": "سجلات دخول وخروج الموظفين والنشاط"
+    "/publicNotifications/{id}": {
+      "schema": "PublicNotification",
+      "description": "التنبيهات العامة للأقسام"
+    },
+    "/privateNotifications/{id}": {
+      "schema": "PrivateNotification",
+      "description": "التنبيهات الشخصية والسرية"
     },
     "/complaints/{complaintId}": {
       "schema": "Complaint",
-      "description": "سجلات الشكاوى النشطة"
-    },
-    "/complaints/{complaintId}/events/{eventId}": {
-      "schema": "ComplaintEvent",
-      "description": "التسلسل الزمني لكل شكوى"
-    },
-    "/notifications/{notificationId}": {
-      "schema": "Notification",
-      "description": "سجل التنبيهات الخاصة بالمستخدمين"
-    },
-    "/auditLogs/{logId}": {
-      "schema": "AuditLog",
-      "description": "سجلات الرقابة والتدقيق الشاملة للعمليات الحساسة"
+      "description": "البلاغات"
     }
   }
 }

@@ -1,3 +1,4 @@
+
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 
@@ -7,8 +8,7 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الإدارية للأقسام.
- * ملاحظة: التوثيق الأولي (CREATE) يتم الآن عبر واجهة المستخدم لضمان ظهور اسم العميل فورياً.
+ * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الإدارية العامة للأقسام.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -18,7 +18,6 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
-  // الحماية من التكرار (الأرقام المرجعية الرسمية تبدأ بـ WD-)
   if (data.referenceNumber && data.referenceNumber.startsWith("WD-")) return;
 
   try {
@@ -28,7 +27,6 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     await db.runTransaction(async (transaction) => {
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
-
       if (counterDoc.exists) {
         const counterData = counterDoc.data();
         if (counterData?.lastYear === currentYear) {
@@ -44,36 +42,32 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      // 1. تحديث الرقم المرجعي الرسمي للبلاغ
       transaction.update(snapshot.ref, {
         referenceNumber: generatedRef,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // 2. إرسال تنبيه آلي للقسم المسؤول (موجه للمستلم فقط إذا كان مسنداً، أو عام للقسم)
+      // إرسال تنبيه عام للقسم في مجموعة publicNotifications
       const targetDept = data.assignedDepartment || 'customer_service';
-
-      const notificationRef = db.collection("notifications").doc();
+      const notificationRef = db.collection("publicNotifications").doc();
+      
       transaction.set(notificationRef, {
-        targetDepartment: data.assignedTo ? null : targetDept,
-        userId: data.assignedTo || null,
+        targetDepartment: targetDept,
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
-        titleAr: `بلاغ وارد: ${generatedRef}`,
-        titleEn: `Ticket Received: ${generatedRef}`,
-        bodyAr: `تم استلام بلاغ من العميل ${data.customerName} بانتظار المتابعة.`,
-        bodyEn: `New complaint received from ${data.customerName} pending review.`,
+        titleAr: `بلاغ وارد جديد: ${generatedRef}`,
+        titleEn: `New Ticket Received: ${generatedRef}`,
+        bodyAr: `تم استلام بلاغ من العميل ${data.customerName} بانتظار المراجعة.`,
+        bodyEn: `New ticket received from ${data.customerName} pending review.`,
         type: 'TRANSFER',
         complaintId: complaintId,
         actorId: 'wissal-cloud',
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
-
-      return generatedRef;
     });
 
   } catch (error) {
-    console.error("Critical Failure in Cloud Function Reference Generation:", error);
+    console.error("Critical Failure in Cloud Function:", error);
   }
 });

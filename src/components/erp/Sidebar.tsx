@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -25,7 +26,6 @@ import {
   ArrowRightLeft,
   Trash2,
   Zap,
-  Eraser,
   LayoutGrid,
   Loader2
 } from 'lucide-react';
@@ -87,49 +87,47 @@ export function Sidebar() {
            !!userProfile.isDeveloper;
   }, [userProfile, isProfileLoading, normalizeDept]);
 
-  // استعلام البلاغات الجديدة والواردة غير المُسندة
+  // 1. استعلام البلاغات الجديدة (عام)
   const newComplaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile || isProfileLoading) return null;
     const baseCol = collection(firestore, 'complaints');
-    
-    if (isControlCenter) {
-      return query(baseCol, where('status', '==', 'NEW'));
-    }
-    
+    if (isControlCenter) return query(baseCol, where('status', '==', 'NEW'));
     if (!userDept) return null;
-    
     return query(baseCol, and(
       where('assignedDepartment', '==', userDept),
       where('status', 'in', ['NEW', 'TRANSFERRED']),
       where('assignedTo', '==', null)
     ));
   }, [firestore, userProfile, isProfileLoading, userDept, isControlCenter]);
-
   const { data: newComplaints } = useCollection(newComplaintsQuery);
 
-  // استعلام التنبيهات الموحد
-  const unreadNotifQuery = useMemoFirebase(() => {
-    if (!firestore || !user?.uid || isProfileLoading || !userProfile) return null;
-    const base = collection(firestore, 'notifications');
-    const dept = normalizeDept(userProfile.department || '');
-    
-    return query(base, and(
-      where('recipientType', '==', 'STAFF'), 
-      where('isRead', '==', false),
-      or(
-        where('userId', '==', user.uid),
-        where('targetDepartment', '==', dept)
-      )
-    ));
-  }, [firestore, user?.uid, userDept, isProfileLoading, userProfile]);
+  // 2. استعلام الإشعارات الخاصة (Peer-to-Peer)
+  const privateNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !user?.uid) return null;
+    return query(
+      collection(firestore, 'privateNotifications'),
+      where('userId', '==', user.uid),
+      where('isRead', '==', false)
+    );
+  }, [firestore, user?.uid]);
+  const { data: privateUnread } = useCollection(privateNotifQuery);
 
-  const { data: rawUnread } = useCollection(unreadNotifQuery);
+  // 3. استعلام الإشعارات العامة (Department/Broadcast)
+  const publicNotifQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const q = isControlCenter 
+      ? query(collection(firestore, 'publicNotifications'), where('isRead', '==', false))
+      : query(collection(firestore, 'publicNotifications'), where('targetDepartment', '==', userDept), where('isRead', '==', false));
+    return q;
+  }, [firestore, userProfile, userDept, isControlCenter]);
+  const { data: publicUnread } = useCollection(publicNotifQuery);
 
-  // فلترة الإشعارات الذاتية لضمان عدم الإزعاج
-  const unreadNotifsCount = useMemo(() => {
-    if (!rawUnread || !user) return 0;
-    return rawUnread.filter(n => n.actorId !== user.uid).length;
-  }, [rawUnread, user]);
+  // تصفية الضجيج (عدم إظهار إشعارات من إنتاج المستخدم نفسه)
+  const totalUnreadCount = useMemo(() => {
+    const pvt = privateUnread?.filter(n => n.actorId !== user?.uid).length || 0;
+    const pub = publicUnread?.filter(n => n.actorId !== user?.uid).length || 0;
+    return pvt + pub;
+  }, [privateUnread, publicUnread, user?.uid]);
 
   const newComplaintsCount = newComplaints?.length || 0;
 
@@ -138,18 +136,11 @@ export function Sidebar() {
   const handleLogout = async () => {
     if (isLoggingOut || !auth || !user) return;
     setIsLoggingOut(true);
-
     try {
       if (firestore) {
-        // 1. إغلاق الجلسة النشطة
         const sessionsRef = collection(firestore, 'loginSessions');
-        const q = query(
-          sessionsRef, 
-          where('staffId', '==', user.uid), 
-          where('status', '==', 'active')
-        );
+        const q = query(sessionsRef, where('staffId', '==', user.uid), where('status', '==', 'active'));
         const querySnapshot = await getDocs(q).catch(() => null);
-        
         if (querySnapshot) {
           for (const sessionDoc of querySnapshot.docs) {
             await updateDoc(doc(firestore, 'loginSessions', sessionDoc.id), {
@@ -158,18 +149,11 @@ export function Sidebar() {
             }).catch(() => {});
           }
         }
-
-        // 2. توثيق الخروج في سجل الرقابة
-        if (userProfile) {
-          logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, 'تسجيل خروج آمن من النظام الإداري', 'LOGOUT', `User Session End`, 'low');
-        }
+        logAuditAction(firestore, { uid: user.uid, name: userProfile?.name || 'Staff' }, 'Safe Logout', 'LOGOUT', 'User Session End', 'low');
       }
-
-      // 3. تسجيل الخروج الفعلي
       await signOut(auth);
       router.push('/erp/login');
     } catch (error) {
-      console.error("Logout Error:", error);
       router.push('/erp/login');
     } finally {
       setIsLoggingOut(false);
@@ -195,7 +179,7 @@ export function Sidebar() {
             { icon: Inbox, label: t('all_complaints'), href: '/erp/complaints', permissionId: 'all_complaints', badge: newComplaintsCount },
             ...(isControlCenter ? [{ icon: Archive, label: t('archived_complaints'), href: '/erp/complaints/archived', permissionId: 'archived_complaints' }] : []),
             { icon: UserCheck, label: t('my_operations'), href: '/erp/complaints/my-ops', permissionId: 'my_operations' },
-            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications', badge: unreadNotifsCount },
+            { icon: BellRing, label: t('staff_notifications'), href: '/erp/notifications', permissionId: 'staff_notifications', badge: totalUnreadCount },
           ]
         },
       ]
@@ -268,11 +252,7 @@ export function Sidebar() {
   ];
 
   return (
-    <SidebarComponent 
-      side={isRtl ? 'right' : 'left'} 
-      collapsible="icon"
-      className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300"
-    >
+    <SidebarComponent side={isRtl ? 'right' : 'left'} collapsible="icon" className="border-none bg-card text-card-foreground shadow-2xl transition-colors duration-300">
       <SidebarHeader className="h-16 flex items-center border-b border-border/50 shrink-0 group-data-[collapsible=icon]:px-0 transition-all duration-300 overflow-hidden px-4">
         <div className="flex items-center gap-3 overflow-hidden w-full justify-start transition-all duration-300 group-data-[collapsible=icon]:justify-center">
           <div className="relative w-8 h-8 shrink-0 bg-white rounded p-0.5 shadow-sm border">
@@ -291,17 +271,13 @@ export function Sidebar() {
             if (item.subItems) return item.subItems.some(sub => hasPermission(sub.permissionId, 'v'));
             return hasPermission(item.permissionId, 'v');
           });
-
           if (visibleItems.length === 0) return null;
-
           return (
             <SidebarGroup key={group.group} className="p-0">
               <SidebarMenu className="space-y-1">
                 {visibleItems.map((item) => {
-                  const isExactActive = pathname === item.href;
                   const visibleSubItems = item.subItems?.filter(sub => hasPermission(sub.permissionId, 'v')) || [];
                   const isAnySubActive = visibleSubItems.some(sub => pathname === sub.href);
-                  
                   if (visibleSubItems.length > 0) {
                     return (
                       <Collapsible key={item.label} className="group/collapsible" defaultOpen={isAnySubActive}>
@@ -347,11 +323,10 @@ export function Sidebar() {
                       </Collapsible>
                     );
                   }
-
                   return (
                     <SidebarMenuItem key={item.href}>
-                      <SidebarMenuButton asChild isActive={isExactActive} tooltip={item.label}>
-                        <Link href={item.href} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-md text-[12.5px] font-bold transition-all w-full", isExactActive ? "bg-premium-gradient text-white !text-white shadow-lg" : "text-muted-foreground hover:bg-primary/5", isRtl ? "text-right" : "text-left")}>
+                      <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.label}>
+                        <Link href={item.href} className={cn("flex items-center gap-3 px-3 py-2.5 rounded-md text-[12.5px] font-bold transition-all w-full", pathname === item.href ? "bg-premium-gradient text-white !text-white shadow-lg" : "text-muted-foreground hover:bg-primary/5", isRtl ? "text-right" : "text-left")}>
                           <item.icon className="w-4.5 h-4.5 shrink-0" />
                           <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                         </Link>
@@ -366,23 +341,9 @@ export function Sidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-border/50 bg-muted/5">
-        <button 
-          onClick={handleLogout} 
-          disabled={isLoggingOut}
-          className={cn(
-            "w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold", 
-            isRtl ? "text-right" : "text-left",
-            isLoggingOut && "opacity-50 cursor-not-allowed"
-          )}
-        >
-          {isLoggingOut ? (
-            <Loader2 className="w-4.5 h-4.5 animate-spin" />
-          ) : (
-            <LogOut className={cn("w-4.5 h-4.5", isRtl && "rotate-180")} />
-          )}
-          <span className="group-data-[collapsible=icon]:hidden">
-            {isLoggingOut ? (isRtl ? 'جاري الخروج...' : 'Signing out...') : t('logout')}
-          </span>
+        <button onClick={handleLogout} disabled={isLoggingOut} className={cn("w-full flex items-center gap-3 px-3 py-3 rounded-md text-destructive/70 hover:bg-destructive/10 transition-all duration-300 text-xs font-bold", isRtl ? "text-right" : "text-left", isLoggingOut && "opacity-50 cursor-not-allowed")}>
+          {isLoggingOut ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <LogOut className={cn("w-4.5 h-4.5", isRtl && "rotate-180")} />}
+          <span className="group-data-[collapsible=icon]:hidden">{isLoggingOut ? (isRtl ? 'جاري الخروج...' : 'Signing out...') : t('logout')}</span>
         </button>
       </SidebarFooter>
     </SidebarComponent>
