@@ -31,9 +31,9 @@ export async function generateSequentialReference(db: Firestore): Promise<string
       const counterDoc = await transaction.get(counterRef);
       let count = 1;
       if (counterDoc.exists) {
-        const data = counterDoc.data();
-        if (data.lastYear === currentYear) {
-          count = (data.complaintsCount || 0) + 1;
+        const counterData = counterDoc.data();
+        if (counterData.lastYear === currentYear) {
+          count = (counterData.complaintsCount || 0) + 1;
         }
       }
       transaction.set(counterRef, {
@@ -51,7 +51,7 @@ export async function generateSequentialReference(db: Firestore): Promise<string
 }
 
 /**
- * محرك التنبيهات الموحد - يوزع الإشعارات بين العام والخاص
+ * محرك التنبيهات الموحد - يوزع الإشعارات بين العام والخاص بدقة
  */
 export function sendNotification(
   db: Firestore, 
@@ -69,7 +69,7 @@ export function sendNotification(
     actorId?: string;
   }
 ) {
-  // القاعدة: إذا كان هناك مستخدم محدد، فهو إشعار خاص، وإلا فهو إشعار عام
+  // القاعدة الجوهرية: إذا كان هناك مستخدم مستهدف، فهو إشعار خاص، وإلا فهو إشعار عام للقسم
   const collectionName = params.userId ? 'privateNotifications' : 'publicNotifications';
   
   addDoc(collection(db, collectionName), {
@@ -82,7 +82,7 @@ export function sendNotification(
 }
 
 /**
- * تنفيذ عملية التحويل لقسم فني آخر
+ * تنفيذ عملية التحويل لقسم فني آخر (نظام الإشعارات المزدوج)
  */
 export async function transferToDeptTransaction(
   db: Firestore,
@@ -102,26 +102,18 @@ export async function transferToDeptTransaction(
 
       const data = snap.data();
       const isFromCS = actor.department === 'customer_service';
-      const isToCS = targetDeptId === 'customer_service';
-
+      
       const updateData: any = {
         status: 'TRANSFERRED',
         assignedDepartment: targetDeptId,
         involvedStaff: arrayUnion(actor.uid),
-        updatedAt: serverTimestamp()
+        updatedAt: serverTimestamp(),
+        assignedTo: null // دائماً يتم إلغاء التعيين الشخصي عند التحويل لقسم جديد ليصبح "عاماً" هناك
       };
 
       if (isFromCS) {
         updateData.lastCsOwnerId = actor.uid;
         updateData.lastCsOwnerName = actor.name;
-        updateData.assignedTo = null;
-      } else {
-        if (isToCS && data.lastCsOwnerId) {
-          updateData.assignedTo = data.lastCsOwnerId;
-          updateData.status = 'IN_PROGRESS'; 
-        } else {
-          updateData.assignedTo = null;
-        }
       }
 
       transaction.update(complaintRef, updateData);
@@ -137,19 +129,13 @@ export async function transferToDeptTransaction(
         metadata: { targetDept: targetDeptId }
       });
 
-      // توجيه التنبيه: عام للقسم في البداية، ثم خاص للمالك إذا وجد
-      const targetUserId = (isToCS && data.lastCsOwnerId) ? data.lastCsOwnerId : null;
-      const targetDept = targetUserId ? null : targetDeptId;
-
-      const colName = targetUserId ? 'privateNotifications' : 'publicNotifications';
-      const notifRef = doc(collection(db, colName));
-      
-      transaction.set(notifRef, {
-        userId: targetUserId,
-        targetDepartment: targetDept,
+      // إرسال إشعار عام للقسم الفني المستلم
+      const publicNotifRef = doc(collection(db, 'publicNotifications'));
+      transaction.set(publicNotifRef, {
+        targetDepartment: targetDeptId,
         recipientType: 'STAFF',
         flow: 'INTERNAL_DEPT',
-        titleAr: `بلاغ وارد جديد: ${data.referenceNumber}`,
+        titleAr: `بلاغ محوّل للقسم: ${data.referenceNumber}`,
         titleEn: `Ticket transferred: ${data.referenceNumber}`,
         bodyAr: labelAr,
         bodyEn: labelEn,
@@ -167,7 +153,7 @@ export async function transferToDeptTransaction(
 }
 
 /**
- * تنفيذ عملية استلام البلاغ
+ * تنفيذ عملية استلام البلاغ (إشعار خاص للمُحوّل)
  */
 export async function takeOwnershipTransaction(
   db: Firestore, 
@@ -185,10 +171,9 @@ export async function takeOwnershipTransaction(
       if (!sfDoc.exists()) throw "Document does not exist!";
 
       const data = sfDoc.data();
-      if (data.assignedTo) return;
+      if (data.assignedTo) return; // منع الاستلام المزدوج
 
       const isCS = userDept === 'customer_service';
-      const isNewTicket = data.status === 'NEW';
 
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
@@ -207,35 +192,36 @@ export async function takeOwnershipTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // إشعار خاص للعميل أو الموظف السابق
-      if (isCS && isNewTicket) {
-        const notifRef = doc(collection(db, 'privateNotifications'));
-        transaction.set(notifRef, {
+      // 1. إشعار خاص للعميل إذا كان الاستلام في CS
+      if (isCS && data.status === 'NEW') {
+        const custNotifRef = doc(collection(db, 'privateNotifications'));
+        transaction.set(custNotifRef, {
           userId: data.customerId,
           recipientType: 'CUSTOMER',
           flow: 'CUSTOMER_CS',
-          titleAr: `تحديث في حالة بلاغك: ${data.referenceNumber}`,
-          titleEn: `Update on your ticket: ${data.referenceNumber}`,
-          bodyAr: `بدأ موظف خدمة العملاء بمراجعة بلاغك الآن.`,
-          bodyEn: `A staff started reviewing your ticket.`,
+          titleAr: `تحديث: بلاغك قيد المراجعة`,
+          titleEn: `Update: Ticket under review`,
+          bodyAr: `بدأ فريق خدمة العملاء بمراجعة بلاغك رقم ${data.referenceNumber} الآن.`,
+          bodyEn: `Our team started reviewing your ticket.`,
           type: 'STATUS',
-          complaintId: complaintId,
-          actorId: userId,
+          complaintId,
           isRead: false,
           createdAt: serverTimestamp()
         });
-      } else if (!isCS) {
-        const notifRef = doc(collection(db, 'privateNotifications'));
-        transaction.set(notifRef, {
-          userId: data.lastCsOwnerId || null,
+      } 
+      // 2. إشعار خاص للموظف الذي حول البلاغ (Tech ⬅️ CS)
+      else if (!isCS && data.lastCsOwnerId) {
+        const staffNotifRef = doc(collection(db, 'privateNotifications'));
+        transaction.set(staffNotifRef, {
+          userId: data.lastCsOwnerId,
           recipientType: 'STAFF',
           flow: 'INTERNAL_DEPT',
-          titleAr: `استلام فني للبلاغ: ${data.referenceNumber}`,
+          titleAr: `تم استلام البلاغ فنيًا: ${data.referenceNumber}`,
           titleEn: `Tech ownership taken: ${data.referenceNumber}`,
-          bodyAr: `قام الموظف ${userName} من القسم المختص باستلام المهمة.`,
-          bodyEn: `Staff ${userName} took ownership.`,
+          bodyAr: `قام الزميل ${userName} باستلام المهمة التي حولتها لقسمه.`,
+          bodyEn: `Staff ${userName} is now working on your transfer.`,
           type: 'STATUS',
-          complaintId: complaintId,
+          complaintId,
           actorId: userId,
           isRead: false,
           createdAt: serverTimestamp()
@@ -249,7 +235,7 @@ export async function takeOwnershipTransaction(
 }
 
 /**
- * تحديث حالة البلاغ
+ * تحديث حالة البلاغ (إشعارات خاصة دائماً)
  */
 export async function updateStatusTransaction(
   db: Firestore,
@@ -283,15 +269,16 @@ export async function updateStatusTransaction(
         createdAt: serverTimestamp(),
       });
 
-      // توجيه الإشعار دائماً لقسم الإشعارات الخاصة لأنه موجه لشخص محدد (العميل أو المالك)
-      const targetUserId = (newStatus === 'SOLVED' || newStatus === 'CLOSED') ? complaintData.customerId : (actor.department === 'customer_service' ? complaintData.assignedTo : complaintData.lastCsOwnerId);
+      // توجيه التنبيه للشخص الصحيح
+      const targetUserId = (newStatus === 'SOLVED' || newStatus === 'CLOSED') 
+        ? complaintData.customerId 
+        : (actor.department === 'customer_service' ? complaintData.assignedTo : complaintData.lastCsOwnerId);
       
       if (targetUserId) {
         const notifRef = doc(collection(db, 'privateNotifications'));
         transaction.set(notifRef, {
           userId: targetUserId,
           recipientType: (newStatus === 'SOLVED' || newStatus === 'CLOSED') ? 'CUSTOMER' : 'STAFF',
-          flow: (newStatus === 'SOLVED' || newStatus === 'CLOSED') ? 'CUSTOMER_CS' : 'INTERNAL_DEPT',
           titleAr: `تحديث في البلاغ: ${complaintData.referenceNumber}`,
           titleEn: `Ticket Update: ${complaintData.referenceNumber}`,
           bodyAr: labelAr,

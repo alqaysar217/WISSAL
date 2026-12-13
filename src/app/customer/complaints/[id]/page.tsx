@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
@@ -81,13 +82,13 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. جلب المراسلات الفعلية فقط (ردود الموظفين والذكاء الاصطناعي الموجهة للعميل)
+  // 2. جلب المراسلات الفعلية فقط
   const messagesQuery = useMemoFirebase(() => 
     (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'messages'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: messages } = useCollection(messagesQuery);
 
-  // 3. عرض المراسلات فقط (إخفاء أحداث النظام بناءً على طلب المستخدم لأن التنبيهات كافية)
+  // 3. عرض المراسلات الفردية الموجهة للعميل
   const unifiedTimeline = useMemo(() => {
     return (messages || [])
       .filter(m => m.channel === 'CUSTOMER')
@@ -148,12 +149,14 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
-    // محرك التنبيهات الذكي:
-    // إذا كان البلاغ مسنداً لموظف، يرسل تنبيهاً خاصاً له.
-    // إذا لم يكن مسنداً، يرسل تنبيهاً عاماً للقسم المسؤول ليتمكن الجميع من رؤية رد العميل.
+    /**
+     * محرك التنبيهات الذكي (توجيه عام أو خاص)
+     * القاعدة: إذا كان البلاغ مسنداً لموظف، يرسل تنبيهاً خاصاً له.
+     * إذا لم يكن مسنداً، يرسل تنبيهاً عاماً للقسم المسؤول ليتمكن الجميع من رؤية رد العميل واستلام المهمة.
+     */
     sendNotification(firestore, {
-      userId: complaint.assignedTo || null, 
-      targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'),
+      userId: complaint.assignedTo || null, // إشعار خاص للمستلم
+      targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'), // إشعار عام للقسم إذا لم يكن مستلماً
       recipientType: 'STAFF',
       flow: 'CUSTOMER_CS',
       titleAr: `رد جديد من العميل: ${complaint.referenceNumber}`,
