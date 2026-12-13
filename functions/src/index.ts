@@ -7,7 +7,8 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يتولى توليد الأرقام المرجعية الرسمية وتوثيق أحداث التأسيس للعملاء.
+ * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الأولية للأقسام.
+ * ملاحظة: التوثيق الأولي (حدث التأسيس) يتم الآن عبر واجهة المستخدم لضمان السرعة.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -43,26 +44,13 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
-      // 1. تحديث الرقم المرجعي
+      // 1. تحديث الرقم المرجعي الرسمي للبلاغ
       transaction.update(snapshot.ref, {
         referenceNumber: generatedRef,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // 2. توثيق هوية المنشئ (العميل) في السجل إذا لم يكن موجوداً
-      // نستخدم معرفاً ثابتاً للمستند لضمان عدم التكرار (Idempotency)
-      const eventRef = snapshot.ref.collection("events").doc("INITIAL_CREATE");
-      transaction.set(eventRef, {
-        type: 'CREATE',
-        actorId: data.customerId || 'wissal-customer',
-        actorName: data.customerName || 'عميل وصال',
-        actorType: 'CUSTOMER',
-        descriptionAr: `المُنشئ: ${data.customerName || 'عميل'} (تم تقديم البلاغ عبر تطبيق وصال)`,
-        descriptionEn: `Raised by: ${data.customerName || 'Customer'} (Submitted via Wissal App)`,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
-      // 3. إرسال تنبيه آلي للقسم المسؤول
+      // 2. إرسال تنبيه آلي للقسم المسؤول (تنبيه عام للقسم)
       const notificationRef = db.collection("notifications").doc();
       transaction.set(notificationRef, {
         targetDepartment: data.assignedDepartment || 'customer_service',
@@ -83,6 +71,6 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
     });
 
   } catch (error) {
-    console.error("Critical Failure in Cloud Function:", error);
+    console.error("Critical Failure in Cloud Function Reference Generation:", error);
   }
 });

@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, getDocs, query, where, orderBy, limit, addDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, getDocs, query, where, limit, addDoc } from 'firebase/firestore';
 import { setDocumentNonBlocking, sendNotification } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,6 @@ import {
   Camera, 
   User,
   ShieldCheck,
-  ArrowRight,
   AlertCircle
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -108,7 +107,7 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص البلاغات المكررة
+      // 1. فحص البلاغات المكررة لمنع إغراق النظام
       const dupQuery = query(
         collection(firestore, 'complaints'),
         where('customerId', '==', user.uid),
@@ -129,7 +128,6 @@ export default function NewComplaint() {
       }
 
       const base64Attachments = attachments.map(a => a.base64);
-      // رقم مرجعي مؤقت حتى تقوم الوظيفة السحابية بتوليد الرقم الرسمي WD-
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempId);
       
@@ -158,10 +156,21 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 2. رفع البلاغ الرئيسي (الوظيفة السحابية ستتولى إنشاء سجل التأسيس INITIAL_CREATE)
+      // 2. رفع البلاغ الرئيسي
       await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 3. رد وصال الذكي الفوري (TRIAGE)
+      // 3. توثيق "حدث التأسيس" فوراً في التايم لاين باسم العميل
+      await addDoc(collection(firestore, 'complaints', cid, 'events'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: customerFullName,
+        actorType: 'CUSTOMER',
+        descriptionAr: `المُنشئ: ${customerFullName} (تم تقديم البلاغ عبر تطبيق وصال)`,
+        descriptionEn: `Raised by: ${customerFullName} (Submitted via Wissal App)`,
+        createdAt: serverTimestamp(),
+      });
+
+      // 4. رد وصال الذكي الفوري (TRIAGE) عبر محرك Genkit المستقر
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -181,6 +190,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
+        // إرسال تنبيه للعميل بالرد الذكي
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
@@ -197,8 +207,8 @@ export default function NewComplaint() {
 
       setIsSuccess(true);
     } catch (err: any) {
-      console.error("Submit Error:", err);
-      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
+      console.error("Submit Operation Critical Failure:", err);
+      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error", description: isRtl ? "تعذر إكمال العملية، يرجى المحاولة لاحقاً." : "Unexpected error, please try again." });
     } finally {
       setIsSubmitting(false);
     }
@@ -283,7 +293,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
