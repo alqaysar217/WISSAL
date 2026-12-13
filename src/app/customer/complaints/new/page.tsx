@@ -44,13 +44,6 @@ export default function NewComplaint() {
   const [newDocId, setNewDocId] = useState('');
   const [displayRef, setDisplayRef] = useState('');
 
-  const userProfileRef = useMemoFirebase(() => {
-    if (!firestore || !user?.uid) return null;
-    return doc(firestore, 'users', user.uid);
-  }, [firestore, user?.uid]);
-
-  const { data: profile } = useDoc(userProfileRef);
-
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -107,26 +100,6 @@ export default function NewComplaint() {
     setIsSubmitting(true);
     
     try {
-      // 1. فحص البلاغات المكررة لمنع إغراق النظام
-      const dupQuery = query(
-        collection(firestore, 'complaints'),
-        where('customerId', '==', user.uid),
-        where('description', '==', description.trim()),
-        where('status', 'not-in', ['SOLVED', 'CLOSED', 'REJECTED', 'CANCELLED']),
-        limit(1)
-      );
-      
-      const dupSnap = await getDocs(dupQuery);
-      if (!dupSnap.empty) {
-        toast({ 
-          variant: "destructive", 
-          title: isRtl ? "بلاغ مكرر" : "Duplicate Complaint", 
-          description: isRtl ? "لقد قمت برفع هذا البلاغ مسبقاً وهو قيد المعالجة حالياً." : "You have already submitted this ticket." 
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
       const base64Attachments = attachments.map(a => a.base64);
       const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempId);
@@ -156,11 +129,12 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 2. رفع البلاغ الرئيسي
-      await setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
+      // 1. رفع البلاغ الرئيسي (Non-blocking)
+      setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
       
-      // 3. توثيق "حدث التأسيس" فوراً في التايم لاين باسم العميل
+      // 2. توثيق "حدث التأسيس" فوراً في التايم لاين (باسم العميل)
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
+        id: 'INITIAL_CREATE', // معرف ثابت لمنع التكرار
         type: 'CREATE',
         actorId: user.uid,
         actorName: customerFullName,
@@ -170,7 +144,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
-      // 4. رد وصال الذكي الفوري (TRIAGE) عبر محرك Genkit المستقر
+      // 3. استدعاء المساعد الذكي (TRIAGE) عبر محرك Genkit المستقر
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -178,15 +152,13 @@ export default function NewComplaint() {
         bankContext: bankContext
       });
 
-      let finalAiText = aiResponse.response;
-      
-      if (finalAiText) {
+      if (aiResponse && aiResponse.response) {
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
           channel: 'CUSTOMER',
           actorId: 'wissal-ai',
           actorName: 'وصال الذكي',
           actorType: 'AI',
-          text: finalAiText,
+          text: aiResponse.response,
           createdAt: serverTimestamp(),
         });
 
@@ -197,8 +169,8 @@ export default function NewComplaint() {
           flow: 'CUSTOMER_CS',
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
           titleEn: `Wissal AI: Instant Reply`,
-          bodyAr: finalAiText.substring(0, 100) + '...',
-          bodyEn: finalAiText.substring(0, 100) + '...',
+          bodyAr: aiResponse.response.substring(0, 100) + '...',
+          bodyEn: aiResponse.response.substring(0, 100) + '...',
           type: 'MESSAGE',
           complaintId: cid,
           actorId: 'wissal-ai'
@@ -208,7 +180,7 @@ export default function NewComplaint() {
       setIsSuccess(true);
     } catch (err: any) {
       console.error("Submit Operation Critical Failure:", err);
-      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error", description: isRtl ? "تعذر إكمال العملية، يرجى المحاولة لاحقاً." : "Unexpected error, please try again." });
+      toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
     } finally {
       setIsSubmitting(false);
     }

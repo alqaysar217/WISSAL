@@ -8,7 +8,7 @@ if (!admin.apps.length) {
 /**
  * محرك وصال السحابي المطور.
  * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الأولية للأقسام.
- * ملاحظة: التوثيق الأولي (حدث التأسيس) يتم الآن عبر واجهة المستخدم لضمان السرعة.
+ * ملاحظة: التوثيق الأولي (حدث التأسيس) يتم الآن عبر واجهة المستخدم لضمان السرعة والدقة.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -51,9 +51,12 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
       });
 
       // 2. إرسال تنبيه آلي للقسم المسؤول (تنبيه عام للقسم)
+      // نتحقق أولاً من وجود قسم معين، وإلا نرسله لخدمة العملاء
+      const targetDept = data.assignedDepartment || 'customer_service';
+
       const notificationRef = db.collection("notifications").doc();
       transaction.set(notificationRef, {
-        targetDepartment: data.assignedDepartment || 'customer_service',
+        targetDepartment: targetDept,
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
         titleAr: `بلاغ جديد وارد: ${generatedRef}`,
@@ -62,7 +65,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         bodyEn: `New complaint received from ${data.customerName} pending review.`,
         type: 'TRANSFER',
         complaintId: complaintId,
-        actorId: 'wissal-cloud',
+        actorId: 'wissal-cloud', // معرف النظام السحابي لمنع التكرار
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
