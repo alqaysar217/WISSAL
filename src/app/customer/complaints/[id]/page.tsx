@@ -18,14 +18,13 @@ import {
   X,
   XCircle,
   Bot,
-  User as UserIcon,
-  ChevronDown
+  User as UserIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Complaint, ComplaintEvent } from '@/lib/types/wissal';
+import { Complaint } from '@/lib/types/wissal';
 import { format } from 'date-fns';
 import { useCustomer } from '@/context/customer-context';
 import ReactMarkdown from 'react-markdown';
@@ -82,39 +81,28 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
   , [firestore, complaintId, user]);
   const { data: complaint, isLoading: isCompLoading } = useDoc<Complaint>(complaintRef);
 
-  // 2. جلب الأحداث النظامية (تغيير الحالة، التحويل، إلخ)
-  const eventsQuery = useMemoFirebase(() => 
-    (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'events'), orderBy('createdAt', 'asc')) : null
-  , [firestore, complaintId, user]);
-  const { data: events } = useCollection<ComplaintEvent>(eventsQuery);
-
-  // 3. جلب المراسلات الفعلية (ردود الموظفين والذكاء الاصطناعي الموجهة للعميل)
+  // 2. جلب المراسلات الفعلية فقط (ردود الموظفين والذكاء الاصطناعي الموجهة للعميل)
   const messagesQuery = useMemoFirebase(() => 
     (complaintId && user && firestore) ? query(collection(firestore, 'complaints', complaintId, 'messages'), orderBy('createdAt', 'asc')) : null
   , [firestore, complaintId, user]);
   const { data: messages } = useCollection(messagesQuery);
 
-  // 4. دمج وتصفية التايم لاين الموحد
+  // 3. عرض المراسلات فقط (إخفاء أحداث النظام بناءً على طلب المستخدم لأن الإشعارات كافية)
   const unifiedTimeline = useMemo(() => {
-    const systemEvents = (events || []).filter(e => e.type !== 'INTERNAL_NOTE').map(e => ({
-      ...e,
-      isSystem: true,
-      text: isRtl ? e.descriptionAr : e.descriptionEn
-    }));
-
-    const chatMessages = (messages || []).filter(m => m.channel === 'CUSTOMER').map(m => ({
-      ...m,
-      isSystem: false,
-      descriptionAr: m.text,
-      descriptionEn: m.text
-    }));
-
-    return [...systemEvents, ...chatMessages].sort((a, b) => {
-      const dateA = a.createdAt?.toMillis() || 0;
-      const dateB = b.createdAt?.toMillis() || 0;
-      return dateA - dateB;
-    });
-  }, [events, messages, isRtl]);
+    return (messages || [])
+      .filter(m => m.channel === 'CUSTOMER')
+      .map(m => ({
+        ...m,
+        isSystem: false,
+        descriptionAr: m.text,
+        descriptionEn: m.text
+      }))
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateA - dateB;
+      });
+  }, [messages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -160,8 +148,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
 
     await addDoc(collection(firestore, 'complaints', complaintId, 'messages'), messageData);
     
-    // إرسال تنبيه باستخدام المحرك الموحد لضمان التوجيه الصحيح
-    // التوجيه الشخصي للموظف المسؤول يمنع تشتيت بقية الفريق
     sendNotification(firestore, {
       userId: complaint.assignedTo || null, 
       targetDepartment: complaint.assignedTo ? null : (complaint.assignedDepartment || 'customer_service'),
@@ -302,29 +288,6 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               {unifiedTimeline.map((item: any) => {
                 const isMe = item.actorType === 'CUSTOMER';
                 const isAI = item.actorType === 'AI';
-                const isSystem = item.isSystem;
-
-                if (isSystem) {
-                  let displayDesc = isRtl ? item.descriptionAr : item.descriptionEn;
-                  
-                  if (item.type === 'STATUS_CHANGE') {
-                    if (displayDesc.includes('استلام') || displayDesc.includes('ownership')) {
-                      displayDesc = isRtl ? 'بدأ الموظف المختص بمراجعة بلاغك' : 'Specialized staff started reviewing your ticket';
-                    } else if (displayDesc.includes('حل') || displayDesc.includes('Solved')) {
-                      displayDesc = isRtl ? 'تم حل البلاغ واعتماد النتيجة' : 'Ticket solved and result approved';
-                    }
-                  } else if (item.type === 'TRANSFER') {
-                    displayDesc = isRtl ? 'تم توجيه بلاغك للقسم الفني المختص للمراجعة' : 'Your ticket routed to specialized tech dept';
-                  }
-
-                  return (
-                    <div key={item.id} className="flex justify-center py-2 animate-in fade-in zoom-in-95 duration-500">
-                      <div className="bg-muted/40 px-4 py-1.5 rounded-full text-[10px] font-black text-muted-foreground uppercase border border-border/50 shadow-sm">
-                        {displayDesc} • {item.createdAt ? format(item.createdAt.toDate(), 'HH:mm') : '...'}
-                      </div>
-                    </div>
-                  );
-                }
                 
                 return (
                   <div key={item.id} className={cn(
@@ -401,7 +364,7 @@ export default function ComplaintDetail({ params }: { params: Promise<{ id: stri
               >
                 <Paperclip className="w-5.5 h-5.5" />
               </Button>
-              <input type="file" replyFileInputRef={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
+              <input type="file" ref={replyFileInputRef} className="hidden" accept="image/*" multiple onChange={handleReplyFileChange} />
               
               <div className="flex-1 h-12 bg-muted/40 rounded-2xl border border-border/40 flex items-center px-4 shadow-inner group focus-within:bg-background focus-within:border-primary/30 transition-all">
                  <input 
