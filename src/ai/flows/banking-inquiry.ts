@@ -28,11 +28,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
     return await bankingInquiryFlow(input);
   } catch (error) {
     console.error("Wissal AI Engine Critical Error:", error);
-    // رد بديل لبق في حال فشل الاتصال لضمان عدم توقف واجهة العميل
     return {
       response: input.mode === 'TRIAGE' 
-        ? "شكراً لتواصلكم مع بنك بن دول الإسلامي. لقد تم استلام بلاغكم بنجاح، ويقوم فريقنا المتخصص الآن بمراجعته بعناية لضمان حقوقكم، وسيتم الرد عليكم هنا في أقرب وقت."
-        : "عذراً، أواجه صعوبة مؤقتة في معالجة طلبك حالياً. يمكنك التواصل معنا عبر الرقم المجاني 8000644 أو زيارة أقرب فرع لخدمتك بشكل أفضل."
+        ? "شكراً لتواصلكم مع بنك بن دول الإسلامي. لقد تم استلام بلاغكم بنجاح، ويقوم فريقنا المتخصص الآن بمراجعته بعناية لضمان حقوقكم."
+        : "عذراً، أواجه صعوبة مؤقتة في معالجة طلبك حالياً. يمكنك التواصل معنا عبر الرقم المجاني 8000644 لخدمتك بشكل أفضل."
     };
   }
 }
@@ -70,6 +69,8 @@ const bankingInquiryFlow = ai.defineFlow(
   async (input) => {
     const { output } = await inquiryPrompt(input);
     if (!output) throw new Error('AI Model failed to generate a response');
-    return output;
+    return {
+      response: output.response
+    };
   }
 );

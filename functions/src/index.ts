@@ -7,8 +7,8 @@ if (!admin.apps.length) {
 
 /**
  * محرك وصال السحابي المطور.
- * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الأولية للأقسام.
- * ملاحظة: التوثيق الأولي (حدث التأسيس) يتم الآن عبر واجهة المستخدم لضمان السرعة والدقة.
+ * يتولى توليد الأرقام المرجعية الرسمية وإرسال التنبيهات الإدارية للأقسام.
+ * ملاحظة: التوثيق الأولي (CREATE) يتم الآن عبر واجهة المستخدم لضمان ظهور اسم العميل فورياً.
  */
 export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", async (event) => {
   const snapshot = event.data;
@@ -50,22 +50,22 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // 2. إرسال تنبيه آلي للقسم المسؤول (تنبيه عام للقسم)
-      // نتحقق أولاً من وجود قسم معين، وإلا نرسله لخدمة العملاء
+      // 2. إرسال تنبيه آلي للقسم المسؤول (موجه للمستلم فقط إذا كان مسنداً، أو عام للقسم)
       const targetDept = data.assignedDepartment || 'customer_service';
 
       const notificationRef = db.collection("notifications").doc();
       transaction.set(notificationRef, {
-        targetDepartment: targetDept,
+        targetDepartment: data.assignedTo ? null : targetDept,
+        userId: data.assignedTo || null,
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
-        titleAr: `بلاغ جديد وارد: ${generatedRef}`,
-        titleEn: `New Complaint Received: ${generatedRef}`,
-        bodyAr: `تم استلام بلاغ جديد من العميل ${data.customerName} بانتظار المراجعة والفرز.`,
+        titleAr: `بلاغ وارد: ${generatedRef}`,
+        titleEn: `Ticket Received: ${generatedRef}`,
+        bodyAr: `تم استلام بلاغ من العميل ${data.customerName} بانتظار المتابعة.`,
         bodyEn: `New complaint received from ${data.customerName} pending review.`,
         type: 'TRANSFER',
         complaintId: complaintId,
-        actorId: 'wissal-cloud', // معرف النظام السحابي لمنع التكرار
+        actorId: 'wissal-cloud',
         isRead: false,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });

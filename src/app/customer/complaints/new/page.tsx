@@ -101,8 +101,8 @@ export default function NewComplaint() {
     
     try {
       const base64Attachments = attachments.map(a => a.base64);
-      const tempId = `T-${Math.floor(100000 + Math.random() * 900000)}`;
-      setDisplayRef(tempId);
+      const tempRef = `T-${Math.floor(100000 + Math.random() * 900000)}`;
+      setDisplayRef(tempRef);
       
       const newDocRef = doc(collection(firestore, 'complaints'));
       const cid = newDocRef.id;
@@ -111,7 +111,7 @@ export default function NewComplaint() {
       const customerFullName = userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer');
 
       const complaintData = {
-        referenceNumber: tempId,
+        referenceNumber: tempRef,
         customerId: user.uid,
         customerName: customerFullName,
         customerPhone: userProfile?.phone || user.phoneNumber || '',
@@ -134,7 +134,6 @@ export default function NewComplaint() {
       
       // 2. توثيق "حدث التأسيس" فوراً في التايم لاين (باسم العميل)
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
-        id: 'INITIAL_CREATE', // معرف ثابت لمنع التكرار
         type: 'CREATE',
         actorId: user.uid,
         actorName: customerFullName,
@@ -169,8 +168,8 @@ export default function NewComplaint() {
           flow: 'CUSTOMER_CS',
           titleAr: `وصال الذكي: رد فوري على بلاغك`,
           titleEn: `Wissal AI: Instant Reply`,
-          bodyAr: aiResponse.response.substring(0, 100) + '...',
-          bodyEn: aiResponse.response.substring(0, 100) + '...',
+          bodyAr: aiResponse.response.substring(0, 100),
+          bodyEn: aiResponse.response.substring(0, 100),
           type: 'MESSAGE',
           complaintId: cid,
           actorId: 'wissal-ai'
