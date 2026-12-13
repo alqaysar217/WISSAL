@@ -16,15 +16,15 @@ export function PerformanceAnalysis() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // تحديد ما إذا كان المستخدم يملك صلاحية الرؤية الشاملة (الإدارة أو خدمة العملاء)
+  // تحديد ما إذا كان المستخدم يملك صلاحية الرؤية الشاملة (الإدارة العليا أو مركز خدمة العملاء حصراً)
   const isControlCenter = useMemo(() => {
     if (!userProfile) return false;
     const userDept = normalizeDept(userProfile.department || '');
+    // رؤساء الأقسام (MANAGER) لا يرون أداء الأقسام الأخرى إلا إذا كانوا في خدمة العملاء
     return (
       userProfile.role === 'ADMIN' || 
       userProfile.role === 'TOP_MANAGEMENT' || 
       userDept === 'customer_service' || 
-      userDept === 'call_center' || 
       !!userProfile.isDeveloper
     );
   }, [userProfile, normalizeDept]);
@@ -97,7 +97,7 @@ export function PerformanceAnalysis() {
 
   return (
     <div className="space-y-6">
-      {/* 1. مخطط أداء الأقسام - يظهر فقط للإدارة العامة وخدمة العملاء */}
+      {/* 1. مخطط أداء الأقسام - يظهر فقط للإدارة العامة وخدمة العملاء (مخفي عن رؤساء الأقسام الفنية) */}
       {isControlCenter && (
         <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
           <CardHeader className="border-b bg-muted/20 pb-4">
