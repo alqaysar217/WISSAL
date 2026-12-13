@@ -3,10 +3,11 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore } from 'firebase/firestore';
+import { initializeFirestore, getFirestore, Firestore } from 'firebase/firestore';
 
 /**
  * تهيئة مستقرة لبيئة Firebase Studio.
+ * تم تحصين الوظيفة لمنع أخطاء INTERNAL ASSERTION FAILED الناتجة عن إعادة التهيئة المتكررة.
  * إجبار النظام على Long Polling لحل مشاكل الشبكة net::ERR_QUIC_PROTOCOL_ERROR نهائياً.
  */
 export function initializeFirebase() {
@@ -18,12 +19,19 @@ export function initializeFirebase() {
     firebaseApp = getApp();
   }
 
-  // حل جذري لأخطاء الشبكة في بيئة التطوير Google Workstation
-  const firestore = initializeFirestore(firebaseApp, {
-    experimentalForceLongPolling: true,
-    experimentalAutoDetectLongPolling: false,
-    ignoreUndefinedProperties: true
-  });
+  // حل جذري لأخطاء INTERNAL ASSERTION FAILED: Unexpected state
+  // نقوم بمحاولة التهيئة بالإعدادات الخاصة، وإذا فشلت (لأنها مهيأة مسبقاً) نقوم بجلب النسخة الحالية
+  let firestore: Firestore;
+  try {
+    firestore = initializeFirestore(firebaseApp, {
+      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: false,
+      ignoreUndefinedProperties: true
+    });
+  } catch (e) {
+    // إذا كانت الخدمة مهيأة بالفعل، نكتفي بجلبها دون إعادة الضبط
+    firestore = getFirestore(firebaseApp);
+  }
 
   return {
     firebaseApp,
