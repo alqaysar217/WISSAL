@@ -16,21 +16,28 @@ export function PerformanceAnalysis() {
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
 
-  // 1. استعلام البلاغات الحقيقي
-  const complaintsQuery = useMemoFirebase(() => {
-    if (!firestore || !userProfile) return null;
-    const baseCol = collection(firestore, 'complaints');
+  // تحديد ما إذا كان المستخدم يملك صلاحية الرؤية الشاملة (الإدارة أو خدمة العملاء)
+  const isControlCenter = useMemo(() => {
+    if (!userProfile) return false;
     const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = 
+    return (
       userProfile.role === 'ADMIN' || 
       userProfile.role === 'TOP_MANAGEMENT' || 
       userDept === 'customer_service' || 
       userDept === 'call_center' || 
-      !!userProfile.isDeveloper;
+      !!userProfile.isDeveloper
+    );
+  }, [userProfile, normalizeDept]);
 
+  // 1. استعلام البلاغات الحقيقي (مفلتر حسب القسم إذا لم يكن مركز تحكم)
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    
     if (isControlCenter) return query(baseCol);
-    return query(baseCol, where('assignedDepartment', '==', userDept));
-  }, [firestore, userProfile, normalizeDept]);
+    
+    return query(baseCol, where('assignedDepartment', '==', normalizeDept(userProfile.department || '')));
+  }, [firestore, userProfile, normalizeDept, isControlCenter]);
 
   const { data: complaints, isLoading: isCompLoading } = useCollection<Complaint>(complaintsQuery);
 
@@ -38,27 +45,22 @@ export function PerformanceAnalysis() {
   const staffQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const baseUsers = collection(firestore, 'users');
-    const userDept = normalizeDept(userProfile.department || '');
-    const isControlCenter = 
-      userProfile.role === 'ADMIN' || 
-      userProfile.role === 'TOP_MANAGEMENT' || 
-      userDept === 'customer_service' || 
-      userDept === 'call_center' || 
-      !!userProfile.isDeveloper;
-
-    // الموظفون فقط (استبعاد العملاء)
-    if (isControlCenter) return query(baseUsers, where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT']));
+    
+    if (isControlCenter) {
+      return query(baseUsers, where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE', 'TOP_MANAGEMENT']));
+    }
+    
     return query(baseUsers, 
       where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE']),
       where('department', '==', userProfile.department)
     );
-  }, [firestore, userProfile, normalizeDept]);
+  }, [firestore, userProfile, isControlCenter]);
 
   const { data: staffList, isLoading: isStaffLoading } = useCollection<UserProfile>(staffQuery);
 
-  // 3. تحليل أحمال الأقسام
+  // 3. تحليل أحمال الأقسام (للمدير العام وخدمة العملاء فقط)
   const deptLoadData = useMemo(() => {
-    if (!complaints) return [];
+    if (!complaints || !isControlCenter) return [];
 
     const depts = COMPLAINT_CATEGORIES.map(cat => {
       const deptComplaints = complaints.filter(c => normalizeDept(c.assignedDepartment || c.categoryId) === cat.id);
@@ -70,9 +72,9 @@ export function PerformanceAnalysis() {
     }).filter(d => d.incoming > 0).sort((a, b) => b.incoming - a.incoming);
 
     return depts;
-  }, [complaints, normalizeDept]);
+  }, [complaints, normalizeDept, isControlCenter]);
 
-  // 4. تحليل أداء الموظفين الحقيقيين (يظهر الجميع حتى الصفر)
+  // 4. تحليل أداء الموظفين الحقيقيين (متاح للجميع: المدير يرى فريقه، والآدمن يرى الكل)
   const staffPerformanceData = useMemo(() => {
     if (!staffList || !complaints) return [];
 
@@ -88,7 +90,6 @@ export function PerformanceAnalysis() {
       };
     });
 
-    // ترتيب الموظفين حسب الأكثر إنجازاً وعرض أول 6
     return data.sort((a, b) => b.solved - a.solved).slice(0, 6);
   }, [staffList, complaints, t]);
 
@@ -96,59 +97,61 @@ export function PerformanceAnalysis() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Department Performance */}
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
-        <CardHeader className="border-b bg-muted/20 pb-4">
-          <div className="flex justify-between items-center">
-            <div className="flex flex-col">
-              <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_performance')}</CardTitle>
-              <CardDescription className="text-[10px] font-bold">{t('dept_performance_desc')}</CardDescription>
+      {/* 1. مخطط أداء الأقسام - يظهر فقط للإدارة العامة وخدمة العملاء */}
+      {isControlCenter && (
+        <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
+          <CardHeader className="border-b bg-muted/20 pb-4">
+            <div className="flex justify-between items-center">
+              <div className="flex flex-col">
+                <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_performance')}</CardTitle>
+                <CardDescription className="text-[10px] font-bold">{t('dept_performance_desc')}</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-md" onClick={() => window.location.reload()}>
+                <RefreshCcw className="w-3.5 h-3.5" /> {isRtl ? 'تحديث البيانات' : 'Update Data'}
+              </Button>
             </div>
-            <Button variant="ghost" size="sm" className="h-8 gap-2 text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/5 rounded-md" onClick={() => window.location.reload()}>
-              <RefreshCcw className="w-3.5 h-3.5" /> {isRtl ? 'تحديث البيانات' : 'Update Data'}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-8">
-          <div className="h-[400px] w-full">
-            {isLoading ? (
-               <div className="h-full flex items-center justify-center opacity-20"><Loader2 className="animate-spin" /></div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                  <XAxis type="number" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
-                  <YAxis 
-                    dataKey="name" 
-                    type="category"
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={(props) => {
-                      const { x, y, payload } = props;
-                      return (
-                        <text x={x} y={y} dy={4} textAnchor={isRtl ? "start" : "end"} fill="hsl(var(--muted-foreground))" fontSize={10} fontWeight={800}>
-                          {getDeptName(payload.value)}
-                        </text>
-                      );
-                    }} 
-                    width={140}
-                    orientation={isRtl ? 'right' : 'left'}
-                  />
-                  <Tooltip 
-                    cursor={{fill: 'hsl(var(--primary)/0.05)'}}
-                    contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
-                    formatter={(value: any, name: any) => [value, t(name as any)]}
-                  />
-                  <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name="complaints_count" barSize={12} />
-                  <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="solved_count" barSize={12} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="pt-8">
+            <div className="h-[400px] w-full">
+              {isLoading ? (
+                 <div className="h-full flex items-center justify-center opacity-20"><Loader2 className="animate-spin" /></div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={deptLoadData} layout="vertical" barGap={4} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
+                    <XAxis type="number" axisLine={{ stroke: 'hsl(var(--border))' }} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} />
+                    <YAxis 
+                      dataKey="name" 
+                      type="category"
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={(props) => {
+                        const { x, y, payload } = props;
+                        return (
+                          <text x={x} y={y} dy={4} textAnchor={isRtl ? "start" : "end"} fill="hsl(var(--muted-foreground))" fontSize={10} fontWeight={800}>
+                            {getDeptName(payload.value)}
+                          </text>
+                        );
+                      }} 
+                      width={140}
+                      orientation={isRtl ? 'right' : 'left'}
+                    />
+                    <Tooltip 
+                      cursor={{fill: 'hsl(var(--primary)/0.05)'}}
+                      contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}}
+                      formatter={(value: any, name: any) => [value, t(name as any)]}
+                    />
+                    <Bar dataKey="incoming" fill="hsl(var(--primary)/0.2)" radius={[0, 4, 4, 0]} name="complaints_count" barSize={12} />
+                    <Bar dataKey="solved" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} name="solved_count" barSize={12} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* 2. Staff Performance - Real Data with Zero Values Included */}
+      {/* 2. مخطط أداء الموظفين - يظهر للجميع (المدير يرى طاقمه، والآدمن يرى الجميع) */}
       <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
         <CardHeader className="border-b bg-muted/20 pb-4">
           <CardTitle className="text-sm font-black uppercase tracking-tight">{t('staff_performance_chart')}</CardTitle>
