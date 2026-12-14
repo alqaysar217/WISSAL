@@ -77,9 +77,9 @@ export default function AIChat() {
   const { data: knowledge } = useDoc(knowledgeRef);
 
   const faqsRef = useMemoFirebase(() => firestore ? collection(firestore, 'faqs') : null, [firestore]);
-  const { data: faqs } = useCollection(faqsRef);
+  const { data: faqs, isLoading: isFaqsLoading } = useCollection(faqsRef);
 
-  // تحديث الاقتراحات لتكون من قاعدة بيانات الأسئلة الشائعة
+  // تحديث الاقتراحات لتكون من قاعدة بيانات الأسئلة الشائعة الحقيقية
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
       const activeFaqs = faqs.filter(f => f.status === 'active');
@@ -235,7 +235,9 @@ export default function AIChat() {
             <p className={cn("text-[10px] font-black text-muted-foreground uppercase tracking-widest px-2 mb-1 flex items-center gap-2 opacity-60", isRtl ? "text-right" : "text-left")}>
                <Bot className="w-3.5 h-3.5 text-primary" /> {t('quick_suggestions')}
             </p>
-            {dynamicSuggestions.slice(0, visibleCount).map((s, idx) => (
+            {isFaqsLoading ? (
+              <div className="flex justify-center p-8 opacity-20"><Loader2 className="w-6 h-6 animate-spin" /></div>
+            ) : dynamicSuggestions.slice(0, visibleCount).map((s, idx) => (
               <button key={`${s}-${idx}`} onClick={() => handleSend(s)} className={cn("flex items-center justify-between p-4 bg-card/60 hover:bg-primary/5 rounded-xl text-[12px] font-black transition-all border border-primary/10 shadow-sm active:scale-[0.98] group", isRtl ? "text-right" : "text-left")}>
                 <span className="flex-1">{s}</span>
                 <Plus className="w-4 h-4 text-primary opacity-30 group-hover:opacity-100 transition-opacity" />
