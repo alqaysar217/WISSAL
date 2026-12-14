@@ -108,6 +108,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
+      // جلب الاسم الصريح من البروفايل لضمان ظهوره في سجل الإجراءات
       const customerFullName = userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer');
 
       const complaintData = {
@@ -123,7 +124,7 @@ export default function NewComplaint() {
         dynamicFields: {},
         attachments: base64Attachments,
         assignedDepartment: 'customer_service',
-        involvedStaff: [user.uid], // العميل هو أول المشاركين في السلسلة
+        involvedStaff: [user.uid],
         entryChannel: 'APP',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -132,7 +133,7 @@ export default function NewComplaint() {
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 2. توثيق حدث التأسيس فوراً مع ذكر اسم العميل صراحة في الوصف
+      // 2. توثيق حدث التأسيس فوراً مع ذكر اسم العميل صراحة لضمان الظهور في التايم لاين
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -143,7 +144,7 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
       
-      // 3. إرسال تنبيه عام فوري لموظفي خدمة العملاء بالبلاغ الجديد
+      // 3. إرسال تنبيه عام فوري لموظفي خدمة العملاء
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -157,7 +158,7 @@ export default function NewComplaint() {
         actorId: user.uid
       });
 
-      // 4. استدعاء المساعد الذكي (TRIAGE) عبر محرك Genkit المستقر
+      // 4. استدعاء المساعد الذكي
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -175,7 +176,6 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // إرسال تنبيه للعميل بالرد الذكي
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',

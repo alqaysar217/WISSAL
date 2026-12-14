@@ -43,7 +43,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { useFirestore, useUser, generateSequentialReference } from '@/firebase';
+import { useFirestore, useUser, generateSequentialReference, sendNotification } from '@/firebase';
 import { collection, serverTimestamp, addDoc, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -158,7 +158,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
       const ref = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      // توثيق الحدث الأول: المُنشئ هو الموظف
+      // 1. توثيق حدث التأسيس اليدوي باسم الموظف
       await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -169,7 +169,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         createdAt: serverTimestamp(),
       });
 
-      // توثيق الحدث الثاني: التحويل الفوري
+      // 2. توثيق التحويل الفوري للقسم المختص
       await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
         type: 'TRANSFER',
         actorId: user.uid,
@@ -179,6 +179,20 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
         descriptionEn: `Immediately routed to dept: ${selectedCategory?.nameEn}`,
         createdAt: serverTimestamp(),
         metadata: { targetDept: categoryId }
+      });
+
+      // 3. إرسال تنبيه عام فوري للقسم المستلم ليتمكنوا من البدء في العمل
+      sendNotification(firestore, {
+        targetDepartment: categoryId,
+        recipientType: 'STAFF',
+        flow: 'INTERNAL_DEPT',
+        titleAr: `بلاغ وارد جديد من خدمة العملاء: ${refNumber}`,
+        titleEn: `New Ticket Raised by CS: ${refNumber}`,
+        bodyAr: `تم رفع بلاغ يدوي للعميل ${customerName} وموجه لقسمكم للمراجعة.`,
+        bodyEn: `A manual ticket was raised for ${customerName} and routed to your dept.`,
+        type: 'TRANSFER',
+        complaintId: ref.id,
+        actorId: user.uid
       });
 
       setIsOpen(false);
