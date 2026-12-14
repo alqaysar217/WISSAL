@@ -1,16 +1,16 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - نسخة Gemma2 المستقرة.
- * تم تبسيط المخرجات لضمان العمل مع نموذج gemma2 ومنع أخطاء الرد الثابت.
+ * @fileOverview محرك "وصال الذكي" المطور لنموذج Gemma 2.
+ * تم تبسيط المخرجات لضمان استقرار الردود من قاعدة المعرفة.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const BankingInquiryInputSchema = z.object({
-  message: z.string().describe('رسالة العميل أو وصف البلاغ'),
+  message: z.string().describe('رسالة العميل'),
   mode: z.enum(['INQUIRY', 'TRIAGE']).optional().default('INQUIRY'),
-  bankContext: z.string().optional().describe('قاعدة المعرفة والسياسات والأسئلة الشائعة المتاحة'),
+  bankContext: z.string().optional().describe('السياسات والأسئلة الشائعة'),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
     content: z.string()
@@ -20,7 +20,7 @@ const BankingInquiryInputSchema = z.object({
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 
 /**
- * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي.
+ * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي مع معالجة الأخطاء.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<{ response: string }> {
   try {
@@ -28,10 +28,10 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<{ resp
     return { response: result };
   } catch (error) {
     console.error("CRITICAL AI FAILURE (Gemma):", error);
-    // ردود الطوارئ تظهر فقط في حال فشل الاتصال تماماً
+    // ردود الطوارئ في حال فشل الاتصال التقني
     return {
       response: input.mode === 'TRIAGE' 
-        ? "شكراً لتواصلكم. لقد تم تسجيل بلاغكم بنجاح وسيقوم فريقنا بمراجعته."
+        ? "شكراً لتواصلكم مع بنك بن دول الإسلامي. لقد تم استلام بلاغكم بنجاح وسيقوم فريقنا بمراجعته."
         : "عذراً، أواجه صعوبة حالياً في معالجة استفسارك. يرجى المحاولة لاحقاً أو التواصل مع 8000644."
     };
   }
@@ -45,17 +45,17 @@ const bankingInquiryFlow = ai.defineFlow(
   },
   async (input) => {
     const systemPrompt = `أنت "وصال"، المساعد المصرفي لـ "بنك بن دول الإسلامي".
-مهمتك الوحيدة: الإجابة بدقة من خلال [قاعدة المعرفة] المرفقة فقط.
+مهمتك الوحيدة: الإجابة بدقة من خلال [قاعدة المعرفة] المرفقة أدناه فقط.
 
 [قاعدة المعرفة والأسئلة الشائعة المتاحة حالياً]:
 ${input.bankContext || "لا توجد بيانات حالياً."}
 
 [قواعد العمل الصارمة]:
-1. ابحث عن الإجابة في النص أعلاه. إذا وجدتها، قدمها بأسلوب لبق ومباشر.
+1. اقرأ النص في قاعدة المعرفة جيداً. إذا وجدت الإجابة هناك، قدمها بأسلوب لبق ومباشر.
 2. إذا لم تجد الإجابة في النص، قل حصرياً: "عذراً، لا أملك إجابة دقيقة على هذا الاستفسار حالياً بناءً على السياسات المتوفرة. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
-3. في حال كان المدخل "بلاغ عن مشكلة" (وضع TRIAGE): حلل المشكلة واذكر أي معلومة مفيدة من القاعدة، ثم طمئن العميل.
-4. ممنوع الارتجال بمعلومات من خارج النص المرفق.
-5. كن طبيعياً ولا تذكر عبارات مثل "بناءً على المستندات المرفقة".`;
+3. في وضع الفرز (TRIAGE): حلل مشكلة العميل بناءً على السياسات المذكورة وطمئنه بأن البنك سيعالجها.
+4. ممنوع الارتجال بمعلومات من خارج قاعدة المعرفة المرفقة.
+5. كن طبيعياً ولا تذكر عبارات تقنية مثل "بناءً على المستندات".`;
 
     const response = await ai.generate({
       system: systemPrompt,
@@ -66,6 +66,9 @@ ${input.bankContext || "لا توجد بيانات حالياً."}
         })) || []),
         { role: 'user', content: [{ text: input.message }] }
       ],
+      config: {
+        temperature: 0.2, // تقليل الارتجال لضمان الدقة من قاعدة المعرفة
+      }
     });
 
     return response.text || "عذراً، لم أتمكن من صياغة الرد.";

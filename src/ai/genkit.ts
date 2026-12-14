@@ -2,8 +2,8 @@ import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 /**
- * محرك الذكاء الاصطناعي العالمي لنظام وصال.
- * تم ضبط الموديل على gemma2 مع تنظيف عدواني لمفتاح الـ API لضمان استقرار الاتصال.
+ * جلب وتنظيف مفتاح الـ API بشكل عدواني جداً.
+ * يزيل كافة أنواع علامات التنصيص والمسافات والرموز التي قد تتسبب في رفض المفتاح من طرف جوجل.
  */
 const getCleanKey = () => {
   const rawKey = process.env.GOOGLE_GENAI_API_KEY || 
@@ -23,7 +23,7 @@ export const ai = genkit({
       apiKey: apiKey
     })
   ],
-  model: 'googleai/gemma2',
+  model: 'googleai/gemma-2-9b-it', // استخدام نموذج جيما المعتمد في البيئة
 });
 
 // متغير تشخيصي للتحقق من وجود المفتاح بعد التنظيف
