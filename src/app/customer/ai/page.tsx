@@ -79,12 +79,13 @@ export default function AIChat() {
   const faqsRef = useMemoFirebase(() => firestore ? collection(firestore, 'faqs') : null, [firestore]);
   const { data: faqs } = useCollection(faqsRef);
 
+  // تحديث الاقتراحات لتكون من قاعدة بيانات الأسئلة الشائعة
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
-      return faqs
-        .filter(f => f.status === 'active')
-        .map(f => f.question)
-        .filter(Boolean);
+      const activeFaqs = faqs.filter(f => f.status === 'active');
+      if (activeFaqs.length > 0) {
+        return activeFaqs.map(f => f.question).filter(Boolean);
+      }
     }
     return isRtl ? FALLBACK_SUGGESTIONS : FALLBACK_SUGGESTIONS_EN;
   }, [faqs, isRtl]);
@@ -95,7 +96,7 @@ export default function AIChat() {
       ctx += `[سياسات وقواعد البنك المحدثة]:\n${knowledge.sourceText}\n\n`;
     }
     if (faqs && faqs.length > 0) {
-      ctx += `[الأسئلة الشائعة وإجاباتها]:\n`;
+      ctx += `[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
       faqs.forEach(f => {
         if (f.status === 'active' && f.question && f.answer) {
           ctx += `- سؤال: ${f.question}\n- إجابة: ${f.answer}\n`;
@@ -138,7 +139,6 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      // بناء السجل للمحرك (استثناء رسالة الترحيب الأولى)
       const history = messages.slice(1).map(m => ({
         role: (m.sender === 'AI' ? 'model' : 'user') as 'model' | 'user',
         content: m.text
@@ -159,7 +159,7 @@ export default function AIChat() {
       };
       setMessages(prev => [...prev, aiMsg]);
     } catch (e: any) {
-      toast({ variant: "destructive", title: "AI Error" });
+      toast({ variant: "destructive", title: "AI Connection Error" });
     } finally {
       setIsLoading(false);
     }
