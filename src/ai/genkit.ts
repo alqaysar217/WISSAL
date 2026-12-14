@@ -2,8 +2,8 @@ import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 /**
- * جلب وتنظيف مفتاح الـ API بشكل عدواني جداً.
- * يزيل كافة أنواع علامات التنصيص والمسافات والرموز التي قد تتسبب في رفض المفتاح من طرف جوجل.
+ * جلب وتنظيف مفتاح الـ API بشكل عدواني جداً لضمان القبول.
+ * يزيل كافة أنواع علامات التنصيص والمسافات والرموز التي قد تتسبب في رفض المفتاح.
  */
 const getCleanKey = () => {
   const rawKey = process.env.GOOGLE_GENAI_API_KEY || 
@@ -23,7 +23,7 @@ export const ai = genkit({
       apiKey: apiKey
     })
   ],
-  model: 'googleai/gemma2', // استخدام المعرف الأكثر استقراراً لنموذج جيما 2
+  model: 'googleai/gemma2', // المعرف المستقر لنموذج جيما 2 في Genkit 1.x
 });
 
 // متغير تشخيصي للتحقق من وجود المفتاح بعد التنظيف
