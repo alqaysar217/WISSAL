@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -72,7 +73,7 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // جلب قاعدة المعرفة والأسئلة الشائعة من Firestore لدمجها في السياق
+  // جلب قاعدة المعرفة والأسئلة الشائعة من Firestore
   const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
   const { data: knowledge } = useDoc(knowledgeRef);
 
@@ -82,10 +83,10 @@ export default function AIChat() {
   // تحديث الاقتراحات لتكون من قاعدة بيانات الأسئلة الشائعة الحقيقية
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
-      // إحضار كافة الأسئلة النشطة
-      const activeFaqs = faqs.filter(f => f.status === 'active');
+      // إحضار كافة الأسئلة التي ليست "ملغية" (inactive) لضمان ظهور الـ 12 سؤالاً
+      const activeFaqs = faqs.filter(f => f.status !== 'inactive' && f.question);
       if (activeFaqs.length > 0) {
-        return activeFaqs.map(f => f.question).filter(Boolean);
+        return activeFaqs.map(f => f.question);
       }
     }
     return isRtl ? FALLBACK_SUGGESTIONS : FALLBACK_SUGGESTIONS_EN;
@@ -99,7 +100,8 @@ export default function AIChat() {
     if (faqs && faqs.length > 0) {
       ctx += `[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
       faqs.forEach(f => {
-        if (f.status === 'active' && f.question && f.answer) {
+        // نمرر كافة الأسئلة المتاحة للمحرك ليكون مطلعاً عليها
+        if (f.status !== 'inactive' && f.question && f.answer) {
           ctx += `- سؤال: ${f.question}\n- إجابة: ${f.answer}\n`;
         }
       });
