@@ -108,7 +108,7 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // جلب الاسم الصريح من البروفايل لضمان ظهوره في سجل الإجراءات
+      // جلب الاسم الصريح فوراً لضمان توثيقه في السجل
       const customerFullName = userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer');
 
       const complaintData = {
@@ -133,7 +133,7 @@ export default function NewComplaint() {
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 2. توثيق حدث التأسيس فوراً مع ذكر اسم العميل صراحة لضمان الظهور في التايم لاين
+      // 2. تسجيل حدث التأسيس مع الاسم الصريح (Awaited لضمان الأولوية)
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -144,14 +144,14 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
       
-      // 3. إرسال تنبيه عام فوري لموظفي خدمة العملاء
+      // 3. إرسال تنبيه عام لموظفي خدمة العملاء
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
         titleAr: `بلاغ وارد جديد: ${tempRef}`,
         titleEn: `New Ticket Received: ${tempRef}`,
-        bodyAr: `تم استلام بلاغ جديد من العميل ${customerFullName} بانتظار المراجعة.`,
+        bodyAr: `تم استلام بلاغ من العميل ${customerFullName} بانتظار المراجعة.`,
         bodyEn: `New ticket received from ${customerFullName} pending review.`,
         type: 'TRANSFER',
         complaintId: cid,

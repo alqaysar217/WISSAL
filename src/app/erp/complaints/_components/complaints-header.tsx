@@ -158,7 +158,7 @@ export function ComplaintsHeader({ titleKey }: ComplaintsHeaderProps) {
 
       const ref = await addDoc(collection(firestore, 'complaints'), complaintData);
       
-      // 1. توثيق حدث التأسيس اليدوي باسم الموظف
+      // 1. توثيق حدث التأسيس اليدوي باسم الموظف (Awaited لضمان الأولوية)
       await addDoc(collection(firestore, 'complaints', ref.id, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -385,7 +385,7 @@ function PriorityButton({ active, onClick, icon: Icon, label, color }: any) {
     red: "text-destructive border-destructive/20 bg-destructive/5",
     orange: "text-orange-500 border-orange-500/20 bg-orange-500/5",
     blue: "text-blue-500 border-blue-500/20 bg-blue-500/5",
-    slate: "text-slate-500 border-slate-500/20 bg-slate-500/5",
+    slate: "text-slate-500 border-destructive/20 bg-slate-500/5",
   };
   const activeColorMap: Record<string, string> = {
     red: "bg-destructive text-white border-destructive shadow-md",
