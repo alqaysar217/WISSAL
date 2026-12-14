@@ -123,7 +123,7 @@ export default function NewComplaint() {
         dynamicFields: {},
         attachments: base64Attachments,
         assignedDepartment: 'customer_service',
-        involvedStaff: [],
+        involvedStaff: [user.uid], // العميل هو أول المشاركين في السلسلة
         entryChannel: 'APP',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -132,14 +132,14 @@ export default function NewComplaint() {
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 2. توثيق حدث التأسيس فوراً (لضمان ظهور اسم العميل في السجلات)
+      // 2. توثيق حدث التأسيس فوراً مع ذكر اسم العميل صراحة في الوصف
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
         actorName: customerFullName,
         actorType: 'CUSTOMER',
-        descriptionAr: `تم تقديم البلاغ عبر تطبيق وصال`,
-        descriptionEn: `Ticket submitted via Wissal App`,
+        descriptionAr: `المُنشئ: ${customerFullName} (تم تقديم البلاغ عبر تطبيق وصال)`,
+        descriptionEn: `Created by: ${customerFullName} (Submitted via Wissal App)`,
         createdAt: serverTimestamp(),
       });
       

@@ -126,14 +126,14 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
             auditLogs.slice().reverse().map((log: any, idx: number) => (
               <div key={log.id} className={cn("p-3 flex gap-3 border-b border-border/30 last:border-0 hover:bg-muted/10 transition-colors", idx === 0 && "bg-primary/[0.02]")}>
                 <div className="w-7 h-7 rounded-md bg-background border border-primary/20 flex items-center justify-center shrink-0 shadow-sm">
-                  {log.type === 'CREATE' ? <Paperclip className="w-3.5 h-3.5 text-green-600" /> : <Activity className="w-3.5 h-3.5 text-primary" />}
+                  {log.type === 'CREATE' ? <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" /> : <Activity className="w-3.5 h-3.5 text-primary" />}
                 </div>
                 <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="text-[10px] font-black text-foreground leading-tight">
+                  <span className="text-[11px] font-black text-foreground leading-tight">
                     {isRtl ? log.descriptionAr : log.descriptionEn}
                   </span>
                   <div className="flex items-center gap-1.5 text-[8px] font-bold text-muted-foreground uppercase opacity-60">
-                    <span className="truncate max-w-[100px]">{log.actorName}</span>
+                    <span className="text-primary font-black truncate max-w-[120px]">{log.actorName}</span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
                       <Clock className="w-2.5 h-2.5 opacity-40" /> 
@@ -144,9 +144,9 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
               </div>
             ))
           ) : (
-            <div className="p-10 text-center opacity-20">
-               <History className="w-8 h-8 mx-auto mb-2" />
-               <p className="text-[9px] font-black uppercase">No records</p>
+            <div className="p-10 flex flex-col items-center justify-center text-center opacity-30 gap-2">
+               <History className="w-8 h-8 text-primary" />
+               <p className="text-[9px] font-black uppercase tracking-widest">{isRtl ? 'لا توجد سجلات حالياً' : 'No records'}</p>
             </div>
           )}
         </CardContent>
