@@ -37,7 +37,7 @@ ${input.bankContext || "لا توجد بيانات حالياً."}
 4. لا تخترع معلومات من خارج النص المرفق أبداً.`;
 
     const response = await ai.generate({
-      model: 'googleai/gemma2',
+      // لا نحدد الموديل هنا ليعتمد على الموديل الافتراضي في genkit.ts (Gemma2)
       system: systemPrompt,
       messages: [
         ...(input.history?.map(h => ({
