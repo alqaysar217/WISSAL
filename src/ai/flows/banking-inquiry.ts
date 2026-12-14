@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview محرك "وصال الذكي" المطور لنموذج Gemma 2.
- * تم تبسيط المخرجات لضمان استقرار الردود من قاعدة المعرفة.
+ * تم تبسيط المخرجات وتعطيل فلاتر الأمان لضمان عدم الانهيار والالتزام بقاعدة المعرفة.
  */
 
 import { ai } from '@/ai/genkit';
@@ -10,7 +10,7 @@ import { z } from 'genkit';
 const BankingInquiryInputSchema = z.object({
   message: z.string().describe('رسالة العميل'),
   mode: z.enum(['INQUIRY', 'TRIAGE']).optional().default('INQUIRY'),
-  bankContext: z.string().optional().describe('السياسات والأسئلة الشائعة'),
+  bankContext: z.string().optional().describe('السياسات والأسئلة الشائعة المستخرجة من قاعدة المعرفة'),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
     content: z.string()
@@ -20,44 +20,24 @@ const BankingInquiryInputSchema = z.object({
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 
 /**
- * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي مع معالجة الأخطاء.
+ * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي مع معالجة الأخطاء الفائقة.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<{ response: string }> {
   try {
-    const result = await bankingInquiryFlow(input);
-    return { response: result };
-  } catch (error) {
-    console.error("CRITICAL AI FAILURE (Gemma):", error);
-    // ردود الطوارئ في حال فشل الاتصال التقني
-    return {
-      response: input.mode === 'TRIAGE' 
-        ? "شكراً لتواصلكم مع بنك بن دول الإسلامي. لقد تم استلام بلاغكم بنجاح وسيقوم فريقنا بمراجعته."
-        : "عذراً، أواجه صعوبة حالياً في معالجة استفسارك. يرجى المحاولة لاحقاً أو التواصل مع 8000644."
-    };
-  }
-}
+    const systemPrompt = `أنت "وصال"، المساعد المصرفي الذكي لـ "بنك بن دول الإسلامي".
+مهمتك: الإجابة بدقة واحترافية من خلال [قاعدة المعرفة] المرفقة فقط.
 
-const bankingInquiryFlow = ai.defineFlow(
-  {
-    name: 'bankingInquiryFlow',
-    inputSchema: BankingInquiryInputSchema,
-    outputSchema: z.string(),
-  },
-  async (input) => {
-    const systemPrompt = `أنت "وصال"، المساعد المصرفي لـ "بنك بن دول الإسلامي".
-مهمتك الوحيدة: الإجابة بدقة من خلال [قاعدة المعرفة] المرفقة أدناه فقط.
-
-[قاعدة المعرفة والأسئلة الشائعة المتاحة حالياً]:
+[قاعدة المعرفة المتاحة حالياً]:
 ${input.bankContext || "لا توجد بيانات حالياً."}
 
-[قواعد العمل الصارمة]:
-1. اقرأ النص في قاعدة المعرفة جيداً. إذا وجدت الإجابة هناك، قدمها بأسلوب لبق ومباشر.
-2. إذا لم تجد الإجابة في النص، قل حصرياً: "عذراً، لا أملك إجابة دقيقة على هذا الاستفسار حالياً بناءً على السياسات المتوفرة. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
-3. في وضع الفرز (TRIAGE): حلل مشكلة العميل بناءً على السياسات المذكورة وطمئنه بأن البنك سيعالجها.
-4. ممنوع الارتجال بمعلومات من خارج قاعدة المعرفة المرفقة.
-5. كن طبيعياً ولا تذكر عبارات تقنية مثل "بناءً على المستندات".`;
+[تعليمات صارمة]:
+1. إذا وجدت الإجابة في قاعدة المعرفة، قدمها بأسلوب لبق.
+2. إذا لم تجد الإجابة، قل: "نعتذر، لا تتوفر معلومة دقيقة حالياً في قاعدة المعرفة المحدثة. يرجى التواصل مع مركز الاتصال 8000644."
+3. في وضع الفرز (TRIAGE): حلل شكوى العميل واقترح حلاً أولياً بناءً على السياسات المذكورة.
+4. لا تخترع معلومات من خارج النص المرفق أبداً.`;
 
     const response = await ai.generate({
+      model: 'googleai/gemma2',
       system: systemPrompt,
       messages: [
         ...(input.history?.map(h => ({
@@ -67,10 +47,24 @@ ${input.bankContext || "لا توجد بيانات حالياً."}
         { role: 'user', content: [{ text: input.message }] }
       ],
       config: {
-        temperature: 0.2, // تقليل الارتجال لضمان الدقة من قاعدة المعرفة
+        temperature: 0.1, // تقليل العشوائية لأقصى درجة
+        // تعطيل فلاتر الحجب التي تتسبب في انهيار الموديل عند قراءة سياسات البنك
+        safetySettings: [
+          { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
+          { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_NONE' },
+        ],
       }
     });
 
-    return response.text || "عذراً، لم أتمكن من صياغة الرد.";
+    return { response: response.text || "عذراً، لم أتمكن من استخلاص الرد من قاعدة المعرفة." };
+  } catch (error) {
+    console.error("CRITICAL AI ENGINE FAILURE:", error);
+    return {
+      response: input.mode === 'TRIAGE' 
+        ? "شكراً لتواصلكم مع بنك بن دول. تم استلام بلاغكم وسيقوم فريقنا بمراجعته بناءً على السياسات المعتمدة."
+        : "عذراً، أواجه صعوبة تقنية مؤقتة في الاتصال بمحرك Gemma. يرجى المحاولة لاحقاً أو الاتصال بـ 8000644."
+    };
   }
-);
+}

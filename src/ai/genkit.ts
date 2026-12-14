@@ -23,7 +23,7 @@ export const ai = genkit({
       apiKey: apiKey
     })
   ],
-  model: 'googleai/gemma-2-9b-it', // استخدام نموذج جيما المعتمد في البيئة
+  model: 'googleai/gemma2', // استخدام المعرف الأكثر استقراراً لنموذج جيما 2
 });
 
 // متغير تشخيصي للتحقق من وجود المفتاح بعد التنظيف
