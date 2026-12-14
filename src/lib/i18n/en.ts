@@ -1,3 +1,4 @@
+
 export const en = {
   // Main & Sidebar Groups
   main: "Main",
@@ -166,6 +167,9 @@ export const en = {
   date: "Date",
   priority: "Priority",
   all: "All",
+  assignee: "Assignee",
+  not_assigned: "Pending",
+  you: "You",
   
   // Normalized IDs for Roles & Depts
   admin: "Manager",
@@ -520,4 +524,7 @@ export const en = {
   switch_to_erp: "Switch to Admin Dashboard",
   unauthorized_customer_desc: "Sorry, your account is registered as 'Customer'. The dashboard is exclusively for bank staff.",
   back_to_app: "Go back to Customer App",
+  assignee: "Assignee",
+  not_assigned: "Unassigned",
+  you: "You",
 }

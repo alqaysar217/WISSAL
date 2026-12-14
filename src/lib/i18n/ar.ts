@@ -1,3 +1,4 @@
+
 export const ar = {
   // القوائم والمجموعات الرئيسية
   main: "الرئيسية",
@@ -166,6 +167,9 @@ export const ar = {
   date: "التاريخ",
   priority: "الأولوية",
   all: "الكل",
+  assignee: "المستلم",
+  not_assigned: "بانتظار مستلم",
+  you: "أنت",
   
   // الرتب والأقسام الموحدة (IDs)
   admin: "مدير",

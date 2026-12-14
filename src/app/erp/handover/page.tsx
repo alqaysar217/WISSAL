@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -126,7 +127,7 @@ export default function HandoverManagement() {
   };
 
   const handleAcceptHandover = async (handover: any) => {
-    if (!firestore || !user || isAccepting) return;
+    if (!firestore || !user || isAccepting || !userProfile) return;
     setIsAccepting(true);
     try {
       // 1. تحديث حالة التقرير
@@ -139,6 +140,7 @@ export default function HandoverManagement() {
       for (const taskId of handover.taskIds) {
         await updateDoc(doc(firestore, 'complaints', taskId), {
           assignedTo: user.uid,
+          assignedToName: userProfile.name, // تحديث اسم المستلم الجديد
           updatedAt: serverTimestamp()
         });
 
@@ -305,20 +307,6 @@ export default function HandoverManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function CompactStat({ label, value, color, icon: Icon }: any) {
-  return (
-    <div className="flex items-center gap-2.5">
-       <div className={cn("p-1.5 rounded-md", color.replace('text-', 'bg-') + '/10')}>
-         <Icon className={cn("w-4 h-4", color)} />
-       </div>
-       <div className="flex items-center gap-1.5">
-          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{label}:</span>
-          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
-       </div>
     </div>
   );
 }

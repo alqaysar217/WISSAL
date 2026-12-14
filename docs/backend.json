@@ -67,6 +67,7 @@
         "priority": { "type": "string" },
         "assignedDepartment": { "type": "string" },
         "assignedTo": { "type": "string" },
+        "assignedToName": { "type": "string" },
         "lastCsOwnerId": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       }

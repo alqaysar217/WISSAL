@@ -108,7 +108,8 @@ export async function transferToDeptTransaction(
         assignedDepartment: targetDeptId,
         involvedStaff: arrayUnion(actor.uid),
         updatedAt: serverTimestamp(),
-        assignedTo: null // دائماً يتم إلغاء التعيين الشخصي عند التحويل لقسم جديد ليصبح "عاماً" هناك
+        assignedTo: null,
+        assignedToName: null // مسح اسم المستلم عند التحويل لقسم جديد
       };
 
       if (isFromCS) {
@@ -178,6 +179,7 @@ export async function takeOwnershipTransaction(
       transaction.update(complaintRef, {
         status: 'IN_PROGRESS',
         assignedTo: userId,
+        assignedToName: userName, // حفظ اسم المستلم للجدول
         involvedStaff: arrayUnion(userId),
         updatedAt: serverTimestamp()
       });
