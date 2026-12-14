@@ -131,8 +131,19 @@ export default function NewComplaint() {
 
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
+
+      // 2. توثيق حدث التأسيس فوراً (لضمان ظهور اسم العميل في السجلات)
+      await addDoc(collection(firestore, 'complaints', cid, 'events'), {
+        type: 'CREATE',
+        actorId: user.uid,
+        actorName: customerFullName,
+        actorType: 'CUSTOMER',
+        descriptionAr: `تم تقديم البلاغ عبر تطبيق وصال`,
+        descriptionEn: `Ticket submitted via Wissal App`,
+        createdAt: serverTimestamp(),
+      });
       
-      // 2. إرسال تنبيه عام فوري لموظفي خدمة العملاء بالبلاغ الجديد
+      // 3. إرسال تنبيه عام فوري لموظفي خدمة العملاء بالبلاغ الجديد
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -146,7 +157,7 @@ export default function NewComplaint() {
         actorId: user.uid
       });
 
-      // 3. استدعاء المساعد الذكي (TRIAGE) عبر محرك Genkit المستقر
+      // 4. استدعاء المساعد الذكي (TRIAGE) عبر محرك Genkit المستقر
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),

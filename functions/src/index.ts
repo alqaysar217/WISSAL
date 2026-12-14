@@ -1,4 +1,3 @@
-
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as admin from "firebase-admin";
 
@@ -18,6 +17,7 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
   const db = admin.firestore();
   const complaintId = event.params.complaintId;
 
+  // التأكد من عدم معالجة البلاغ مرتين
   if (data.referenceNumber && data.referenceNumber.startsWith("WD-")) return;
 
   try {
@@ -36,18 +36,32 @@ export const onComplaintCreated = onDocumentCreated("complaints/{complaintId}", 
 
       const generatedRef = `WD-${currentYear}-${count.toString().padStart(4, "0")}`;
 
+      // 1. تحديث العداد
       transaction.set(counterRef, {
         complaintsCount: count,
         lastYear: currentYear,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
 
+      // 2. تحديث البلاغ بالرقم الرسمي
       transaction.update(snapshot.ref, {
         referenceNumber: generatedRef,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
 
-      // إرسال تنبيه عام للقسم في مجموعة publicNotifications
+      // 3. إضافة حدث نظام يوثق توليد الرقم
+      const eventRef = snapshot.ref.collection("events").doc();
+      transaction.set(eventRef, {
+        type: 'SYSTEM',
+        actorId: 'wissal-cloud',
+        actorName: 'نظام وصال السحابي',
+        actorType: 'SYSTEM',
+        descriptionAr: `تم توليد الرقم المرجعي الرسمي: ${generatedRef}`,
+        descriptionEn: `Official Reference Number generated: ${generatedRef}`,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      // 4. إرسال تنبيه عام للقسم في مجموعة publicNotifications
       const targetDept = data.assignedDepartment || 'customer_service';
       const notificationRef = db.collection("publicNotifications").doc();
       
