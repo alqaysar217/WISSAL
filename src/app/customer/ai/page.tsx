@@ -82,6 +82,7 @@ export default function AIChat() {
   // تحديث الاقتراحات لتكون من قاعدة بيانات الأسئلة الشائعة الحقيقية
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
+      // إحضار كافة الأسئلة النشطة
       const activeFaqs = faqs.filter(f => f.status === 'active');
       if (activeFaqs.length > 0) {
         return activeFaqs.map(f => f.question).filter(Boolean);
