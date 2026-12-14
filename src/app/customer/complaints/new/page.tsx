@@ -73,27 +73,32 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== aid));
   };
 
-  const getKnowledgeContext = async () => {
+  /**
+   * جلب السياق المعرفي الكامل (سياسات + أسئلة شائعة) لإرساله للمحرك
+   */
+  const getFullBankContext = async () => {
     if (!firestore) return "";
-    let ctx = "";
+    let context = "";
     try {
-      // جلب المرجع الأساسي
-      const kSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
-      if (kSnap.exists()) {
-        ctx += `\n[سياسات البنك المعتمدة]:\n${kSnap.data().sourceText}\n`;
+      // 1. جلب نصوص السياسات الأساسية
+      const knowledgeSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
+      if (knowledgeSnap.exists() && knowledgeSnap.data().sourceText) {
+        context += `\n[سياسات وقواعد البنك المعتمدة]:\n${knowledgeSnap.data().sourceText}\n`;
       }
-      // جلب الأسئلة الشائعة
-      const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
-      if (!fSnap.empty) {
-        ctx += `\n[الأسئلة الشائعة والإجابات النموذجية]:\n`;
-        fSnap.forEach(d => {
-          ctx += `- السؤال: ${d.data().question}\n  الإجابة: ${d.data().answer}\n`;
+      
+      // 2. جلب الأسئلة الشائعة النشطة
+      const faqSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
+      if (!faqSnap.empty) {
+        context += `\n[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
+        faqSnap.forEach(d => {
+          const data = d.data();
+          context += `- س: ${data.question}\n  ج: ${data.answer}\n`;
         });
       }
     } catch (e) {
-      console.warn("Wissal Knowledge Fetch Warning:", e);
+      console.warn("Context Fetch Warning:", e);
     }
-    return ctx;
+    return context;
   };
 
   const handleSubmit = async () => {
@@ -131,10 +136,10 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 1. رفع البلاغ الرئيسي (Non-blocking)
+      // 1. رفع البلاغ الرئيسي
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 2. تسجيل حدث التأسيس
+      // 2. تسجيل حدث التأسيس لضمان ظهور اسم العميل في ERP
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -145,29 +150,30 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
       
-      // 3. إرسال تنبيه عام لموظفي خدمة العملاء
+      // 3. إشعار الموظفين
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
         titleAr: `بلاغ وارد جديد: ${tempRef}`,
         titleEn: `New Ticket Received: ${tempRef}`,
-        bodyAr: `تم استلام بلاغ من العميل ${customerFullName} بانتظار المراجعة.`,
-        bodyEn: `New ticket received from ${customerFullName} pending review.`,
+        bodyAr: `بلاغ من ${customerFullName}: ${description.substring(0, 50)}...`,
+        bodyEn: `New ticket from ${customerFullName}`,
         type: 'TRANSFER',
         complaintId: cid,
         actorId: user.uid
       });
 
-      // 4. استدعاء المساعد الذكي بمعالجة سياقية حقيقية
-      const bankContext = await getKnowledgeContext();
+      // 4. استدعاء المحرك الذكي بمعالجة سياقية حقيقية
+      const context = await getFullBankContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
         mode: 'TRIAGE',
-        bankContext: bankContext
+        bankContext: context
       });
 
       if (aiResponse && aiResponse.response) {
+        // تسجيل رد الذكاء الاصطناعي في المراسلات
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
           channel: 'CUSTOMER',
           actorId: 'wissal-ai',
@@ -177,12 +183,13 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
+        // تنبيه العميل بوجود رد فوري
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
           flow: 'CUSTOMER_CS',
-          titleAr: `وصال الذكي: رد فوري على بلاغك`,
-          titleEn: `Wissal AI: Instant Reply`,
+          titleAr: `وصال الذكي: رد فوري ومفيد على بلاغك`,
+          titleEn: `Wissal AI: Instant helpful reply`,
           bodyAr: aiResponse.response.substring(0, 100),
           bodyEn: aiResponse.response.substring(0, 100),
           type: 'MESSAGE',
@@ -193,7 +200,7 @@ export default function NewComplaint() {
 
       setIsSuccess(true);
     } catch (err: any) {
-      console.error("Submit Operation Critical Failure:", err);
+      console.error("Submit Operation Error:", err);
       toast({ variant: "destructive", title: isRtl ? "خطأ في الاتصال" : "Connection Error" });
     } finally {
       setIsSubmitting(false);
@@ -279,7 +286,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(aid)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>

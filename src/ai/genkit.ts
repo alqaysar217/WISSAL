@@ -2,18 +2,18 @@ import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 
 /**
- * جلب وتنظيف مفتاح الـ API بشكل عدواني جداً.
+ * محرك الذكاء الاصطناعي العالمي لنظام وصال.
+ * تم تحصين جلب المفتاح لضمان العمل في كافة البيئات.
  */
-const getCleanKey = () => {
-  const rawKey = process.env.GOOGLE_GENAI_API_KEY || 
-                 process.env.GOOGLE_API_KEY || 
-                 process.env.GEMINI_API_KEY || 
-                 "";
-  
-  return rawKey.replace(/['"\s\t\n\r]/g, '').trim();
+const getApiKey = () => {
+  const key = process.env.GOOGLE_GENAI_API_KEY || 
+              process.env.GOOGLE_API_KEY || 
+              process.env.GEMINI_API_KEY || 
+              "";
+  return key.replace(/['"\s\t\n\r]/g, '').trim();
 };
 
-const apiKey = getCleanKey();
+const apiKey = getApiKey();
 
 export const ai = genkit({
   plugins: [
@@ -21,7 +21,8 @@ export const ai = genkit({
       apiKey: apiKey
     })
   ],
-  model: 'googleai/gemini-1.5-flash', // الترقية لنموذج جيميناي فلاش لضمان قراءة دقيقة للسياق
+  model: 'googleai/gemini-1.5-flash',
 });
 
-export const hasValidKeyFormat = apiKey.length > 10;
+// التحقق من صحة المفتاح برمجياً لتجنب الانهيار الصامت
+export const isAiReady = apiKey.length > 10;

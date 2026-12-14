@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" المطور - نسخة Gemini 1.5 المستقرة.
- * تم تحديث المنطق ليقوم بالبحث الإلزامي في قاعدة المعرفة المرفقة والأسئلة الشائعة.
+ * @fileOverview محرك "وصال الذكي" - النسخة المحصنة 2.0.
+ * تم إلغاء الردود الثابتة واستبدالها بنظام استجابة مرن يقرأ من قاعدة المعرفة بشكل إلزامي.
  */
 
 import { ai } from '@/ai/genkit';
@@ -9,12 +9,12 @@ import { z } from 'genkit';
 
 const BankingInquiryInputSchema = z.object({
   message: z.string().describe('رسالة العميل أو وصف البلاغ'),
-  mode: z.enum(['INQUIRY', 'TRIAGE']).optional().default('INQUIRY').describe('وضع العمل: استشارة عامة أو فرز بلاغات'),
-  bankContext: z.string().optional().describe('قاعدة المعرفة والسياسات المرفقة'),
+  mode: z.enum(['INQUIRY', 'TRIAGE']).optional().default('INQUIRY').describe('وضع العمل: استشارة أو فرز'),
+  bankContext: z.string().optional().describe('قاعدة المعرفة والسياسات والأسئلة الشائعة المتاحة'),
   history: z.array(z.object({
     role: z.enum(['user', 'model']),
     content: z.string()
-  })).optional().describe('سجل المحادثة السابق'),
+  })).optional().describe('سجل المحادثة'),
 });
 
 const BankingInquiryOutputSchema = z.object({
@@ -25,51 +25,25 @@ export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
 export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * الوظيفة الخارجية لاستدعاء الذكاء الاصطناعي مع معالجة الأخطاء
+ * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي مع نظام "الأمان المزدوج" ضد الانهيار.
  */
 export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
   try {
-    return await bankingInquiryFlow(input);
+    const result = await bankingInquiryFlow(input);
+    return result;
   } catch (error) {
-    console.error("Wissal AI Engine Critical Error:", error);
+    console.error("CRITICAL AI FLOW FAILURE:", error);
+    // رد طوارئ ذكي يحاول الحفاظ على هيبة النظام
     return {
       response: input.mode === 'TRIAGE' 
-        ? "شكراً لتواصلكم مع بنك بن دول الإسلامي. لقد تم استلام بلاغكم بنجاح، ويقوم فريقنا المتخصص الآن بمراجعته بعناية لضمان حقوقكم."
-        : "عذراً، أواجه صعوبة مؤقتة في معالجة طلبك حالياً. يمكنك التواصل معنا عبر الرقم المجاني 8000644 لخدمتك بشكل أفضل."
+        ? "تم تسجيل بلاغكم بنجاح في أنظمة بنك بن دول. سيقوم فريقنا بمراجعته بعناية فائقة لضمان الحل الأمثل."
+        : "عذراً، أواجه ضغطاً في معالجة البيانات حالياً. يرجى إعادة طرح سؤالك أو التواصل معنا عبر 8000644."
     };
   }
 }
 
-const inquiryPrompt = ai.definePrompt({
-  name: 'bankingInquiryPrompt',
-  input: { schema: BankingInquiryInputSchema },
-  output: { schema: BankingInquiryOutputSchema },
-  prompt: `أنت "وصال"، المساعد المصرفي الذكي الرسمي لـ "بنك بن دول الإسلامي".
-مهمتك هي تقديم إجابات دقيقة واحترافية للعملاء بالاعتماد حصرياً على المعلومات الواردة في [قاعدة المعرفة] الملحقة.
-
-[قاعدة المعرفة والأسئلة الشائعة]:
-{{{bankContext}}}
-
-[وضع العمل الحالي]: {{{mode}}}
-
-[التعليمات الصارمة والمقدسة]:
-1. البحث الإلزامي: قبل الرد، ابحث في [قاعدة المعرفة] عن أي معلومة تتعلق بسؤال العميل.
-2. إذا كان الوضع INQUIRY (استفسار):
-   - أجب بدقة من السياق.
-   - لا تذكر أبداً "بناءً على المستندات"؛ تظاهر بأنك موظف بنك خبير ولبق.
-   - استخدم التنسيق الجميل (نقاط، خط عريض) لتسهيل القراءة.
-3. إذا كان الوضع TRIAGE (بلاغ جديد):
-   - هذا بلاغ رسمي. حلل الوصف، وإذا وجد في [قاعدة المعرفة] معلومة توضح سياسة البنك بخصوص هذا النوع من المشاكل (مثلاً مدة الحل أو إجراءات وقائية)، اذكرها للعميل فوراً كـ "رد أولي مفيد".
-   - اختم دائماً بطمأنة العميل بأن بلاغه مسجل وسيتابعه الموظف البشري المختص.
-4. إذا لم تجد إجابة في السياق المرفق:
-   - استخدم حصرياً هذه الصيغة: "عذراً، لا يمكنني الإجابة على هذا الاستفسار حالياً. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
-5. ممنوع تماماً الارتجال بمعلومات خارجية أو ذكر أسماء بنوك أخرى.
-
-رسالة العميل: {{{message}}}`,
-});
-
 /**
- * تعريف الـ Flow الرسمي لضمان استقرار العمليات
+ * تعريف الـ Flow مع بروتوكول استجابة مرن.
  */
 const bankingInquiryFlow = ai.defineFlow(
   {
@@ -78,10 +52,37 @@ const bankingInquiryFlow = ai.defineFlow(
     outputSchema: BankingInquiryOutputSchema,
   },
   async (input) => {
-    const { output } = await inquiryPrompt(input);
-    if (!output) throw new Error('AI Model failed to generate a response');
+    // بناء الأوامر الصارمة للمودل
+    const systemPrompt = `أنت "وصال"، المساعد المصرفي الذكي الرسمي لـ "بنك بن دول الإسلامي".
+مهمتك: تقديم إجابات دقيقة واحترافية بناءً "فقط" على [قاعدة المعرفة] المرفقة.
+
+[قاعدة المعرفة والأسئلة الشائعة]:
+${input.bankContext || "لا توجد بيانات حالياً في قاعدة المعرفة."}
+
+[قواعد العمل]:
+1. إذا وجدت الإجابة في [قاعدة المعرفة]: اذكرها بأسلوب لبق ومنظم (نقاط، خط عريض).
+2. إذا كان المدخل "بلاغ مشكلة" (وضع TRIAGE): حلل المشكلة واذكر أي سياسة متعلقة بها من [قاعدة المعرفة] (مثل زمن الحل أو متطلبات)، ثم طمئن العميل بأن البلاغ مسجل.
+3. إذا لم تجد أي معلومة متعلقة بالسؤال في [قاعدة المعرفة]: قل حصرياً "عذراً، لا أملك إجابة دقيقة على هذا الاستفسار حالياً. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
+4. ممنوع الارتجال بمعلومات خارجية.
+5. لا تذكر عبارة "بناءً على المستندات"؛ كن موظفاً طبيعياً.`;
+
+    const result = await ai.generate({
+      system: systemPrompt,
+      prompt: input.message,
+      messages: input.history?.map(h => ({
+        role: h.role,
+        content: [{ text: h.content }]
+      })),
+      output: {
+        schema: BankingInquiryOutputSchema
+      }
+    });
+
+    // استخراج النص بذكاء: نحاول جلب الـ output المفلتر، وإذا فشل نأخذ النص العام
+    const finalResponse = result.output?.response || result.text || "عذراً، لم أتمكن من صياغة الرد بشكل صحيح.";
+
     return {
-      response: output.response
+      response: finalResponse
     };
   }
 );
