@@ -12,7 +12,11 @@ import {
   AlertCircle,
   FileText,
   ImageIcon,
-  Paperclip
+  Paperclip,
+  Smartphone,
+  MessageCircle,
+  Building2,
+  Headset
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -27,6 +31,18 @@ interface SidebarProps {
 }
 
 export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isRtl }: SidebarProps) {
+  
+  // وظيفة جلب أيقونة القناة المناسبة
+  const getChannelIcon = (channel?: string) => {
+    switch (channel?.toUpperCase()) {
+      case 'APP': return <Smartphone className="w-3 h-3 text-primary/40" />;
+      case 'WHATSAPP': return <MessageCircle className="w-3 h-3 text-green-500/40" />;
+      case 'CALL': return <Headset className="w-3 h-3 text-blue-500/40" />;
+      case 'BRANCH': return <Building2 className="w-3 h-3 text-orange-500/40" />;
+      default: return <Activity className="w-3 h-3 text-primary/40" />;
+    }
+  };
+
   return (
     <div className="lg:col-span-3 flex flex-col gap-4 overflow-y-auto custom-scrollbar h-full">
       
@@ -38,6 +54,15 @@ export function ComplaintSidebar({ complaint, customerProfile, auditLogs, t, isR
           </CardTitle>
         </CardHeader>
         <CardContent className="p-4 space-y-4">
+           {/* Entry Channel Field */}
+           <div className="space-y-1.5">
+             <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{t('entry_channel_label' as any)}</span>
+             <div className="text-xs font-bold text-foreground bg-muted/30 p-2.5 rounded-lg border border-border/40 flex items-center gap-2">
+                {getChannelIcon(complaint.entryChannel)}
+                {t(`channel_${complaint.entryChannel?.toLowerCase()}` as any)}
+             </div>
+           </div>
+
            {/* Reference Number Field */}
            <div className="space-y-1.5">
              <span className="text-[9px] font-black text-muted-foreground uppercase opacity-60">{t('reference_info')}</span>
