@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, serverTimestamp, doc, getDocs, query, where, limit, addDoc } from 'firebase/firestore';
+import { collection, serverTimestamp, doc, getDocs, query, where, limit, addDoc, getDoc } from 'firebase/firestore';
 import { setDocumentNonBlocking, sendNotification } from '@/firebase/non-blocking-updates';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -77,10 +77,12 @@ export default function NewComplaint() {
     if (!firestore) return "";
     let ctx = "";
     try {
-      const kSnap = await getDocs(query(collection(firestore, 'settings'), where('__name__', '==', 'knowledge')));
-      if (!kSnap.empty) {
-        ctx += `\n[سياسات البنك المعتمدة]:\n${kSnap.docs[0].data().sourceText}\n`;
+      // جلب المرجع الأساسي
+      const kSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
+      if (kSnap.exists()) {
+        ctx += `\n[سياسات البنك المعتمدة]:\n${kSnap.data().sourceText}\n`;
       }
+      // جلب الأسئلة الشائعة
       const fSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
       if (!fSnap.empty) {
         ctx += `\n[الأسئلة الشائعة والإجابات النموذجية]:\n`;
@@ -108,7 +110,6 @@ export default function NewComplaint() {
       const cid = newDocRef.id;
       setNewDocId(cid);
       
-      // جلب الاسم الصريح فوراً لضمان توثيقه في السجل
       const customerFullName = userProfile?.name || user.displayName || (isRtl ? 'عميل وصال' : 'Wissal Customer');
 
       const complaintData = {
@@ -133,7 +134,7 @@ export default function NewComplaint() {
       // 1. رفع البلاغ الرئيسي (Non-blocking)
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 2. تسجيل حدث التأسيس مع الاسم الصريح (Awaited لضمان الأولوية)
+      // 2. تسجيل حدث التأسيس
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -158,7 +159,7 @@ export default function NewComplaint() {
         actorId: user.uid
       });
 
-      // 4. استدعاء المساعد الذكي
+      // 4. استدعاء المساعد الذكي بمعالجة سياقية حقيقية
       const bankContext = await getKnowledgeContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -278,7 +279,7 @@ export default function NewComplaint() {
               {attachments.map((a) => (
                 <div key={a.id} className="relative aspect-square rounded-xl overflow-hidden border border-border">
                   <img src={a.preview} className="w-full h-full object-cover" alt="att" />
-                  <button onClick={() => removeAttachment(a.id)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
+                  <button onClick={() => removeAttachment(aid)} className="absolute top-1 right-1 p-1 bg-destructive text-white rounded-md shadow-md"><X className="w-3 h-3" /></button>
                 </div>
               ))}
             </div>
