@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview محرك "وصال الذكي" - النسخة المحصنة 2.0.
- * تم إلغاء الردود الثابتة واستبدالها بنظام استجابة مرن يقرأ من قاعدة المعرفة بشكل إلزامي.
+ * @fileOverview محرك "وصال الذكي" - النسخة المستقرة 3.0.
+ * تم الانتقال لنظام المخرجات النصية المباشرة لضمان أقصى درجات الاستقرار ومنع الانهيار التقني.
  */
 
 import { ai } from '@/ai/genkit';
@@ -17,23 +17,18 @@ const BankingInquiryInputSchema = z.object({
   })).optional().describe('سجل المحادثة'),
 });
 
-const BankingInquiryOutputSchema = z.object({
-  response: z.string().describe('الرد النهائي الموجه للعميل'),
-});
-
 export type BankingInquiryInput = z.infer<typeof BankingInquiryInputSchema>;
-export type BankingInquiryOutput = z.infer<typeof BankingInquiryOutputSchema>;
 
 /**
- * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي مع نظام "الأمان المزدوج" ضد الانهيار.
+ * الوظيفة الأساسية لاستدعاء الذكاء الاصطناعي.
+ * تعمل بنظام "النص الصافي" لتجنب أخطاء التحقق الهيكلي.
  */
-export async function bankingInquiry(input: BankingInquiryInput): Promise<BankingInquiryOutput> {
+export async function bankingInquiry(input: BankingInquiryInput): Promise<{ response: string }> {
   try {
     const result = await bankingInquiryFlow(input);
-    return result;
+    return { response: result };
   } catch (error) {
-    console.error("CRITICAL AI FLOW FAILURE:", error);
-    // رد طوارئ ذكي يحاول الحفاظ على هيبة النظام
+    console.error("CRITICAL AI FAILURE:", error);
     return {
       response: input.mode === 'TRIAGE' 
         ? "تم تسجيل بلاغكم بنجاح في أنظمة بنك بن دول. سيقوم فريقنا بمراجعته بعناية فائقة لضمان الحل الأمثل."
@@ -43,46 +38,39 @@ export async function bankingInquiry(input: BankingInquiryInput): Promise<Bankin
 }
 
 /**
- * تعريف الـ Flow مع بروتوكول استجابة مرن.
+ * تعريف الـ Flow مع بروتوكول استجابة صارم يعتمد على السياق المرفق.
  */
 const bankingInquiryFlow = ai.defineFlow(
   {
     name: 'bankingInquiryFlow',
     inputSchema: BankingInquiryInputSchema,
-    outputSchema: BankingInquiryOutputSchema,
+    outputSchema: z.string(),
   },
   async (input) => {
-    // بناء الأوامر الصارمة للمودل
     const systemPrompt = `أنت "وصال"، المساعد المصرفي الذكي الرسمي لـ "بنك بن دول الإسلامي".
 مهمتك: تقديم إجابات دقيقة واحترافية بناءً "فقط" على [قاعدة المعرفة] المرفقة.
 
-[قاعدة المعرفة والأسئلة الشائعة]:
+[قاعدة المعرفة والأسئلة الشائعة المعتمدة]:
 ${input.bankContext || "لا توجد بيانات حالياً في قاعدة المعرفة."}
 
-[قواعد العمل]:
-1. إذا وجدت الإجابة في [قاعدة المعرفة]: اذكرها بأسلوب لبق ومنظم (نقاط، خط عريض).
-2. إذا كان المدخل "بلاغ مشكلة" (وضع TRIAGE): حلل المشكلة واذكر أي سياسة متعلقة بها من [قاعدة المعرفة] (مثل زمن الحل أو متطلبات)، ثم طمئن العميل بأن البلاغ مسجل.
-3. إذا لم تجد أي معلومة متعلقة بالسؤال في [قاعدة المعرفة]: قل حصرياً "عذراً، لا أملك إجابة دقيقة على هذا الاستفسار حالياً. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
-4. ممنوع الارتجال بمعلومات خارجية.
-5. لا تذكر عبارة "بناءً على المستندات"؛ كن موظفاً طبيعياً.`;
+[قواعد العمل الصارمة]:
+1. ابحث عن الإجابة في [قاعدة المعرفة] المرفقة أعلاه. إذا وجدتها، اذكرها بأسلوب لبق ومنظم باستخدام النقاط والخط العريض.
+2. إذا كان المدخل "بلاغ عن مشكلة" (وضع TRIAGE): حلل المشكلة واذكر أي سياسة متعلقة بها من [قاعدة المعرفة] (مثل زمن الحل المتوقع أو المتطلبات)، ثم طمئن العميل بأن البلاغ مسجل.
+3. إذا لم تجد أي معلومة متعلقة بالسؤال في [قاعدة المعرفة]: قل حصرياً "عذراً، لا أملك إجابة دقيقة على هذا الاستفسار حالياً بناءً على السياسات المتوفرة. يمكنك التواصل مع خدمة العملاء عبر الرقم المجاني 8000644."
+4. ممنوع الارتجال بمعلومات خارج قاعدة المعرفة المرفقة.
+5. لا تذكر عبارة "بناءً على المستندات" أو "في قاعدة المعرفة"؛ كن موظفاً طبيعياً ومثقفاً.`;
 
-    const result = await ai.generate({
+    const { text } = await ai.generate({
       system: systemPrompt,
-      prompt: input.message,
-      messages: input.history?.map(h => ({
-        role: h.role,
-        content: [{ text: h.content }]
-      })),
-      output: {
-        schema: BankingInquiryOutputSchema
-      }
+      messages: [
+        ...(input.history?.map(h => ({
+          role: h.role,
+          content: [{ text: h.content }]
+        })) || []),
+        { role: 'user', content: [{ text: input.message }] }
+      ],
     });
 
-    // استخراج النص بذكاء: نحاول جلب الـ output المفلتر، وإذا فشل نأخذ النص العام
-    const finalResponse = result.output?.response || result.text || "عذراً، لم أتمكن من صياغة الرد بشكل صحيح.";
-
-    return {
-      response: finalResponse
-    };
+    return text || "عذراً، لم أتمكن من صياغة الرد بشكل صحيح.";
   }
 );

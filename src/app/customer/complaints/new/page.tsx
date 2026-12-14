@@ -83,16 +83,16 @@ export default function NewComplaint() {
       // 1. جلب نصوص السياسات الأساسية
       const knowledgeSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
       if (knowledgeSnap.exists() && knowledgeSnap.data().sourceText) {
-        context += `\n[سياسات وقواعد البنك المعتمدة]:\n${knowledgeSnap.data().sourceText}\n`;
+        context += `[سياسات وقواعد البنك المعتمدة]:\n${knowledgeSnap.data().sourceText}\n\n`;
       }
       
       // 2. جلب الأسئلة الشائعة النشطة
       const faqSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
       if (!faqSnap.empty) {
-        context += `\n[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
+        context += `[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
         faqSnap.forEach(d => {
           const data = d.data();
-          context += `- س: ${data.question}\n  ج: ${data.answer}\n`;
+          context += `- سؤال: ${data.question}\n- إجابة: ${data.answer}\n`;
         });
       }
     } catch (e) {
@@ -136,10 +136,7 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 1. رفع البلاغ الرئيسي
-      setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
-
-      // 2. تسجيل حدث التأسيس لضمان ظهور اسم العميل في ERP
+      // 1. تسجيل الحدث الأول (التأسيس) باسم العميل الصريح
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -149,22 +146,25 @@ export default function NewComplaint() {
         descriptionEn: `Created by: ${customerFullName} (Submitted via Wissal App)`,
         createdAt: serverTimestamp(),
       });
-      
-      // 3. إشعار الموظفين
+
+      // 2. رفع البلاغ الرئيسي
+      setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
+
+      // 3. إشعار الموظفين (عام للقسم)
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
         flow: 'CUSTOMER_CS',
         titleAr: `بلاغ وارد جديد: ${tempRef}`,
         titleEn: `New Ticket Received: ${tempRef}`,
-        bodyAr: `بلاغ من ${customerFullName}: ${description.substring(0, 50)}...`,
-        bodyEn: `New ticket from ${customerFullName}`,
+        bodyAr: `تم استلام بلاغ جديد من العميل ${customerFullName} بانتظار المراجعة.`,
+        bodyEn: `New ticket received from ${customerFullName}`,
         type: 'TRANSFER',
         complaintId: cid,
         actorId: user.uid
       });
 
-      // 4. استدعاء المحرك الذكي بمعالجة سياقية حقيقية
+      // 4. استدعاء المحرك الذكي في وضع الفرز (TRIAGE)
       const context = await getFullBankContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -183,7 +183,7 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // تنبيه العميل بوجود رد فوري
+        // تنبيه العميل بوجود رد فوري مفيد
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',

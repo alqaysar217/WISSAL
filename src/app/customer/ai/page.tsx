@@ -88,7 +88,7 @@ export default function AIChat() {
   const dynamicSuggestions = useMemo(() => {
     if (faqs && faqs.length > 0) {
       return faqs
-        .filter(f => !f.status || f.status === 'active')
+        .filter(f => f.status === 'active')
         .map(f => f.question)
         .filter(Boolean);
     }
@@ -97,12 +97,14 @@ export default function AIChat() {
 
   const bankContext = useMemo(() => {
     let ctx = "";
-    if (knowledge?.sourceText) ctx += `\n[سياسات البنك المحدثة]:\n${knowledge.sourceText}\n`;
+    if (knowledge?.sourceText) {
+      ctx += `[سياسات وقواعد البنك المحدثة]:\n${knowledge.sourceText}\n\n`;
+    }
     if (faqs && faqs.length > 0) {
-      ctx += `\n[الأسئلة الشائعة والإجابات النموذجية]:\n`;
+      ctx += `[الأسئلة الشائعة المتاحة]:\n`;
       faqs.forEach(f => {
-        if (f.question && f.answer) {
-          ctx += `- السؤال: ${f.question}\n  الإجابة: ${f.answer}\n`;
+        if (f.status === 'active' && f.question && f.answer) {
+          ctx += `- سؤال: ${f.question}\n- إجابة: ${f.answer}\n`;
         }
       });
     }
@@ -142,12 +144,12 @@ export default function AIChat() {
     setIsLoading(true);
 
     try {
-      const history = messages.map(m => ({
-        role: (m.sender === 'AI' ? 'model' : 'user') as any,
+      // بناء السجل للمحرك (استثناء رسالة الترحيب الأولى)
+      const history = messages.slice(1).map(m => ({
+        role: (m.sender === 'AI' ? 'model' : 'user') as 'model' | 'user',
         content: m.text
       }));
 
-      // استدعاء المساعد في وضع الاستشارة (INQUIRY)
       const { response } = await bankingInquiry({ 
         message: textToSend, 
         mode: 'INQUIRY',
@@ -263,7 +265,6 @@ export default function AIChat() {
       )}>
         <div className="py-4 flex flex-col gap-3 relative">
           <div className="flex gap-3 items-center">
-            {/* زر تبديل القائمة (يميناً في RTL) */}
             <div className="shrink-0">
               <Button 
                 variant="outline" 
@@ -275,7 +276,6 @@ export default function AIChat() {
               </Button>
             </div>
 
-            {/* حقل الإدخال في المنتصف مع حماية من الانضغاط */}
             <div className="flex-1 min-w-0 flex gap-2 p-1.5 bg-card border border-primary/10 rounded-xl h-12 items-center shadow-inner focus-within:border-primary/30 transition-all">
               <input 
                 className={cn("flex-1 bg-transparent px-3 text-sm outline-none h-full font-bold placeholder:text-muted-foreground/40", isRtl ? "text-right" : "text-left")} 
@@ -287,7 +287,6 @@ export default function AIChat() {
               />
             </div>
 
-            {/* زر الإرسال (يساراً في RTL) - محصن من الحواف */}
             <Button 
               size="icon" 
               className="rounded-xl h-12 w-12 shrink-0 bg-premium-gradient shadow-xl shadow-primary/20 transition-all active:scale-90" 
