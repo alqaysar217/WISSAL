@@ -72,13 +72,7 @@ export default function AIChat() {
   
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // مزامنة حالة البار السفلي
-  useEffect(() => {
-    const handleToggle = () => setIsNavVisible(prev => !prev);
-    window.addEventListener('toggle-wissal-nav', handleToggle);
-    return () => window.removeEventListener('toggle-wissal-nav', handleToggle);
-  }, []);
-
+  // جلب قاعدة المعرفة والأسئلة الشائعة من Firestore لدمجها في السياق
   const knowledgeRef = useMemoFirebase(() => firestore ? doc(firestore, 'settings', 'knowledge') : null, [firestore]);
   const { data: knowledge } = useDoc(knowledgeRef);
 
@@ -101,7 +95,7 @@ export default function AIChat() {
       ctx += `[سياسات وقواعد البنك المحدثة]:\n${knowledge.sourceText}\n\n`;
     }
     if (faqs && faqs.length > 0) {
-      ctx += `[الأسئلة الشائعة المتاحة]:\n`;
+      ctx += `[الأسئلة الشائعة وإجاباتها]:\n`;
       faqs.forEach(f => {
         if (f.status === 'active' && f.question && f.answer) {
           ctx += `- سؤال: ${f.question}\n- إجابة: ${f.answer}\n`;
