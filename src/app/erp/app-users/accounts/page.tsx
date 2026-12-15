@@ -151,6 +151,90 @@ const MOCK_CUSTOMERS = [
     photoURL: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop',
     deviceInfo: { platform: 'Android Google Pixel' },
     location: 'الشحر، حضرموت'
+  },
+  { 
+    id: 'c6', 
+    name: 'سعيد عبدالله بن دول', 
+    phone: '967770000000', 
+    email: 's.bindowal@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2024-05-12')), 
+    photoURL: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'iPhone 15 Pro Max' }, 
+    location: 'المكلا، حضرموت' 
+  },
+  { 
+    id: 'c7', 
+    name: 'آمنة عوض باقطيان', 
+    phone: '967733999888', 
+    email: 'a.baqtian@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-02-28')), 
+    photoURL: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'Samsung S23 Ultra' }, 
+    location: 'الشحر، اليمن' 
+  },
+  { 
+    id: 'c8', 
+    name: 'أحمد علي المشجري', 
+    phone: '967771555444', 
+    email: 'a.moshjari@bank.com', 
+    status: 'active', 
+    verified: false, 
+    createdAt: Timestamp.fromDate(new Date('2026-02-15')), 
+    photoURL: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'Windows 10' }, 
+    location: 'عدن، اليمن' 
+  },
+  { 
+    id: 'c9', 
+    name: 'ليلى مبارك بن عثمان', 
+    phone: '967711777333', 
+    email: 'l.othman@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-09-01')), 
+    photoURL: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'iOS iPad Air' }, 
+    location: 'سيئون، حضرموت' 
+  },
+  { 
+    id: 'c10', 
+    name: 'ناصر سالم الكثيري', 
+    phone: '967770888111', 
+    email: 'n.kathiri@bank.com', 
+    status: 'active', 
+    verified: false, 
+    createdAt: Timestamp.fromDate(new Date('2026-01-10')), 
+    photoURL: 'https://images.unsplash.com/photo-1500648767791-00cc994a43e?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'Android Huawei' }, 
+    location: 'تريم، اليمن' 
+  },
+  { 
+    id: 'c11', 
+    name: 'هدى محمد الحداد', 
+    phone: '967772444555', 
+    email: 'h.haddad@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-12-05')), 
+    photoURL: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'MacBook Air M2' }, 
+    location: 'المكلا، فوة' 
+  },
+  { 
+    id: 'c12', 
+    name: 'صالح عبيد الجابري', 
+    phone: '967733000777', 
+    email: 's.jabri@bank.com', 
+    status: 'inactive', 
+    verified: false, 
+    createdAt: Timestamp.fromDate(new Date('2025-06-20')), 
+    photoURL: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop', 
+    deviceInfo: { platform: 'Android Redmi' }, 
+    location: 'القطن، اليمن' 
   }
 ];
 
