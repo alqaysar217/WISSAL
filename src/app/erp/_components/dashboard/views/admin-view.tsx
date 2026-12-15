@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useERP } from '@/context/erp-context';
@@ -7,9 +6,11 @@ import { VolumeTrend } from '../volume-trend';
 import { DistributionAnalysis } from '../distribution-analysis';
 import { PerformanceAnalysis } from '../performance-analysis';
 import { SmartInsight } from '../smart-insight';
+import { ChannelDistribution } from '../channel-distribution';
+import { DepartmentWorkload } from '../department-workload';
 
 /**
- * واجهة الإدارة العليا - رؤية شاملة وتحليلات كبرى
+ * واجهة الإدارة العليا - رؤية شاملة وتحليلات كبرى محدثة
  */
 export function AdminDashboardView() {
   const { t, lang } = useERP();
@@ -31,18 +32,34 @@ export function AdminDashboardView() {
         </p>
       </div>
 
+      {/* 1. ملخص المؤشرات الرئيسية */}
       <div className="relative z-10">
         <KPISummary />
       </div>
 
-      <div className="grid grid-cols-1 gap-8 relative z-10">
+      {/* 2. تحليلات النمو وحجم العمل */}
+      <div className="relative z-10">
         <VolumeTrend />
-        <div className="grid grid-cols-1 gap-8">
+      </div>
+
+      {/* 3. شبكة التحليلات التفصيلية */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
+         {/* القنوات: واتساب، اتصال، تطبيق، فرع */}
+         <ChannelDistribution />
+         
+         {/* الأقسام: من أين تأتي المشاكل أكثر؟ */}
+         <DepartmentWorkload />
+      </div>
+
+      {/* 4. توزيع الحالات وأداء الفريق */}
+      <div className="grid grid-cols-1 gap-8 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
            <DistributionAnalysis />
            <PerformanceAnalysis />
         </div>
       </div>
 
+      {/* 5. الرؤى الذكية */}
       <div className="relative z-10">
         <SmartInsight />
       </div>
