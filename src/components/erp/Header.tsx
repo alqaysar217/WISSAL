@@ -23,7 +23,7 @@ import { collection, query, where, and } from 'firebase/firestore';
 import { useMemo } from 'react';
 
 export function Header() {
-  const { lang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, isControlCenter, userDept } = useERP();
+  const { lang, setLang, theme, toggleTheme, userProfile, isProfileLoading, t, getDeptName, isControlCenter, userDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const isRtl = lang === 'ar';
@@ -58,7 +58,13 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4">
-        <Button variant="ghost" size="icon" onClick={() => {}} className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary">
+        {/* تفعيل زر تبديل اللغة بربطه بالـ Context */}
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} 
+          className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary"
+        >
           <Languages className="w-4.5 h-4.5" />
         </Button>
         <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-9 w-9 rounded-md hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary">
