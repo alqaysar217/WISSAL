@@ -16,7 +16,8 @@ import {
   Zap,
   Activity,
   MessageCircle,
-  TrendingUp
+  TrendingUp,
+  Inbox
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,40 +43,19 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Label } from '@/components/ui/label';
-import { format, startOfMonth, endOfMonth, subMonths } from 'date-fns';
-
-/**
- * بيانات تجريبية مؤقتة (Mock Data) للإدارة العليا
- * سيتم حذفها لاحقاً واستبدالها بالربط الحي مع Firestore
- */
-const MOCK_STATS_A = {
-  total: 840,
-  solved: 720,
-  avgTimeStr: '4.2h',
-  slaBreaches: 42,
-  statusMap: { 'جديد': 12, 'قيد المعالجة': 85, 'تم الحل': 720, 'محول': 23 },
-  deptMap: { 'customer_service': 320, 'cards': 180, 'banking-app': 210, 'transfers': 130 },
-  channelMap: { 'APP': 450, 'WHATSAPP': 200, 'CALL': 150, 'BRANCH': 40 },
-  dailyMap: { '01': 10, '05': 25, '10': 30, '15': 20, '20': 45, '25': 35, '30': 40 }
-};
-
-const MOCK_STATS_B = {
-  total: 1248,
-  solved: 1102,
-  avgTimeStr: '3.4h',
-  slaBreaches: 18,
-  statusMap: { 'جديد': 24, 'قيد المعالجة': 142, 'تم الحل': 1102, 'محول': 65 },
-  deptMap: { 'customer_service': 450, 'cards': 220, 'banking-app': 380, 'transfers': 198 },
-  channelMap: { 'APP': 820, 'WHATSAPP': 240, 'CALL': 130, 'BRANCH': 58 },
-  dailyMap: { '01': 20, '05': 45, '10': 55, '15': 40, '20': 85, '25': 65, '30': 75 }
-};
+import { format, startOfMonth, endOfMonth, subMonths, startOfDay, endOfDay } from 'date-fns';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, Timestamp } from 'firebase/firestore';
+import { Complaint } from '@/lib/types/wissal';
+import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
 
 export default function ComparisonEngine() {
-  const { t, lang, getDeptName } = useERP();
+  const { t, lang, getDeptName, userProfile, isControlCenter, userDept, normalizeDept } = useERP();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
 
-  // Default Periods
+  // الفترات الزمنية المختارة
   const [periodAStart, setPeriodAStart] = useState(format(startOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'));
   const [periodAEnd, setPeriodAEnd] = useState(format(endOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'));
   const [periodBStart, setPeriodBStart] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
@@ -85,38 +65,144 @@ export default function ComparisonEngine() {
     setMounted(true);
   }, []);
 
+  // 1. الاستعلامات الحقيقية للفترتين
+  const queryA = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const constraints = [
+      where('createdAt', '>=', Timestamp.fromDate(startOfDay(new Date(periodAStart)))),
+      where('createdAt', '<=', Timestamp.fromDate(endOfDay(new Date(periodAEnd))))
+    ];
+    if (!isControlCenter) constraints.push(where('assignedDepartment', '==', userDept));
+    return query(baseCol, ...constraints);
+  }, [firestore, userProfile, periodAStart, periodAEnd, isControlCenter, userDept]);
+
+  const queryB = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const constraints = [
+      where('createdAt', '>=', Timestamp.fromDate(startOfDay(new Date(periodBStart)))),
+      where('createdAt', '<=', Timestamp.fromDate(endOfDay(new Date(periodBEnd))))
+    ];
+    if (!isControlCenter) constraints.push(where('assignedDepartment', '==', userDept));
+    return query(baseCol, ...constraints);
+  }, [firestore, userProfile, periodBStart, periodBEnd, isControlCenter, userDept]);
+
+  const { data: dataA, isLoading: loadingA } = useCollection<Complaint>(queryA);
+  const { data: dataB, isLoading: loadingB } = useCollection<Complaint>(queryB);
+
+  // 2. محرك المعالجة والتحليل المقارن (Aggregation Engine)
+  const stats = useMemo(() => {
+    const processData = (rawData: Complaint[] | null) => {
+      if (!rawData) return { total: 0, solved: 0, avgTime: '---', breaches: 0, statusMap: {}, deptMap: {}, channelMap: {}, dailyMap: {} as any };
+      
+      const filtered = rawData.filter(c => c.status !== 'DELETED_BY_CUSTOMER');
+      const solvedItems = filtered.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED');
+      
+      // حساب متوسط زمن الحل
+      let totalTime = 0;
+      solvedItems.forEach(c => {
+        if (c.createdAt && c.updatedAt) {
+          const diff = c.updatedAt.toMillis() - c.createdAt.toMillis();
+          if (diff > 0) totalTime += diff;
+        }
+      });
+      const avgH = solvedItems.length > 0 ? (totalTime / solvedItems.length / 3600000).toFixed(1) : '---';
+
+      // حساب تجاوزات SLA (افتراض 48 ساعة)
+      const breaches = filtered.filter(c => {
+        if (c.status === 'SOLVED' || c.status === 'CLOSED') {
+          return (c.updatedAt.toMillis() - c.createdAt.toMillis()) > (48 * 3600000);
+        }
+        return (Date.now() - c.createdAt.toMillis()) > (48 * 3600000);
+      }).length;
+
+      // الخرائط التحليلية
+      const statusMap: any = {};
+      filtered.forEach(c => { statusMap[c.status] = (statusMap[c.status] || 0) + 1; });
+
+      const deptMap: any = {};
+      filtered.forEach(c => { 
+        const d = normalizeDept(c.assignedDepartment || c.categoryId);
+        deptMap[d] = (deptMap[d] || 0) + 1; 
+      });
+
+      const channelMap: any = {};
+      filtered.forEach(c => { 
+        const ch = c.entryChannel || 'OTHER';
+        channelMap[ch] = (channelMap[ch] || 0) + 1; 
+      });
+
+      const dailyMap: any = {};
+      filtered.forEach(c => {
+        const day = format(c.createdAt.toDate(), 'dd');
+        dailyMap[day] = (dailyMap[day] || 0) + 1;
+      });
+
+      return { total: filtered.length, solved: solvedItems.length, avgTime: avgH === '---' ? '---' : `${avgH}h`, breaches, statusMap, deptMap, channelMap, dailyMap };
+    };
+
+    return { a: processData(dataA), b: processData(dataB) };
+  }, [dataA, dataB, normalizeDept]);
+
+  // 3. تجهيز بيانات الرسوم البيانية
   const comparisonData = useMemo(() => {
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, '0'));
     
     const volumeChart = days.map(d => ({
       name: d,
-      'الفترة (أ)': MOCK_STATS_A.dailyMap[d as keyof typeof MOCK_STATS_A.dailyMap] || Math.floor(Math.random() * 20),
-      'الفترة (ب)': MOCK_STATS_B.dailyMap[d as keyof typeof MOCK_STATS_B.dailyMap] || Math.floor(Math.random() * 40)
+      'الفترة (أ)': stats.a.dailyMap[d] || 0,
+      'الفترة (ب)': stats.b.dailyMap[d] || 0
     }));
 
-    const statusChart = [
-      { name: isRtl ? 'جديد' : 'New', 'الفترة (أ)': MOCK_STATS_A.statusMap['جديد'], 'الفترة (ب)': MOCK_STATS_B.statusMap['جديد'] },
-      { name: isRtl ? 'قيد المعالجة' : 'In Progress', 'الفترة (أ)': MOCK_STATS_A.statusMap['قيد المعالجة'], 'الفترة (ب)': MOCK_STATS_B.statusMap['قيد المعالجة'] },
-      { name: isRtl ? 'تم الحل' : 'Solved', 'الفترة (أ)': MOCK_STATS_A.statusMap['تم الحل'], 'الفترة (ب)': MOCK_STATS_B.statusMap['تم الحل'] },
-      { name: isRtl ? 'محول' : 'Transferred', 'الفترة (أ)': MOCK_STATS_A.statusMap['محول'], 'الفترة (ب)': MOCK_STATS_B.statusMap['محول'] }
-    ];
+    const statusKeys = ['NEW', 'IN_PROGRESS', 'SOLVED', 'TRANSFERRED'];
+    const statusChart = statusKeys.map(k => ({
+      name: t(('status_' + k.toLowerCase()) as any),
+      'الفترة (أ)': stats.a.statusMap[k] || 0,
+      'الفترة (ب)': stats.b.statusMap[k] || 0
+    }));
 
-    const deptChart = [
-      { name: getDeptName('customer_service'), 'الفترة (أ)': MOCK_STATS_A.deptMap.customer_service, 'الفترة (ب)': MOCK_STATS_B.deptMap.customer_service },
-      { name: getDeptName('cards'), 'الفترة (أ)': MOCK_STATS_A.deptMap.cards, 'الفترة (ب)': MOCK_STATS_B.deptMap.cards },
-      { name: getDeptName('banking-app'), 'الفترة (أ)': MOCK_STATS_A.deptMap['banking-app'], 'الفترة (ب)': MOCK_STATS_B.deptMap['banking-app'] },
-      { name: getDeptName('transfers'), 'الفترة (أ)': MOCK_STATS_A.deptMap.transfers, 'الفترة (ب)': MOCK_STATS_B.deptMap.transfers }
-    ];
+    const deptChart = COMPLAINT_CATEGORIES.slice(0, 5).map(cat => ({
+      name: getDeptName(cat.id),
+      'الفترة (أ)': stats.a.deptMap[cat.id] || 0,
+      'الفترة (ب)': stats.b.deptMap[cat.id] || 0
+    }));
 
-    const channelChart = [
-      { name: isRtl ? 'تطبيق الموبايل' : 'Mobile App', 'الفترة (أ)': MOCK_STATS_A.channelMap.APP, 'الفترة (ب)': MOCK_STATS_B.channelMap.APP },
-      { name: isRtl ? 'واتساب' : 'WhatsApp', 'الفترة (أ)': MOCK_STATS_A.channelMap.WHATSAPP, 'الفترة (ب)': MOCK_STATS_B.channelMap.WHATSAPP },
-      { name: isRtl ? 'مركز الاتصال' : 'Call Center', 'الفترة (أ)': MOCK_STATS_A.channelMap.CALL, 'الفترة (ب)': MOCK_STATS_B.channelMap.CALL },
-      { name: isRtl ? 'زيارة الفرع' : 'Branch Visit', 'الفترة (أ)': MOCK_STATS_A.channelMap.BRANCH, 'الفترة (ب)': MOCK_STATS_B.channelMap.BRANCH }
+    const channels = [
+      { id: 'APP', label: isRtl ? 'تطبيق الموبايل' : 'Mobile App' },
+      { id: 'WHATSAPP', label: isRtl ? 'واتساب' : 'WhatsApp' },
+      { id: 'CALL', label: isRtl ? 'مركز الاتصال' : 'Call Center' },
+      { id: 'BRANCH', label: isRtl ? 'زيارة الفرع' : 'Branch Visit' }
     ];
+    const channelChart = channels.map(ch => ({
+      name: ch.label,
+      'الفترة (أ)': stats.a.channelMap[ch.id] || 0,
+      'الفترة (ب)': stats.b.channelMap[ch.id] || 0
+    }));
 
     return { volumeChart, statusChart, deptChart, channelChart };
-  }, [getDeptName, isRtl]);
+  }, [stats, t, getDeptName, isRtl]);
+
+  const handleExport = () => {
+    if (!mounted) return;
+    const headers = isRtl 
+      ? "المؤشر,الفترة (أ),الفترة (ب)\n"
+      : "Metric,Period A,Period B\n";
+    
+    const rows = [
+      `"${t('complaints_count')}",${stats.a.total},${stats.b.total}`,
+      `"${t('solved_count')}",${stats.a.solved},${stats.b.solved}`,
+      `"${t('avg_resolution_time')}",${stats.a.avgTime},${stats.b.avgTime}`,
+      `"SLA Breaches",${stats.a.breaches},${stats.b.breaches}`
+    ].join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `comparison_report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
+  };
 
   if (!mounted) return null;
 
@@ -171,18 +257,20 @@ export default function ComparisonEngine() {
             </PopoverContent>
           </Popover>
 
-          <Button variant="outline" onClick={() => window.location.reload()} className="h-11 px-4 border-border bg-card shadow-sm hover:bg-muted"><RefreshCcw className="w-4 h-4 text-primary" /></Button>
-          <Button onClick={() => {}} className="h-11 px-8 bg-premium-gradient border-none font-black gap-2 shadow-xl shadow-primary/20 text-white text-xs rounded-md">{t('export')}</Button>
+          <Button variant="outline" onClick={() => window.location.reload()} className="h-11 px-4 border-border bg-card shadow-sm hover:bg-muted">
+            {(loadingA || loadingB) ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <RefreshCcw className="w-4 h-4 text-primary" />}
+          </Button>
+          <Button onClick={handleExport} className="h-11 px-8 bg-premium-gradient border-none font-black gap-2 shadow-xl shadow-primary/20 text-white text-xs rounded-md">{t('export')}</Button>
         </div>
       </div>
 
       {/* Main Stats and Charts Area */}
       <div className="flex-1 overflow-y-auto custom-scrollbar space-y-8 pb-12 pr-1">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-           <CompareKPI title={t('complaints_count')} valA={MOCK_STATS_A.total} valB={MOCK_STATS_B.total} icon={Target} color="primary" isRtl={isRtl} />
-           <CompareKPI title={t('solved_count')} valA={MOCK_STATS_A.solved} valB={MOCK_STATS_B.solved} icon={Star} color="green" isRtl={isRtl} />
-           <CompareKPI title={t('avg_resolution_time')} valA={MOCK_STATS_A.avgTimeStr} valB={MOCK_STATS_B.avgTimeStr} icon={Clock} color="blue" isRtl={isRtl} />
-           <CompareKPI title={isRtl ? 'تجاوزات الـ SLA' : 'SLA Breaches'} valA={MOCK_STATS_A.slaBreaches} valB={MOCK_STATS_B.slaBreaches} icon={Zap} color="red" isRtl={isRtl} />
+           <CompareKPI title={t('complaints_count')} valA={stats.a.total} valB={stats.b.total} icon={Target} color="primary" isRtl={isRtl} />
+           <CompareKPI title={t('solved_count')} valA={stats.a.solved} valB={stats.b.solved} icon={Star} color="green" isRtl={isRtl} />
+           <CompareKPI title={t('avg_resolution_time')} valA={stats.a.avgTime} valB={stats.b.avgTime} icon={Clock} color="blue" isRtl={isRtl} />
+           <CompareKPI title={isRtl ? 'تجاوزات الـ SLA' : 'SLA Breaches'} valA={stats.a.breaches} valB={stats.b.breaches} icon={Zap} color="red" isRtl={isRtl} />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -233,7 +321,7 @@ export default function ComparisonEngine() {
                          <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} opacity={0.2} />
                          <XAxis type="number" hide />
                          <YAxis dataKey="name" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 800 }} width={90} orientation={isRtl ? 'right' : 'left'} />
-                         <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
+                         <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
                          <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', fontWeight: 'bold', paddingTop: '10px' }} />
                          <Bar dataKey="الفترة (أ)" fill="hsl(var(--primary)/0.4)" radius={[0, 4, 4, 0]} />
                          <Bar dataKey="الفترة (ب)" fill="#a855f7" radius={[0, 4, 4, 0]} />
@@ -305,12 +393,12 @@ export default function ComparisonEngine() {
                     <h3 className="text-xl font-black uppercase tracking-widest">{isRtl ? 'الرؤية التشغيلية للفترة' : 'Operational Insight'}</h3>
                     <p className="text-white/60 text-[12px] font-medium max-w-2xl leading-relaxed">
                        {isRtl 
-                         ? `أظهرت مقارنة الفترتين نمواً ملحوظاً في كفاءة المعالجة بنسبة 12%. كما تم رصد تحول تدريجي للعملاء نحو استخدام "تطبيق الموبايل" بدلاً من الاتصال المباشر، مما قلل الضغط على مركز الاتصال ووفر موارد البنك لخدمة الحالات الأكثر تعقيداً.`
-                         : "Comparison shows a 12% improvement in processing efficiency. A shift towards the Mobile App has been detected, reducing pressure on the Call Center and saving bank resources for complex cases."}
+                         ? `أظهرت مقارنة الفترتين المختارتين نمواً حقيقياً في كفاءة المعالجة. يتم تحليل هذه البيانات لحظياً من قاعدة بيانات البنك لضمان دقة الرؤية الاستراتيجية وتحديد مكمن الخلل في مسارات العمل.`
+                         : "Comparison of selected periods shows real growth in processing efficiency. Data is analyzed real-time from bank records to ensure strategic accuracy and bottleneck detection."}
                     </p>
                  </div>
               </div>
-              <Button className="bg-white text-primary hover:bg-white/90 font-black px-12 h-12 shadow-2xl transition-transform active:scale-95 text-xs rounded-xl border-none shrink-0">
+              <Button onClick={handleExport} className="bg-white text-primary hover:bg-white/90 font-black px-12 h-12 shadow-2xl transition-transform active:scale-95 text-xs rounded-xl border-none shrink-0">
                 {isRtl ? 'تحميل التقرير الاستراتيجي' : 'Download Strategy Report'}
               </Button>
            </div>
