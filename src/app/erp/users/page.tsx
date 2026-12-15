@@ -18,7 +18,9 @@ import {
   Filter,
   ChevronLeft,
   Check,
-  Lock
+  Lock,
+  UserX,
+  UserPlus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -27,8 +29,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { useERP } from '@/context/erp-context';
-import { useFirestore, useCollection, useMemoFirebase, moveToTrash, useAuth, useUser } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, moveToTrash, useAuth, useUser, updateDocumentNonBlocking, logAuditAction } from '@/firebase';
+import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { AddUserModal } from './_components/add-user-modal';
@@ -58,7 +60,7 @@ import {
 import { format } from 'date-fns';
 
 export default function UsersManagement() {
-  const { t, lang, getDeptName, userProfile, isControlCenter, userDept, normalizeDept } = useERP();
+  const { t, lang, getDeptName, userProfile, isControlCenter, userDept, normalizeDept, allRealDepts } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -111,7 +113,6 @@ export default function UsersManagement() {
       return matchesSearch && matchesStatus && matchesRole && matchesDept && matchesDateFrom && matchesDateTo;
     });
 
-    // لرئيس القسم: لا يظهر إلا موظفي قسمه فقط
     if (userProfile?.role === 'MANAGER') {
       base = base.filter(u => normalizeDept(u.department) === normalizeDept(userProfile.department));
     }
@@ -122,6 +123,30 @@ export default function UsersManagement() {
   const handleEdit = (user: any) => {
     setEditingUser(user);
     setIsNewUserOpen(true);
+  };
+
+  const handleToggleStatus = async (targetUser: any) => {
+    if (!firestore || !userProfile || !user) return;
+    const newStatus = targetUser.status === 'active' ? 'inactive' : 'active';
+    
+    try {
+      updateDocumentNonBlocking(doc(firestore, 'users', targetUser.id), {
+        status: newStatus,
+        updatedAt: serverTimestamp()
+      });
+
+      logAuditAction(firestore, { uid: user.uid, name: userProfile.name }, 
+        newStatus === 'inactive' ? `حظر حساب الموظف: ${targetUser.name}` : `تفعيل حساب الموظف: ${targetUser.name}`,
+        'UPDATE_USER_STATUS', targetUser.id, 'medium');
+
+      toast({
+        variant: newStatus === 'active' ? "success" : "destructive",
+        title: newStatus === 'active' ? t('account_activated_toast') : t('account_banned_toast'),
+        description: t('status_updated_desc')
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error" });
+    }
   };
 
   const confirmDelete = (user: any) => {
@@ -143,7 +168,7 @@ export default function UsersManagement() {
       toast({
         variant: "success",
         title: isRtl ? "نُقل للسلة" : "Moved to Trash",
-        description: isRtl ? `تم نقل حساب "${userToDelete.name}" لسلة المحذوفات.` : `Staff account moved to recycle bin.`,
+        description: isRtl ? `تم نقل حساب "${userToDelete.name}" لسلة المحذوفات.` : `Staff account moved to trash.`,
       });
     } catch (e) {
       toast({ variant: "destructive", title: "Error" });
@@ -250,7 +275,7 @@ export default function UsersManagement() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (statusFilter !== 'all' || roleFilter !== 'all' || deptFilter !== 'all') && "bg-primary text-white border-primary")}>
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (statusFilter !== 'all' || roleFilter !== 'all' || deptFilter !== 'all') && "bg-primary text-white border-primary")}>
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               </Button>
             </PopoverTrigger>
@@ -294,11 +319,9 @@ export default function UsersManagement() {
                           </SelectTrigger>
                           <SelectContent className="font-bold">
                              <SelectItem value="all">{t('all')}</SelectItem>
-                             <SelectItem value="customer_service">{t('customer_service')}</SelectItem>
-                             <SelectItem value="cards">{t('cards')}</SelectItem>
-                             <SelectItem value="banking-app">{t('banking-app')}</SelectItem>
-                             <SelectItem value="transfers">{t('transfers')}</SelectItem>
-                             <SelectItem value="bindowal-pay">{t('bindowal-pay')}</SelectItem>
+                             {allRealDepts.map(d => (
+                               <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
+                             ))}
                           </SelectContent>
                        </Select>
                     </div>
@@ -352,7 +375,13 @@ export default function UsersManagement() {
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
                          <DropdownMenuItem onClick={() => handleEdit(user)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
-                         <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5"><Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}</DropdownMenuItem>
+                         
+                         <DropdownMenuItem onClick={() => handleToggleStatus(user)} className={cn("gap-2 text-xs py-3 rounded-lg hover:bg-primary/5", user.status === 'active' ? "text-orange-600" : "text-green-600")}>
+                            {user.status === 'active' ? <UserX className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+                            {user.status === 'active' ? t('ban_account') : t('activate_account')}
+                         </DropdownMenuItem>
+
+                         <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5"><Key className="w-4 h-4 text-primary" /> {t('reset_pass_link')}</DropdownMenuItem>
                          <div className="h-px bg-muted my-1" />
                          <DropdownMenuItem onClick={() => confirmDelete(user)} className="gap-2 text-xs py-3 rounded-lg text-destructive hover:bg-destructive/5 font-bold"><Trash2 className="w-4 h-4" /> {t('delete')}</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -375,7 +404,7 @@ export default function UsersManagement() {
             <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">{isRtl ? 'سيتم تعطيل حساب الموظف ونقله للسلة. يمكنك استعادته خلال 30 يوماً.' : 'Staff account will be disabled and moved to trash. You can restore it within 30 days.'}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="w-full flex flex-col gap-2 mt-1">
-            <Button onClick={handleDelete} disabled={isDeleting} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 border-none">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل للسلة الآن' : 'Move Now')}</Button>
+            <Button onClick={handleDelete} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 border-none">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل للسلة الآن' : 'Move Now')}</Button>
             <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
           </div>
         </AlertDialogContent>

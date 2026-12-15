@@ -72,7 +72,7 @@ import { ar, enUS } from 'date-fns/locale';
  */
 const MOCK_SESSIONS = [
   { id: 'm1', staffName: 'عبير محمد مقرم', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، حضرموت', ip: '192.168.1.15', browser: 'Chrome' },
-  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
+  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'bank-cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
   { id: 'm3', staffName: 'فاطمة عمر بازياد', role: 'EMPLOYEE', staffDept: 'banking-app', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Linux Ubuntu' }, location: 'المكلا، اليمن', ip: '172.16.0.5', browser: 'Firefox' },
   { id: 'm4', staffName: 'فاطمة عصام باطويل', role: 'MANAGER', staffDept: 'transfers', loginTime: Timestamp.fromDate(new Date(Date.now() - 18000000)), logoutTime: null, status: 'active', accountStatus: 'inactive', deviceInfo: { platform: 'Windows 10' }, location: 'عدن، كريتر', ip: '192.168.1.88', browser: 'Edge' },
   { id: 'm5', staffName: 'حنين عبدالعزيز باوزير', role: 'EMPLOYEE', staffDept: 'bindowal-pay', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'Android 14' }, location: 'المكلا، الشحر', ip: '45.12.88.2', browser: 'Chrome Mobile' },
@@ -90,16 +90,15 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 };
 
 export default function StaffSessions() {
-  const { t, lang, userProfile, getDeptName, isControlCenter, normalizeDept } = useERP();
+  const { t, lang, userProfile, getDeptName, isControlCenter, normalizeDept, allRealDepts } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
-  // Filter States
   const [search, setSearch] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [osFilter, setOsFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all'); // Account Status: Active/Banned
+  const [statusFilter, setStatusFilter] = useState('all');
   const [deptFilter, setDeptFilter] = useState('all');
   
   const isRtl = lang === 'ar';
@@ -296,11 +295,9 @@ export default function StaffSessions() {
                           <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent className="font-bold">
                              <SelectItem value="all">{t('all')}</SelectItem>
-                             <SelectItem value="customer_service">{t('customer_service')}</SelectItem>
-                             <SelectItem value="cards">{t('cards')}</SelectItem>
-                             <SelectItem value="banking-app">{t('banking-app')}</SelectItem>
-                             <SelectItem value="transfers">{t('transfers')}</SelectItem>
-                             <SelectItem value="bindowal-pay">{t('bindowal-pay')}</SelectItem>
+                             {allRealDepts.map(d => (
+                               <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
+                             ))}
                           </SelectContent>
                        </Select>
                     </div>
