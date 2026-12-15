@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -349,168 +350,174 @@ export default function StaffNotificationsPage() {
   if (!mounted) return null;
 
   return (
-    <div className="flex flex-col gap-6 animate-in fade-in duration-700">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-4">
-           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-transform hover:scale-105">
-             <Bell className="w-6 h-6" />
-           </div>
-           <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-             <h1 className="text-2xl font-black tracking-tight text-foreground uppercase leading-none mb-1">{t('staff_notifications')}</h1>
-             <p className="text-muted-foreground text-xs font-medium">{t('staff_notifications_desc')}</p>
-           </div>
-        </div>
-        <button onClick={handleMarkAllRead} className="flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary/5 hover:bg-primary/10 text-primary font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 shadow-sm border border-primary/10">
-          <CheckCheck className="w-4 h-4" /> {t('mark_all_read')}
-        </button>
-      </div>
-
-      <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-3 items-center transition-colors">
-        <div className="relative flex-1 group w-full">
-           <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-           <Input 
-             value={searchQuery} 
-             onChange={(e) => setSearchQuery(e.target.value)} 
-             placeholder={t('search_notif_placeholder')} 
-             className={cn("h-11 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-[11px] font-bold transition-all", isRtl ? "pr-10" : "pl-10")} 
-           />
-        </div>
-
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className={cn("h-11 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
-              <Calendar className="w-4 h-4 text-primary" /> {t('period')}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</Label>
-                <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</Label>
-                <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
-              </div>
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-6 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* الجزء العلوي الثابت */}
+      <div className="shrink-0 space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-transform hover:scale-105">
+              <Bell className="w-6 h-6" />
             </div>
-          </PopoverContent>
-        </Popover>
+            <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
+              <h1 className="text-2xl font-black tracking-tight text-foreground uppercase leading-none mb-1">{t('staff_notifications')}</h1>
+              <p className="text-muted-foreground text-xs font-medium">{t('staff_notifications_desc')}</p>
+            </div>
+          </div>
+          <button onClick={handleMarkAllRead} className="flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary/5 hover:bg-primary/10 text-primary font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 shadow-sm border border-primary/10">
+            <CheckCheck className="w-4 h-4" /> {t('mark_all_read')}
+          </button>
+        </div>
 
-        <Popover>
-          <PopoverTrigger asChild>
-             <Button variant="outline" className={cn("h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (typeFilter !== 'all' || readFilter !== 'all' || deptFilter !== 'all') ? "bg-primary text-white border-primary" : "hover:bg-muted")}>
+        <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-3 items-center transition-colors">
+          <div className="relative flex-1 group w-full">
+            <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
+            <Input 
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
+              placeholder={t('search_notif_placeholder')} 
+              className={cn("h-11 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-[11px] font-bold transition-all", isRtl ? "pr-10" : "pl-10")} 
+            />
+          </div>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("h-11 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
+                <Calendar className="w-4 h-4 text-primary" /> {t('period')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</Label>
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</Label>
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (typeFilter !== 'all' || readFilter !== 'all' || deptFilter !== 'all') ? "bg-primary text-white border-primary" : "hover:bg-muted")}>
                 <Filter className="w-3.5 h-3.5" /> {t('filters')}
-             </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
-             <div className="space-y-4">
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="space-y-4">
                 <div className="space-y-1.5">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</Label>
-                   <Select value={typeFilter} onValueChange={setTypeFilter}>
-                      <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent className="font-bold">
-                         <SelectItem value="all">{t('all_types')}</SelectItem>
-                         {['STATUS', 'MESSAGE', 'TRANSFER', 'SECURITY', 'SUCCESS'].map(type => (
-                           <SelectItem key={type} value={type}>{t(('notif_' + type.toLowerCase()) as any)}</SelectItem>
-                         ))}
-                      </SelectContent>
-                   </Select>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</Label>
+                  <Select value={typeFilter} onValueChange={setTypeFilter}>
+                    <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="font-bold">
+                      <SelectItem value="all">{t('all_types')}</SelectItem>
+                      {['STATUS', 'MESSAGE', 'TRANSFER', 'SECURITY', 'SUCCESS'].map(type => (
+                        <SelectItem key={type} value={type}>{t(('notif_' + type.toLowerCase()) as any)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-1.5">
-                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'حالة القراءة' : 'Read Status'}</Label>
-                   <Select value={readFilter} onValueChange={setReadFilter}>
-                      <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent className="font-bold">
-                         <SelectItem value="all">{t('all')}</SelectItem>
-                         <SelectItem value="unread">{isRtl ? 'غير مقروء' : 'Unread'}</SelectItem>
-                         <SelectItem value="read">{isRtl ? 'مقروء' : 'Read'}</SelectItem>
-                      </SelectContent>
-                   </Select>
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'حالة القراءة' : 'Read Status'}</Label>
+                  <Select value={readFilter} onValueChange={setReadFilter}>
+                    <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent className="font-bold">
+                      <SelectItem value="all">{t('all')}</SelectItem>
+                      <SelectItem value="unread">{isRtl ? 'غير مقروء' : 'Unread'}</SelectItem>
+                      <SelectItem value="read">{isRtl ? 'مقروء' : 'Read'}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {isControlCenter && (
-                   <div className="space-y-1.5">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
-                      <Select value={deptFilter} onValueChange={setDeptFilter}>
-                         <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
-                         <SelectContent className="font-bold">
-                            <SelectItem value="all">{t('all')}</SelectItem>
-                            {allRealDepts.map(d => (
-                              <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
-                            ))}
-                         </SelectContent>
-                      </Select>
-                   </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
+                    <Select value={deptFilter} onValueChange={setDeptFilter}>
+                      <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent className="font-bold">
+                        <SelectItem value="all">{t('all')}</SelectItem>
+                        {allRealDepts.map(d => (
+                          <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 )}
-             </div>
-          </PopoverContent>
-        </Popover>
+              </div>
+            </PopoverContent>
+          </Popover>
 
-        <Button 
-          variant="outline" 
-          onClick={handleExport}
-          className="h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0 hover:bg-muted"
-        >
-          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
-        </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleExport}
+            className="h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0 hover:bg-muted"
+          >
+            <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+          </Button>
 
-        <Button variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
-          <RotateCcw className="w-4 h-4" />
-        </Button>
+          <Button variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
+            <RotateCcw className="w-4 h-4" />
+          </Button>
+        </div>
       </div>
 
-      {isPrivLoading || isPubLoading ? (
-        <div className="flex flex-col items-center justify-center py-32 gap-3 opacity-50">
-           <Loader2 className="w-10 h-10 animate-spin text-primary" />
-           <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
-        </div>
-      ) : notifications.length > 0 ? (
-        <div className="flex flex-col gap-3">
-          {notifications.map((notif) => {
-            const Icon = getIcon(notif.type);
-            const timeAgo = notif.createdAt ? formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true, locale: isRtl ? ar : enUS }) : '';
-            return (
-              <Card key={notif.id} onClick={() => handleMarkAsRead(notif)} className={cn("border shadow-sm transition-all relative overflow-hidden rounded-md cursor-pointer group", !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 opacity-80 hover:bg-card/80")}>
-                <div className={cn("absolute top-0 w-1 h-full", isRtl ? "right-0" : "left-0", notif.userId ? "bg-primary" : "bg-orange-500")} />
-                <CardContent className="p-4 flex gap-4">
-                  <div className={cn("shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative transition-transform group-hover:scale-105", getColorClass(notif.type, notif.isRead))}>
-                    <Icon className="w-5.5 h-5.5" />
-                  </div>
-                  <div className={cn("flex flex-col gap-1 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2 truncate">
-                         <h3 className={cn("text-[14px] font-black truncate leading-none", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
-                         <Badge variant="outline" className={cn("text-[8px] font-black border-none px-1.5 py-0.5 h-4 uppercase tracking-tighter", notif.userId ? "bg-primary/5 text-primary" : "bg-orange-500/10 text-orange-600")}>
-                            {notif.userId ? (isRtl ? 'إجراء خاص' : 'Private') : (isRtl ? 'إشعار القسم' : 'Public')}
-                         </Badge>
-                      </div>
-                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold shrink-0 opacity-60"><Clock className="w-3 h-3" />{timeAgo}</div>
+      {/* منطقة القائمة القابلة للتمرير */}
+      <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 pb-20">
+        {isPrivLoading || isPubLoading ? (
+          <div className="flex flex-col items-center justify-center py-32 gap-3 opacity-50">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
+          </div>
+        ) : notifications.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            {notifications.map((notif) => {
+              const Icon = getIcon(notif.type);
+              const timeAgo = notif.createdAt ? formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true, locale: isRtl ? ar : enUS }) : '';
+              return (
+                <Card key={notif.id} onClick={() => handleMarkAsRead(notif)} className={cn("border shadow-sm transition-all relative overflow-hidden rounded-md cursor-pointer group", !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 opacity-80 hover:bg-card/80")}>
+                  <div className={cn("absolute top-0 w-1 h-full", isRtl ? "right-0" : "left-0", notif.userId ? "bg-primary" : "bg-orange-500")} />
+                  <CardContent className="p-4 flex gap-4">
+                    <div className={cn("shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative transition-transform group-hover:scale-105", getColorClass(notif.type, notif.isRead))}>
+                      <Icon className="w-5.5 h-5.5" />
                     </div>
-                    <p className={cn("text-[12.5px] leading-relaxed line-clamp-2 font-bold", !notif.isRead ? "text-foreground" : "text-muted-foreground")}>{isRtl ? notif.bodyAr : notif.bodyEn}</p>
-                    {notif.complaintId && (
-                      <div className="mt-2 flex items-center gap-1.5 text-[9px] font-black text-primary/60 uppercase tracking-widest group-hover:text-primary transition-colors">
-                         <Layers className="w-3 h-3" /> {isRtl ? 'عرض ملف البلاغ المرتبط' : 'View Linked Ticket'}
+                    <div className={cn("flex flex-col gap-1 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
+                      <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2 truncate">
+                          <h3 className={cn("text-[14px] font-black truncate leading-none", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
+                          <Badge variant="outline" className={cn("text-[8px] font-black border-none px-1.5 py-0.5 h-4 uppercase tracking-tighter", notif.userId ? "bg-primary/5 text-primary" : "bg-orange-500/10 text-orange-600")}>
+                            {notif.userId ? (isRtl ? 'إجراء خاص' : 'Private') : (isRtl ? 'إشعار القسم' : 'Public')}
+                          </Badge>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold shrink-0 opacity-60"><Clock className="w-3 h-3" />{timeAgo}</div>
                       </div>
-                    )}
-                  </div>
-                  <div className="shrink-0 flex items-center self-center">
-                     {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-[-4px] transition-all" /> : <ChevronRight className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-4 transition-all" />}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-40 text-center opacity-40">
-           <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mb-4">
+                      <p className={cn("text-[12.5px] leading-relaxed line-clamp-2 font-bold", !notif.isRead ? "text-foreground" : "text-muted-foreground")}>{isRtl ? notif.bodyAr : notif.bodyEn}</p>
+                      {notif.complaintId && (
+                        <div className="mt-2 flex items-center gap-1.5 text-[9px] font-black text-primary/60 uppercase tracking-widest group-hover:text-primary transition-colors">
+                          <Layers className="w-3 h-3" /> {isRtl ? 'عرض ملف البلاغ المرتبط' : 'View Linked Ticket'}
+                        </div>
+                      )}
+                    </div>
+                    <div className="shrink-0 flex items-center self-center">
+                      {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-[-4px] transition-all" /> : <ChevronRight className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-4 transition-all" />}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-40 text-center opacity-40">
+            <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mb-4">
               <Inbox className="w-10 h-10 text-primary/20" />
-           </div>
-           <p className="font-black text-lg text-foreground">{t('no_results_found')}</p>
-           <p className="text-sm font-medium text-muted-foreground max-w-xs">{isRtl ? 'صندوق تنبيهاتك فارغ حالياً، سنخبرك فور ورود أي تحديثات جديدة.' : 'Your notification box is currently empty.'}</p>
-        </div>
-      )}
+            </div>
+            <p className="font-black text-lg text-foreground">{t('no_results_found')}</p>
+            <p className="text-sm font-medium text-muted-foreground max-w-xs">{isRtl ? 'صندوق تنبيهاتك فارغ حالياً، سنخبرك فور ورود أي تحديثات جديدة.' : 'Your notification box is currently empty.'}</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
