@@ -23,7 +23,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Lock
+  Lock,
+  Terminal
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,12 +38,35 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
+
+/**
+ * بيانات جلسات عملاء تجريبية مكثفة تعكس تنوع الأجهزة والمواقع
+ */
+const MOCK_CUSTOMER_SESSIONS = [
+  { id: 'cs1', staffName: 'سالم أحمد بازياد', deviceInfo: { platform: 'iPhone 15 Pro' }, location: 'المكلا، حضرموت', ip: '192.168.1.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 600000)), browser: 'Safari Mobile' },
+  { id: 'cs2', staffName: 'فاطمة عمر العمودي', deviceInfo: { platform: 'Samsung Galaxy S24' }, location: 'عدن، كريتر', ip: '10.0.0.12', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), browser: 'Chrome Mobile' },
+  { id: 'cs3', staffName: 'خالد صالح اليافعي', deviceInfo: { platform: 'Huawei P60 Pro' }, location: 'تعز، شارع جمال', ip: '45.12.33.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), browser: 'Huawei Browser' },
+  { id: 'cs4', staffName: 'مريم سعيد باوزير', deviceInfo: { platform: 'LT M30 Pro' }, location: 'سيئون، حضرموت', ip: '88.22.11.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), browser: 'Chrome Mobile' },
+  { id: 'cs5', staffName: 'عمر المختار المحضار', deviceInfo: { platform: 'Xiaomi 14 Ultra' }, location: 'مأرب، المدينة', ip: '77.66.55.4', loginTime: Timestamp.fromDate(new Date(Date.now() - 172800000)), browser: 'Mi Browser' },
+  { id: 'cs6', staffName: 'سعيد عبدالله بن دول', deviceInfo: { platform: 'iPhone 14 Pro Max' }, location: 'الرياض، السعودية', ip: '5.5.5.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 500000)), browser: 'Safari Mobile' },
+  { id: 'cs7', staffName: 'آمنة عوض باقطيان', deviceInfo: { platform: 'Samsung Galaxy A54' }, location: 'الشحر، حضرموت', ip: '92.11.0.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 43200000)), browser: 'Samsung Internet' },
+  { id: 'cs8', staffName: 'أحمد علي المشجري', deviceInfo: { platform: 'Honor Magic 6' }, location: 'دبي، الإمارات', ip: '2.2.2.2', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), browser: 'Chrome Mobile' },
+  { id: 'cs9', staffName: 'ليلى مبارك بن عثمان', deviceInfo: { platform: 'iPad Pro M2' }, location: 'مسقط، عمان', ip: '3.3.3.3', loginTime: Timestamp.fromDate(new Date(Date.now() - 1200000)), browser: 'Safari' },
+  { id: 'cs10', staffName: 'ناصر سالم الكثيري', deviceInfo: { platform: 'Google Pixel 8' }, location: 'القاهرة، مصر', ip: '4.4.4.4', loginTime: Timestamp.fromDate(new Date(Date.now() - 259200000)), browser: 'Chrome Mobile' },
+  { id: 'cs11', staffName: 'هدى محمد الحداد', deviceInfo: { platform: 'iPhone 13' }, location: 'المكلا، فوة', ip: '192.168.0.10', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), browser: 'Safari Mobile' },
+  { id: 'cs12', staffName: 'صالح عبيد الجابري', deviceInfo: { platform: 'Huawei Mate 50' }, location: 'القطن، حضرموت', ip: '172.16.0.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 518400000)), browser: 'Chrome Mobile' },
+  { id: 'cs13', staffName: 'منى العمودي', deviceInfo: { platform: 'LT Note 20' }, location: 'عتق، شبوة', ip: '66.77.88.9', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), browser: 'Android Browser' },
+  { id: 'cs14', staffName: 'فهد العولقي', deviceInfo: { platform: 'Samsung Galaxy S23' }, location: 'جدة، السعودية', ip: '6.6.6.6', loginTime: Timestamp.fromDate(new Date(Date.now() - 150000)), browser: 'Chrome Mobile' },
+  { id: 'cs15', staffName: 'ريم باحاج', deviceInfo: { platform: 'iPhone 15 Plus' }, location: 'عدن، المعلا', ip: '11.22.33.44', loginTime: Timestamp.fromDate(new Date(Date.now() - 900000)), browser: 'Safari Mobile' },
+  { id: 'cs16', staffName: 'عادل بن طالب', deviceInfo: { platform: 'Galaxy Z Fold 5' }, location: 'عمان، الأردن', ip: '7.7.7.7', loginTime: Timestamp.fromDate(new Date(Date.now() - 259200000)), browser: 'Chrome Mobile' },
+  { id: 'cs17', staffName: 'سحر باوزير', deviceInfo: { platform: 'Huawei Nova 11' }, location: 'صلالة، عمان', ip: '8.8.8.8', loginTime: Timestamp.fromDate(new Date(Date.now() - 604800000)), browser: 'Huawei Browser' }
+];
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   const osLower = os?.toLowerCase() || '';
-  if (osLower.includes('android')) return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
+  if (osLower.includes('android') || osLower.includes('samsung') || osLower.includes('huawei') || osLower.includes('lt') || osLower.includes('xiaomi') || osLower.includes('pixel') || osLower.includes('honor')) return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
   if (osLower.includes('ios') || osLower.includes('iphone') || osLower.includes('ipad')) return <Smartphone className={cn("w-4 h-4 text-slate-400", className)} />;
   if (osLower.includes('win')) return <Monitor className={cn("w-4 h-4 text-blue-500", className)} />;
   if (osLower.includes('mac')) return <Laptop className={cn("w-4 h-4 text-slate-500", className)} />;
@@ -50,8 +74,7 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 };
 
 export default function LoginSessions() {
-  const { t, lang, userProfile, hasPermission } = useERP();
-  const { user } = useUser();
+  const { t, lang, userProfile } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [search, setSearch] = useState('');
@@ -65,7 +88,7 @@ export default function LoginSessions() {
     setMounted(true);
   }, []);
 
-  // جلب جلسات العملاء - Guarded by userProfile
+  // جلب جلسات العملاء من Firestore
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'loginSessions'), where('role', '==', 'CUSTOMER'));
@@ -74,16 +97,20 @@ export default function LoginSessions() {
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
   const filteredSessions = useMemo(() => {
-    if (!rawSessions) return [];
+    // دمج البيانات الحقيقية مع البيانات التجريبية المكثفة
+    const combined = [...(rawSessions || []), ...MOCK_CUSTOMER_SESSIONS];
     
-    return [...rawSessions]
+    return combined
       .filter(s => {
         const matchesSearch = 
           s.staffName?.toLowerCase().includes(search.toLowerCase()) || 
           s.deviceInfo?.platform?.toLowerCase().includes(search.toLowerCase()) ||
+          s.location?.toLowerCase().includes(search.toLowerCase()) ||
           s.ip?.includes(search);
         
-        const matchesOS = osFilter === 'all' || s.deviceInfo?.platform?.toLowerCase().includes(osFilter.toLowerCase());
+        const matchesOS = osFilter === 'all' || 
+                         (osFilter === 'iOS' && (s.deviceInfo?.platform?.includes('iPhone') || s.deviceInfo?.platform?.includes('iPad'))) ||
+                         (osFilter === 'Android' && (s.deviceInfo?.platform?.includes('Samsung') || s.deviceInfo?.platform?.includes('Huawei') || s.deviceInfo?.platform?.includes('LT') || s.deviceInfo?.platform?.includes('Xiaomi') || s.deviceInfo?.platform?.includes('Android')));
         
         const sessionDate = s.loginTime?.toDate();
         const sessionDateStr = sessionDate ? format(sessionDate, 'yyyy-MM-dd') : '';
@@ -121,7 +148,7 @@ export default function LoginSessions() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `customer_sessions_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `customer_sessions_export_${new Date().toISOString().split('T')[0]}.csv`);
     link.click();
   };
 
@@ -201,9 +228,9 @@ export default function LoginSessions() {
           </PopoverTrigger>
           <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
              <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('operating_system')}</span></div>
-             {['all', 'iOS', 'Android', 'Windows', 'MacOS'].map((os) => (
+             {['all', 'iOS', 'Android'].map((os) => (
                <button key={os} onClick={() => setOsFilter(os)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", osFilter === os ? "bg-primary/5 text-primary" : "text-foreground")}>
-                 {os === 'all' ? t('all') : os}
+                 {os === 'all' ? t('all') : os === 'iOS' ? 'iPhone / iOS' : 'Android / Other'}
                  {osFilter === os && <Check className="w-3.5 h-3.5" />}
                </button>
              ))}
@@ -257,7 +284,7 @@ export default function LoginSessions() {
                         <OSIcon os={s.deviceInfo?.platform || ''} />
                       </div>
                       <div className="flex flex-col min-w-0">
-                         <span className="text-[11px] font-bold truncate">{formatTechName(s.deviceInfo?.platform)}</span>
+                         <span className="text-[11px] font-bold truncate">{s.deviceInfo?.platform}</span>
                          <span className="text-[9px] text-muted-foreground uppercase font-black opacity-60 tracking-tighter">
                            {s.deviceInfo?.platform?.toLowerCase().includes('win') || s.deviceInfo?.platform?.toLowerCase().includes('mac') ? t('desktop') : t('mobile')}
                          </span>
@@ -274,7 +301,7 @@ export default function LoginSessions() {
                      <div className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-green-500" /> {s.loginTime ? format(s.loginTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-center">
-                     <Badge variant="outline" className="text-[9px] font-black border-muted-foreground/20 rounded-md uppercase py-1 px-2.5">{formatTechName(s.browser)}</Badge>
+                     <Badge variant="outline" className="text-[9px] font-black border-muted-foreground/20 rounded-md uppercase py-1 px-2.5">{s.browser}</Badge>
                   </td>
                   <td className="px-4 border-b border-border/30 text-center">
                     <Link href={`/erp/app-users/accounts?search=${encodeURIComponent(s.staffName || '')}`}>
