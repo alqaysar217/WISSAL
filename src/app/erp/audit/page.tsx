@@ -19,7 +19,9 @@ import {
   ChevronDown,
   Check,
   Loader2,
-  Inbox
+  Inbox,
+  Terminal,
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,8 +51,34 @@ import {
 } from "@/components/ui/select";
 import { Label } from '@/components/ui/label';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection, query, orderBy, where, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
+
+/**
+ * بيانات سجل الرقابة التجريبية (20 عملية متنوعة وشاملة)
+ */
+const MOCK_AUDIT_LOGS = [
+  { id: 'al1', actorName: 'محمود حساني', action: 'تسجيل دخول ناجح للنظام الإداري', type: 'LOGIN', target: 'بصمة جهاز: Windows 11 | المكلا', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) },
+  { id: 'al2', actorName: 'عبير محمد مقرم', action: 'تصدير قائمة حسابات العملاء إلى ملف CSV', type: 'EXPORT_DATA', target: 'وحدة استخراج التقارير', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 1200000)) },
+  { id: 'al3', actorName: 'آسيا سعيد بن عبيد', action: 'تغيير إعدادات الخصوصية في مصفوفة الصلاحيات', type: 'CHANGE_PERMISSION', target: 'الموظفة: فاطمة بازياد', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) },
+  { id: 'al4', actorName: 'نظام وصال الآلي', action: 'تنفيذ عملية مسح تلقائي للجلسات المنتهية', type: 'SYSTEM_ACTION', target: 'خادم الجلسات النشطة', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 7200000)) },
+  { id: 'al5', actorName: 'ساره عوض بن جوبح', action: 'حظر حساب عميل للاشتباه في محاولة اختراق', type: 'UPDATE_USER_STATUS', target: 'العميل: خالد اليافعي', severity: 'critical', createdAt: Timestamp.fromDate(new Date(Date.now() - 14400000)) },
+  { id: 'al6', actorName: 'فاطمة عصام باطويل', action: 'إضافة قسم جديد في الهيكل التنظيمي', type: 'CREATE_DEPT', target: 'قسم التمويل العقاري', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 18000000)) },
+  { id: 'al7', actorName: 'حنين عبدالعزيز باوزير', action: 'تعديل سياسة الرد الآلي في قاعدة المعرفة', type: 'SETTINGS_CHANGE', target: 'محرك وصال الذكي', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 21600000)) },
+  { id: 'al8', actorName: 'محمود حساني', action: 'استعراض بيانات عملية مالية حساسة', type: 'VIEW_SENSITIVE', target: 'مرجع البلاغ: WD-2026-0342', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) },
+  { id: 'al9', actorName: 'آسيا سعيد بن عبيد', action: 'حذف سؤال شائع من واجهة العملاء', type: 'DELETE_ITEM', target: 'سؤال: كيفية تغيير كلمة المرور', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 90000000)) },
+  { id: 'al10', actorName: 'عبير محمد مقرم', action: 'تحديث مصفوفة الـ SLA لكافة البلاغات', type: 'SETTINGS_CHANGE', target: 'سياسة الاستجابة الزمنية', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 100000000)) },
+  { id: 'al11', actorName: 'ساره عوض بن جوبح', action: 'بث تعميم إداري لكافة الموظفين', type: 'SYSTEM_ACTION', target: 'بوابة الموظفين', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 129600000)) },
+  { id: 'al12', actorName: 'فاطمة عمر بازياد', action: 'توثيق هوية عميل جديد (KYC)', type: 'UPDATE_USER_VERIFICATION', target: 'العميل: سالم بازياد', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 172800000)) },
+  { id: 'al13', actorName: 'محمود حساني', action: 'إعادة تعيين كلمة مرور موظف إداري', type: 'CHANGE_PERMISSION', target: 'الموظف: صالح الجابري', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 259200000)) },
+  { id: 'al14', actorName: 'نظام وصال الآلي', action: 'تنبيه تجاوز مهلة SLA لبلاغ حرج', type: 'SYSTEM_ACTION', target: 'البلاغ: WD-2026-0412', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 345600000)) },
+  { id: 'al15', actorName: 'عبير محمد مقرم', action: 'تغيير لغة النظام الافتراضية للتقارير', type: 'SETTINGS_CHANGE', target: 'إعدادات الواجهة الإدارية', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 432000000)) },
+  { id: 'al16', actorName: 'آسيا سعيد بن عبيد', action: 'استعادة سجل محذوف من سلة المحذوفات', type: 'RESTORE_ITEM', target: 'قسم الدعم الفني المباشر', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 518400000)) },
+  { id: 'al17', actorName: 'ساره عوض بن جوبح', action: 'إنشاء وردية عمل جديدة (رمضان)', type: 'CREATE_SHIFT', target: 'وردية التهجد الرمضانية', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 604800000)) },
+  { id: 'al18', actorName: 'حنين عبدالعزيز باوزير', action: 'تفريغ سلة المحذوفات (حذف نهائي)', type: 'DELETE_ITEM', target: 'كافة السجلات التي مضى عليها 30 يوماً', severity: 'critical', createdAt: Timestamp.fromDate(new Date(Date.now() - 691200000)) },
+  { id: 'al19', actorName: 'محمود حساني', action: 'إيقاف تفعيل محرك الذكاء الاصطناعي مؤقتاً', type: 'SETTINGS_CHANGE', target: 'بوابة وصال للعملاء', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 777600000)) },
+  { id: 'al20', actorName: 'نظام وصال الآلي', action: 'توليد التقرير الشهري للأداء المؤسسي', type: 'SYSTEM_ACTION', target: 'وحدة الإحصاءات العامة', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 2592000000)) },
+];
 
 const actionTypes = [
   'LOGIN', 
@@ -60,7 +88,11 @@ const actionTypes = [
   'CHANGE_PERMISSION', 
   'EXPORT_DATA', 
   'SETTINGS_CHANGE',
-  'SYSTEM_ACTION'
+  'SYSTEM_ACTION',
+  'CREATE_DEPT',
+  'CREATE_SHIFT',
+  'RESTORE_ITEM',
+  'UPDATE_USER_STATUS'
 ];
 
 export default function AuditLog() {
@@ -79,7 +111,7 @@ export default function AuditLog() {
     setMounted(true);
   }, []);
 
-  // جلب سجلات الرقابة - Guarded by userProfile
+  // جلب سجلات الرقابة من Firestore
   const auditQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'auditLogs'), orderBy('createdAt', 'desc'));
@@ -90,13 +122,15 @@ export default function AuditLog() {
   const isRtl = lang === 'ar';
 
   const filteredLogs = useMemo(() => {
-    if (!rawLogs) return [];
+    // دمج البيانات الحقيقية مع البيانات التجريبية الضخمة
+    const combined = [...(rawLogs || []), ...MOCK_AUDIT_LOGS];
     
-    return rawLogs.filter(log => {
+    return combined.filter(log => {
+      const searchLower = search.toLowerCase();
       const matchesSearch = 
-        log.actorName?.toLowerCase().includes(search.toLowerCase()) || 
-        log.action?.toLowerCase().includes(search.toLowerCase()) ||
-        log.target?.toLowerCase().includes(search.toLowerCase());
+        log.actorName?.toLowerCase().includes(searchLower) || 
+        log.action?.toLowerCase().includes(searchLower) ||
+        log.target?.toLowerCase().includes(searchLower);
       
       const matchesType = typeFilter === 'all' || log.type === typeFilter;
       
@@ -106,6 +140,10 @@ export default function AuditLog() {
       const matchesDateTo = !dateTo || itemDateStr <= dateTo;
 
       return matchesSearch && matchesType && matchesDateFrom && matchesDateTo;
+    }).sort((a, b) => {
+      const dateA = a.createdAt?.toMillis() || 0;
+      const dateB = b.createdAt?.toMillis() || 0;
+      return dateB - dateA;
     });
   }, [rawLogs, search, typeFilter, dateFrom, dateTo]);
 
@@ -156,7 +194,7 @@ export default function AuditLog() {
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight uppercase leading-none mb-1">{t('audit_log')}</h1>
             <p className="text-muted-foreground text-xs font-medium max-w-2xl leading-relaxed">
-               {t('audit_description')}
+               سجل كامل لكافة تحركات الموظفين والعمليات الحساسة في النظام لضمان الامتثال والمساءلة الإدارية.
             </p>
           </div>
         </div>
@@ -265,20 +303,20 @@ export default function AuditLog() {
                       <div className="w-9 h-9 rounded-lg bg-primary/5 flex items-center justify-center text-primary font-black text-xs shadow-sm">{log.actorName?.charAt(0)}</div>
                       <div className="flex flex-col">
                          <span className="text-xs font-black text-foreground">{log.actorName}</span>
-                         <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t('staff_user')}</span>
+                         <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">طاقم العمل</span>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 border-b border-border/30">
                      <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary rounded-md uppercase py-1 px-2.5">
-                        {t(log.type?.toLowerCase() as any)}
+                        {log.type}
                      </Badge>
                   </td>
                   <td className="px-4 border-b border-border/30">
                     <div className="flex flex-col gap-0.5 max-w-xs">
                       <span className="text-xs font-bold text-foreground leading-tight truncate">{log.action}</span>
                       <span className="text-[10px] text-muted-foreground font-mono flex items-center gap-1 opacity-70 truncate">
-                         <Activity className="w-3 h-3" /> {log.target}
+                         <Terminal className="w-3 h-3" /> {log.target}
                       </span>
                     </div>
                   </td>
@@ -290,7 +328,7 @@ export default function AuditLog() {
                   <td className="px-4 border-b border-border/30">
                      <div className="flex justify-center items-center gap-2">
                         <div className={cn("w-2 h-2 rounded-full", getSeverityColor(log.severity))} />
-                        <span className="text-[9px] font-black uppercase text-muted-foreground/60">{t(log.severity as any)}</span>
+                        <span className="text-[9px] font-black uppercase text-muted-foreground/60">{log.severity}</span>
                      </div>
                   </td>
                 </tr>
@@ -299,7 +337,7 @@ export default function AuditLog() {
                    <td colSpan={5} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
                       <Inbox className="w-12 h-12" />
-                      <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات رقابية حقيقية حالياً' : 'No real audit logs available'}</p>
+                      <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات رقابية مطابقة' : 'No matching audit logs'}</p>
                     </div>
                    </td>
                 </tr>
@@ -308,6 +346,35 @@ export default function AuditLog() {
           </table>
         </div>
       </Card>
+
+      {/* Security Protocol Info Strip */}
+      <div className="shrink-0 p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm">
+         <div className="p-2.5 bg-white rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
+            <Zap className="w-5 h-5" />
+         </div>
+         <div className="space-y-1">
+            <p className="text-xs font-black uppercase tracking-tight">{isRtl ? "نظام الرقابة اللحظية" : "Live Audit System"}</p>
+            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
+              يتم توثيق كافة العمليات الإدارية والتقنية الحساسة آلياً في هذا السجل. هذا المستند محمي ومؤمن ولا يمكن حذفه لضمان أعلى معايير الشفافية والمساءلة في بنك بن دول الإسلامي.
+            </p>
+         </div>
+      </div>
+    </div>
+  );
+}
+
+function CompactStat({ label, value, color, icon: Icon }: any) {
+  return (
+    <div className="flex items-center gap-2.5 group">
+       <div className={cn("p-1.5 rounded-md transition-transform group-hover:scale-105 shadow-sm", color.replace('text-', 'bg-') + '/10')}>
+         <Icon className={cn("w-4 h-4", color)} />
+       </div>
+       <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
+            {label}:
+          </span>
+          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
+       </div>
     </div>
   );
 }
