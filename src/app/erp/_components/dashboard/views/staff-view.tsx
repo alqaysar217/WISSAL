@@ -61,7 +61,7 @@ export function StaffDashboardView() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         <PersonalKPI icon={Inbox} label="المستلمة" value="14" color="text-blue-600" bg="bg-blue-500/10" />
         <PersonalKPI icon={ArrowRightLeft} label="المحوّلة" value="5" color="text-orange-500" bg="bg-orange-500/10" />
         <PersonalKPI icon={CheckCircle2} label="المحلولة" value="86" color="text-green-600" bg="bg-green-500/10" />
@@ -85,8 +85,8 @@ export function StaffDashboardView() {
                        </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dy={10} />
-                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeight: 700}} dx={isRtl ? 10 : -10} />
+                    <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeights: 700}} dy={10} />
+                    <YAxis axisLine={false} tickLine={false} tick={{fontSize: 10, fontWeights: 700}} dx={isRtl ? 10 : -10} />
                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold' }} />
                     <Area type="monotone" dataKey="count" name="العمليات" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorCount)" strokeWidth={3} />
                  </AreaChart>
@@ -176,15 +176,19 @@ export function StaffDashboardView() {
 
 function PersonalKPI({ icon: Icon, label, value, color, bg }: any) {
   return (
-    <Card className="border shadow-sm bg-card rounded-xl border-border/30 group hover:shadow-md transition-all">
-       <CardContent className="p-4 flex flex-col items-center gap-2 text-center">
-          <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 shadow-sm border border-current/5", bg)}>
-             <Icon className={cn("w-5 h-5", color)} />
+    <Card className="border shadow-sm bg-card rounded-xl border-border/30 group hover:shadow-md transition-all overflow-hidden">
+       <CardContent className="p-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 shadow-sm border border-current/5", bg)}>
+               <Icon className={cn("w-4.5 h-4.5", color)} />
+            </div>
+            <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest opacity-60 truncate">
+              {label}
+            </span>
           </div>
-          <div className="flex flex-col gap-0.5">
-             <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest opacity-60">{label}</span>
-             <p className={cn("text-xl font-black tracking-tighter font-mono leading-none", color)}>{value}</p>
-          </div>
+          <p className={cn("text-lg font-black tracking-tighter font-mono leading-none shrink-0", color)}>
+            {value}
+          </p>
        </CardContent>
     </Card>
   );
