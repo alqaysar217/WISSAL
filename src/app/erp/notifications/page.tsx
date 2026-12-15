@@ -23,13 +23,16 @@ import {
   ArrowRightLeft,
   Lock,
   Layers,
-  User as UserIcon
+  User as UserIcon,
+  Calendar,
+  Download,
+  RotateCcw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, updateDoc, doc, writeBatch, where, and, orderBy, Timestamp } from 'firebase/firestore';
-import { formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -38,6 +41,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 /**
  * بيانات تنبيهات تجريبية مكثفة (Mock Data)
@@ -52,6 +63,7 @@ const MOCK_NOTIFICATIONS = [
     bodyAr: 'قامت الموظفة ساره بن جوبح بتحويل البلاغ رقم WD-2026-0512 لقسمكم للمراجعة الفنية.', 
     bodyEn: 'Sarah transferred ticket WD-2026-0512 to your dept.', 
     complaintId: 'c1', 
+    targetDepartment: 'cards',
     isRead: false, 
     createdAt: Timestamp.fromDate(new Date(Date.now() - 120000)) 
   },
@@ -118,6 +130,7 @@ const MOCK_NOTIFICATIONS = [
     bodyAr: 'قامت الموظفة فاطمة باطويل بإعادة البلاغ لخدمة العملاء لعدم اكتمال المرفقات.', 
     bodyEn: 'Fatima E returned the ticket to CS due to incomplete attachments.', 
     complaintId: 'c7', 
+    targetDepartment: 'customer_service',
     isRead: false, 
     createdAt: Timestamp.fromDate(new Date(Date.now() - 15000000)) 
   },
@@ -177,14 +190,20 @@ const MOCK_NOTIFICATIONS = [
 ];
 
 export default function StaffNotificationsPage() {
-  const { t, lang, userProfile, isControlCenter, userDept } = useERP();
+  const { t, lang, userProfile, isControlCenter, userDept, allRealDepts, getDeptName, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
   const isRtl = lang === 'ar';
   const [mounted, setMounted] = useState(false);
+
+  // Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [readFilter, setReadFilter] = useState('all');
+  const [deptFilter, setDeptFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -221,14 +240,29 @@ export default function StaffNotificationsPage() {
           (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
           
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
-        return matchesSearch && matchesType;
+        
+        // تصفية حسب حالة القراءة
+        const matchesRead = readFilter === 'all' || 
+                            (readFilter === 'unread' && !n.isRead) ||
+                            (readFilter === 'read' && n.isRead);
+
+        // تصفية حسب القسم
+        const matchesDept = deptFilter === 'all' || normalizeDept(n.targetDepartment || '') === normalizeDept(deptFilter);
+
+        // تصفية حسب التاريخ
+        const itemDate = n.createdAt?.toDate();
+        const itemDateStr = itemDate ? format(itemDate, 'yyyy-MM-dd') : '';
+        const matchesFrom = !dateFrom || itemDateStr >= dateFrom;
+        const matchesTo = !dateTo || itemDateStr <= dateTo;
+
+        return matchesSearch && matchesType && matchesRead && matchesDept && matchesFrom && matchesTo;
       })
       .sort((a, b) => {
         const dateA = a.createdAt?.toMillis() || 0;
         const dateB = b.createdAt?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [privateNotifs, publicNotifs, searchQuery, typeFilter, isRtl, user?.uid]);
+  }, [privateNotifs, publicNotifs, searchQuery, typeFilter, readFilter, deptFilter, dateFrom, dateTo, isRtl, user?.uid, normalizeDept]);
 
   const handleMarkAsRead = async (notif: any) => {
     if (!firestore) return;
@@ -258,6 +292,35 @@ export default function StaffNotificationsPage() {
       }
     });
     await batch.commit();
+  };
+
+  const handleResetFilters = () => {
+    setSearchQuery('');
+    setTypeFilter('all');
+    setReadFilter('all');
+    setDeptFilter('all');
+    setDateFrom('');
+    setDateTo('');
+  };
+
+  const handleExport = () => {
+    if (notifications.length === 0) return;
+    const headers = isRtl 
+      ? "العنوان,التاريخ,الحالة,المحتوى\n"
+      : "Title,Date,Status,Body\n";
+    
+    const rows = notifications.map(n => {
+      const dateStr = n.createdAt ? format(n.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : '---';
+      const statusStr = n.isRead ? (isRtl ? 'مقروء' : 'Read') : (isRtl ? 'غير مقروء' : 'Unread');
+      return `"${isRtl ? n.titleAr : n.titleEn}","${dateStr}","${statusStr}","${(isRtl ? n.bodyAr : n.bodyEn).replace(/"/g, '""')}"`;
+    }).join("\n");
+
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `staff_notifications_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.click();
   };
 
   const getIcon = (type: string) => {
@@ -315,26 +378,86 @@ export default function StaffNotificationsPage() {
 
         <Popover>
           <PopoverTrigger asChild>
-             <Button variant="outline" className={cn("h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "hover:bg-muted")}>
+            <Button variant="outline" className={cn("h-11 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
+              <Calendar className="w-4 h-4 text-primary" /> {t('period')}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</Label>
+                <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</Label>
+                <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border text-xs font-bold bg-background outline-none" />
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <Popover>
+          <PopoverTrigger asChild>
+             <Button variant="outline" className={cn("h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", (typeFilter !== 'all' || readFilter !== 'all' || deptFilter !== 'all') ? "bg-primary text-white border-primary" : "hover:bg-muted")}>
                 <Filter className="w-3.5 h-3.5" /> {t('filters')}
              </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-             <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</span>
+          <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+             <div className="space-y-4">
+                <div className="space-y-1.5">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</Label>
+                   <Select value={typeFilter} onValueChange={setTypeFilter}>
+                      <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent className="font-bold">
+                         <SelectItem value="all">{t('all_types')}</SelectItem>
+                         {['STATUS', 'MESSAGE', 'TRANSFER', 'SECURITY', 'SUCCESS'].map(type => (
+                           <SelectItem key={type} value={type}>{t(('notif_' + type.toLowerCase()) as any)}</SelectItem>
+                         ))}
+                      </SelectContent>
+                   </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                   <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{isRtl ? 'حالة القراءة' : 'Read Status'}</Label>
+                   <Select value={readFilter} onValueChange={setReadFilter}>
+                      <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent className="font-bold">
+                         <SelectItem value="all">{t('all')}</SelectItem>
+                         <SelectItem value="unread">{isRtl ? 'غير مقروء' : 'Unread'}</SelectItem>
+                         <SelectItem value="read">{isRtl ? 'مقروء' : 'Read'}</SelectItem>
+                      </SelectContent>
+                   </Select>
+                </div>
+
+                {isControlCenter && (
+                   <div className="space-y-1.5">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</Label>
+                      <Select value={deptFilter} onValueChange={setDeptFilter}>
+                         <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                         <SelectContent className="font-bold">
+                            <SelectItem value="all">{t('all')}</SelectItem>
+                            {allRealDepts.map(d => (
+                              <SelectItem key={d.id} value={d.id}>{isRtl ? d.nameAr : d.nameEn}</SelectItem>
+                            ))}
+                         </SelectContent>
+                      </Select>
+                   </div>
+                )}
              </div>
-             {['all', 'STATUS', 'MESSAGE', 'TRANSFER', 'SECURITY', 'SUCCESS'].map((type) => (
-               <button 
-                 key={type} 
-                 onClick={() => setTypeFilter(type)} 
-                 className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", typeFilter === type ? "bg-primary/10 text-primary" : "text-foreground")}
-               >
-                 {type === 'all' ? t('all_types') : t(('notif_' + type.toLowerCase()) as any)}
-                 {typeFilter === type && <Check className="w-3.5 h-3.5" />}
-               </button>
-             ))}
           </PopoverContent>
         </Popover>
+
+        <Button 
+          variant="outline" 
+          onClick={handleExport}
+          className="h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0 hover:bg-muted"
+        >
+          <Download className="w-3.5 h-3.5 text-green-600" /> {t('export')}
+        </Button>
+
+        <Button variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground hover:text-destructive rounded-md transition-colors" onClick={handleResetFilters}>
+          <RotateCcw className="w-4 h-4" />
+        </Button>
       </div>
 
       {isPrivLoading || isPubLoading ? (
