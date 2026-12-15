@@ -67,7 +67,7 @@ const MOCK_AUDIT_LOGS = [
   { id: 'al7', actorName: 'حنين عبدالعزيز باوزير', action: 'تعديل سياسة الرد الآلي في قاعدة المعرفة', type: 'SETTINGS_CHANGE', target: 'محرك وصال الذكي', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 21600000)) },
   { id: 'al8', actorName: 'محمود حساني', action: 'استعراض بيانات عملية مالية حساسة', type: 'VIEW_SENSITIVE', target: 'مرجع البلاغ: WD-2026-0342', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) },
   { id: 'al9', actorName: 'آسيا سعيد بن عبيد', action: 'حذف سؤال شائع من واجهة العملاء', type: 'DELETE_ITEM', target: 'سؤال: كيفية تغيير كلمة المرور', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 90000000)) },
-  { id: 'al10', actorName: 'عبير محمد مقرم', action: 'تحديث مصفوفة الـ SLA لكافة البلاغات', type: 'SETTINGS_CHANGE', target: 'سياسة الاستجابة الزمنية', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 100000000)) },
+  { id: 'al10', actorName: 'عبير محمد مقرم', action: 'تعديل مصفوفة الـ SLA لكافة البلاغات', type: 'SETTINGS_CHANGE', target: 'سياسة الاستجابة الزمنية', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 100000000)) },
   { id: 'al11', actorName: 'ساره عوض بن جوبح', action: 'بث تعميم إداري لكافة الموظفين', type: 'SYSTEM_ACTION', target: 'بوابة الموظفين', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 129600000)) },
   { id: 'al12', actorName: 'فاطمة عمر بازياد', action: 'توثيق هوية عميل جديد (KYC)', type: 'UPDATE_USER_VERIFICATION', target: 'العميل: سالم بازياد', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 172800000)) },
   { id: 'al13', actorName: 'محمود حساني', action: 'إعادة تعيين كلمة مرور موظف إداري', type: 'CHANGE_PERMISSION', target: 'الموظف: صالح الجابري', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 259200000)) },
@@ -185,8 +185,8 @@ export default function AuditLog() {
   if (!mounted) return null;
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 pb-10" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-colors">
             <ShieldCheck className="w-6 h-6" />
@@ -200,7 +200,7 @@ export default function AuditLog() {
         </div>
       </div>
 
-      <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm transition-colors">
+      <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-xl border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           
           <div className="relative flex-1 min-w-[250px] group">
@@ -281,7 +281,7 @@ export default function AuditLog() {
         </div>
       </div>
 
-      <Card className="border-none shadow-sm overflow-hidden bg-card rounded-2xl border border-border/50 transition-colors flex flex-col min-h-0">
+      <Card className="flex-1 border-none shadow-sm overflow-hidden bg-card rounded-2xl border border-border/50 transition-colors flex flex-col min-h-0">
         <div className="flex-1 overflow-y-auto relative custom-scrollbar scroll-smooth">
           <table className="relative border-separate border-spacing-0 w-full text-sm">
             <thead className="sticky top-0 z-40 bg-muted">
@@ -348,7 +348,7 @@ export default function AuditLog() {
       </Card>
 
       {/* Security Protocol Info Strip */}
-      <div className="shrink-0 p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm">
+      <div className="shrink-0 p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
          <div className="p-2.5 bg-white rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
             <Zap className="w-5 h-5" />
          </div>
