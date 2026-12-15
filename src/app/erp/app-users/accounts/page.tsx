@@ -84,9 +84,75 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useFirestore, useCollection, useMemoFirebase, deleteDocumentNonBlocking, updateDocumentNonBlocking, useUser, logAuditAction } from '@/firebase';
-import { collection, query, where, doc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, doc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+
+/**
+ * بيانات عملاء تجريبية بملفات تعريفية مناسبة (Yemeni/Arabic context)
+ */
+const MOCK_CUSTOMERS = [
+  { 
+    id: 'c1', 
+    name: 'سالم أحمد بازياد', 
+    phone: '967777000111', 
+    email: 's.bazyad@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-10-01')),
+    photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
+    deviceInfo: { platform: 'iPhone 15 Pro' },
+    location: 'المكلا، اليمن'
+  },
+  { 
+    id: 'c2', 
+    name: 'فاطمة عمر العمودي', 
+    phone: '967770222333', 
+    email: 'f.amoudi@bank.com', 
+    status: 'active', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-11-15')),
+    photoURL: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop',
+    deviceInfo: { platform: 'Android Samsung S24' },
+    location: 'عدن، اليمن'
+  },
+  { 
+    id: 'c3', 
+    name: 'خالد صالح اليافعي', 
+    phone: '967733444555', 
+    email: 'k.yafei@bank.com', 
+    status: 'active', 
+    verified: false, 
+    createdAt: Timestamp.fromDate(new Date('2026-01-20')),
+    photoURL: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop',
+    deviceInfo: { platform: 'Windows 11 Desktop' },
+    location: 'صنعاء، اليمن'
+  },
+  { 
+    id: 'c4', 
+    name: 'مريم سعيد باوزير', 
+    phone: '967711222888', 
+    email: 'm.wazir@bank.com', 
+    status: 'inactive', 
+    verified: true, 
+    createdAt: Timestamp.fromDate(new Date('2025-08-10')),
+    photoURL: 'https://images.unsplash.com/photo-1531123897727-8f129e16fd35?w=400&h=400&fit=crop',
+    deviceInfo: { platform: 'iOS iPad' },
+    location: 'سيئون، اليمن'
+  },
+  { 
+    id: 'c5', 
+    name: 'عمر المختار المحضار', 
+    phone: '967775666999', 
+    email: 'o.mahdar@bank.com', 
+    status: 'active', 
+    verified: false, 
+    createdAt: Timestamp.fromDate(new Date('2026-03-05')),
+    photoURL: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop',
+    deviceInfo: { platform: 'Android Google Pixel' },
+    location: 'الشحر، حضرموت'
+  }
+];
 
 type ConfirmAction = 'BAN' | 'ACTIVATE' | 'VERIFY' | 'UNVERIFY' | 'DELETE' | null;
 
@@ -96,7 +162,6 @@ export default function CustomerAccounts() {
   const firestore = useFirestore();
   const { toast } = useToast();
   
-  // Precision Permissions
   const canUpdate = hasPermission('customer_accounts', 'u');
   const canDelete = hasPermission('customer_accounts', 'd');
 
@@ -108,7 +173,6 @@ export default function CustomerAccounts() {
   const [viewUser, setViewUser] = useState<any>(null);
   const [isViewOpen, setIsViewOpen] = useState(false);
 
-  // Confirmation States
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [activeAction, setActiveAction] = useState<ConfirmAction>(null);
   const [targetUser, setTargetUser] = useState<any>(null);
@@ -121,7 +185,6 @@ export default function CustomerAccounts() {
     setMounted(true);
   }, []);
 
-  // جلب كافة المستخدمين بدور "عميل" - Guarded by userProfile
   const customersQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'users'), where('role', '==', 'CUSTOMER'));
@@ -129,9 +192,16 @@ export default function CustomerAccounts() {
 
   const { data: customers, isLoading } = useCollection(customersQuery);
 
-  const filteredUsers = useMemo(() => {
-    if (!customers) return [];
-    return customers.filter(u => {
+  const combinedUsers = useMemo(() => {
+    const firestoreUsers = customers || [];
+    // دمج البيانات الحقيقية مع البيانات التجريبية
+    const combined = [...firestoreUsers, ...MOCK_CUSTOMERS];
+    
+    // إزالة التكرار بناءً على الـ ID (إذا وجد)
+    const uniqueMap = new Map();
+    combined.forEach(u => uniqueMap.set(u.id, u));
+    
+    return Array.from(uniqueMap.values()).filter(u => {
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         u.name?.toLowerCase().includes(searchLower) || 
@@ -153,7 +223,6 @@ export default function CustomerAccounts() {
   }, [customers, search, statusFilter, dateFrom, dateTo]);
 
   const openConfirm = (user: any, action: ConfirmAction) => {
-    // Permission Guard for UI actions
     if ((action === 'BAN' || action === 'ACTIVATE' || action === 'VERIFY' || action === 'UNVERIFY') && !canUpdate) {
       toast({ variant: "destructive", title: isRtl ? "صلاحيات محدودة" : "Permission Denied" });
       return;
@@ -227,12 +296,12 @@ export default function CustomerAccounts() {
   };
 
   const handleExport = () => {
-    if (filteredUsers.length === 0 || !user || !userProfile) return;
+    if (combinedUsers.length === 0 || !user || !userProfile) return;
     const headers = isRtl 
       ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
       : "Name,Phone,Email,Status,Verified,Joined\n";
     
-    const rows = filteredUsers.map(u => {
+    const rows = combinedUsers.map(u => {
       const dateStr = u.createdAt ? format(u.createdAt.toDate(), 'yyyy-MM-dd') : '---';
       return `"${u.name}","${u.phone}","${u.email}",${u.status === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'موقف' : 'Inactive')},${u.verified ? (isRtl ? 'موثق' : 'Verified') : (isRtl ? 'غير موثق' : 'Unverified')},${dateStr}`;
     }).join("\n");
@@ -356,7 +425,7 @@ export default function CustomerAccounts() {
               </tr>
             </thead>
             <tbody className="bg-card">
-              {filteredUsers.length > 0 ? filteredUsers.map((u) => (
+              {combinedUsers.length > 0 ? combinedUsers.map((u) => (
                 <tr key={u.id} className="hover:bg-primary/[0.02] transition-colors h-16 border-b-border/20 last:border-0">
                   <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-3">
@@ -472,7 +541,7 @@ export default function CustomerAccounts() {
                  <div className={cn("flex flex-col gap-2", isRtl ? "text-right" : "text-left")}>
                     <DialogTitle className="text-2xl font-black tracking-tight">{viewUser?.name}</DialogTitle>
                     <div className="flex items-center gap-2">
-                      <Badge className={cn("text-[10px] font-black border-none uppercase px-3 py-1 rounded-md shadow-sm", viewUser?.status === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
+                      <Badge className={cn("text-[10px] font-black border-none uppercase px-3 py-1 rounded-md shadow-sm", viewUser?.status === 'active' ? "bg-green-50 text-white" : "bg-destructive text-white")}>
                         {viewUser?.status === 'active' ? t('status_active') : t('status_inactive')}
                       </Badge>
                       <Badge variant="outline" className="border-white/20 text-white/80 font-black text-[10px] uppercase px-3 py-1 rounded-md">

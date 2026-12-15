@@ -224,7 +224,7 @@ export default function NotificationManagement() {
         </Card>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* 2. Broadcast to Staff (The Requested Change) */}
+          {/* 2. Broadcast to Staff */}
           <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 relative overflow-hidden flex flex-col">
             {!canBroadcast && (
               <div className="absolute inset-0 bg-background/60 backdrop-blur-[1px] z-20 flex items-center justify-center flex-col gap-2">
