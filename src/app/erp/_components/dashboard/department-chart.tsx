@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,18 +16,18 @@ export function DepartmentChart() {
   const { t, lang } = useERP();
 
   const chartData = [
-    { name: t('accounts'), count: 45 },
-    { name: t('app'), count: 52 },
-    { name: t('transfers'), count: 38 },
-    { name: t('cards'), count: 65 },
-    { name: t('financing'), count: 24 },
-    { name: t('security'), count: 12 },
+    { name: 'خدمة العملاء', count: 85 },
+    { name: 'البطائق', count: 42 },
+    { name: 'تطبيق البنك', count: 68 },
+    { name: 'الحوالات', count: 35 },
+    { name: 'بن دول باي', count: 54 },
+    { name: 'الأمن والخصوصية', count: 18 },
   ];
 
   return (
-    <Card className="border-none shadow-sm bg-card rounded-md h-full">
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-black uppercase tracking-tight">{t('dept_load')}</CardTitle>
+    <Card className="border-none shadow-sm bg-card rounded-md h-full border border-border/50">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 border-b bg-muted/10 mb-4">
+        <CardTitle className="text-xs font-black uppercase tracking-widest">{t('dept_load')}</CardTitle>
         <span className="text-[10px] text-muted-foreground font-bold">{t('active_now')}</span>
       </CardHeader>
       <CardContent className="pt-2">
@@ -42,20 +41,20 @@ export function DepartmentChart() {
                 type="category" 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{fontSize: 10, fontWeight: 700, fill: 'currentColor'}} 
-                width={80}
+                tick={{fontSize: 10, fontWeight: 800, fill: 'currentColor'}} 
+                width={100}
                 orientation={lang === 'ar' ? 'right' : 'left'}
               />
               <Tooltip 
                 contentStyle={{
-                  borderRadius: '8px', 
+                  borderRadius: '12px', 
                   border: 'none', 
-                  boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
+                  boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
                   fontSize: '11px',
                   fontWeight: 'bold',
                   backgroundColor: 'hsl(var(--card))'
                 }} 
-                cursor={{fill: 'hsl(var(--muted)/0.3)'}}
+                cursor={{fill: 'hsl(var(--primary)/0.05)'}}
               />
               <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={20} />
             </BarChart>

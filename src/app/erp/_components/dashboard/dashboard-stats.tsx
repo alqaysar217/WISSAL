@@ -1,6 +1,5 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
   AlertCircle, 
@@ -15,21 +14,12 @@ import { cn } from '@/lib/utils';
 
 export function DashboardStats() {
   const { t } = useERP();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 h-24 animate-pulse bg-muted/20 rounded-md" />
-  );
 
   const stats = [
-    { title: t('unassigned_complaints'), value: '12', icon: Plus, color: 'text-purple-600', bg: 'bg-purple-500/10', trend: 'High', up: true },
-    { title: t('processing_now'), value: '38', icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10', trend: '+5%', up: true },
-    { title: t('sla_exceeded'), value: '5', icon: AlertCircle, color: 'text-destructive', bg: 'bg-destructive/10', trend: '-2', up: false },
-    { title: t('first_contact_resolution'), value: '84%', icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-500/10', trend: '+12%', up: true },
+    { title: t('unassigned_complaints'), value: '24', icon: Plus, color: 'text-purple-600', bg: 'bg-purple-500/10', trend: 'High', up: true },
+    { title: t('processing_now'), value: '142', icon: Clock, color: 'text-blue-600', bg: 'bg-blue-500/10', trend: '+8%', up: true },
+    { title: t('sla_exceeded'), value: '9', icon: AlertCircle, color: 'text-destructive', bg: 'bg-destructive/10', trend: '-12%', up: false },
+    { title: t('first_contact_resolution'), value: '91%', icon: CheckCircle2, color: 'text-green-600', bg: 'bg-green-500/10', trend: '+4%', up: true },
   ];
 
   return (
