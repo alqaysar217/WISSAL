@@ -94,7 +94,9 @@ export default function UsersManagement() {
     if (!staff) return [];
     
     let base = staff.filter(u => {
-      if (u.isDeveloper) return false;
+      // حجب حساب المطور (محمود) وأي حساب يحمل صفة مطور من القائمة
+      const developerEmails = ['pr.mahmoud.20@gmail.com'];
+      if (u.isDeveloper || developerEmails.includes(u.email)) return false;
 
       const searchLower = search.toLowerCase();
       const matchesSearch = 
@@ -247,7 +249,7 @@ export default function UsersManagement() {
           </Button>
         </div>
 
-        <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3">
+        <div className="bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm flex flex-wrap items-center gap-3 transition-colors">
           <div className="relative flex-1 min-w-[250px] group">
             <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} className={cn("h-10 bg-background border-border/50 rounded-md text-sm font-bold", isRtl ? "pr-10" : "pl-10")} placeholder={t('search_placeholder')} />
