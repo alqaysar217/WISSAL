@@ -16,7 +16,8 @@ import {
   Camera, 
   User,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  MessageSquare
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useCustomer } from '@/context/customer-context';
@@ -73,20 +74,15 @@ export default function NewComplaint() {
     setAttachments(prev => prev.filter(a => a.id !== aid));
   };
 
-  /**
-   * جلب السياق المعرفي الكامل (سياسات + أسئلة شائعة) لإرساله للمحرك
-   */
   const getFullBankContext = async () => {
     if (!firestore) return "";
     let context = "";
     try {
-      // 1. جلب نصوص السياسات الأساسية
       const knowledgeSnap = await getDoc(doc(firestore, 'settings', 'knowledge'));
       if (knowledgeSnap.exists() && knowledgeSnap.data().sourceText) {
         context += `[سياسات وقواعد البنك المعتمدة]:\n${knowledgeSnap.data().sourceText}\n\n`;
       }
       
-      // 2. جلب الأسئلة الشائعة النشطة
       const faqSnap = await getDocs(query(collection(firestore, 'faqs'), where('status', '==', 'active')));
       if (!faqSnap.empty) {
         context += `[الأسئلة الشائعة وإجاباتها النموذجية]:\n`;
@@ -101,12 +97,49 @@ export default function NewComplaint() {
     return context;
   };
 
+  /**
+   * وظيفة التحقق من تكرار البلاغ لنفس العميل
+   */
+  const checkDuplicateComplaint = async () => {
+    if (!firestore || !user) return null;
+    
+    const activeStatuses = ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW'];
+    const q = query(
+      collection(firestore, 'complaints'),
+      where('customerId', '==', user.uid),
+      where('status', 'in', activeStatuses)
+    );
+    
+    const snap = await getDocs(q);
+    const normalizedNewDesc = description.trim().toLowerCase();
+    
+    return snap.docs.find(d => {
+      const existingDesc = (d.data().description || '').trim().toLowerCase();
+      return existingDesc === normalizedNewDesc;
+    });
+  };
+
   const handleSubmit = async () => {
     if (!description.trim() || isSubmitting || !user || !firestore) return;
 
     setIsSubmitting(true);
     
     try {
+      // 1. التحقق من التكرار قبل أي إجراء آخر
+      const duplicate = await checkDuplicateComplaint();
+      if (duplicate) {
+        const dupData = duplicate.data();
+        toast({
+          variant: "destructive",
+          title: isRtl ? "بلاغ مكرر" : "Duplicate Ticket",
+          description: isRtl 
+            ? `لديك بلاغ سابق بنفس المحتوى وقيد المعالجة حالياً برقم: ${dupData.referenceNumber}` 
+            : `You have an active ticket with the same content: ${dupData.referenceNumber}`,
+        });
+        setIsSubmitting(false);
+        return;
+      }
+
       const base64Attachments = attachments.map(a => a.base64);
       const tempRef = `T-${Math.floor(100000 + Math.random() * 900000)}`;
       setDisplayRef(tempRef);
@@ -136,7 +169,6 @@ export default function NewComplaint() {
         updatedAt: serverTimestamp(),
       };
 
-      // 1. تسجيل الحدث الأول (التأسيس) باسم العميل الصريح
       await addDoc(collection(firestore, 'complaints', cid, 'events'), {
         type: 'CREATE',
         actorId: user.uid,
@@ -147,10 +179,8 @@ export default function NewComplaint() {
         createdAt: serverTimestamp(),
       });
 
-      // 2. رفع البلاغ الرئيسي
       setDocumentNonBlocking(newDocRef, complaintData, { merge: true });
 
-      // 3. إشعار الموظفين (عام للقسم)
       sendNotification(firestore, {
         targetDepartment: 'customer_service',
         recipientType: 'STAFF',
@@ -164,7 +194,6 @@ export default function NewComplaint() {
         actorId: user.uid
       });
 
-      // 4. استدعاء المحرك الذكي في وضع الفرز (TRIAGE)
       const context = await getFullBankContext();
       const aiResponse = await bankingInquiry({
         message: description.trim(),
@@ -173,7 +202,6 @@ export default function NewComplaint() {
       });
 
       if (aiResponse && aiResponse.response) {
-        // تسجيل رد الذكاء الاصطناعي في المراسلات
         await addDoc(collection(firestore, 'complaints', cid, 'messages'), {
           channel: 'CUSTOMER',
           actorId: 'wissal-ai',
@@ -183,7 +211,6 @@ export default function NewComplaint() {
           createdAt: serverTimestamp(),
         });
 
-        // تنبيه العميل بوجود رد فوري مفيد
         sendNotification(firestore, {
           userId: user.uid,
           recipientType: 'CUSTOMER',
