@@ -67,26 +67,6 @@ import { collection, query, where, orderBy, Timestamp } from 'firebase/firestore
 import { format, formatDistance } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 
-/**
- * بيانات تجريبية مؤقتة بأسماء الموظفات المطلوبة (8 موظفات لخدمة العملاء)
- */
-const MOCK_SESSIONS = [
-  { id: 'm1', staffName: 'عبير محمد مقرم', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، حضرموت', ip: '192.168.1.15', browser: 'Chrome' },
-  { id: 'm6', staffName: 'ساره عوض بن جوبح', role: 'ADMIN', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، فوة', ip: '192.168.1.200', browser: 'Chrome' },
-  { id: 'm7', staffName: 'مريم سعيد العمودي', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 1800000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'macOS Sonoma' }, location: 'المكلا، حي أكتوبر', ip: '192.168.1.45', browser: 'Safari' },
-  { id: 'm8', staffName: 'هدى محمد الحداد', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'Windows 10' }, location: 'المكلا، باجعمان', ip: '192.168.0.12', browser: 'Edge' },
-  { id: 'm9', staffName: 'زينب عمر الحداد', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'iPhone 15 Pro' }, location: 'تريم، حضرموت', ip: '10.0.5.1', browser: 'Safari Mobile' },
-  { id: 'm10', staffName: 'شيخة عبدالله بن دول', role: 'MANAGER', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 21600000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، فوه المتضررين', ip: '192.168.1.100', browser: 'Chrome' },
-  { id: 'm11', staffName: 'أمل سالم باقطيان', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'Android 14' }, location: 'الشحر، حضرموت', ip: '45.12.88.2', browser: 'Chrome Mobile' },
-  { id: 'm12', staffName: 'منى العمودي', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'سيئون، اليمن', ip: '172.16.20.5', browser: 'Firefox' },
-  
-  // أقسام أخرى للتنوع
-  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'bank-cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
-  { id: 'm3', staffName: 'فاطمة عمر بازياد', role: 'EMPLOYEE', staffDept: 'banking-app', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Linux Ubuntu' }, location: 'المكلا، اليمن', ip: '172.16.0.5', browser: 'Firefox' },
-  { id: 'm4', staffName: 'فاطمة عصام باطويل', role: 'MANAGER', staffDept: 'transfers', loginTime: Timestamp.fromDate(new Date(Date.now() - 18000000)), logoutTime: null, status: 'active', accountStatus: 'inactive', deviceInfo: { platform: 'Windows 10' }, location: 'عدن، كريتر', ip: '192.168.1.88', browser: 'Edge' },
-  { id: 'm5', staffName: 'حنين عبدالعزيز باوزير', role: 'EMPLOYEE', staffDept: 'bindowal-pay', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'Android 14' }, location: 'المكلا، الشحر', ip: '45.12.88.2', browser: 'Chrome Mobile' },
-];
-
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   const osLower = os?.toLowerCase() || '';
   if (osLower.includes('android')) return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
@@ -123,7 +103,7 @@ export default function StaffSessions() {
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
   const filteredSessions = useMemo(() => {
-    let combined = [...(rawSessions || []), ...MOCK_SESSIONS];
+    let combined = [...(rawSessions || [])];
     
     const userRole = userProfile?.role;
     const userDeptId = normalizeDept(userProfile?.department || '');
