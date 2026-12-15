@@ -20,11 +20,8 @@ import {
   Search,
   Filter,
   Check,
-  Zap,
   ArrowRightLeft,
-  Lock,
   Layers,
-  User as UserIcon,
   Calendar,
   Download,
   RotateCcw
@@ -32,7 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, writeBatch, where, and, orderBy, Timestamp } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch, where, orderBy } from 'firebase/firestore';
 import { format, formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -51,147 +48,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-/**
- * بيانات تنبيهات تجريبية مكثفة (Mock Data)
- * تركز على طاقم الموظفات والعملاء العرب مع تنوع الحالات التشغيلية
- */
-const MOCK_NOTIFICATIONS = [
-  { 
-    id: 'mn1', 
-    type: 'TRANSFER', 
-    titleAr: 'بلاغ محوّل جديد للقسم', 
-    titleEn: 'New Transferred Ticket', 
-    bodyAr: 'قامت الموظفة ساره بن جوبح بتحويل البلاغ رقم WD-2026-0512 لقسمكم للمراجعة الفنية.', 
-    bodyEn: 'Sarah transferred ticket WD-2026-0512 to your dept.', 
-    complaintId: 'c1', 
-    targetDepartment: 'cards',
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 120000)) 
-  },
-  { 
-    id: 'mn2', 
-    type: 'MESSAGE', 
-    titleAr: 'رد جديد من العميل: سعيد بن دول', 
-    titleEn: 'New Customer Reply', 
-    bodyAr: 'قام العميل بإرسال استفسار إضافي حول حالة الحوالة الدولية المعلقة.', 
-    bodyEn: 'Customer sent an additional inquiry regarding the pending intl transfer.', 
-    complaintId: 'c2', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 600000)) 
-  },
-  { 
-    id: 'mn3', 
-    type: 'SECURITY', 
-    titleAr: 'تنبيه تجاوز مهلة (SLA) حرج', 
-    titleEn: 'Critical SLA Breach Alert', 
-    bodyAr: 'تنبيه: البلاغ رقم WD-2026-0488 (اعتراض مالي) تجاوز المهلة المحددة للحل.', 
-    bodyEn: 'Alert: Ticket WD-2026-0488 (Financial Dispute) exceeded deadline.', 
-    complaintId: 'c3', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 1800000)) 
-  },
-  { 
-    id: 'mn4', 
-    type: 'STATUS', 
-    titleAr: 'تم استلام المهمة من زميلة', 
-    titleEn: 'Task Ownership Taken', 
-    bodyAr: 'قامت الزميلة عبير مقرم باستلام البلاغ الذي قمتِ بتحويله للقسم مسبقاً.', 
-    bodyEn: 'Abeer took ownership of the ticket you transferred earlier.', 
-    complaintId: 'c4', 
-    isRead: true, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 7200000)) 
-  },
-  { 
-    id: 'mn5', 
-    type: 'SUCCESS', 
-    titleAr: 'اعتماد حل البلاغ نهائياً', 
-    titleEn: 'Resolution Approved', 
-    bodyAr: 'قامت مديرة القسم آسيا بن عبيد باعتماد الحل المقترح وإغلاق ملف البلاغ.', 
-    bodyEn: 'Manager Asia approved the proposed resolution and closed the ticket.', 
-    complaintId: 'c5', 
-    isRead: true, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) 
-  },
-  { 
-    id: 'mn6', 
-    type: 'MESSAGE', 
-    titleAr: 'ملاحظة داخلية من: حنين باوزير', 
-    titleEn: 'Internal Note from Haneen', 
-    bodyAr: 'تم فحص العملية تقنياً، يرجى إخطار العميل بضرورة مراجعة الفرع الرئيسي.', 
-    bodyEn: 'Technical check complete, please notify customer to visit HQ.', 
-    complaintId: 'c6', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) 
-  },
-  { 
-    id: 'mn7', 
-    type: 'TRANSFER', 
-    titleAr: 'إعادة بلاغ للمراجعة (عكسي)', 
-    titleEn: 'Ticket Returned for Review', 
-    bodyAr: 'قامت الموظفة فاطمة باطويل بإعادة البلاغ لخدمة العملاء لعدم اكتمال المرفقات.', 
-    bodyEn: 'Fatima E returned the ticket to CS due to incomplete attachments.', 
-    complaintId: 'c7', 
-    targetDepartment: 'customer_service',
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 15000000)) 
-  },
-  { 
-    id: 'mn8', 
-    type: 'STATUS', 
-    titleAr: 'تعميم إداري: تحديث أوقات الوردية', 
-    titleEn: 'Admin: Shift Time Update', 
-    bodyAr: 'يرجى العلم بأنه تم تعديل أوقات الوردية المسائية لتبدأ من الساعة 4 عصراً.', 
-    bodyEn: 'Please note the evening shift now starts at 4 PM.', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 25000000)) 
-  },
-  { 
-    id: 'mn9', 
-    type: 'MESSAGE', 
-    titleAr: 'رد جديد من العميل: آمنة باقطيان', 
-    titleEn: 'New Customer Reply', 
-    bodyAr: 'أرفقت العميلة صورة إيصال السداد الجديد في محادثة البلاغ.', 
-    bodyEn: 'Customer attached a new payment receipt in the chat.', 
-    complaintId: 'c8', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 420000)) 
-  },
-  { 
-    id: 'mn10', 
-    type: 'STATUS', 
-    titleAr: 'تأسيس بلاغ يدوي جديد', 
-    titleEn: 'New Manual Ticket Raised', 
-    bodyAr: 'قامت الموظفة فاطمة بازياد برفع بلاغ يدوي للعميل خالد اليافعي.', 
-    bodyEn: 'Fatima O raised a manual ticket for Khalid Al-Yafei.', 
-    complaintId: 'c9', 
-    isRead: true, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) 
-  },
-  { 
-    id: 'mn11', 
-    type: 'SECURITY', 
-    titleAr: 'تنبيه أمني: رصد نشاط مشبوه', 
-    titleEn: 'Security Alert: Suspicious Activity', 
-    bodyAr: 'تم رصد محاولات دخول متكررة فاشلة لحساب الموظفة في مدينة سيئون.', 
-    bodyEn: 'Repeated failed login attempts detected for staff account in Seiyun.', 
-    isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 90000)) 
-  },
-  { 
-    id: 'mn12', 
-    type: 'SUCCESS', 
-    titleAr: 'تم استلام رد العميل بنجاح', 
-    titleEn: 'Customer Reply Received', 
-    bodyAr: 'أكد العميل أحمد المشجري استلامه للمبلغ المسترد وإغلاق الشكوى.', 
-    bodyEn: 'Customer Ahmed confirmed receipt of refund and ticket closure.', 
-    complaintId: 'c10', 
-    isRead: true, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 172800000)) 
-  }
-];
-
 export default function StaffNotificationsPage() {
-  const { t, lang, userProfile, isControlCenter, userDept, allRealDepts, getDeptName, normalizeDept } = useERP();
+  const { t, lang, userProfile, isControlCenter, userDept, allRealDepts, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const router = useRouter();
@@ -228,8 +86,8 @@ export default function StaffNotificationsPage() {
   const { data: publicNotifs, isLoading: isPubLoading } = useCollection(publicNotifQuery);
 
   const notifications = useMemo(() => {
-    // دمج البيانات الحقيقية مع البيانات التجريبية المتنوعة
-    const combined = [...(privateNotifs || []), ...(publicNotifs || []), ...MOCK_NOTIFICATIONS];
+    // دمج البيانات الحقيقية من Firestore فقط بعد إزالة البيانات المؤقتة
+    const combined = [...(privateNotifs || []), ...(publicNotifs || [])];
     
     return combined
       .filter(n => {
@@ -237,8 +95,8 @@ export default function StaffNotificationsPage() {
         if (n.actorId === user?.uid) return false;
         
         const matchesSearch = searchQuery.trim() === '' || 
-          (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
+          (isRtl ? n.titleAr : n.titleEn || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (isRtl ? n.bodyAr : n.bodyEn || '').toLowerCase().includes(searchQuery.toLowerCase());
           
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         
@@ -268,12 +126,6 @@ export default function StaffNotificationsPage() {
   const handleMarkAsRead = async (notif: any) => {
     if (!firestore) return;
     
-    // إذا كان إشعاراً تجريبياً، فقط ننتقل للبلاغ (إذا وجد)
-    if (notif.id.startsWith('mn')) {
-        if (notif.complaintId) router.push(`/erp/complaints/${notif.complaintId}`);
-        return;
-    }
-
     if (!notif.isRead) {
         const colName = notif.userId ? 'privateNotifications' : 'publicNotifications';
         updateDoc(doc(firestore, colName, notif.id), { isRead: true }).catch(() => {});
@@ -286,8 +138,7 @@ export default function StaffNotificationsPage() {
     if (!firestore || !notifications) return;
     const batch = writeBatch(firestore);
     notifications.forEach(n => {
-      // تجاهل البيانات التجريبية في عملية التحديث لـ Firestore
-      if (!n.isRead && !n.id.startsWith('mn')) {
+      if (!n.isRead) {
         const colName = n.userId ? 'privateNotifications' : 'publicNotifications';
         batch.update(doc(firestore, colName, n.id), { isRead: true });
       }
@@ -313,7 +164,7 @@ export default function StaffNotificationsPage() {
     const rows = notifications.map(n => {
       const dateStr = n.createdAt ? format(n.createdAt.toDate(), 'yyyy-MM-dd HH:mm') : '---';
       const statusStr = n.isRead ? (isRtl ? 'مقروء' : 'Read') : (isRtl ? 'غير مقروء' : 'Unread');
-      return `"${isRtl ? n.titleAr : n.titleEn}","${dateStr}","${statusStr}","${(isRtl ? n.bodyAr : n.bodyEn).replace(/"/g, '""')}"`;
+      return `"${isRtl ? n.titleAr : n.titleEn}","${dateStr}","${statusStr}","${(isRtl ? n.bodyAr : n.bodyEn || '').replace(/"/g, '""')}"`;
     }).join("\n");
 
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
@@ -351,7 +202,6 @@ export default function StaffNotificationsPage() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-6 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* الجزء العلوي الثابت */}
       <div className="shrink-0 space-y-6">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-4">
@@ -464,7 +314,6 @@ export default function StaffNotificationsPage() {
         </div>
       </div>
 
-      {/* منطقة القائمة القابلة للتمرير */}
       <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 pb-20">
         {isPrivLoading || isPubLoading ? (
           <div className="flex flex-col items-center justify-center py-32 gap-3 opacity-50">
