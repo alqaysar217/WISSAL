@@ -54,32 +54,6 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { collection, query, orderBy, where, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 
-/**
- * بيانات سجل الرقابة التجريبية (20 عملية متنوعة وشاملة)
- */
-const MOCK_AUDIT_LOGS = [
-  { id: 'al1', actorName: 'محمود حساني', action: 'تسجيل دخول ناجح للنظام الإداري', type: 'LOGIN', target: 'بصمة جهاز: Windows 11 | المكلا', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) },
-  { id: 'al2', actorName: 'عبير محمد مقرم', action: 'تصدير قائمة حسابات العملاء إلى ملف CSV', type: 'EXPORT_DATA', target: 'وحدة استخراج التقارير', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 1200000)) },
-  { id: 'al3', actorName: 'آسيا سعيد بن عبيد', action: 'تغيير إعدادات الخصوصية في مصفوفة الصلاحيات', type: 'CHANGE_PERMISSION', target: 'الموظفة: فاطمة بازياد', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) },
-  { id: 'al4', actorName: 'نظام وصال الآلي', action: 'تنفيذ عملية مسح تلقائي للجلسات المنتهية', type: 'SYSTEM_ACTION', target: 'خادم الجلسات النشطة', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 7200000)) },
-  { id: 'al5', actorName: 'ساره عوض بن جوبح', action: 'حظر حساب عميل للاشتباه في محاولة اختراق', type: 'UPDATE_USER_STATUS', target: 'العميل: خالد اليافعي', severity: 'critical', createdAt: Timestamp.fromDate(new Date(Date.now() - 14400000)) },
-  { id: 'al6', actorName: 'فاطمة عصام باطويل', action: 'إضافة قسم جديد في الهيكل التنظيمي', type: 'CREATE_DEPT', target: 'قسم التمويل العقاري', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 18000000)) },
-  { id: 'al7', actorName: 'حنين عبدالعزيز باوزير', action: 'تعديل سياسة الرد الآلي في قاعدة المعرفة', type: 'SETTINGS_CHANGE', target: 'محرك وصال الذكي', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 21600000)) },
-  { id: 'al8', actorName: 'محمود حساني', action: 'استعراض بيانات عملية مالية حساسة', type: 'VIEW_SENSITIVE', target: 'مرجع البلاغ: WD-2026-0342', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) },
-  { id: 'al9', actorName: 'آسيا سعيد بن عبيد', action: 'حذف سؤال شائع من واجهة العملاء', type: 'DELETE_ITEM', target: 'سؤال: كيفية تغيير كلمة المرور', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 90000000)) },
-  { id: 'al10', actorName: 'عبير محمد مقرم', action: 'تعديل مصفوفة الـ SLA لكافة البلاغات', type: 'SETTINGS_CHANGE', target: 'سياسة الاستجابة الزمنية', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 100000000)) },
-  { id: 'al11', actorName: 'ساره عوض بن جوبح', action: 'بث تعميم إداري لكافة الموظفين', type: 'SYSTEM_ACTION', target: 'بوابة الموظفين', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 129600000)) },
-  { id: 'al12', actorName: 'فاطمة عمر بازياد', action: 'توثيق هوية عميل جديد (KYC)', type: 'UPDATE_USER_VERIFICATION', target: 'العميل: سالم بازياد', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 172800000)) },
-  { id: 'al13', actorName: 'محمود حساني', action: 'إعادة تعيين كلمة مرور موظف إداري', type: 'CHANGE_PERMISSION', target: 'الموظف: صالح الجابري', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 259200000)) },
-  { id: 'al14', actorName: 'نظام وصال الآلي', action: 'تنبيه تجاوز مهلة SLA لبلاغ حرج', type: 'SYSTEM_ACTION', target: 'البلاغ: WD-2026-0412', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 345600000)) },
-  { id: 'al15', actorName: 'عبير محمد مقرم', action: 'تغيير لغة النظام الافتراضية للتقارير', type: 'SETTINGS_CHANGE', target: 'إعدادات الواجهة الإدارية', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 432000000)) },
-  { id: 'al16', actorName: 'آسيا سعيد بن عبيد', action: 'استعادة سجل محذوف من سلة المحذوفات', type: 'RESTORE_ITEM', target: 'قسم الدعم الفني المباشر', severity: 'medium', createdAt: Timestamp.fromDate(new Date(Date.now() - 518400000)) },
-  { id: 'al17', actorName: 'ساره عوض بن جوبح', action: 'إنشاء وردية عمل جديدة (رمضان)', type: 'CREATE_SHIFT', target: 'وردية التهجد الرمضانية', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 604800000)) },
-  { id: 'al18', actorName: 'حنين عبدالعزيز باوزير', action: 'تفريغ سلة المحذوفات (حذف نهائي)', type: 'DELETE_ITEM', target: 'كافة السجلات التي مضى عليها 30 يوماً', severity: 'critical', createdAt: Timestamp.fromDate(new Date(Date.now() - 691200000)) },
-  { id: 'al19', actorName: 'محمود حساني', action: 'إيقاف تفعيل محرك الذكاء الاصطناعي مؤقتاً', type: 'SETTINGS_CHANGE', target: 'بوابة وصال للعملاء', severity: 'high', createdAt: Timestamp.fromDate(new Date(Date.now() - 777600000)) },
-  { id: 'al20', actorName: 'نظام وصال الآلي', action: 'توليد التقرير الشهري للأداء المؤسسي', type: 'SYSTEM_ACTION', target: 'وحدة الإحصاءات العامة', severity: 'low', createdAt: Timestamp.fromDate(new Date(Date.now() - 2592000000)) },
-];
-
 const actionTypes = [
   'LOGIN', 
   'UPDATE_COMPLAINT', 
@@ -111,7 +85,7 @@ export default function AuditLog() {
     setMounted(true);
   }, []);
 
-  // جلب سجلات الرقابة من Firestore
+  // جلب سجلات الرقابة الحقيقية من Firestore
   const auditQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'auditLogs'), orderBy('createdAt', 'desc'));
@@ -122,8 +96,8 @@ export default function AuditLog() {
   const isRtl = lang === 'ar';
 
   const filteredLogs = useMemo(() => {
-    // دمج البيانات الحقيقية مع البيانات التجريبية الضخمة
-    const combined = [...(rawLogs || []), ...MOCK_AUDIT_LOGS];
+    // الاعتماد حصراً على البيانات الحقيقية من Firestore
+    const combined = rawLogs || [];
     
     return combined.filter(log => {
       const searchLower = search.toLowerCase();
@@ -176,7 +150,7 @@ export default function AuditLog() {
   const getSeverityColor = (severity: string) => {
     switch (severity) {
       case 'critical': return 'bg-destructive shadow-[0_0_8px_rgba(239,68,68,0.4)]';
-      case 'high': return 'bg-orange-500';
+      case 'high': return 'bg-orange-50';
       case 'medium': return 'bg-blue-500';
       default: return 'bg-slate-300';
     }
@@ -245,7 +219,7 @@ export default function AuditLog() {
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-64 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+            <PopoverContent className="w-[280px] p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
               <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1">
                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('action_type')}</span>
               </div>
