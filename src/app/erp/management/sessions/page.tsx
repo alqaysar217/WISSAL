@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -54,6 +53,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where, orderBy, Timestamp } from 'firebase/firestore';
@@ -65,13 +71,12 @@ import { ar, enUS } from 'date-fns/locale';
  * سيتم دمجها مع البيانات الحقيقية من Firestore
  */
 const MOCK_SESSIONS = [
-  { id: 'm1', staffName: 'عبير محمد مقرم', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، حضرموت', ip: '192.168.1.15', browser: 'Chrome' },
-  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
-  { id: 'm3', staffName: 'فاطمة عمر بازياد', role: 'EMPLOYEE', staffDept: 'banking-app', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Linux Ubuntu' }, location: 'المكلا، اليمن', ip: '172.16.0.5', browser: 'Firefox' },
-  { id: 'm4', staffName: 'فاطمة عصام باطويل', role: 'MANAGER', staffDept: 'transfers', loginTime: Timestamp.fromDate(new Date(Date.now() - 18000000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 10' }, location: 'عدن، كريتر', ip: '192.168.1.88', browser: 'Edge' },
-  { id: 'm5', staffName: 'حنين عبدالعزيز باوزير', role: 'EMPLOYEE', staffDept: 'bindowal-pay', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', deviceInfo: { platform: 'Android 14' }, location: 'المكلا، الشحر', ip: '45.12.88.2', browser: 'Chrome Mobile' },
-  { id: 'm6', staffName: 'ساره عوض بن جوبح', role: 'ADMIN', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، فوة', ip: '192.168.1.200', browser: 'Chrome' },
-  { id: 'm7', staffName: 'سالم بن علي', role: 'EMPLOYEE', staffDept: 'it', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000 * 5)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Linux Debian' }, location: 'عدن، المعلا', ip: '1.2.3.4', browser: 'Terminal' },
+  { id: 'm1', staffName: 'عبير محمد مقرم', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، حضرموت', ip: '192.168.1.15', browser: 'Chrome' },
+  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
+  { id: 'm3', staffName: 'فاطمة عمر بازياد', role: 'EMPLOYEE', staffDept: 'banking-app', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Linux Ubuntu' }, location: 'المكلا، اليمن', ip: '172.16.0.5', browser: 'Firefox' },
+  { id: 'm4', staffName: 'فاطمة عصام باطويل', role: 'MANAGER', staffDept: 'transfers', loginTime: Timestamp.fromDate(new Date(Date.now() - 18000000)), logoutTime: null, status: 'active', accountStatus: 'inactive', deviceInfo: { platform: 'Windows 10' }, location: 'عدن، كريتر', ip: '192.168.1.88', browser: 'Edge' },
+  { id: 'm5', staffName: 'حنين عبدالعزيز باوزير', role: 'EMPLOYEE', staffDept: 'bindowal-pay', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', accountStatus: 'active', deviceInfo: { platform: 'Android 14' }, location: 'المكلا، الشحر', ip: '45.12.88.2', browser: 'Chrome Mobile' },
+  { id: 'm6', staffName: 'ساره عوض بن جوبح', role: 'ADMIN', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), logoutTime: null, status: 'active', accountStatus: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، فوة', ip: '192.168.1.200', browser: 'Chrome' },
 ];
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
@@ -86,7 +91,6 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
 
 export default function StaffSessions() {
   const { t, lang, userProfile, getDeptName, isControlCenter, normalizeDept } = useERP();
-  const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   
@@ -95,6 +99,8 @@ export default function StaffSessions() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [osFilter, setOsFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all'); // Account Status: Active/Banned
+  const [deptFilter, setDeptFilter] = useState('all');
   
   const isRtl = lang === 'ar';
 
@@ -102,7 +108,6 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
-  // جلب جلسات الموظفين الحقيقية
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'loginSessions'), where('role', '!=', 'CUSTOMER'));
@@ -110,19 +115,15 @@ export default function StaffSessions() {
 
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
-  // دمج البيانات الحقيقية مع التجريبية وتطبيق فلترة الرتبة (مدير vs رئيس قسم)
   const filteredSessions = useMemo(() => {
-    // دمج البيانات
     let combined = [...(rawSessions || []), ...MOCK_SESSIONS];
     
-    // 1. فلترة الصلاحيات: إذا كان رئيس قسم، يرى فقط قسمه
     const userRole = userProfile?.role;
-    const userDept = normalizeDept(userProfile?.department || '');
+    const userDeptId = normalizeDept(userProfile?.department || '');
     
     if (userRole === 'MANAGER') {
-      combined = combined.filter(s => normalizeDept(s.staffDept || '') === userDept);
+      combined = combined.filter(s => normalizeDept(s.staffDept || '') === userDeptId);
     } 
-    // ملاحظة: الـ ADMIN والـ TOP_MANAGEMENT يرون الكل (isControlCenter)
 
     return combined
       .filter(s => {
@@ -132,26 +133,30 @@ export default function StaffSessions() {
           s.ip?.includes(search);
         
         const matchesOS = osFilter === 'all' || s.deviceInfo?.platform?.toLowerCase().includes(osFilter.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || (s.accountStatus || 'active') === statusFilter;
+        const matchesDept = deptFilter === 'all' || normalizeDept(s.staffDept) === normalizeDept(deptFilter);
         
         const sessionDate = s.loginTime?.toDate();
         const sessionDateStr = sessionDate ? format(sessionDate, 'yyyy-MM-dd') : '';
         const matchesFrom = !dateFrom || sessionDateStr >= dateFrom;
         const matchesTo = !dateTo || sessionDateStr <= dateTo;
 
-        return matchesSearch && matchesOS && matchesFrom && matchesTo;
+        return matchesSearch && matchesOS && matchesStatus && matchesDept && matchesFrom && matchesTo;
       })
       .sort((a, b) => {
         const dateA = a.loginTime?.toMillis() || 0;
         const dateB = b.loginTime?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawSessions, search, osFilter, dateFrom, dateTo, userProfile, normalizeDept]);
+  }, [rawSessions, search, osFilter, statusFilter, deptFilter, dateFrom, dateTo, userProfile, normalizeDept]);
 
   const handleReset = () => {
     setSearch('');
     setDateFrom('');
     setDateTo('');
     setOsFilter('all');
+    setStatusFilter('all');
+    setDeptFilter('all');
   };
 
   const handleExport = () => {
@@ -176,7 +181,7 @@ export default function StaffSessions() {
 
   const getDuration = (login: any, logout: any) => {
     if (!login) return '---';
-    if (!logout) return isRtl ? 'نشط حالياً' : 'Online Now';
+    if (!logout) return isRtl ? 'متصل الآن' : 'Online Now';
     
     try {
       return formatDistance(login.toDate(), logout.toDate(), { 
@@ -216,18 +221,6 @@ export default function StaffSessions() {
         </div>
       </div>
 
-      <div className="shrink-0 p-4 bg-primary/5 border border-primary/10 rounded-xl flex items-start gap-4 shadow-sm transition-colors">
-         <div className="p-2.5 bg-background rounded-lg shadow-sm text-primary shrink-0 border border-border/50">
-            <ShieldCheck className="w-5 h-5" />
-         </div>
-         <div className="space-y-1">
-            <p className="text-xs font-black uppercase tracking-tight">{t('session_protection')}</p>
-            <p className="text-[10px] text-muted-foreground leading-relaxed font-medium">
-              {t('session_protection_desc')}
-            </p>
-         </div>
-      </div>
-
       <div className="shrink-0 bg-card/80 backdrop-blur-md py-1.5 px-3 rounded-md border border-border shadow-sm transition-colors">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[250px] group">
@@ -248,7 +241,7 @@ export default function StaffSessions() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
@@ -268,18 +261,51 @@ export default function StaffSessions() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (osFilter !== 'all' || statusFilter !== 'all' || deptFilter !== 'all') && "bg-primary text-white border-primary")}>
                 <Filter className="w-3.5 h-3.5 text-primary" /> {t('tasefih')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
-               <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('operating_system')}</span></div>
-               {['all', 'Windows', 'macOS', 'Linux', 'Android', 'iOS'].map((os) => (
-                 <button key={os} onClick={() => setOsFilter(os)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", osFilter === os ? "bg-primary/5 text-primary" : "text-foreground")}>
-                   {os === 'all' ? t('all') : os}
-                   {osFilter === os && <Check className="w-3.5 h-3.5" />}
-                 </button>
-               ))}
+            <PopoverContent className="w-64 p-4 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+               <div className="space-y-4">
+                  <div className="space-y-1.5">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('operating_system')}</label>
+                     <Select value={osFilter} onValueChange={setOsFilter}>
+                        <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent className="font-bold">
+                           {['all', 'Windows', 'macOS', 'Linux', 'Android', 'iOS'].map(os => <SelectItem key={os} value={os}>{os === 'all' ? t('all') : os}</SelectItem>)}
+                        </SelectContent>
+                     </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('account_status')}</label>
+                     <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent className="font-bold">
+                           <SelectItem value="all">{t('all')}</SelectItem>
+                           <SelectItem value="active">{t('active')}</SelectItem>
+                           <SelectItem value="inactive">{t('status_inactive')}</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
+
+                  {isControlCenter && (
+                    <div className="space-y-1.5">
+                       <label className="text-[10px] font-black uppercase text-muted-foreground">{t('departments')}</label>
+                       <Select value={deptFilter} onValueChange={setDeptFilter}>
+                          <SelectTrigger className="h-9 font-bold text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent className="font-bold">
+                             <SelectItem value="all">{t('all')}</SelectItem>
+                             <SelectItem value="customer_service">{t('customer_service')}</SelectItem>
+                             <SelectItem value="cards">{t('cards')}</SelectItem>
+                             <SelectItem value="banking-app">{t('banking-app')}</SelectItem>
+                             <SelectItem value="transfers">{t('transfers')}</SelectItem>
+                             <SelectItem value="bindowal-pay">{t('bindowal-pay')}</SelectItem>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                  )}
+               </div>
             </PopoverContent>
           </Popover>
 
@@ -330,7 +356,12 @@ export default function StaffSessions() {
                         <AvatarFallback className="bg-primary/5 text-primary text-xs font-black">{s.staffName?.charAt(0)}</AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col">
-                        <span className="text-xs font-black">{s.staffName}</span>
+                        <div className="flex items-center gap-2">
+                           <span className="text-xs font-black">{s.staffName}</span>
+                           <Badge className={cn("text-[7px] px-1 h-3.5 border-none", (s.accountStatus || 'active') === 'active' ? "bg-green-500 text-white" : "bg-destructive text-white")}>
+                              {(s.accountStatus || 'active') === 'active' ? t('active') : t('status_inactive')}
+                           </Badge>
+                        </div>
                         <span className="text-[9px] text-muted-foreground font-bold uppercase tracking-tighter opacity-60">{t(s.role?.toLowerCase() as any)}</span>
                       </div>
                     </div>

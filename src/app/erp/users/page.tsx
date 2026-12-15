@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { 
   UserCheck, 
   Plus, 
@@ -16,7 +16,9 @@ import {
   Key,
   Calendar,
   Filter,
-  ChevronLeft
+  ChevronLeft,
+  Check,
+  Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -56,7 +58,7 @@ import {
 import { format } from 'date-fns';
 
 export default function UsersManagement() {
-  const { t, lang, getDeptName, userProfile } = useERP();
+  const { t, lang, getDeptName, userProfile, isControlCenter, userDept, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const auth = useAuth();
@@ -68,6 +70,7 @@ export default function UsersManagement() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [deptFilter, setDeptFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -87,7 +90,8 @@ export default function UsersManagement() {
 
   const filteredStaff = useMemo(() => {
     if (!staff) return [];
-    return staff.filter(u => {
+    
+    let base = staff.filter(u => {
       if (u.isDeveloper) return false;
 
       const searchLower = search.toLowerCase();
@@ -98,14 +102,22 @@ export default function UsersManagement() {
       
       const matchesStatus = statusFilter === 'all' || u.status === statusFilter;
       const matchesRole = roleFilter === 'all' || u.role?.toLowerCase() === roleFilter.toLowerCase();
+      const matchesDept = deptFilter === 'all' || normalizeDept(u.department) === normalizeDept(deptFilter);
       
       const itemDate = u.createdAt?.toDate();
       const matchesDateFrom = !dateFrom || (itemDate && itemDate >= new Date(dateFrom));
       const matchesDateTo = !dateTo || (itemDate && itemDate <= new Date(dateTo));
       
-      return matchesSearch && matchesStatus && matchesRole && matchesDateFrom && matchesDateTo;
+      return matchesSearch && matchesStatus && matchesRole && matchesDept && matchesDateFrom && matchesDateTo;
     });
-  }, [staff, search, statusFilter, roleFilter, dateFrom, dateTo]);
+
+    // لرئيس القسم: لا يظهر إلا موظفي قسمه فقط
+    if (userProfile?.role === 'MANAGER') {
+      base = base.filter(u => normalizeDept(u.department) === normalizeDept(userProfile.department));
+    }
+
+    return base;
+  }, [staff, search, statusFilter, roleFilter, deptFilter, dateFrom, dateTo, userProfile, normalizeDept]);
 
   const handleEdit = (user: any) => {
     setEditingUser(user);
@@ -179,11 +191,17 @@ export default function UsersManagement() {
     setSearch('');
     setStatusFilter('all');
     setRoleFilter('all');
+    setDeptFilter('all');
     setDateFrom('');
     setDateTo('');
   };
 
-  if (isLoading) return <div className="h-64 flex justify-center items-center opacity-40"><Loader2 className="animate-spin text-primary" /></div>;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted || isLoading) return <div className="h-64 flex justify-center items-center opacity-40"><Loader2 className="animate-spin text-primary" /></div>;
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -212,7 +230,7 @@ export default function UsersManagement() {
 
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0">
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (dateFrom || dateTo) && "bg-primary text-white border-primary")}>
                 <Calendar className="w-3.5 h-3.5 text-primary" /> {t('period')}
               </Button>
             </PopoverTrigger>
@@ -220,13 +238,72 @@ export default function UsersManagement() {
               <div className="space-y-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_from')}</label>
-                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                  <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-full h-9 px-3 rounded-md border border-border bg-background text-xs font-bold outline-none" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-black uppercase text-muted-foreground">{t('date_to')}</label>
-                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-2 rounded-md border border-border bg-background text-xs font-bold outline-none" />
+                  <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-full h-9 px-3 rounded-md border border-border bg-background text-xs font-bold outline-none" />
                 </div>
               </div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className={cn("h-10 px-3 gap-2 border-border font-bold text-xs bg-background hover:bg-muted transition-all rounded-md shadow-sm shrink-0", (statusFilter !== 'all' || roleFilter !== 'all' || deptFilter !== 'all') && "bg-primary text-white border-primary")}>
+                <Filter className="w-3.5 h-3.5 text-primary" /> {t('filters')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"} dir={isRtl ? 'rtl' : 'ltr'}>
+               <div className="p-4 space-y-4">
+                  <div className="space-y-1.5">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('status')}</label>
+                     <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="h-9 font-bold text-xs">
+                           <SelectValue placeholder={t('status')} />
+                        </SelectTrigger>
+                        <SelectContent className="font-bold">
+                           <SelectItem value="all">{t('all')}</SelectItem>
+                           <SelectItem value="active">{t('active')}</SelectItem>
+                           <SelectItem value="inactive">{t('status_inactive')}</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                     <label className="text-[10px] font-black uppercase text-muted-foreground">{t('roles')}</label>
+                     <Select value={roleFilter} onValueChange={setRoleFilter}>
+                        <SelectTrigger className="h-9 font-bold text-xs">
+                           <SelectValue placeholder={t('roles')} />
+                        </SelectTrigger>
+                        <SelectContent className="font-bold">
+                           <SelectItem value="all">{t('all')}</SelectItem>
+                           <SelectItem value="ADMIN">{t('admin')}</SelectItem>
+                           <SelectItem value="MANAGER">{t('manager')}</SelectItem>
+                           <SelectItem value="EMPLOYEE">{t('employee')}</SelectItem>
+                        </SelectContent>
+                     </Select>
+                  </div>
+
+                  {isControlCenter && (
+                    <div className="space-y-1.5">
+                       <label className="text-[10px] font-black uppercase text-muted-foreground">{t('departments')}</label>
+                       <Select value={deptFilter} onValueChange={setDeptFilter}>
+                          <SelectTrigger className="h-9 font-bold text-xs">
+                             <SelectValue placeholder={t('departments')} />
+                          </SelectTrigger>
+                          <SelectContent className="font-bold">
+                             <SelectItem value="all">{t('all')}</SelectItem>
+                             <SelectItem value="customer_service">{t('customer_service')}</SelectItem>
+                             <SelectItem value="cards">{t('cards')}</SelectItem>
+                             <SelectItem value="banking-app">{t('banking-app')}</SelectItem>
+                             <SelectItem value="transfers">{t('transfers')}</SelectItem>
+                             <SelectItem value="bindowal-pay">{t('bindowal-pay')}</SelectItem>
+                          </SelectContent>
+                       </Select>
+                    </div>
+                  )}
+               </div>
             </PopoverContent>
           </Popover>
 
@@ -267,13 +344,13 @@ export default function UsersManagement() {
                   <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-1.5">
                       <div className={cn("w-1.5 h-1.5 rounded-full", user.status !== 'inactive' ? "bg-green-500 animate-pulse" : "bg-slate-300")} />
-                      <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_closed')}</span>
+                      <span className="text-[10px] font-black">{user.status !== 'inactive' ? t('active') : t('status_inactive')}</span>
                     </div>
                   </td>
                   <td className="px-4 text-center border-b border-border/30">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8 rounded-md"><MoreVertical className="w-4 h-4 text-muted-foreground" /></Button></DropdownMenuTrigger>
-                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5">
+                      <DropdownMenuContent align={isRtl ? "start" : "end"} className="w-64 font-bold border-primary/5 shadow-2xl rounded-xl p-1.5 bg-card">
                          <DropdownMenuItem onClick={() => handleEdit(user)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5"><Edit className="w-4 h-4 text-blue-500" /> {t('edit')}</DropdownMenuItem>
                          <DropdownMenuItem onClick={() => handleResetPassword(user.email)} className="gap-2 text-xs py-3 rounded-lg hover:bg-primary/5"><Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}</DropdownMenuItem>
                          <div className="h-px bg-muted my-1" />
@@ -291,15 +368,15 @@ export default function UsersManagement() {
       <AddUserModal isOpen={isNewUserOpen} setIsOpen={setIsNewUserOpen} userToEdit={editingUser} />
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="max-w-[300px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
+        <AlertDialogContent className="max-w-[340px] rounded-xl border-none border-t-4 border-red-600 shadow-2xl p-6 flex flex-col items-center text-center bg-card animate-in fade-in zoom-in-95 duration-300" dir={isRtl ? 'rtl' : 'ltr'}>
           <div className="w-14 h-14 rounded-full bg-gradient-to-br from-red-600 to-red-950 flex items-center justify-center shadow-xl shadow-red-900/10 mb-4 animate-in zoom-in duration-500"><Trash2 className="w-6 h-6 text-white" /></div>
           <AlertDialogHeader className="space-y-1.5 mb-6 flex flex-col items-center">
-            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">{isRtl ? 'نقل لسلة المحذوفات؟' : 'Move to Trash?'}</AlertDialogTitle>
+            <AlertDialogTitle className="text-base font-black leading-tight text-foreground text-center">{t('delete_confirm_title')}</AlertDialogTitle>
             <AlertDialogDescription className="text-[11px] font-bold leading-relaxed text-muted-foreground/70 px-1 text-center">{isRtl ? 'سيتم تعطيل حساب الموظف ونقله للسلة. يمكنك استعادته خلال 30 يوماً.' : 'Staff account will be disabled and moved to trash. You can restore it within 30 days.'}</AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="w-full grid grid-cols-2 gap-3 mt-1">
-            <AlertDialogCancel className="h-10 rounded-md font-bold text-xs border-none bg-muted text-foreground transition-all">{t('cancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="h-10 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-md font-black text-xs shadow-lg transition-all active:scale-95">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل الآن' : 'Move Now')}</AlertDialogAction>
+          <div className="w-full flex flex-col gap-2 mt-1">
+            <Button onClick={handleDelete} disabled={isDeleting} className="h-11 bg-gradient-to-br from-red-600 to-red-950 text-white hover:opacity-90 rounded-xl font-black text-xs shadow-lg transition-all active:scale-95 border-none">{isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : (isRtl ? 'نقل للسلة الآن' : 'Move Now')}</Button>
+            <Button variant="ghost" onClick={() => setIsDeleteDialogOpen(false)} className="h-10 rounded-xl font-bold text-xs hover:bg-muted text-muted-foreground">{t('cancel')}</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
