@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -52,8 +53,34 @@ import {
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, doc, deleteDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, orderBy, doc, deleteDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { format, differenceInDays } from 'date-fns';
+
+/**
+ * بيانات سلة المحذوفات التجريبية (20 عملية متنوعة)
+ */
+const MOCK_TRASH_ITEMS = [
+  { id: 't1', entityType: 'EMPLOYEE', originalPath: 'users/emp_001', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-15T03:24:00')), reason: 'نهاية عقد العمل', originalData: { name: 'عمر المختار' } },
+  { id: 't2', entityType: 'DEPARTMENT', originalPath: 'departments/finance-old', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-15T01:15:00')), reason: 'إعادة هيكلة إدارية', originalData: { nameAr: 'إدارة التمويل العقاري' } },
+  { id: 't3', entityType: 'FAQ', originalPath: 'faqs/faq_99', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-14T10:30:00')), reason: 'معلومات قديمة غير محدثة', originalData: { question: 'ما هي فروع البنك في حضرموت؟' } },
+  { id: 't4', entityType: 'SHIFT', originalPath: 'shifts/night_emergency', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-14T22:00:00')), reason: 'انتهاء فترة الطوارئ', originalData: { nameAr: 'وردية طوارئ العيد' } },
+  { id: 't5', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_101', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-13T15:45:00')), reason: 'طلب إجازة طارئة', originalData: { staffName: 'حنين باوزير' } },
+  { id: 't6', entityType: 'COMPLAINT', originalPath: 'complaints/comp_555', deletedByName: 'فاطمة بازياد', deletedAt: Timestamp.fromDate(new Date('2026-12-12T09:00:00')), reason: 'بلاغ مكرر من العميل', originalData: { referenceNumber: 'WD-2025-0012' } },
+  { id: 't7', entityType: 'EMPLOYEE', originalPath: 'users/emp_008', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-11T16:20:00')), reason: 'استقالة اختيارية', originalData: { name: 'خالد صالح' } },
+  { id: 't8', entityType: 'DEPARTMENT', originalPath: 'departments/support-legacy', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-10T11:00:00')), reason: 'دمج مع خدمة العملاء', originalData: { nameAr: 'قسم الدعم الفني المباشر' } },
+  { id: 't9', entityType: 'FAQ', originalPath: 'faqs/faq_12', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-09T14:10:00')), reason: 'تغيير في سياسة البنك', originalData: { question: 'كيف يمكنني استعادة كلمة المرور؟' } },
+  { id: 't10', entityType: 'SHIFT', originalPath: 'shifts/morning_backup', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-08T08:00:00')), reason: 'عدم الحاجة لفريق احتياط', originalData: { nameAr: 'الوردية الصباحية الاحتياطية' } },
+  { id: 't11', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_90', deletedByName: 'فاطمة باطويل', deletedAt: Timestamp.fromDate(new Date('2026-12-07T12:00:00')), reason: 'تعديل الجدول الأسبوعي', originalData: { staffName: 'ليلى بن عثمان' } },
+  { id: 't12', entityType: 'COMPLAINT', originalPath: 'complaints/comp_888', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-06T13:30:00')), reason: 'حل المشكلة ودياً', originalData: { referenceNumber: 'WD-2026-0444' } },
+  { id: 't13', entityType: 'EMPLOYEE', originalPath: 'users/emp_112', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-05T15:00:00')), reason: 'نقل لإدارة أخرى خارج النظام', originalData: { name: 'أحمد علي المشجري' } },
+  { id: 't14', entityType: 'DEPARTMENT', originalPath: 'departments/it-archive', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-04T10:00:00')), reason: 'قسم تجريبي تم حذفه', originalData: { nameAr: 'مختبر التقنيات الناشئة' } },
+  { id: 't15', entityType: 'FAQ', originalPath: 'faqs/faq_44', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-03T16:45:00')), reason: 'سؤال غير شائع الاستخدام', originalData: { question: 'ما هو الحد الأدنى للإيداع بالدولار؟' } },
+  { id: 't16', entityType: 'SHIFT', originalPath: 'shifts/ramadan_late', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-02T19:00:00')), reason: 'انتهاء دوام رمضان', originalData: { nameAr: 'وردية التهجد الرمضانية' } },
+  { id: 't17', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_12', deletedByName: 'فاطمة باطويل', deletedAt: Timestamp.fromDate(new Date('2026-12-01T21:00:00')), reason: 'خطأ في إدخال الموظف', originalData: { staffName: 'سالم بازياد' } },
+  { id: 't18', entityType: 'COMPLAINT', originalPath: 'complaints/comp_001', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-11-30T11:20:00')), reason: 'طلب العميل إلغاء البلاغ', originalData: { referenceNumber: 'WD-2025-0999' } },
+  { id: 't19', entityType: 'EMPLOYEE', originalPath: 'users/emp_33', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-11-29T14:00:00')), reason: 'تقاعد مبكر', originalData: { name: 'صالح الجابري' } },
+  { id: 't20', entityType: 'FAQ', originalPath: 'faqs/faq_77', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-11-28T09:15:00')), reason: 'محتوى مكرر', originalData: { question: 'هل يوجد تطبيق للبنك على أجهزة هواوي؟' } }
+];
 
 type ConfirmActionType = 'RESTORE' | 'PURGE' | null;
 
@@ -90,15 +117,19 @@ export default function TrashBin() {
   const { data: trashItems, isLoading } = useCollection(trashQuery);
 
   const filteredItems = useMemo(() => {
-    if (!trashItems) return [];
-    return trashItems.filter(item => {
+    // دمج البيانات الحقيقية من Firestore مع البيانات التجريبية
+    const combined = [...(trashItems || []), ...MOCK_TRASH_ITEMS];
+
+    return combined.filter(item => {
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         item.originalPath?.toLowerCase().includes(searchLower) || 
         item.deletedByName?.toLowerCase().includes(searchLower) ||
         item.reason?.toLowerCase().includes(searchLower) ||
         (item.originalData?.name && item.originalData.name.toLowerCase().includes(searchLower)) ||
+        (item.originalData?.nameAr && item.originalData.nameAr.toLowerCase().includes(searchLower)) ||
         (item.originalData?.question && item.originalData.question.toLowerCase().includes(searchLower)) ||
+        (item.originalData?.staffName && item.originalData.staffName.toLowerCase().includes(searchLower)) ||
         (item.originalData?.referenceNumber && item.originalData.referenceNumber.toLowerCase().includes(searchLower));
       
       const matchesType = typeFilter === 'all' || item.entityType === typeFilter;
@@ -109,6 +140,10 @@ export default function TrashBin() {
       const matchesTo = !dateTo || itemDateStr <= dateTo;
 
       return matchesSearch && matchesType && matchesFrom && matchesTo;
+    }).sort((a, b) => {
+      const dateA = a.deletedAt?.toMillis() || 0;
+      const dateB = b.deletedAt?.toMillis() || 0;
+      return dateB - dateA;
     });
   }, [trashItems, search, typeFilter, dateFrom, dateTo]);
 
@@ -119,7 +154,7 @@ export default function TrashBin() {
       : "Content,Original Path,Type,Deleted By,Deleted At\n";
     
     const rows = filteredItems.map(item => {
-      const content = item.originalData?.name || item.originalData?.question || item.originalData?.referenceNumber || item.id;
+      const content = item.originalData?.name || item.originalData?.nameAr || item.originalData?.question || item.originalData?.referenceNumber || item.originalData?.staffName || item.id;
       const deletedAt = item.deletedAt ? format(item.deletedAt.toDate(), 'yyyy-MM-dd HH:mm') : '---';
       return `"${content}","${item.originalPath}","${item.entityType}","${item.deletedByName}","${deletedAt}"`;
     }).join("\n");
@@ -288,7 +323,7 @@ export default function TrashBin() {
                   <tr key={item.id} className="hover:bg-muted/5 transition-colors h-16 border-b-border/20 last:border-0 group">
                     <td className="px-4 border-b border-border/30">
                        <div className="flex flex-col gap-0.5 max-w-[350px]">
-                          <span className="text-[12px] font-black text-foreground truncate">{item.originalData?.name || item.originalData?.question || item.originalData?.referenceNumber || item.originalData?.staffName || item.id}</span>
+                          <span className="text-[12px] font-black text-foreground truncate">{item.originalData?.name || item.originalData?.nameAr || item.originalData?.question || item.originalData?.referenceNumber || item.originalData?.staffName || item.id}</span>
                           <span className="text-[9px] text-muted-foreground font-mono truncate opacity-60 ltr text-left flex items-center gap-1.5">
                             {item.originalPath} 
                             <span className="opacity-40">•</span>
@@ -398,3 +433,4 @@ export default function TrashBin() {
     </div>
   );
 }
+
