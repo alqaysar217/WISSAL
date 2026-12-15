@@ -3,20 +3,45 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useERP } from '@/context/erp-context';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 /**
- * تحليل قنوات الورود - بيانات تجريبية
+ * تحليل قنوات الورود الحقيقي من Firestore
  */
-const CHANNEL_DATA = [
-  { name: 'تطبيق الموبايل', value: 450, color: '#0c46b1' },
-  { name: 'واتساب', value: 320, color: '#22c55e' },
-  { name: 'مركز الاتصال', value: 180, color: '#3b82f6' },
-  { name: 'زيارة الفرع', value: 90, color: '#f59e0b' },
-];
-
 export function ChannelDistribution() {
-  const { t, lang } = useERP();
+  const { t, lang, isControlCenter, userDept, userProfile } = useERP();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
+
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    if (isControlCenter && (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT')) {
+      return query(baseCol);
+    }
+    return query(baseCol, where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, isControlCenter, userDept]);
+
+  const { data: complaints } = useCollection(complaintsQuery);
+
+  const channelData = useMemo(() => {
+    if (!complaints) return [];
+
+    const channels = [
+      { id: 'APP', name: isRtl ? 'تطبيق الموبايل' : 'Mobile App', color: '#0c46b1' },
+      { id: 'WHATSAPP', name: isRtl ? 'واتساب' : 'WhatsApp', color: '#22c55e' },
+      { id: 'CALL', name: isRtl ? 'مركز الاتصال' : 'Call Center', color: '#3b82f6' },
+      { id: 'BRANCH', name: isRtl ? 'زيارة الفرع' : 'Branch Visit', color: '#f59e0b' },
+    ];
+
+    return channels.map(ch => ({
+      name: ch.name,
+      value: complaints.filter(c => c.entryChannel === ch.id).length,
+      color: ch.color
+    })).filter(d => d.value > 0);
+  }, [complaints, isRtl]);
 
   return (
     <Card className="border-none shadow-sm overflow-hidden bg-card rounded-xl border border-border/50">
@@ -33,7 +58,7 @@ export function ChannelDistribution() {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={CHANNEL_DATA}
+                data={channelData.length > 0 ? channelData : [{ name: 'N/A', value: 1, color: '#f3f4f6' }]}
                 cx="50%"
                 cy="50%"
                 innerRadius={60}
@@ -41,7 +66,7 @@ export function ChannelDistribution() {
                 paddingAngle={5}
                 dataKey="value"
               >
-                {CHANNEL_DATA.map((entry, index) => (
+                {channelData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>

@@ -7,21 +7,62 @@ import {
   Inbox, 
   CheckCircle2, 
   Clock, 
-  TrendingUp
+  TrendingUp,
+  Loader2
 } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 /**
- * ملخص الـ KPIs - بيانات تجريبية (Mock) بدون مؤشرات النمو
+ * ملخص الـ KPIs - قراءة حقيقية من Firestore مع مراعاة صلاحيات القسم
  */
 export function KPISummary() {
-  const { t } = useERP();
+  const { t, isControlCenter, userDept, userProfile } = useERP();
+  const firestore = useFirestore();
 
-  const stats = {
-    total: 1248,
-    solved: 1102,
-    avgTime: '3.4h',
-    growth: '+14%'
-  };
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    if (isControlCenter && (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT')) {
+      return query(baseCol);
+    }
+    return query(baseCol, where('assignedDepartment', '==', userDept));
+  }, [firestore, userProfile, isControlCenter, userDept]);
+
+  const { data: complaints, isLoading } = useCollection(complaintsQuery);
+
+  const stats = useMemo(() => {
+    if (!complaints) return { total: 0, solved: 0, avgTime: '---', growth: '---' };
+    
+    const total = complaints.filter(c => c.status !== 'DELETED_BY_CUSTOMER').length;
+    const solvedItems = complaints.filter(c => c.status === 'SOLVED' || c.status === 'CLOSED');
+    const solved = solvedItems.length;
+    
+    // حساب متوسط زمن الحل
+    let totalTime = 0;
+    let count = 0;
+    solvedItems.forEach(c => {
+      if (c.createdAt && c.updatedAt) {
+        const diff = c.updatedAt.toMillis() - c.createdAt.toMillis();
+        if (diff > 0) {
+          totalTime += diff;
+          count++;
+        }
+      }
+    });
+    
+    const avgHours = count > 0 ? (totalTime / count / 3600000).toFixed(1) : '---';
+
+    return {
+      total,
+      solved,
+      avgTime: avgHours === '---' ? '---' : `${avgHours}h`,
+      growth: total > 0 ? `+${Math.round((solved / total) * 100)}%` : '0%'
+    };
+  }, [complaints]);
+
+  if (isLoading) return <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 opacity-50"><Loader2 className="animate-spin" /></div>;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

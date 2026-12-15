@@ -3,22 +3,49 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useERP } from '@/context/erp-context';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useMemo } from 'react';
 
 /**
- * بيانات أداء الموظفات المطلوبة - بيانات تجريبية
+ * تحليل أداء الموظفات الحقيقي من Firestore
  */
-const PERFORMANCE_DATA = [
-  { name: 'عبير مقرم', solved: 48 },
-  { name: 'آسيا بن عبيد', solved: 32 },
-  { name: 'فاطمة بازياد', solved: 55 },
-  { name: 'فاطمة باطويل', solved: 29 },
-  { name: 'حنين باوزير', solved: 41 },
-  { name: 'ساره بن جوبح', solved: 15 },
-];
-
 export function PerformanceAnalysis() {
-  const { t, lang } = useERP();
+  const { t, lang, isControlCenter, userDept, userProfile } = useERP();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
+
+  const staffQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'users');
+    const staffRoles = ['ADMIN', 'MANAGER', 'EMPLOYEE'];
+    if (isControlCenter && (userProfile.role === 'ADMIN' || userProfile.role === 'TOP_MANAGEMENT')) {
+      return query(baseCol, where('role', 'in', staffRoles));
+    }
+    return query(baseCol, where('role', 'in', staffRoles), where('department', '==', userDept));
+  }, [firestore, userProfile, isControlCenter, userDept]);
+
+  const { data: staffList } = useCollection(staffQuery);
+
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return query(collection(firestore, 'complaints'), where('status', 'in', ['SOLVED', 'CLOSED']));
+  }, [firestore, userProfile]);
+
+  const { data: complaints } = useCollection(complaintsQuery);
+
+  const performanceData = useMemo(() => {
+    if (!staffList || !complaints) return [];
+
+    return staffList.map(s => {
+      const solvedByStaff = complaints.filter(c => c.assignedTo === s.id).length;
+      return {
+        name: s.name.split(' ')[0],
+        fullName: s.name,
+        solved: solvedByStaff
+      };
+    }).sort((a, b) => b.solved - a.solved).slice(0, 6);
+  }, [staffList, complaints]);
 
   return (
     <div className="space-y-6">
@@ -32,7 +59,7 @@ export function PerformanceAnalysis() {
         <CardContent className="pt-10">
            <div className="h-[300px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                   <BarChart data={PERFORMANCE_DATA} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
+                   <BarChart data={performanceData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
                       <XAxis 
                         dataKey="name" 
@@ -50,16 +77,16 @@ export function PerformanceAnalysis() {
                       <Tooltip 
                         cursor={{fill: 'hsl(var(--primary)/0.05)'}} 
                         contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} 
+                        formatter={(value) => [value, t('solved_count')]}
                       />
                       <Bar 
                         dataKey="solved" 
                         fill="hsl(var(--primary))" 
                         radius={[4, 4, 0, 0]} 
-                        name={t('solved_count')} 
                         barSize={40} 
                       >
-                         {PERFORMANCE_DATA.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fillOpacity={entry.solved > 30 ? 1 : 0.6} />
+                         {performanceData.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fillOpacity={entry.solved > 10 ? 1 : 0.6} />
                          ))}
                       </Bar>
                    </BarChart>

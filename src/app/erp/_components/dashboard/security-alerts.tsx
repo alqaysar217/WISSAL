@@ -1,24 +1,49 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, ArrowRight } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useERP } from '@/context/erp-context';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, limit } from 'firebase/firestore';
+import { useMemo } from 'react';
+import { formatDistanceToNow } from 'date-fns';
+import { ar, enUS } from 'date-fns/locale';
 
 /**
- * تنبيهات أمنية عاجلة - بيانات تجريبية (Mock)
+ * تنبيهات أمنية حقيقية من Firestore (البلاغات الحرجة)
  */
-const MOCK_ALERTS = [
-  { id: 'a1', referenceNumber: 'WD-2026-0412', description: 'اشتباه في عملية شراء مكررة بمبلغ كبير', customerName: 'سالم بازياد', priority: 'CRITICAL', time: 'منذ ١٢ دقيقة' },
-  { id: 'a2', referenceNumber: 'WD-2026-0395', description: 'تعذر الوصول للخدمات الرقمية (تكرار الخطأ)', customerName: 'فاطمة العمودي', priority: 'HIGH', time: 'منذ ٢٥ دقيقة' },
-  { id: 'a3', referenceNumber: 'WD-2026-0388', description: 'شكوى حول تأخر حوالة دولية طارئة', customerName: 'خالد باوزير', priority: 'CRITICAL', time: 'منذ ساعة' },
-];
-
 export function SecurityAlerts() {
-  const { t, lang } = useERP();
+  const { t, lang, isControlCenter, userDept, userProfile } = useERP();
+  const firestore = useFirestore();
   const isRtl = lang === 'ar';
+
+  const alertsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    const baseCol = collection(firestore, 'complaints');
+    const q = query(
+      baseCol, 
+      where('priority', 'in', ['CRITICAL', 'HIGH']), 
+      where('status', 'in', ['NEW', 'IN_PROGRESS', 'TRANSFERRED']),
+      orderBy('updatedAt', 'desc'),
+      limit(5)
+    );
+    return q;
+  }, [firestore, userProfile]);
+
+  const { data: alerts, isLoading } = useCollection(alertsQuery);
+
+  const filteredAlerts = useMemo(() => {
+    if (!alerts) return [];
+    if (isControlCenter && (userProfile?.role === 'ADMIN' || userProfile?.role === 'TOP_MANAGEMENT')) {
+      return alerts;
+    }
+    return alerts.filter(a => a.assignedDepartment === userDept);
+  }, [alerts, isControlCenter, userDept, userProfile]);
+
+  if (isLoading) return <div className="p-10 text-center opacity-20"><Loader2 className="animate-spin mx-auto" /></div>;
 
   return (
     <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
@@ -28,26 +53,34 @@ export function SecurityAlerts() {
         </CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        {MOCK_ALERTS.map((item) => (
-          <div key={item.id} className="p-3 border-b border-border/30 last:border-0 hover:bg-destructive/[0.02] transition-colors cursor-pointer group">
-            <div className="flex justify-between items-start mb-1">
-              <span className="text-[10px] font-black text-primary uppercase tracking-tighter">{item.referenceNumber}</span>
-              <span className="text-[8px] text-muted-foreground font-bold uppercase">{item.time}</span>
+        {filteredAlerts.length > 0 ? filteredAlerts.map((item) => (
+          <Link href={`/erp/complaints/${item.id}`} key={item.id}>
+            <div className="p-3 border-b border-border/30 last:border-0 hover:bg-destructive/[0.02] transition-colors cursor-pointer group">
+              <div className="flex justify-between items-start mb-1">
+                <span className="text-[10px] font-black text-primary uppercase tracking-tighter">{item.referenceNumber}</span>
+                <span className="text-[8px] text-muted-foreground font-bold uppercase">
+                  {item.updatedAt ? formatDistanceToNow(item.updatedAt.toDate(), { locale: isRtl ? ar : enUS, addSuffix: true }) : ''}
+                </span>
+              </div>
+              <p className="text-[11px] font-black text-foreground line-clamp-1 group-hover:text-destructive transition-colors">
+                {item.description}
+              </p>
+              <div className="flex items-center justify-between mt-1">
+                 <p className="text-[9px] text-muted-foreground font-medium">{item.customerName}</p>
+                 <div className={cn(
+                   "px-1.5 py-0.5 rounded text-[7px] font-black uppercase",
+                   item.priority === 'CRITICAL' ? "bg-destructive text-white" : "bg-orange-500 text-white"
+                 )}>
+                   {t(item.priority.toLowerCase() as any)}
+                 </div>
+              </div>
             </div>
-            <p className="text-[11px] font-black text-foreground line-clamp-1 group-hover:text-destructive transition-colors">
-              {item.description}
-            </p>
-            <div className="flex items-center justify-between mt-1">
-               <p className="text-[9px] text-muted-foreground font-medium">{item.customerName}</p>
-               <div className={cn(
-                 "px-1.5 py-0.5 rounded text-[7px] font-black uppercase",
-                 item.priority === 'CRITICAL' ? "bg-destructive text-white" : "bg-orange-500 text-white"
-               )}>
-                 {t(item.priority.toLowerCase() as any)}
-               </div>
-            </div>
+          </Link>
+        )) : (
+          <div className="p-8 text-center opacity-30 italic text-[10px] font-bold">
+            {isRtl ? 'لا توجد بلاغات طارئة حالياً' : 'No urgent tickets found'}
           </div>
-        ))}
+        )}
         
         <Link href="/erp/escalations">
           <Button variant="ghost" className="w-full h-10 text-[9px] font-black text-primary rounded-t-none border-t border-border/30 hover:bg-primary/5 uppercase tracking-widest">
