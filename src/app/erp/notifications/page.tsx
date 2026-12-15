@@ -38,11 +38,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 /**
  * بيانات تنبيهات تجريبية مكثفة (Mock Data)
- * سيتم دمجها مع البيانات الحقيقية لغرض العرض الاحترافي
+ * تركز على طاقم الموظفات والعملاء العرب مع تنوع الحالات التشغيلية
  */
 const MOCK_NOTIFICATIONS = [
   { 
@@ -50,41 +49,41 @@ const MOCK_NOTIFICATIONS = [
     type: 'TRANSFER', 
     titleAr: 'بلاغ محوّل جديد للقسم', 
     titleEn: 'New Transferred Ticket', 
-    bodyAr: 'قام الموظف محمود حساني بتحويل البلاغ رقم WD-2026-0412 لقسمكم للمراجعة الفنية.', 
-    bodyEn: 'Staff Mahmoud transferred ticket WD-2026-0412 to your dept.', 
+    bodyAr: 'قامت الموظفة ساره بن جوبح بتحويل البلاغ رقم WD-2026-0512 لقسمكم للمراجعة الفنية.', 
+    bodyEn: 'Sarah transferred ticket WD-2026-0512 to your dept.', 
     complaintId: 'c1', 
     isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 120000)) 
   },
   { 
     id: 'mn2', 
     type: 'MESSAGE', 
-    titleAr: 'رد جديد من العميل: سالم بازياد', 
+    titleAr: 'رد جديد من العميل: سعيد بن دول', 
     titleEn: 'New Customer Reply', 
-    bodyAr: 'أرفق العميل صورة جديدة لإيصال العملية في المحادثة الرسمية.', 
-    bodyEn: 'Customer attached a new receipt in the chat.', 
+    bodyAr: 'قام العميل بإرسال استفسار إضافي حول حالة الحوالة الدولية المعلقة.', 
+    bodyEn: 'Customer sent an additional inquiry regarding the pending intl transfer.', 
     complaintId: 'c2', 
     isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 900000)) 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 600000)) 
   },
   { 
     id: 'mn3', 
     type: 'SECURITY', 
-    titleAr: 'تنبيه تجاوز مهلة (SLA)', 
-    titleEn: 'SLA Breach Alert', 
-    bodyAr: 'تنبيه: البلاغ رقم WD-2026-0388 تجاوز المهلة المحددة للحل (48 ساعة).', 
-    bodyEn: 'Alert: Ticket WD-2026-0388 exceeded resolution deadline.', 
+    titleAr: 'تنبيه تجاوز مهلة (SLA) حرج', 
+    titleEn: 'Critical SLA Breach Alert', 
+    bodyAr: 'تنبيه: البلاغ رقم WD-2026-0488 (اعتراض مالي) تجاوز المهلة المحددة للحل.', 
+    bodyEn: 'Alert: Ticket WD-2026-0488 (Financial Dispute) exceeded deadline.', 
     complaintId: 'c3', 
-    isRead: true, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 1800000)) 
   },
   { 
     id: 'mn4', 
     type: 'STATUS', 
-    titleAr: 'تم استلام المهمة من زميل', 
+    titleAr: 'تم استلام المهمة من زميلة', 
     titleEn: 'Task Ownership Taken', 
-    bodyAr: 'قامت الزميلة عبير مقرم باستلام البلاغ الذي قمت بتحويله مسبقاً.', 
-    bodyEn: 'Abeer took ownership of your transferred ticket.', 
+    bodyAr: 'قامت الزميلة عبير مقرم باستلام البلاغ الذي قمتِ بتحويله للقسم مسبقاً.', 
+    bodyEn: 'Abeer took ownership of the ticket you transferred earlier.', 
     complaintId: 'c4', 
     isRead: true, 
     createdAt: Timestamp.fromDate(new Date(Date.now() - 7200000)) 
@@ -94,31 +93,86 @@ const MOCK_NOTIFICATIONS = [
     type: 'SUCCESS', 
     titleAr: 'اعتماد حل البلاغ نهائياً', 
     titleEn: 'Resolution Approved', 
-    bodyAr: 'تمت الموافقة على الحل المقترح للبلاغ رقم WD-2026-0342 وإغلاق الملف.', 
-    bodyEn: 'Proposed resolution approved for WD-2026-0342.', 
+    bodyAr: 'قامت مديرة القسم آسيا بن عبيد باعتماد الحل المقترح وإغلاق ملف البلاغ.', 
+    bodyEn: 'Manager Asia approved the proposed resolution and closed the ticket.', 
     complaintId: 'c5', 
     isRead: true, 
     createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) 
   },
   { 
     id: 'mn6', 
-    type: 'SECURITY', 
-    titleAr: 'محاولة دخول من جهاز جديد', 
-    titleEn: 'New Device Login Alert', 
-    bodyAr: 'تنبيه أمني: تم رصد دخول لحسابك من متصفح Safari على Mac في مدينة عدن.', 
-    bodyEn: 'Security Alert: Login detected from a new device in Aden.', 
+    type: 'MESSAGE', 
+    titleAr: 'ملاحظة داخلية من: حنين باوزير', 
+    titleEn: 'Internal Note from Haneen', 
+    bodyAr: 'تم فحص العملية تقنياً، يرجى إخطار العميل بضرورة مراجعة الفرع الرئيسي.', 
+    bodyEn: 'Technical check complete, please notify customer to visit HQ.', 
+    complaintId: 'c6', 
     isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 150000)) 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) 
   },
   { 
     id: 'mn7', 
-    type: 'STATUS', 
-    titleAr: 'تعميم إداري: تحديث سياسة الـ SLA', 
-    titleEn: 'Admin: SLA Policy Update', 
-    bodyAr: 'يرجى العلم بأنه تم تقليص مهلة الرد على بلاغات "البطاقات" إلى 12 ساعة فقط.', 
-    bodyEn: 'Please note cards tickets deadline reduced to 12h.', 
+    type: 'TRANSFER', 
+    titleAr: 'إعادة بلاغ للمراجعة (عكسي)', 
+    titleEn: 'Ticket Returned for Review', 
+    bodyAr: 'قامت الموظفة فاطمة باطويل بإعادة البلاغ لخدمة العملاء لعدم اكتمال المرفقات.', 
+    bodyEn: 'Fatima E returned the ticket to CS due to incomplete attachments.', 
+    complaintId: 'c7', 
     isRead: false, 
-    createdAt: Timestamp.fromDate(new Date(Date.now() - 18000000)) 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 15000000)) 
+  },
+  { 
+    id: 'mn8', 
+    type: 'STATUS', 
+    titleAr: 'تعميم إداري: تحديث أوقات الوردية', 
+    titleEn: 'Admin: Shift Time Update', 
+    bodyAr: 'يرجى العلم بأنه تم تعديل أوقات الوردية المسائية لتبدأ من الساعة 4 عصراً.', 
+    bodyEn: 'Please note the evening shift now starts at 4 PM.', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 25000000)) 
+  },
+  { 
+    id: 'mn9', 
+    type: 'MESSAGE', 
+    titleAr: 'رد جديد من العميل: آمنة باقطيان', 
+    titleEn: 'New Customer Reply', 
+    bodyAr: 'أرفقت العميلة صورة إيصال السداد الجديد في محادثة البلاغ.', 
+    bodyEn: 'Customer attached a new payment receipt in the chat.', 
+    complaintId: 'c8', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 420000)) 
+  },
+  { 
+    id: 'mn10', 
+    type: 'STATUS', 
+    titleAr: 'تأسيس بلاغ يدوي جديد', 
+    titleEn: 'New Manual Ticket Raised', 
+    bodyAr: 'قامت الموظفة فاطمة بازياد برفع بلاغ يدوي للعميل خالد اليافعي.', 
+    bodyEn: 'Fatima O raised a manual ticket for Khalid Al-Yafei.', 
+    complaintId: 'c9', 
+    isRead: true, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) 
+  },
+  { 
+    id: 'mn11', 
+    type: 'SECURITY', 
+    titleAr: 'تنبيه أمني: رصد نشاط مشبوه', 
+    titleEn: 'Security Alert: Suspicious Activity', 
+    bodyAr: 'تم رصد محاولات دخول متكررة فاشلة لحساب الموظفة في مدينة سيئون.', 
+    bodyEn: 'Repeated failed login attempts detected for staff account in Seiyun.', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 90000)) 
+  },
+  { 
+    id: 'mn12', 
+    type: 'SUCCESS', 
+    titleAr: 'تم استلام رد العميل بنجاح', 
+    titleEn: 'Customer Reply Received', 
+    bodyAr: 'أكد العميل أحمد المشجري استلامه للمبلغ المسترد وإغلاق الشكوى.', 
+    bodyEn: 'Customer Ahmed confirmed receipt of refund and ticket closure.', 
+    complaintId: 'c10', 
+    isRead: true, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 172800000)) 
   }
 ];
 
@@ -159,7 +213,7 @@ export default function StaffNotificationsPage() {
     
     return combined
       .filter(n => {
-        // حجب الإشعارات التي تسبب فيها المستخدم الحالي (لتجنب رؤية أفعاله الخاصة كإشعارات)
+        // حجب الإشعارات التي تسبب فيها المستخدم الحالي
         if (n.actorId === user?.uid) return false;
         
         const matchesSearch = searchQuery.trim() === '' || 
