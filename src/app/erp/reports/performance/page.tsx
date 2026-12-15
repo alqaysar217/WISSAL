@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -62,7 +61,7 @@ import { Complaint, UserProfile } from '@/lib/types/wissal';
 import { Label } from '@/components/ui/label';
 
 /**
- * بيانات تجريبية مؤقتة بأسماء الموظفات المطلوبة - سيتم دمجها مع الفلترة الذكية
+ * بيانات تجريبية مؤقتة بأسماء الموظفات المطلوبة وإضافات أخرى لثراء الواجهة
  */
 const MOCK_PERFORMANCE_DATA = [
   { id: 'm1', name: 'عبير محمد مقرم', department: 'customer_service', solved: 142, inProgress: 8, rejected: 3, referred: 12, efficiency: 94 },
@@ -71,6 +70,14 @@ const MOCK_PERFORMANCE_DATA = [
   { id: 'm4', name: 'فاطمة عصام باطويل', department: 'transfers', solved: 86, inProgress: 5, rejected: 0, referred: 4, efficiency: 96 },
   { id: 'm5', name: 'حنين عبدالعزيز باوزير', department: 'bindowal-pay', solved: 104, inProgress: 10, rejected: 4, referred: 7, efficiency: 89 },
   { id: 'm6', name: 'ساره عوض بن جوبح', department: 'customer_service', solved: 156, inProgress: 3, rejected: 1, referred: 2, efficiency: 98 },
+  { id: 'm7', name: 'أمل سالم باقطيان', department: 'customer_service', solved: 120, inProgress: 7, rejected: 2, referred: 5, efficiency: 92 },
+  { id: 'm8', name: 'مريم سعيد العمودي', department: 'customer_service', solved: 135, inProgress: 4, rejected: 1, referred: 3, efficiency: 95 },
+  { id: 'm9', name: 'نورة صالح اليافعي', department: 'cards', solved: 82, inProgress: 9, rejected: 0, referred: 6, efficiency: 90 },
+  { id: 'm10', name: 'ليلى مبارك بن عثمان', department: 'banking-app', solved: 94, inProgress: 11, rejected: 1, referred: 4, efficiency: 87 },
+  { id: 'm11', name: 'خديجة محمد باوزير', department: 'transfers', solved: 78, inProgress: 6, rejected: 0, referred: 2, efficiency: 93 },
+  { id: 'm12', name: 'ريم خالد الكثيري', department: 'bindowal-pay', solved: 91, inProgress: 8, rejected: 2, referred: 5, efficiency: 89 },
+  { id: 'm13', name: 'زينب عمر الحداد', department: 'customer_service', solved: 112, inProgress: 9, rejected: 2, referred: 8, efficiency: 91 },
+  { id: 'm14', name: 'شيخة عبدالله بن دول', department: 'customer_service', solved: 148, inProgress: 5, rejected: 0, referred: 1, efficiency: 97 },
 ];
 
 export default function StaffPerformanceReport() {
@@ -92,17 +99,13 @@ export default function StaffPerformanceReport() {
 
   // 1. منطق الفلترة المخصص للرتبة والبيانات التجريبية
   const staffStats = useMemo(() => {
-    // البدء بالبيانات التجريبية (الموقته حالياً)
     let base = [...MOCK_PERFORMANCE_DATA];
 
-    // الفلترة حسب الرتبة: إذا كان رئيس قسم (MANAGER)، يرى فقط موظفي قسمه
     if (userProfile?.role === 'MANAGER') {
       const myDept = normalizeDept(userProfile.department || '');
       base = base.filter(s => normalizeDept(s.department) === myDept);
     }
-    // ملاحظة: الـ ADMIN والـ TOP_MANAGEMENT والـ DEVELOPER يرون الجميع (isControlCenter)
 
-    // الفلترة العادية (البحث، القسم المختار)
     return base.filter(s => {
       const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
       const matchesDept = deptFilter === 'all' || normalizeDept(s.department) === normalizeDept(deptFilter);
@@ -377,7 +380,7 @@ export default function StaffPerformanceReport() {
 function CompactStat({ label, value, color, icon: Icon, isRtl }: any) {
   return (
     <div className="flex items-center gap-2.5 group">
-       <div className={cn("p-1.5 rounded-md transition-transform group-hover:scale-110 shadow-sm", color.replace('text-', 'bg-') + '/10')}>
+       <div className={cn("p-1.5 rounded-md transition-transform group-hover:scale-105 shadow-sm", color.replace('text-', 'bg-') + '/10')}>
          <Icon className={cn("w-4 h-4", color)} />
        </div>
        <div className="flex items-center gap-1.5">
