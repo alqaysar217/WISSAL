@@ -62,7 +62,7 @@ import { Complaint, UserProfile } from '@/lib/types/wissal';
 import { Label } from '@/components/ui/label';
 
 export default function StaffPerformanceReport() {
-  const { t, lang, getDeptName, normalizeDept, userProfile, isControlCenter, userDept } = useERP();
+  const { t, lang, getDeptName, normalizeDept, userProfile, isControlCenter, userDept, allRealDepts } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
