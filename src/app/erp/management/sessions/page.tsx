@@ -1,6 +1,9 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { 
   History, 
   Smartphone, 
@@ -22,7 +25,9 @@ import {
   Check,
   MoreVertical,
   Eye,
-  Key
+  Key,
+  ShieldAlert,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,9 +56,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where, orderBy, Timestamp } from 'firebase/firestore';
 import { format, formatDistance } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
+
+/**
+ * بيانات تجريبية مؤقتة بأسماء الموظفات المطلوبة
+ * سيتم دمجها مع البيانات الحقيقية من Firestore
+ */
+const MOCK_SESSIONS = [
+  { id: 'm1', staffName: 'عبير محمد مقرم', role: 'EMPLOYEE', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، حضرموت', ip: '192.168.1.15', browser: 'Chrome' },
+  { id: 'm2', staffName: 'آسيا سعيد بن عبيد', role: 'MANAGER', staffDept: 'cards', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 600000)), status: 'completed', deviceInfo: { platform: 'macOS Sonoma' }, location: 'عدن، اليمن', ip: '10.0.0.42', browser: 'Safari' },
+  { id: 'm3', staffName: 'فاطمة عمر بازياد', role: 'EMPLOYEE', staffDept: 'banking-app', loginTime: Timestamp.fromDate(new Date(Date.now() - 14400000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Linux Ubuntu' }, location: 'المكلا، اليمن', ip: '172.16.0.5', browser: 'Firefox' },
+  { id: 'm4', staffName: 'فاطمة عصام باطويل', role: 'MANAGER', staffDept: 'transfers', loginTime: Timestamp.fromDate(new Date(Date.now() - 18000000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 10' }, location: 'عدن، كريتر', ip: '192.168.1.88', browser: 'Edge' },
+  { id: 'm5', staffName: 'حنين عبدالعزيز باوزير', role: 'EMPLOYEE', staffDept: 'bindowal-pay', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), logoutTime: Timestamp.fromDate(new Date(Date.now() - 50000000)), status: 'completed', deviceInfo: { platform: 'Android 14' }, location: 'المكلا، الشحر', ip: '45.12.88.2', browser: 'Chrome Mobile' },
+  { id: 'm6', staffName: 'ساره عوض بن جوبح', role: 'ADMIN', staffDept: 'customer_service', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Windows 11' }, location: 'المكلا، فوة', ip: '192.168.1.200', browser: 'Chrome' },
+  { id: 'm7', staffName: 'سالم بن علي', role: 'EMPLOYEE', staffDept: 'it', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000 * 5)), logoutTime: null, status: 'active', deviceInfo: { platform: 'Linux Debian' }, location: 'عدن، المعلا', ip: '1.2.3.4', browser: 'Terminal' },
+];
 
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   const osLower = os?.toLowerCase() || '';
@@ -61,11 +80,12 @@ const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   if (osLower.includes('ios') || osLower.includes('iphone') || osLower.includes('ipad')) return <Smartphone className={cn("w-4 h-4 text-slate-400", className)} />;
   if (osLower.includes('win')) return <Monitor className={cn("w-4 h-4 text-blue-500", className)} />;
   if (osLower.includes('mac')) return <Laptop className={cn("w-4 h-4 text-slate-500", className)} />;
+  if (osLower.includes('linux')) return <Terminal className={cn("w-4 h-4 text-orange-500", className)} />;
   return <Globe className={cn("w-4 h-4 text-primary", className)} />;
 };
 
 export default function StaffSessions() {
-  const { t, lang, userProfile } = useERP();
+  const { t, lang, userProfile, getDeptName, isControlCenter, normalizeDept } = useERP();
   const { user } = useUser();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
@@ -82,7 +102,7 @@ export default function StaffSessions() {
     setMounted(true);
   }, []);
 
-  // Fetch only Staff Sessions (exclude CUSTOMER) - Guarded by userProfile
+  // جلب جلسات الموظفين الحقيقية
   const sessionsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     return query(collection(firestore, 'loginSessions'), where('role', '!=', 'CUSTOMER'));
@@ -90,11 +110,21 @@ export default function StaffSessions() {
 
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
-  // In-memory sorting and filtering
+  // دمج البيانات الحقيقية مع التجريبية وتطبيق فلترة الرتبة (مدير vs رئيس قسم)
   const filteredSessions = useMemo(() => {
-    if (!rawSessions) return [];
+    // دمج البيانات
+    let combined = [...(rawSessions || []), ...MOCK_SESSIONS];
+    
+    // 1. فلترة الصلاحيات: إذا كان رئيس قسم، يرى فقط قسمه
+    const userRole = userProfile?.role;
+    const userDept = normalizeDept(userProfile?.department || '');
+    
+    if (userRole === 'MANAGER') {
+      combined = combined.filter(s => normalizeDept(s.staffDept || '') === userDept);
+    } 
+    // ملاحظة: الـ ADMIN والـ TOP_MANAGEMENT يرون الكل (isControlCenter)
 
-    return [...rawSessions]
+    return combined
       .filter(s => {
         const matchesSearch = 
           s.staffName?.toLowerCase().includes(search.toLowerCase()) || 
@@ -115,7 +145,7 @@ export default function StaffSessions() {
         const dateB = b.loginTime?.toMillis() || 0;
         return dateB - dateA;
       });
-  }, [rawSessions, search, osFilter, dateFrom, dateTo]);
+  }, [rawSessions, search, osFilter, dateFrom, dateTo, userProfile, normalizeDept]);
 
   const handleReset = () => {
     setSearch('');
@@ -127,13 +157,13 @@ export default function StaffSessions() {
   const handleExport = () => {
     if (filteredSessions.length === 0) return;
     const headers = isRtl 
-      ? "الموظف,وقت الدخول,وقت الخروج,الجهاز,الموقع,IP\n"
-      : "Staff Name,Login Time,Logout Time,Device,Location,IP\n";
+      ? "الموظف,القسم,وقت الدخول,وقت الخروج,الجهاز,الموقع,IP\n"
+      : "Staff Name,Dept,Login Time,Logout Time,Device,Location,IP\n";
     
     const rows = filteredSessions.map(s => {
       const login = s.loginTime ? format(s.loginTime.toDate(), 'yyyy-MM-dd HH:mm') : '---';
       const logout = s.logoutTime ? format(s.logoutTime.toDate(), 'yyyy-MM-dd HH:mm') : (isRtl ? 'نشط' : 'Active');
-      return `"${s.staffName}","${login}","${logout}","${s.deviceInfo?.platform || 'N/A'}","${s.location || 'N/A'}","${s.ip || 'N/A'}"`;
+      return `"${s.staffName}","${getDeptName(s.staffDept)}","${login}","${logout}","${s.deviceInfo?.platform || 'N/A'}","${s.location || 'N/A'}","${s.ip || 'N/A'}"`;
     }).join("\n");
 
     const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
@@ -146,7 +176,7 @@ export default function StaffSessions() {
 
   const getDuration = (login: any, logout: any) => {
     if (!login) return '---';
-    if (!logout) return isRtl ? 'متصل حالياً' : 'Online Now';
+    if (!logout) return isRtl ? 'نشط حالياً' : 'Online Now';
     
     try {
       return formatDistance(login.toDate(), logout.toDate(), { 
@@ -176,7 +206,12 @@ export default function StaffSessions() {
           </div>
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-foreground tracking-tight uppercase">{t('staff_sessions')}</h1>
-            <p className="text-muted-foreground text-xs font-medium">{t('login_sessions_desc')}</p>
+            <p className="text-muted-foreground text-xs font-medium">
+              {userProfile?.role === 'MANAGER' 
+                ? (isRtl ? `مراقبة نشاط موظفي إدارة ${getDeptName(userProfile.department)}` : `Monitoring staff activity in ${getDeptName(userProfile.department)}`)
+                : t('login_sessions_desc')
+              }
+            </p>
           </div>
         </div>
       </div>
@@ -239,7 +274,7 @@ export default function StaffSessions() {
             </PopoverTrigger>
             <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
                <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('operating_system')}</span></div>
-               {['all', 'Windows', 'MacOS', 'Android', 'iOS'].map((os) => (
+               {['all', 'Windows', 'macOS', 'Linux', 'Android', 'iOS'].map((os) => (
                  <button key={os} onClick={() => setOsFilter(os)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", osFilter === os ? "bg-primary/5 text-primary" : "text-foreground")}>
                    {os === 'all' ? t('all') : os}
                    {osFilter === os && <Check className="w-3.5 h-3.5" />}
@@ -268,6 +303,7 @@ export default function StaffSessions() {
             <thead className="sticky top-0 z-40 bg-muted">
               <tr className="h-14 border-b-border/30 hover:bg-transparent">
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('staff_member')}</th>
+                <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('departments')}</th>
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('login_time')}</th>
                 <th className={cn("sticky top-0 z-40 bg-muted border-b font-black text-[10px] uppercase tracking-widest shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4", isRtl ? "text-right" : "text-left")}>{t('logout_time')}</th>
                 <th className="sticky top-0 z-40 bg-muted border-b text-center font-black uppercase tracking-widest text-[10px] shadow-[0_1px_0_rgba(0,0,0,0.05)] px-4">{t('duration')}</th>
@@ -279,7 +315,7 @@ export default function StaffSessions() {
             <tbody className="bg-card">
               {isLoading ? (
                 <tr>
-                   <td colSpan={7} className="h-48 text-center">
+                   <td colSpan={8} className="h-48 text-center">
                       <div className="flex flex-col items-center justify-center gap-3 opacity-50">
                          <Loader2 className="w-8 h-8 animate-spin text-primary" />
                          <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
@@ -299,11 +335,16 @@ export default function StaffSessions() {
                       </div>
                     </div>
                   </td>
+                  <td className="px-4 border-b border-border/30">
+                     <Badge variant="outline" className="text-[9px] font-black border-none bg-primary/5 text-primary rounded-md uppercase px-2 py-0.5">
+                        {getDeptName(s.staffDept)}
+                     </Badge>
+                  </td>
                   <td className="px-4 border-b border-border/30 text-[10px] font-mono font-bold text-muted-foreground ltr whitespace-nowrap">
                      <div className="flex items-center gap-1.5"><Clock className="w-3 h-3 text-green-500" /> {s.loginTime ? format(s.loginTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-[10px] font-mono font-bold text-muted-foreground ltr whitespace-nowrap">
-                     <div className="flex items-center gap-1.5"><LogOut className="w-3 h-3 text-destructive" /> {s.logoutTime ? format(s.logoutTime.toDate(), 'yyyy-MM-dd HH:mm') : '---'}</div>
+                     <div className="flex items-center gap-1.5"><LogOut className="w-3 h-3 text-destructive" /> {s.logoutTime ? format(s.logoutTime.toDate(), 'yyyy-MM-dd HH:mm') : (isRtl ? '---' : '---')}</div>
                   </td>
                   <td className="px-4 border-b border-border/30 text-center">
                      <Badge variant="outline" className={cn(
@@ -338,16 +379,18 @@ export default function StaffSessions() {
                          <DropdownMenuItem className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
                             <Eye className="w-4 h-4 text-blue-500" /> {t('view_details')}
                          </DropdownMenuItem>
-                         <DropdownMenuItem className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg hover:bg-primary/5 transition-colors">
-                            <Key className="w-4 h-4 text-orange-500" /> {t('reset_pass_link')}
-                         </DropdownMenuItem>
+                         {isControlCenter && (
+                           <DropdownMenuItem className="gap-2 text-[11px] py-3 cursor-pointer rounded-lg text-destructive hover:bg-destructive/5 transition-colors">
+                              <ShieldAlert className="w-4 h-4" /> {isRtl ? 'إنهاء الجلسة قسراً' : 'Force Terminate'}
+                           </DropdownMenuItem>
+                         )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>
                 </tr>
               )) : (
                 <tr>
-                  <td colSpan={7} className="h-48 text-center">
+                  <td colSpan={8} className="h-48 text-center">
                     <div className="flex flex-col items-center justify-center gap-3 text-muted-foreground/40 italic">
                       <Inbox className="w-12 h-12" />
                       <p className="text-sm font-bold">{isRtl ? 'لا توجد سجلات حالياً' : 'No records found'}</p>
