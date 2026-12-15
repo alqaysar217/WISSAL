@@ -56,32 +56,6 @@ import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, doc, deleteDoc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { format, differenceInDays } from 'date-fns';
 
-/**
- * بيانات سلة المحذوفات التجريبية (20 عملية متنوعة)
- */
-const MOCK_TRASH_ITEMS = [
-  { id: 't1', entityType: 'EMPLOYEE', originalPath: 'users/emp_001', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-15T03:24:00')), reason: 'نهاية عقد العمل', originalData: { name: 'عمر المختار' } },
-  { id: 't2', entityType: 'DEPARTMENT', originalPath: 'departments/finance-old', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-15T01:15:00')), reason: 'إعادة هيكلة إدارية', originalData: { nameAr: 'إدارة التمويل العقاري' } },
-  { id: 't3', entityType: 'FAQ', originalPath: 'faqs/faq_99', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-14T10:30:00')), reason: 'معلومات قديمة غير محدثة', originalData: { question: 'ما هي فروع البنك في حضرموت؟' } },
-  { id: 't4', entityType: 'SHIFT', originalPath: 'shifts/night_emergency', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-14T22:00:00')), reason: 'انتهاء فترة الطوارئ', originalData: { nameAr: 'وردية طوارئ العيد' } },
-  { id: 't5', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_101', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-13T15:45:00')), reason: 'طلب إجازة طارئة', originalData: { staffName: 'حنين باوزير' } },
-  { id: 't6', entityType: 'COMPLAINT', originalPath: 'complaints/comp_555', deletedByName: 'فاطمة بازياد', deletedAt: Timestamp.fromDate(new Date('2026-12-12T09:00:00')), reason: 'بلاغ مكرر من العميل', originalData: { referenceNumber: 'WD-2025-0012' } },
-  { id: 't7', entityType: 'EMPLOYEE', originalPath: 'users/emp_008', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-11T16:20:00')), reason: 'استقالة اختيارية', originalData: { name: 'خالد صالح' } },
-  { id: 't8', entityType: 'DEPARTMENT', originalPath: 'departments/support-legacy', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-10T11:00:00')), reason: 'دمج مع خدمة العملاء', originalData: { nameAr: 'قسم الدعم الفني المباشر' } },
-  { id: 't9', entityType: 'FAQ', originalPath: 'faqs/faq_12', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-09T14:10:00')), reason: 'تغيير في سياسة البنك', originalData: { question: 'كيف يمكنني استعادة كلمة المرور؟' } },
-  { id: 't10', entityType: 'SHIFT', originalPath: 'shifts/morning_backup', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-08T08:00:00')), reason: 'عدم الحاجة لفريق احتياط', originalData: { nameAr: 'الوردية الصباحية الاحتياطية' } },
-  { id: 't11', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_90', deletedByName: 'فاطمة باطويل', deletedAt: Timestamp.fromDate(new Date('2026-12-07T12:00:00')), reason: 'تعديل الجدول الأسبوعي', originalData: { staffName: 'ليلى بن عثمان' } },
-  { id: 't12', entityType: 'COMPLAINT', originalPath: 'complaints/comp_888', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-06T13:30:00')), reason: 'حل المشكلة ودياً', originalData: { referenceNumber: 'WD-2026-0444' } },
-  { id: 't13', entityType: 'EMPLOYEE', originalPath: 'users/emp_112', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-12-05T15:00:00')), reason: 'نقل لإدارة أخرى خارج النظام', originalData: { name: 'أحمد علي المشجري' } },
-  { id: 't14', entityType: 'DEPARTMENT', originalPath: 'departments/it-archive', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-12-04T10:00:00')), reason: 'قسم تجريبي تم حذفه', originalData: { nameAr: 'مختبر التقنيات الناشئة' } },
-  { id: 't15', entityType: 'FAQ', originalPath: 'faqs/faq_44', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-12-03T16:45:00')), reason: 'سؤال غير شائع الاستخدام', originalData: { question: 'ما هو الحد الأدنى للإيداع بالدولار؟' } },
-  { id: 't16', entityType: 'SHIFT', originalPath: 'shifts/ramadan_late', deletedByName: 'ساره بن جوبح', deletedAt: Timestamp.fromDate(new Date('2026-12-02T19:00:00')), reason: 'انتهاء دوام رمضان', originalData: { nameAr: 'وردية التهجد الرمضانية' } },
-  { id: 't17', entityType: 'SHIFT_ASSIGNMENT', originalPath: 'shiftAssignments/asgn_12', deletedByName: 'فاطمة باطويل', deletedAt: Timestamp.fromDate(new Date('2026-12-01T21:00:00')), reason: 'خطأ في إدخال الموظف', originalData: { staffName: 'سالم بازياد' } },
-  { id: 't18', entityType: 'COMPLAINT', originalPath: 'complaints/comp_001', deletedByName: 'محمود حساني', deletedAt: Timestamp.fromDate(new Date('2026-11-30T11:20:00')), reason: 'طلب العميل إلغاء البلاغ', originalData: { referenceNumber: 'WD-2025-0999' } },
-  { id: 't19', entityType: 'EMPLOYEE', originalPath: 'users/emp_33', deletedByName: 'آسيا بن عبيد', deletedAt: Timestamp.fromDate(new Date('2026-11-29T14:00:00')), reason: 'تقاعد مبكر', originalData: { name: 'صالح الجابري' } },
-  { id: 't20', entityType: 'FAQ', originalPath: 'faqs/faq_77', deletedByName: 'عبير مقرم', deletedAt: Timestamp.fromDate(new Date('2026-11-28T09:15:00')), reason: 'محتوى مكرر', originalData: { question: 'هل يوجد تطبيق للبنك على أجهزة هواوي؟' } }
-];
-
 type ConfirmActionType = 'RESTORE' | 'PURGE' | null;
 
 export default function TrashBin() {
@@ -117,8 +91,8 @@ export default function TrashBin() {
   const { data: trashItems, isLoading } = useCollection(trashQuery);
 
   const filteredItems = useMemo(() => {
-    // دمج البيانات الحقيقية من Firestore مع البيانات التجريبية
-    const combined = [...(trashItems || []), ...MOCK_TRASH_ITEMS];
+    // استخدام البيانات الحقيقية من Firestore فقط بعد إزالة البيانات المؤقتة
+    const combined = [...(trashItems || [])];
 
     return combined.filter(item => {
       const searchLower = search.toLowerCase();
@@ -434,3 +408,18 @@ export default function TrashBin() {
   );
 }
 
+function CompactStat({ label, value, color, icon: Icon }: any) {
+  return (
+    <div className="flex items-center gap-2.5 group">
+       <div className={cn("p-1.5 rounded-md transition-transform group-hover:scale-105 shadow-sm", color.replace('text-', 'bg-') + '/10')}>
+         <Icon className={cn("w-4 h-4", color)} />
+       </div>
+       <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-tight">
+            {label}:
+          </span>
+          <span className={cn("text-sm font-black font-mono tracking-tighter", color)}>{value}</span>
+       </div>
+    </div>
+  );
+}
