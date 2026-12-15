@@ -28,6 +28,12 @@ service cloud.firestore {
       );
     }
 
+    // التحقق من أن المستخدم موظف (وليس عميل)
+    function isStaff() {
+      let role = getUserData().get('role', '');
+      return isAuthenticated() && role in ['ADMIN', 'TOP_MANAGEMENT', 'MANAGER', 'EMPLOYEE'];
+    }
+
     match /users/{userId} {
       allow read: if true;
       allow write: if isAuthenticated() && (request.auth.uid == userId || isControlCenter());
@@ -63,11 +69,25 @@ service cloud.firestore {
     }
 
     match /departments/{id} { allow read: if true; allow write: if isControlCenter(); }
-    match /faqs/{id} { allow read: if true; allow write: if isAuthenticated(); }
+    match /faqs/{id} { allow read: if true; allow write: if isStaff(); }
     match /settings/{id} { allow read: if true; allow write: if isControlCenter(); }
     match /loginSessions/{id} { allow read, write: if isAuthenticated(); }
     match /trash/{id} { allow read, write: if isControlCenter(); }
-    match /handovers/{id} { allow read, write: if isAuthenticated(); }
+    
+    // قواعد الورديات الجديدة (تم حل المشكلة هنا)
+    match /shifts/{id} { 
+      allow read: if isStaff() || isControlCenter();
+      allow write: if isControlCenter();
+    }
+    match /shiftAssignments/{id} { 
+      allow read: if isStaff() || isControlCenter();
+      allow write: if isControlCenter();
+    }
+    match /handovers/{id} { 
+      allow read: if isStaff(); 
+      allow create, update: if isStaff();
+      allow delete: if isControlCenter();
+    }
     
     match /auditLogs/{id} {
       allow read: if isControlCenter();

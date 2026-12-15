@@ -13,47 +13,14 @@
         "department": { "type": "string" },
         "branch": { "type": "string" },
         "photoURL": { "type": "string" },
-        "isOnline": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "verified": { "type": "boolean" },
         "isDeveloper": { "type": "boolean" },
         "permissions": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "role"]
-    },
-    "PublicNotification": {
-      "title": "Public Notification",
-      "description": "تنبيهات عامة للأقسام أو النظام",
-      "type": "object",
-      "properties": {
-        "targetDepartment": { "type": "string" },
-        "titleAr": { "type": "string" },
-        "titleEn": { "type": "string" },
-        "bodyAr": { "type": "string" },
-        "bodyEn": { "type": "string" },
-        "type": { "type": "string", "enum": ["SYSTEM", "TRANSFER", "SECURITY", "STATUS"] },
-        "complaintId": { "type": "string" },
-        "actorId": { "type": "string" },
-        "isRead": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "PrivateNotification": {
-      "title": "Private Notification",
-      "description": "تنبيهات شخصية موجهة لمستخدم محدد",
-      "type": "object",
-      "properties": {
-        "userId": { "type": "string" },
-        "titleAr": { "type": "string" },
-        "titleEn": { "type": "string" },
-        "bodyAr": { "type": "string" },
-        "bodyEn": { "type": "string" },
-        "type": { "type": "string", "enum": ["MESSAGE", "STATUS", "SUCCESS", "SECURITY"] },
-        "complaintId": { "type": "string" },
-        "actorId": { "type": "string" },
-        "isRead": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
     },
     "Complaint": {
       "title": "Complaint",
@@ -67,9 +34,63 @@
         "priority": { "type": "string" },
         "assignedDepartment": { "type": "string" },
         "assignedTo": { "type": "string" },
-        "assignedToName": { "type": "string" },
         "lastCsOwnerId": { "type": "string" },
+        "involvedStaff": { "type": "array", "items": { "type": "string" } },
         "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "تعريف وردية عمل",
+      "type": "object",
+      "properties": {
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" }
+      }
+    },
+    "ShiftAssignment": {
+      "title": "Shift Assignment",
+      "description": "جدولة موظف في وردية",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string" },
+        "staffName": { "type": "string" },
+        "shiftId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "date": { "type": "string", "format": "date" }
+      }
+    },
+    "Handover": {
+      "title": "Shift Handover",
+      "description": "تقرير تسليم المسؤوليات بين الموظفين",
+      "type": "object",
+      "properties": {
+        "sourceStaffId": { "type": "string" },
+        "targetStaffId": { "type": "string" },
+        "taskIds": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["PENDING", "ACCEPTED"] }
+      }
+    },
+    "Department": {
+      "title": "Department",
+      "description": "تعريف إدارة بنكية",
+      "type": "object",
+      "properties": {
+        "nameAr": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "id": { "type": "string" }
+      }
+    },
+    "FAQ": {
+      "title": "FAQ",
+      "description": "سؤال شائع في قاعدة المعرفة",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
       }
     }
   },
@@ -81,17 +102,29 @@
       "schema": "UserProfile",
       "description": "ملفات المستخدمين"
     },
-    "/publicNotifications/{id}": {
-      "schema": "PublicNotification",
-      "description": "التنبيهات العامة للأقسام"
-    },
-    "/privateNotifications/{id}": {
-      "schema": "PrivateNotification",
-      "description": "التنبيهات الشخصية والسرية"
-    },
     "/complaints/{complaintId}": {
       "schema": "Complaint",
       "description": "البلاغات"
+    },
+    "/shifts/{id}": {
+      "schema": "Shift",
+      "description": "ورديات العمل"
+    },
+    "/shiftAssignments/{id}": {
+      "schema": "ShiftAssignment",
+      "description": "جدولة المهام والورديات"
+    },
+    "/handovers/{id}": {
+      "schema": "Handover",
+      "description": "تقارير تسليم الورديات"
+    },
+    "/departments/{id}": {
+      "schema": "Department",
+      "description": "الأقسام البنكية"
+    },
+    "/faqs/{id}": {
+      "schema": "FAQ",
+      "description": "الأسئلة الشائعة"
     }
   }
 }
