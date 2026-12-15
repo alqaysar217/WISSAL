@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -60,28 +61,8 @@ import { format } from 'date-fns';
 import { Complaint, UserProfile } from '@/lib/types/wissal';
 import { Label } from '@/components/ui/label';
 
-/**
- * بيانات تجريبية مؤقتة بأسماء الموظفات المطلوبة وإضافات أخرى لثراء الواجهة
- */
-const MOCK_PERFORMANCE_DATA = [
-  { id: 'm1', name: 'عبير محمد مقرم', department: 'customer_service', solved: 142, inProgress: 8, rejected: 3, referred: 12, efficiency: 94 },
-  { id: 'm2', name: 'آسيا سعيد بن عبيد', department: 'cards', solved: 98, inProgress: 15, rejected: 1, referred: 5, efficiency: 88 },
-  { id: 'm3', name: 'فاطمة عمر بازياد', department: 'banking-app', solved: 115, inProgress: 12, rejected: 2, referred: 8, efficiency: 91 },
-  { id: 'm4', name: 'فاطمة عصام باطويل', department: 'transfers', solved: 86, inProgress: 5, rejected: 0, referred: 4, efficiency: 96 },
-  { id: 'm5', name: 'حنين عبدالعزيز باوزير', department: 'bindowal-pay', solved: 104, inProgress: 10, rejected: 4, referred: 7, efficiency: 89 },
-  { id: 'm6', name: 'ساره عوض بن جوبح', department: 'customer_service', solved: 156, inProgress: 3, rejected: 1, referred: 2, efficiency: 98 },
-  { id: 'm7', name: 'أمل سالم باقطيان', department: 'customer_service', solved: 120, inProgress: 7, rejected: 2, referred: 5, efficiency: 92 },
-  { id: 'm8', name: 'مريم سعيد العمودي', department: 'customer_service', solved: 135, inProgress: 4, rejected: 1, referred: 3, efficiency: 95 },
-  { id: 'm9', name: 'نورة صالح اليافعي', department: 'cards', solved: 82, inProgress: 9, rejected: 0, referred: 6, efficiency: 90 },
-  { id: 'm10', name: 'ليلى مبارك بن عثمان', department: 'banking-app', solved: 94, inProgress: 11, rejected: 1, referred: 4, efficiency: 87 },
-  { id: 'm11', name: 'خديجة محمد باوزير', department: 'transfers', solved: 78, inProgress: 6, rejected: 0, referred: 2, efficiency: 93 },
-  { id: 'm12', name: 'ريم خالد الكثيري', department: 'bindowal-pay', solved: 91, inProgress: 8, rejected: 2, referred: 5, efficiency: 89 },
-  { id: 'm13', name: 'زينب عمر الحداد', department: 'customer_service', solved: 112, inProgress: 9, rejected: 2, referred: 8, efficiency: 91 },
-  { id: 'm14', name: 'شيخة عبدالله بن دول', department: 'customer_service', solved: 148, inProgress: 5, rejected: 0, referred: 1, efficiency: 97 },
-];
-
 export default function StaffPerformanceReport() {
-  const { t, lang, dynamicDepartments, getDeptName, normalizeDept, userProfile, isControlCenter, userDept } = useERP();
+  const { t, lang, getDeptName, normalizeDept, userProfile, isControlCenter, userDept } = useERP();
   const firestore = useFirestore();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
@@ -97,33 +78,101 @@ export default function StaffPerformanceReport() {
     setMounted(true);
   }, []);
 
-  // 1. منطق الفلترة المخصص للرتبة والبيانات التجريبية
+  // 1. Fetch Real Data: Staff Users
+  const staffQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return query(
+      collection(firestore, 'users'), 
+      where('role', 'in', ['ADMIN', 'MANAGER', 'EMPLOYEE'])
+    );
+  }, [firestore, userProfile]);
+  const { data: staffList, isLoading: isStaffLoading } = useCollection(staffQuery);
+
+  // 2. Fetch Real Data: Complaints for processing
+  const complaintsQuery = useMemoFirebase(() => {
+    if (!firestore || !userProfile) return null;
+    return collection(firestore, 'complaints');
+  }, [firestore, userProfile]);
+  const { data: allComplaints, isLoading: isComplaintsLoading } = useCollection<Complaint>(complaintsQuery);
+
+  // 3. Real-time Performance Calculation Engine
   const staffStats = useMemo(() => {
-    let base = [...MOCK_PERFORMANCE_DATA];
+    if (!staffList || !allComplaints) return [];
 
-    if (userProfile?.role === 'MANAGER') {
-      const myDept = normalizeDept(userProfile.department || '');
-      base = base.filter(s => normalizeDept(s.department) === myDept);
-    }
+    const activeStatuses = ['NEW', 'IN_PROGRESS', 'IN_REVIEW', 'TRANSFERRED', 'ASSIGNED', 'PENDING_REVIEW'];
+    const solvedStatuses = ['SOLVED', 'CLOSED'];
 
-    return base.filter(s => {
-      const matchesSearch = s.name.toLowerCase().includes(search.toLowerCase());
-      const matchesDept = deptFilter === 'all' || normalizeDept(s.department) === normalizeDept(deptFilter);
-      return matchesSearch && matchesDept;
-    }).sort((a, b) => b.solved - a.solved);
-  }, [userProfile, search, deptFilter, normalizeDept]);
+    return staffList
+      .filter(u => {
+        // حجب حساب المطور
+        if (u.isDeveloper || u.email === 'pr.mahmoud.20@gmail.com') return false;
+
+        const matchesSearch = u.name?.toLowerCase().includes(search.toLowerCase());
+        const matchesDept = deptFilter === 'all' || normalizeDept(u.department) === normalizeDept(deptFilter);
+        
+        // إذا كان المستخدم مدير قسم، يرى موظفي قسمه فقط
+        if (userProfile?.role === 'MANAGER') {
+          const myDept = normalizeDept(userProfile.department || '');
+          if (normalizeDept(u.department) !== myDept) return false;
+        }
+
+        return matchesSearch && matchesDept;
+      })
+      .map(s => {
+        const mySolved = allComplaints.filter(c => c.assignedTo === s.id && solvedStatuses.includes(c.status)).length;
+        const myInProgress = allComplaints.filter(c => c.assignedTo === s.id && activeStatuses.includes(c.status)).length;
+        const myRejected = allComplaints.filter(c => c.assignedTo === s.id && c.status === 'REJECTED').length;
+        const myReferred = allComplaints.filter(c => c.involvedStaff?.includes(s.id) && c.assignedTo !== s.id).length;
+
+        const totalHandled = mySolved + myInProgress + myRejected + myReferred;
+        const efficiency = totalHandled > 0 ? Math.round((mySolved / totalHandled) * 100) : 0;
+
+        return {
+          id: s.id,
+          name: s.name,
+          department: s.department,
+          solved: mySolved,
+          inProgress: myInProgress,
+          rejected: myRejected,
+          referred: myReferred,
+          efficiency
+        };
+      })
+      .sort((a, b) => b.solved - a.solved);
+  }, [staffList, allComplaints, search, deptFilter, normalizeDept, userProfile]);
 
   const globalTotals = useMemo(() => {
+    const solvedCount = staffStats.reduce((acc, curr) => acc + curr.solved, 0);
+    
+    // حساب متوسط زمن الحل من البيانات الحقيقية
+    let totalTime = 0;
+    let timedSolvedCount = 0;
+    
+    if (allComplaints) {
+      allComplaints.forEach(c => {
+        if ((c.status === 'SOLVED' || c.status === 'CLOSED') && c.createdAt && c.updatedAt) {
+          const diff = c.updatedAt.toMillis() - c.createdAt.toMillis();
+          if (diff > 0) {
+            totalTime += diff;
+            timedSolvedCount++;
+          }
+        }
+      });
+    }
+
+    const avgHours = timedSolvedCount > 0 ? (totalTime / timedSolvedCount / 3600000).toFixed(1) : '---';
+
     return {
-      solved: staffStats.reduce((acc, curr) => acc + curr.solved, 0),
+      solved: solvedCount,
       inProgress: staffStats.reduce((acc, curr) => acc + curr.inProgress, 0),
       rejected: staffStats.reduce((acc, curr) => acc + curr.rejected, 0),
       referred: staffStats.reduce((acc, curr) => acc + curr.referred, 0),
-      avgTime: '3.4h'
+      avgTime: avgHours === '---' ? '---' : `${avgHours}h`
     };
-  }, [staffStats]);
+  }, [staffStats, allComplaints]);
 
   const handleExport = () => {
+    if (staffStats.length === 0) return;
     const headers = isRtl 
       ? "الموظف,القسم,تم الحل,قيد التنفيذ,مرفوض,محالة,مؤشر الكفاءة\n"
       : "Staff Name,Dept,Solved,In Progress,Rejected,Referred,Efficiency Score\n";
@@ -146,7 +195,12 @@ export default function StaffPerformanceReport() {
     setDateTo('');
   };
 
-  if (!mounted) return null;
+  if (!mounted || isStaffLoading || isComplaintsLoading) return (
+    <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40">
+       <Loader2 className="w-8 h-8 animate-spin text-primary" />
+       <p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري تحليل الأداء...' : 'Analyzing Performance...'}</p>
+    </div>
+  );
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-4 animate-in fade-in duration-700 overflow-hidden pb-4" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -154,7 +208,7 @@ export default function StaffPerformanceReport() {
       <div className="shrink-0 space-y-4">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10">
+            <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
               <Zap className="w-6 h-6" />
             </div>
             <div className="flex flex-col">
@@ -239,12 +293,18 @@ export default function StaffPerformanceReport() {
               </PopoverTrigger>
               <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
                   <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1"><span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('departments')}</span></div>
-                  {['all', 'customer_service', 'cards', 'banking-app', 'transfers', 'bindowal-pay'].map((deptId) => (
-                    <button key={deptId} onClick={() => setDeptFilter(deptId)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", deptFilter === deptId ? "bg-primary/10 text-primary" : "text-foreground")}>
-                      {deptId === 'all' ? t('all') : getDeptName(deptId)}
-                      {deptFilter === deptId && <Check className="w-3.5 h-3.5" />}
+                  <div className="max-h-60 overflow-y-auto py-1 custom-scrollbar">
+                    <button onClick={() => setDeptFilter('all')} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", deptFilter === 'all' ? "bg-primary/10 text-primary" : "text-foreground")}>
+                      {t('all')}
+                      {deptFilter === 'all' && <Check className="w-3.5 h-3.5" />}
                     </button>
-                  ))}
+                    {allRealDepts.map((d) => (
+                      <button key={d.id} onClick={() => setDeptFilter(d.id)} className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", deptFilter === d.id ? "bg-primary/10 text-primary" : "text-foreground")}>
+                        {isRtl ? d.nameAr : d.nameEn}
+                        {deptFilter === d.id && <Check className="w-3.5 h-3.5" />}
+                      </button>
+                    ))}
+                  </div>
               </PopoverContent>
             </Popover>
           )}
