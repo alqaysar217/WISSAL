@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
@@ -88,156 +87,6 @@ import { collection, query, where, doc, serverTimestamp, Timestamp } from 'fireb
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 
-/**
- * بيانات عملاء تجريبية بملفات تعريفية مناسبة (Yemeni/Arabic context)
- */
-const MOCK_CUSTOMERS = [
-  { 
-    id: 'c1', 
-    name: 'سالم أحمد بازياد', 
-    phone: '967777000111', 
-    email: 's.bazyad@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-10-01')),
-    photoURL: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
-    deviceInfo: { platform: 'iPhone 15 Pro' },
-    location: 'المكلا، اليمن'
-  },
-  { 
-    id: 'c2', 
-    name: 'فاطمة عمر العمودي', 
-    phone: '967770222333', 
-    email: 'f.amoudi@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-11-15')),
-    photoURL: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop',
-    deviceInfo: { platform: 'Android Samsung S24' },
-    location: 'عدن، اليمن'
-  },
-  { 
-    id: 'c3', 
-    name: 'خالد صالح اليافعي', 
-    phone: '967733444555', 
-    email: 'k.yafei@bank.com', 
-    status: 'active', 
-    verified: false, 
-    createdAt: Timestamp.fromDate(new Date('2026-01-20')),
-    photoURL: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop',
-    deviceInfo: { platform: 'Windows 11 Desktop' },
-    location: 'صنعاء، اليمن'
-  },
-  { 
-    id: 'c4', 
-    name: 'مريم سعيد باوزير', 
-    phone: '967711222888', 
-    email: 'm.wazir@bank.com', 
-    status: 'inactive', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-08-10')),
-    photoURL: 'https://images.unsplash.com/photo-1531123897727-8f129e16fd35?w=400&h=400&fit=crop',
-    deviceInfo: { platform: 'iOS iPad' },
-    location: 'سيئون، اليمن'
-  },
-  { 
-    id: 'c5', 
-    name: 'عمر المختار المحضار', 
-    phone: '967775666999', 
-    email: 'o.mahdar@bank.com', 
-    status: 'active', 
-    verified: false, 
-    createdAt: Timestamp.fromDate(new Date('2026-03-05')),
-    photoURL: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop',
-    deviceInfo: { platform: 'Android Google Pixel' },
-    location: 'الشحر، حضرموت'
-  },
-  { 
-    id: 'c6', 
-    name: 'سعيد عبدالله بن دول', 
-    phone: '967770000000', 
-    email: 's.bindowal@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2024-05-12')), 
-    photoURL: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'iPhone 15 Pro Max' }, 
-    location: 'المكلا، حضرموت' 
-  },
-  { 
-    id: 'c7', 
-    name: 'آمنة عوض باقطيان', 
-    phone: '967733999888', 
-    email: 'a.baqtian@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-02-28')), 
-    photoURL: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'Samsung S23 Ultra' }, 
-    location: 'الشحر، اليمن' 
-  },
-  { 
-    id: 'c8', 
-    name: 'أحمد علي المشجري', 
-    phone: '967771555444', 
-    email: 'a.moshjari@bank.com', 
-    status: 'active', 
-    verified: false, 
-    createdAt: Timestamp.fromDate(new Date('2026-02-15')), 
-    photoURL: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'Windows 10' }, 
-    location: 'عدن، اليمن' 
-  },
-  { 
-    id: 'c9', 
-    name: 'ليلى مبارك بن عثمان', 
-    phone: '967711777333', 
-    email: 'l.othman@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-09-01')), 
-    photoURL: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'iOS iPad Air' }, 
-    location: 'سيئون، حضرموت' 
-  },
-  { 
-    id: 'c10', 
-    name: 'ناصر سالم الكثيري', 
-    phone: '967770888111', 
-    email: 'n.kathiri@bank.com', 
-    status: 'active', 
-    verified: false, 
-    createdAt: Timestamp.fromDate(new Date('2026-01-10')), 
-    photoURL: 'https://images.unsplash.com/photo-1500648767791-00cc994a43e?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'Android Huawei' }, 
-    location: 'تريم، اليمن' 
-  },
-  { 
-    id: 'c11', 
-    name: 'هدى محمد الحداد', 
-    phone: '967772444555', 
-    email: 'h.haddad@bank.com', 
-    status: 'active', 
-    verified: true, 
-    createdAt: Timestamp.fromDate(new Date('2025-12-05')), 
-    photoURL: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'MacBook Air M2' }, 
-    location: 'المكلا، فوة' 
-  },
-  { 
-    id: 'c12', 
-    name: 'صالح عبيد الجابري', 
-    phone: '967733000777', 
-    email: 's.jabri@bank.com', 
-    status: 'inactive', 
-    verified: false, 
-    createdAt: Timestamp.fromDate(new Date('2025-06-20')), 
-    photoURL: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop', 
-    deviceInfo: { platform: 'Android Redmi' }, 
-    location: 'القطن، اليمن' 
-  }
-];
-
 type ConfirmAction = 'BAN' | 'ACTIVATE' | 'VERIFY' | 'UNVERIFY' | 'DELETE' | null;
 
 export default function CustomerAccounts() {
@@ -276,16 +125,10 @@ export default function CustomerAccounts() {
 
   const { data: customers, isLoading } = useCollection(customersQuery);
 
-  const combinedUsers = useMemo(() => {
+  const filteredCustomers = useMemo(() => {
     const firestoreUsers = customers || [];
-    // دمج البيانات الحقيقية مع البيانات التجريبية
-    const combined = [...firestoreUsers, ...MOCK_CUSTOMERS];
     
-    // إزالة التكرار بناءً على الـ ID (إذا وجد)
-    const uniqueMap = new Map();
-    combined.forEach(u => uniqueMap.set(u.id, u));
-    
-    return Array.from(uniqueMap.values()).filter(u => {
+    return firestoreUsers.filter(u => {
       const searchLower = search.toLowerCase();
       const matchesSearch = 
         u.name?.toLowerCase().includes(searchLower) || 
@@ -380,12 +223,12 @@ export default function CustomerAccounts() {
   };
 
   const handleExport = () => {
-    if (combinedUsers.length === 0 || !user || !userProfile) return;
+    if (filteredCustomers.length === 0 || !user || !userProfile) return;
     const headers = isRtl 
       ? "الاسم,الهاتف,البريد,الحالة,التوثيق,تاريخ الانضمام\n"
       : "Name,Phone,Email,Status,Verified,Joined\n";
     
-    const rows = combinedUsers.map(u => {
+    const rows = filteredCustomers.map(u => {
       const dateStr = u.createdAt ? format(u.createdAt.toDate(), 'yyyy-MM-dd') : '---';
       return `"${u.name}","${u.phone}","${u.email}",${u.status === 'active' ? (isRtl ? 'نشط' : 'Active') : (isRtl ? 'موقف' : 'Inactive')},${u.verified ? (isRtl ? 'موثق' : 'Verified') : (isRtl ? 'غير موثق' : 'Unverified')},${dateStr}`;
     }).join("\n");
@@ -509,7 +352,7 @@ export default function CustomerAccounts() {
               </tr>
             </thead>
             <tbody className="bg-card">
-              {combinedUsers.length > 0 ? combinedUsers.map((u) => (
+              {filteredCustomers.length > 0 ? filteredCustomers.map((u) => (
                 <tr key={u.id} className="hover:bg-primary/[0.02] transition-colors h-16 border-b-border/20 last:border-0">
                   <td className="px-4 border-b border-border/30">
                     <div className="flex items-center gap-3">
