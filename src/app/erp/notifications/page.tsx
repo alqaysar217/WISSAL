@@ -28,7 +28,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useERP } from '@/context/erp-context';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, updateDoc, doc, writeBatch, where, and, orderBy } from 'firebase/firestore';
+import { collection, query, updateDoc, doc, writeBatch, where, and, orderBy, Timestamp } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +39,88 @@ import {
 } from "@/components/ui/popover";
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+/**
+ * بيانات تنبيهات تجريبية مكثفة (Mock Data)
+ * سيتم دمجها مع البيانات الحقيقية لغرض العرض الاحترافي
+ */
+const MOCK_NOTIFICATIONS = [
+  { 
+    id: 'mn1', 
+    type: 'TRANSFER', 
+    titleAr: 'بلاغ محوّل جديد للقسم', 
+    titleEn: 'New Transferred Ticket', 
+    bodyAr: 'قام الموظف محمود حساني بتحويل البلاغ رقم WD-2026-0412 لقسمكم للمراجعة الفنية.', 
+    bodyEn: 'Staff Mahmoud transferred ticket WD-2026-0412 to your dept.', 
+    complaintId: 'c1', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 300000)) 
+  },
+  { 
+    id: 'mn2', 
+    type: 'MESSAGE', 
+    titleAr: 'رد جديد من العميل: سالم بازياد', 
+    titleEn: 'New Customer Reply', 
+    bodyAr: 'أرفق العميل صورة جديدة لإيصال العملية في المحادثة الرسمية.', 
+    bodyEn: 'Customer attached a new receipt in the chat.', 
+    complaintId: 'c2', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 900000)) 
+  },
+  { 
+    id: 'mn3', 
+    type: 'SECURITY', 
+    titleAr: 'تنبيه تجاوز مهلة (SLA)', 
+    titleEn: 'SLA Breach Alert', 
+    bodyAr: 'تنبيه: البلاغ رقم WD-2026-0388 تجاوز المهلة المحددة للحل (48 ساعة).', 
+    bodyEn: 'Alert: Ticket WD-2026-0388 exceeded resolution deadline.', 
+    complaintId: 'c3', 
+    isRead: true, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 3600000)) 
+  },
+  { 
+    id: 'mn4', 
+    type: 'STATUS', 
+    titleAr: 'تم استلام المهمة من زميل', 
+    titleEn: 'Task Ownership Taken', 
+    bodyAr: 'قامت الزميلة عبير مقرم باستلام البلاغ الذي قمت بتحويله مسبقاً.', 
+    bodyEn: 'Abeer took ownership of your transferred ticket.', 
+    complaintId: 'c4', 
+    isRead: true, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 7200000)) 
+  },
+  { 
+    id: 'mn5', 
+    type: 'SUCCESS', 
+    titleAr: 'اعتماد حل البلاغ نهائياً', 
+    titleEn: 'Resolution Approved', 
+    bodyAr: 'تمت الموافقة على الحل المقترح للبلاغ رقم WD-2026-0342 وإغلاق الملف.', 
+    bodyEn: 'Proposed resolution approved for WD-2026-0342.', 
+    complaintId: 'c5', 
+    isRead: true, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 86400000)) 
+  },
+  { 
+    id: 'mn6', 
+    type: 'SECURITY', 
+    titleAr: 'محاولة دخول من جهاز جديد', 
+    titleEn: 'New Device Login Alert', 
+    bodyAr: 'تنبيه أمني: تم رصد دخول لحسابك من متصفح Safari على Mac في مدينة عدن.', 
+    bodyEn: 'Security Alert: Login detected from a new device in Aden.', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 150000)) 
+  },
+  { 
+    id: 'mn7', 
+    type: 'STATUS', 
+    titleAr: 'تعميم إداري: تحديث سياسة الـ SLA', 
+    titleEn: 'Admin: SLA Policy Update', 
+    bodyAr: 'يرجى العلم بأنه تم تقليص مهلة الرد على بلاغات "البطاقات" إلى 12 ساعة فقط.', 
+    bodyEn: 'Please note cards tickets deadline reduced to 12h.', 
+    isRead: false, 
+    createdAt: Timestamp.fromDate(new Date(Date.now() - 18000000)) 
+  }
+];
 
 export default function StaffNotificationsPage() {
   const { t, lang, userProfile, isControlCenter, userDept } = useERP();
@@ -72,25 +154,42 @@ export default function StaffNotificationsPage() {
   const { data: publicNotifs, isLoading: isPubLoading } = useCollection(publicNotifQuery);
 
   const notifications = useMemo(() => {
-    const combined = [...(privateNotifs || []), ...(publicNotifs || [])];
+    // دمج البيانات الحقيقية مع البيانات التجريبية المتنوعة
+    const combined = [...(privateNotifs || []), ...(publicNotifs || []), ...MOCK_NOTIFICATIONS];
+    
     return combined
       .filter(n => {
+        // حجب الإشعارات التي تسبب فيها المستخدم الحالي (لتجنب رؤية أفعاله الخاصة كإشعارات)
         if (n.actorId === user?.uid) return false;
+        
         const matchesSearch = searchQuery.trim() === '' || 
-          (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase());
+          (isRtl ? n.titleAr : n.titleEn).toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (isRtl ? n.bodyAr : n.bodyEn).toLowerCase().includes(searchQuery.toLowerCase());
+          
         const matchesType = typeFilter === 'all' || n.type === typeFilter;
         return matchesSearch && matchesType;
       })
-      .sort((a, b) => b.createdAt?.toMillis() - a.createdAt?.toMillis());
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis() || 0;
+        const dateB = b.createdAt?.toMillis() || 0;
+        return dateB - dateA;
+      });
   }, [privateNotifs, publicNotifs, searchQuery, typeFilter, isRtl, user?.uid]);
 
   const handleMarkAsRead = async (notif: any) => {
-    if (!firestore || notif.isRead) {
-      if (notif.complaintId) router.push(`/erp/complaints/${notif.complaintId}`);
-      return;
+    if (!firestore) return;
+    
+    // إذا كان إشعاراً تجريبياً، فقط ننتقل للبلاغ (إذا وجد)
+    if (notif.id.startsWith('mn')) {
+        if (notif.complaintId) router.push(`/erp/complaints/${notif.complaintId}`);
+        return;
     }
-    const colName = notif.userId ? 'privateNotifications' : 'publicNotifications';
-    updateDoc(doc(firestore, colName, notif.id), { isRead: true }).catch(() => {});
+
+    if (!notif.isRead) {
+        const colName = notif.userId ? 'privateNotifications' : 'publicNotifications';
+        updateDoc(doc(firestore, colName, notif.id), { isRead: true }).catch(() => {});
+    }
+    
     if (notif.complaintId) router.push(`/erp/complaints/${notif.complaintId}`);
   };
 
@@ -98,7 +197,8 @@ export default function StaffNotificationsPage() {
     if (!firestore || !notifications) return;
     const batch = writeBatch(firestore);
     notifications.forEach(n => {
-      if (!n.isRead) {
+      // تجاهل البيانات التجريبية في عملية التحديث لـ Firestore
+      if (!n.isRead && !n.id.startsWith('mn')) {
         const colName = n.userId ? 'privateNotifications' : 'publicNotifications';
         batch.update(doc(firestore, colName, n.id), { isRead: true });
       }
@@ -135,43 +235,90 @@ export default function StaffNotificationsPage() {
     <div className="flex flex-col gap-6 animate-in fade-in duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="flex items-center gap-4">
-           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm"><Bell className="w-6 h-6" /></div>
+           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm transition-transform hover:scale-105">
+             <Bell className="w-6 h-6" />
+           </div>
            <div className={cn("flex flex-col", isRtl ? "text-right" : "text-left")}>
-             <h1 className="text-2xl font-black tracking-tight text-foreground">{t('staff_notifications')}</h1>
+             <h1 className="text-2xl font-black tracking-tight text-foreground uppercase leading-none mb-1">{t('staff_notifications')}</h1>
              <p className="text-muted-foreground text-xs font-medium">{t('staff_notifications_desc')}</p>
            </div>
         </div>
-        <button onClick={handleMarkAllRead} className="flex items-center gap-2 px-4 py-2 rounded-md bg-primary/5 hover:bg-primary/10 text-primary font-bold text-xs uppercase transition-all"><CheckCheck className="w-4 h-4" /> {t('mark_all_read')}</button>
+        <button onClick={handleMarkAllRead} className="flex items-center gap-2 px-5 py-2.5 rounded-md bg-primary/5 hover:bg-primary/10 text-primary font-black text-[10px] uppercase tracking-widest transition-all active:scale-95 shadow-sm border border-primary/10">
+          <CheckCheck className="w-4 h-4" /> {t('mark_all_read')}
+        </button>
       </div>
 
-      <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-4 items-center">
+      <div className="bg-card/80 backdrop-blur-md p-1.5 rounded-md border border-border shadow-sm flex flex-col md:flex-row gap-3 items-center transition-colors">
         <div className="relative flex-1 group w-full">
            <Search className={cn("absolute top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground transition-colors group-focus-within:text-primary", isRtl ? "right-3" : "left-3")} />
-           <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder={t('search_notif_placeholder')} className={cn("h-10 bg-background border-border/50 rounded-md text-xs font-bold", isRtl ? "pr-10" : "pl-10")} />
+           <Input 
+             value={searchQuery} 
+             onChange={(e) => setSearchQuery(e.target.value)} 
+             placeholder={t('search_notif_placeholder')} 
+             className={cn("h-11 bg-background border-border/50 focus:ring-4 focus:ring-primary/5 rounded-md text-[11px] font-bold transition-all", isRtl ? "pr-10" : "pl-10")} 
+           />
         </div>
+
+        <Popover>
+          <PopoverTrigger asChild>
+             <Button variant="outline" className={cn("h-11 px-4 gap-2 border-border font-bold text-xs bg-background transition-all rounded-md shadow-sm shrink-0", typeFilter !== 'all' ? "bg-primary text-white border-primary" : "hover:bg-muted")}>
+                <Filter className="w-3.5 h-3.5" /> {t('filters')}
+             </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56 p-1 rounded-xl border-border bg-card shadow-2xl" align={isRtl ? "start" : "end"}>
+             <div className="p-3 border-b bg-muted/20 rounded-t-xl mb-1">
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{t('filter_by_type')}</span>
+             </div>
+             {['all', 'STATUS', 'MESSAGE', 'TRANSFER', 'SECURITY', 'SUCCESS'].map((type) => (
+               <button 
+                 key={type} 
+                 onClick={() => setTypeFilter(type)} 
+                 className={cn("w-full text-right ltr:text-left px-3 py-2.5 text-xs font-bold hover:bg-primary/5 rounded-lg transition-colors flex items-center justify-between", typeFilter === type ? "bg-primary/10 text-primary" : "text-foreground")}
+               >
+                 {type === 'all' ? t('all_types') : t(('notif_' + type.toLowerCase()) as any)}
+                 {typeFilter === type && <Check className="w-3.5 h-3.5" />}
+               </button>
+             ))}
+          </PopoverContent>
+        </Popover>
       </div>
 
       {isPrivLoading || isPubLoading ? (
-        <div className="flex flex-col items-center justify-center py-32 gap-3 opacity-50"><Loader2 className="w-10 h-10 animate-spin text-primary" /><p className="text-xs font-black uppercase">{t('loading')}</p></div>
+        <div className="flex flex-col items-center justify-center py-32 gap-3 opacity-50">
+           <Loader2 className="w-10 h-10 animate-spin text-primary" />
+           <p className="text-xs font-black uppercase tracking-widest">{t('loading')}</p>
+        </div>
       ) : notifications.length > 0 ? (
         <div className="flex flex-col gap-3">
           {notifications.map((notif) => {
             const Icon = getIcon(notif.type);
             const timeAgo = notif.createdAt ? formatDistanceToNow(notif.createdAt.toDate(), { addSuffix: true, locale: isRtl ? ar : enUS }) : '';
             return (
-              <Card key={notif.id} onClick={() => handleMarkAsRead(notif)} className={cn("border shadow-sm transition-all relative overflow-hidden rounded-md cursor-pointer group", !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 opacity-80")}>
+              <Card key={notif.id} onClick={() => handleMarkAsRead(notif)} className={cn("border shadow-sm transition-all relative overflow-hidden rounded-md cursor-pointer group", !notif.isRead ? "bg-card ring-1 ring-primary/20 shadow-xl" : "bg-card/60 opacity-80 hover:bg-card/80")}>
                 <div className={cn("absolute top-0 w-1 h-full", isRtl ? "right-0" : "left-0", notif.userId ? "bg-primary" : "bg-orange-500")} />
                 <CardContent className="p-4 flex gap-4">
-                  <div className={cn("shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative", getColorClass(notif.type, notif.isRead))}><Icon className="w-5.5 h-5.5" /></div>
+                  <div className={cn("shrink-0 w-12 h-12 rounded-lg flex items-center justify-center relative transition-transform group-hover:scale-105", getColorClass(notif.type, notif.isRead))}>
+                    <Icon className="w-5.5 h-5.5" />
+                  </div>
                   <div className={cn("flex flex-col gap-1 flex-1 min-w-0", isRtl ? "text-right" : "text-left")}>
                     <div className="flex justify-between items-center">
                       <div className="flex items-center gap-2 truncate">
-                         <h3 className={cn("text-[14px] font-black truncate", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
-                         <Badge variant="outline" className="text-[8px] font-black border-none bg-muted/40 uppercase">{notif.userId ? (isRtl ? 'خاص' : 'Private') : (isRtl ? 'عام للقسم' : 'Public')}</Badge>
+                         <h3 className={cn("text-[14px] font-black truncate leading-none", !notif.isRead ? "text-primary" : "text-muted-foreground")}>{isRtl ? notif.titleAr : notif.titleEn}</h3>
+                         <Badge variant="outline" className={cn("text-[8px] font-black border-none px-1.5 py-0.5 h-4 uppercase tracking-tighter", notif.userId ? "bg-primary/5 text-primary" : "bg-orange-500/10 text-orange-600")}>
+                            {notif.userId ? (isRtl ? 'إجراء خاص' : 'Private') : (isRtl ? 'إشعار القسم' : 'Public')}
+                         </Badge>
                       </div>
                       <div className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold shrink-0 opacity-60"><Clock className="w-3 h-3" />{timeAgo}</div>
                     </div>
-                    <p className={cn("text-[12px] leading-relaxed line-clamp-2", !notif.isRead ? "text-foreground font-medium" : "text-muted-foreground")}>{isRtl ? notif.bodyAr : notif.bodyEn}</p>
+                    <p className={cn("text-[12.5px] leading-relaxed line-clamp-2 font-bold", !notif.isRead ? "text-foreground" : "text-muted-foreground")}>{isRtl ? notif.bodyAr : notif.bodyEn}</p>
+                    {notif.complaintId && (
+                      <div className="mt-2 flex items-center gap-1.5 text-[9px] font-black text-primary/60 uppercase tracking-widest group-hover:text-primary transition-colors">
+                         <Layers className="w-3 h-3" /> {isRtl ? 'عرض ملف البلاغ المرتبط' : 'View Linked Ticket'}
+                      </div>
+                    )}
+                  </div>
+                  <div className="shrink-0 flex items-center self-center">
+                     {isRtl ? <ChevronLeft className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-[-4px] transition-all" /> : <ChevronRight className="w-4 h-4 text-muted-foreground opacity-30 group-hover:translate-x-4 transition-all" />}
                   </div>
                 </CardContent>
               </Card>
@@ -180,8 +327,11 @@ export default function StaffNotificationsPage() {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-40 text-center opacity-40">
-           <Inbox className="w-12 h-12 text-primary/20 mb-4" />
-           <p className="font-black text-lg">{t('no_results_found')}</p>
+           <div className="w-20 h-20 bg-primary/5 rounded-full flex items-center justify-center mb-4">
+              <Inbox className="w-10 h-10 text-primary/20" />
+           </div>
+           <p className="font-black text-lg text-foreground">{t('no_results_found')}</p>
+           <p className="text-sm font-medium text-muted-foreground max-w-xs">{isRtl ? 'صندوق تنبيهاتك فارغ حالياً، سنخبرك فور ورود أي تحديثات جديدة.' : 'Your notification box is currently empty.'}</p>
         </div>
       )}
     </div>
