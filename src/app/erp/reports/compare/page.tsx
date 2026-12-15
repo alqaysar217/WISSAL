@@ -1,6 +1,3 @@
-
-'use server';
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -63,7 +60,7 @@ export default function ComparisonEngine() {
   
   const [mounted, setMounted] = useState(false);
 
-  // Default Periods: Current Month vs Last Month (Administrative Focus)
+  // Default Periods: Current Month vs Last Month
   const [periodAStart, setPeriodAStart] = useState(format(startOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'));
   const [periodAEnd, setPeriodAEnd] = useState(format(endOfMonth(subMonths(new Date(), 1)), 'yyyy-MM-dd'));
   const [periodBStart, setPeriodBStart] = useState(format(startOfMonth(new Date()), 'yyyy-MM-dd'));
@@ -113,26 +110,21 @@ export default function ComparisonEngine() {
       const dailyMap: Record<string, number> = {};
 
       items.forEach(c => {
-        // Status Mapping
         const s = c.status === 'CLOSED' ? 'SOLVED' : c.status;
         if (statusMap[s] !== undefined) statusMap[s]++;
         else statusMap[s] = (statusMap[s] || 0) + 1;
 
-        // Dept Mapping
         const dName = c.assignedDepartment || c.categoryId;
         deptMap[dName] = (deptMap[dName] || 0) + 1;
 
-        // Channel Mapping
         const chan = (c.entryChannel || 'APP').toUpperCase();
         if (channelMap[chan] !== undefined) channelMap[chan]++;
 
-        // Daily Distribution
         if (c.createdAt) {
           const day = format(c.createdAt.toDate(), 'dd');
           dailyMap[day] = (dailyMap[day] || 0) + 1;
         }
 
-        // SLA Analysis
         if (c.status === 'SOLVED' || c.status === 'CLOSED') {
           if (c.createdAt && c.updatedAt) {
             const duration = c.updatedAt.toMillis() - c.createdAt.toMillis();
@@ -154,7 +146,6 @@ export default function ComparisonEngine() {
     const statsA = getStats(bucketA);
     const statsB = getStats(bucketB);
 
-    // Prepare Volume Comparison Chart (Days of month)
     const days = Array.from({ length: 31 }, (_, i) => (i + 1).toString().padStart(2, '0'));
     const volumeChart = days.map(d => ({
       name: d,
@@ -162,7 +153,6 @@ export default function ComparisonEngine() {
       periodB: statsB.dailyMap[d] || 0
     }));
 
-    // Status Comparison
     const statusChart = [
       { name: t('status_new'), periodA: statsA.statusMap['NEW'], periodB: statsB.statusMap['NEW'] },
       { name: t('status_in_progress'), periodA: statsA.statusMap['IN_PROGRESS'], periodB: statsB.statusMap['IN_PROGRESS'] },
@@ -170,15 +160,13 @@ export default function ComparisonEngine() {
       { name: t('status_transferred'), periodA: statsA.statusMap['TRANSFERRED'], periodB: statsB.statusMap['TRANSFERRED'] }
     ];
 
-    // Department Workload Comparison
-    const allDepts = Array.from(new Set([...Object.keys(statsA.deptMap), ...Object.keys(statsB.deptMap)]));
-    const deptChart = allDepts.map(d => ({
+    const allDeptsSet = new Set([...Object.keys(statsA.deptMap), ...Object.keys(statsB.deptMap)]);
+    const deptChart = Array.from(allDeptsSet).map(d => ({
       name: getDeptName(d),
       periodA: statsA.deptMap[d] || 0,
       periodB: statsB.deptMap[d] || 0
     })).sort((x, y) => y.periodB - x.periodB).slice(0, 6);
 
-    // Channel Distribution Comparison
     const channelChart = ['APP', 'WHATSAPP', 'CALL', 'BRANCH'].map(c => ({
       name: t(`channel_${c.toLowerCase()}` as any),
       periodA: statsA.channelMap[c],
@@ -197,7 +185,6 @@ export default function ComparisonEngine() {
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-8 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      {/* 1. Dashboard Controls */}
       <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-4 rounded-xl shadow-sm border border-border/50">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/10 shadow-sm">
@@ -247,11 +234,9 @@ export default function ComparisonEngine() {
         </div>
       </div>
 
-      {/* 2. Scrollable Analysis Area */}
       <div className="flex-1 overflow-y-auto custom-scrollbar space-y-8 pb-12 pr-1">
         {comparisonData && (
           <>
-            {/* KPI Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                <CompareKPI title={t('complaints_count')} valA={comparisonData.statsA.total} valB={comparisonData.statsB.total} icon={Target} color="primary" />
                <CompareKPI title={t('solved_count')} valA={comparisonData.statsA.solved} valB={comparisonData.statsB.solved} icon={Star} color="green" />
@@ -260,7 +245,6 @@ export default function ComparisonEngine() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-               {/* Daily Volume Chart */}
                <Card className="lg:col-span-8 border-none shadow-sm bg-card rounded-2xl border border-border/50 overflow-hidden">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                      <div className="flex justify-between items-center">
@@ -291,7 +275,6 @@ export default function ComparisonEngine() {
                   </CardContent>
                </Card>
 
-               {/* Status Distribution */}
                <Card className="lg:col-span-4 border-none shadow-sm bg-card rounded-2xl border border-border/50 overflow-hidden">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                      <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><Activity className="w-4 h-4 text-primary" /> {isRtl ? 'تحليل الحالات' : 'Status Analysis'}</CardTitle>
@@ -315,7 +298,6 @@ export default function ComparisonEngine() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-               {/* Department Workload Comparison */}
                <Card className="border-none shadow-sm bg-card rounded-2xl border border-border/50 overflow-hidden">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                      <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><LayoutGrid className="w-4 h-4 text-primary" /> {isRtl ? 'أداء الإدارات المقارن' : 'Dept Performance Comparison'}</CardTitle>
@@ -336,7 +318,6 @@ export default function ComparisonEngine() {
                   </CardContent>
                </Card>
 
-               {/* Channel Growth Analysis */}
                <Card className="border-none shadow-sm bg-card rounded-2xl border border-border/50 overflow-hidden">
                   <CardHeader className="border-b bg-muted/10 pb-4">
                      <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><MessageCircle className="w-4 h-4 text-primary" /> {isRtl ? 'تطور قنوات التواصل' : 'Channel Growth'}</CardTitle>
@@ -358,7 +339,6 @@ export default function ComparisonEngine() {
                </Card>
             </div>
 
-            {/* Smart Summary Alert */}
             <div className="bg-[#0a192f] p-8 rounded-3xl text-white relative overflow-hidden shadow-2xl border-l-8 border-primary">
                <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
                   <div className="flex items-center gap-6">
