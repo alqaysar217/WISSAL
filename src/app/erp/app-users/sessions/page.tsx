@@ -41,29 +41,6 @@ import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebas
 import { collection, query, where, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 
-/**
- * بيانات جلسات عملاء تجريبية مكثفة تعكس تنوع الأجهزة والمواقع
- */
-const MOCK_CUSTOMER_SESSIONS = [
-  { id: 'cs1', staffName: 'سالم أحمد بازياد', deviceInfo: { platform: 'iPhone 15 Pro' }, location: 'المكلا، حضرموت', ip: '192.168.1.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 600000)), browser: 'Safari Mobile' },
-  { id: 'cs2', staffName: 'فاطمة عمر العمودي', deviceInfo: { platform: 'Samsung Galaxy S24' }, location: 'عدن، كريتر', ip: '10.0.0.12', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), browser: 'Chrome Mobile' },
-  { id: 'cs3', staffName: 'خالد صالح اليافعي', deviceInfo: { platform: 'Huawei P60 Pro' }, location: 'تعز، شارع جمال', ip: '45.12.33.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 7200000)), browser: 'Huawei Browser' },
-  { id: 'cs4', staffName: 'مريم سعيد باوزير', deviceInfo: { platform: 'LT M30 Pro' }, location: 'سيئون، حضرموت', ip: '88.22.11.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), browser: 'Chrome Mobile' },
-  { id: 'cs5', staffName: 'عمر المختار المحضار', deviceInfo: { platform: 'Xiaomi 14 Ultra' }, location: 'مأرب، المدينة', ip: '77.66.55.4', loginTime: Timestamp.fromDate(new Date(Date.now() - 172800000)), browser: 'Mi Browser' },
-  { id: 'cs6', staffName: 'سعيد عبدالله بن دول', deviceInfo: { platform: 'iPhone 14 Pro Max' }, location: 'الرياض، السعودية', ip: '5.5.5.5', loginTime: Timestamp.fromDate(new Date(Date.now() - 500000)), browser: 'Safari Mobile' },
-  { id: 'cs7', staffName: 'آمنة عوض باقطيان', deviceInfo: { platform: 'Samsung Galaxy A54' }, location: 'الشحر، حضرموت', ip: '92.11.0.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 43200000)), browser: 'Samsung Internet' },
-  { id: 'cs8', staffName: 'أحمد علي المشجري', deviceInfo: { platform: 'Honor Magic 6' }, location: 'دبي، الإمارات', ip: '2.2.2.2', loginTime: Timestamp.fromDate(new Date(Date.now() - 300000)), browser: 'Chrome Mobile' },
-  { id: 'cs9', staffName: 'ليلى مبارك بن عثمان', deviceInfo: { platform: 'iPad Pro M2' }, location: 'مسقط، عمان', ip: '3.3.3.3', loginTime: Timestamp.fromDate(new Date(Date.now() - 1200000)), browser: 'Safari' },
-  { id: 'cs10', staffName: 'ناصر سالم الكثيري', deviceInfo: { platform: 'Google Pixel 8' }, location: 'القاهرة، مصر', ip: '4.4.4.4', loginTime: Timestamp.fromDate(new Date(Date.now() - 259200000)), browser: 'Chrome Mobile' },
-  { id: 'cs11', staffName: 'هدى محمد الحداد', deviceInfo: { platform: 'iPhone 13' }, location: 'المكلا، فوة', ip: '192.168.0.10', loginTime: Timestamp.fromDate(new Date(Date.now() - 3600000)), browser: 'Safari Mobile' },
-  { id: 'cs12', staffName: 'صالح عبيد الجابري', deviceInfo: { platform: 'Huawei Mate 50' }, location: 'القطن، حضرموت', ip: '172.16.0.1', loginTime: Timestamp.fromDate(new Date(Date.now() - 518400000)), browser: 'Chrome Mobile' },
-  { id: 'cs13', staffName: 'منى العمودي', deviceInfo: { platform: 'LT Note 20' }, location: 'عتق، شبوة', ip: '66.77.88.9', loginTime: Timestamp.fromDate(new Date(Date.now() - 86400000)), browser: 'Android Browser' },
-  { id: 'cs14', staffName: 'فهد العولقي', deviceInfo: { platform: 'Samsung Galaxy S23' }, location: 'جدة، السعودية', ip: '6.6.6.6', loginTime: Timestamp.fromDate(new Date(Date.now() - 150000)), browser: 'Chrome Mobile' },
-  { id: 'cs15', staffName: 'ريم باحاج', deviceInfo: { platform: 'iPhone 15 Plus' }, location: 'عدن، المعلا', ip: '11.22.33.44', loginTime: Timestamp.fromDate(new Date(Date.now() - 900000)), browser: 'Safari Mobile' },
-  { id: 'cs16', staffName: 'عادل بن طالب', deviceInfo: { platform: 'Galaxy Z Fold 5' }, location: 'عمان، الأردن', ip: '7.7.7.7', loginTime: Timestamp.fromDate(new Date(Date.now() - 259200000)), browser: 'Chrome Mobile' },
-  { id: 'cs17', staffName: 'سحر باوزير', deviceInfo: { platform: 'Huawei Nova 11' }, location: 'صلالة، عمان', ip: '8.8.8.8', loginTime: Timestamp.fromDate(new Date(Date.now() - 604800000)), browser: 'Huawei Browser' }
-];
-
 const OSIcon = ({ os, className }: { os: string, className?: string }) => {
   const osLower = os?.toLowerCase() || '';
   if (osLower.includes('android') || osLower.includes('samsung') || osLower.includes('huawei') || osLower.includes('lt') || osLower.includes('xiaomi') || osLower.includes('pixel') || osLower.includes('honor')) return <Smartphone className={cn("w-4 h-4 text-green-500", className)} />;
@@ -97,8 +74,8 @@ export default function LoginSessions() {
   const { data: rawSessions, isLoading } = useCollection(sessionsQuery);
 
   const filteredSessions = useMemo(() => {
-    // دمج البيانات الحقيقية مع البيانات التجريبية المكثفة
-    const combined = [...(rawSessions || []), ...MOCK_CUSTOMER_SESSIONS];
+    // استخدام البيانات الحقيقية من Firestore فقط
+    const combined = [...(rawSessions || [])];
     
     return combined
       .filter(s => {
