@@ -1,24 +1,19 @@
-
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import { 
   ArrowRightLeft, 
   Calendar, 
-  TrendingUp, 
-  TrendingDown, 
   Download, 
   RefreshCcw,
   BarChart3,
   LayoutGrid,
-  Users,
   Target,
   ChevronDown,
   Clock,
   Star,
   Loader2,
-  Zap,
-  Timer
+  Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,9 +28,7 @@ import {
   Tooltip, 
   ResponsiveContainer,
   BarChart,
-  Bar,
-  Legend,
-  Cell
+  Bar
 } from 'recharts';
 import {
   Popover,
@@ -43,7 +36,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Label } from '@/components/ui/label';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { format, startOfYear, endOfYear, subYears } from 'date-fns';
 import { COMPLAINT_CATEGORIES } from '@/lib/constants/categories';
@@ -68,20 +61,17 @@ export default function ComparisonEngine() {
     setMounted(true);
   }, []);
 
-  // 1. Fetch Real Data with proper filtering based on role to avoid Permission Denied
+  // 1. Fetch Real Data
   const complaintsQuery = useMemoFirebase(() => {
     if (!firestore || !userProfile) return null;
     const baseCol = collection(firestore, 'complaints');
-    
     if (isControlCenter) return query(baseCol);
-    
-    // التقييد بالقسم لضمان قبول الطلب من Firestore Security Rules
     return query(baseCol, where('assignedDepartment', '==', userDept));
   }, [firestore, userProfile, isControlCenter, userDept]);
 
   const { data: complaints, isLoading } = useCollection<Complaint>(complaintsQuery);
 
-  // 2. Calculation & Aggregation Logic
+  // 2. Aggregation Logic
   const comparisonData = useMemo(() => {
     if (!complaints) return null;
 
@@ -109,12 +99,9 @@ export default function ComparisonEngine() {
         if (c.createdAt && c.updatedAt) {
           const duration = c.updatedAt.toMillis() - c.createdAt.toMillis();
           totalTime += duration;
-          
           const category = COMPLAINT_CATEGORIES.find(cat => cat.id === c.categoryId);
           const type = category?.types.find(t => t.id === c.typeId);
-          if (type && type.slaHours) {
-            if (duration > (type.slaHours * 3600000)) slaBreaches++;
-          }
+          if (type && type.slaHours && duration > (type.slaHours * 3600000)) slaBreaches++;
         }
       });
 
@@ -132,7 +119,6 @@ export default function ComparisonEngine() {
         statusMap[c.status] = (statusMap[c.status] || 0) + 1;
         const dName = c.assignedDepartment || c.categoryId;
         deptMap[dName] = (deptMap[dName] || 0) + 1;
-        
         if (c.createdAt) {
           const m = format(c.createdAt.toDate(), 'MMM');
           if (monthlyMap[m] !== undefined) monthlyMap[m]++;
@@ -145,12 +131,6 @@ export default function ComparisonEngine() {
     const statsA = getStats(bucketA);
     const statsB = getStats(bucketB);
 
-    const calcTrend = (a: number, b: number) => {
-      if (a === 0) return b > 0 ? '+100%' : '0%';
-      const diff = ((b - a) / a) * 100;
-      return (diff > 0 ? '+' : '') + Math.round(diff) + '%';
-    };
-
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const volumeChart = months.map(m => ({
       name: m,
@@ -158,8 +138,7 @@ export default function ComparisonEngine() {
       periodB: statsB.monthlyMap[m] || 0
     }));
 
-    const statuses = ['NEW', 'IN_PROGRESS', 'SOLVED', 'TRANSFERRED', 'REJECTED'];
-    const statusChart = statuses.map(s => ({
+    const statusChart = ['NEW', 'IN_PROGRESS', 'SOLVED', 'TRANSFERRED', 'REJECTED'].map(s => ({
       name: 'status_' + s.toLowerCase(),
       periodA: statsA.statusMap[s] || 0,
       periodB: statsB.statusMap[s] || 0
@@ -172,38 +151,31 @@ export default function ComparisonEngine() {
       periodB: statsB.deptMap[d] || 0
     })).sort((x, y) => y.periodB - x.periodB).slice(0, 8);
 
-    return { statsA, statsB, volumeChart, statusChart, deptChart, calcTrend };
-  }, [complaints, periodAStart, periodAEnd, periodBStart, periodBEnd, t]);
+    return { statsA, statsB, volumeChart, statusChart, deptChart };
+  }, [complaints, periodAStart, periodAEnd, periodBStart, periodBEnd]);
 
   const handleExport = () => {
     if (!comparisonData) return;
     const { statsA, statsB } = comparisonData;
-    
-    const headers = isRtl 
-      ? "المؤشر,الفترة A (المرجعية),الفترة B (المقارنة),نسبة التغير\n"
-      : "KPI,Period A (Baseline),Period B (Comparison),Change %\n";
-    
+    const headers = isRtl ? "المؤشر,الفترة A,الفترة B\n" : "KPI,Period A,Period B\n";
     const rows = [
-      [`${t('complaints_count')}`, statsA.total, statsB.total, comparisonData.calcTrend(statsA.total, statsB.total)],
-      [`${t('solved_count')}`, statsA.solved, statsB.solved, comparisonData.calcTrend(statsA.solved, statsB.solved)],
-      [`${t('avg_resolution_time')}`, statsA.avgTimeStr, statsB.avgTimeStr, comparisonData.calcTrend(statsA.avgTimeValue, statsB.avgTimeValue)],
-      [`${t('sla_breach_count' as any)}`, statsA.slaBreaches, statsB.slaBreaches, comparisonData.calcTrend(statsA.slaBreaches, statsB.slaBreaches)]
+      [`${t('complaints_count')}`, statsA.total, statsB.total],
+      [`${t('solved_count')}`, statsA.solved, statsB.solved],
+      [`${t('avg_resolution_time')}`, statsA.avgTimeStr, statsB.avgTimeStr],
+      [`${t('sla_breach_count' as any)}`, statsA.slaBreaches, statsB.slaBreaches]
     ].map(r => r.join(",")).join("\n");
-
-    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+    const blob = new Blob([`\uFEFF${headers}${rows}`], { type: 'text/csv' });
     const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `comparison_report_${new Date().toISOString().split('T')[0]}.csv`);
+    link.href = URL.createObjectURL(blob);
+    link.download = 'comparison_report.csv';
     link.click();
-    toast({ title: isRtl ? "تم التصدير بنجاح" : "Exported Successfully" });
   };
 
-  if (!mounted || isLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /><p className="text-[10px] font-black uppercase tracking-widest">{isRtl ? 'جاري تحليل بيانات المقارنة...' : 'Analyzing comparison data...'}</p></div>;
+  if (!mounted || isLoading) return <div className="h-64 flex flex-col items-center justify-center gap-4 opacity-40"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   return (
     <div className="flex flex-col h-[calc(100vh-140px)] space-y-8 animate-in fade-in duration-700 overflow-hidden" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-4 rounded-xl shadow-sm border border-border/50 sticky top-0 z-30 transition-colors">
+      <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card p-4 rounded-xl shadow-sm border border-border/50 sticky top-0 z-30">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary border border-primary/10">
             <ArrowRightLeft className="w-5 h-5" />
@@ -217,194 +189,70 @@ export default function ComparisonEngine() {
         <div className="flex flex-wrap gap-2 w-full md:w-auto">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="flex-1 md:flex-none h-10 px-4 gap-2 border-primary/20 font-black text-xs hover:bg-primary/5 transition-all rounded-md group">
-                <Calendar className="w-4 h-4 text-primary group-hover:scale-110 transition-transform" />
-                {t('period')}
-                <ChevronDown className="w-3 h-3 opacity-30" />
+              <Button variant="outline" className="flex-1 md:flex-none h-10 px-4 gap-2 border-primary/20 font-black text-xs hover:bg-primary/5 transition-all rounded-md">
+                <Calendar className="w-4 h-4 text-primary" /> {t('period')} <ChevronDown className="w-3 h-3 opacity-30" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[450px] p-0 shadow-2xl rounded-xl border-none overflow-hidden bg-card" align={isRtl ? "start" : "end"} sideOffset={10} dir={isRtl ? 'rtl' : 'ltr'}>
-              <div className="bg-muted/30 p-4 border-b">
-                 <p className="text-[10px] font-black uppercase tracking-widest text-foreground">{isRtl ? 'إعداد فترات المقارنة' : 'Configure Comparison Periods'}</p>
-              </div>
+            <PopoverContent className="w-[450px] p-0 shadow-2xl rounded-xl border-none overflow-hidden bg-card" align={isRtl ? "start" : "end"}>
               <div className="p-6 grid grid-cols-2 gap-6">
                 <div className={cn("space-y-4 px-2", isRtl ? "border-l border-border/50" : "border-r border-border/50")}>
-                  <div className="flex items-center gap-2 border-b pb-2 border-primary/20">
-                    <div className="w-2 h-2 rounded-full bg-primary" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-primary">A</span>
-                  </div>
+                  <span className="text-[10px] font-black uppercase text-primary">Period A</span>
                   <div className="space-y-3">
-                    <div className="space-y-1">
-                      <Label className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{t('date_from')}</Label>
-                      <input type="date" value={periodAStart} onChange={e => setPeriodAStart(e.target.value)} className="w-full h-9 px-2 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 ring-primary/10 outline-none" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{t('date_to')}</Label>
-                      <input type="date" value={periodAEnd} onChange={e => setPeriodAEnd(e.target.value)} className="w-full h-9 px-2 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 ring-primary/10 outline-none" />
-                    </div>
+                    <div className="space-y-1"><Label className="text-[8px] font-black uppercase">{t('date_from')}</Label><input type="date" value={periodAStart} onChange={e => setPeriodAStart(e.target.value)} className="w-full h-8 px-2 rounded-md bg-muted/40 text-xs font-bold outline-none" /></div>
+                    <div className="space-y-1"><Label className="text-[8px] font-black uppercase">{t('date_to')}</Label><input type="date" value={periodAEnd} onChange={e => setPeriodAEnd(e.target.value)} className="w-full h-8 px-2 rounded-md bg-muted/40 text-xs font-bold outline-none" /></div>
                   </div>
                 </div>
                 <div className="space-y-4 px-2">
-                  <div className="flex items-center gap-2 border-b pb-2 border-purple-200">
-                    <div className="w-2 h-2 rounded-full bg-purple-500" />
-                    <span className="text-[10px] font-black uppercase tracking-tight text-purple-600">B</span>
-                  </div>
+                  <span className="text-[10px] font-black uppercase text-purple-600">Period B</span>
                   <div className="space-y-3">
-                    <div className="space-y-1">
-                      <Label className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{t('date_from')}</Label>
-                      <input type="date" value={periodBStart} onChange={e => setPeriodBStart(e.target.value)} className="w-full h-9 px-2 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 ring-purple-100 outline-none" />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[8px] font-black uppercase text-muted-foreground tracking-widest">{t('date_to')}</Label>
-                      <input type="date" value={periodBEnd} onChange={e => setPeriodBEnd(e.target.value)} className="w-full h-9 px-2 rounded-md bg-muted/40 border-none font-bold text-xs ltr focus:ring-2 ring-purple-100 outline-none" />
-                    </div>
+                    <div className="space-y-1"><Label className="text-[8px] font-black uppercase">{t('date_from')}</Label><input type="date" value={periodBStart} onChange={e => setPeriodBStart(e.target.value)} className="w-full h-8 px-2 rounded-md bg-muted/40 text-xs font-bold outline-none" /></div>
+                    <div className="space-y-1"><Label className="text-[8px] font-black uppercase">{t('date_to')}</Label><input type="date" value={periodBEnd} onChange={e => setPeriodBEnd(e.target.value)} className="w-full h-8 px-2 rounded-md bg-muted/40 text-xs font-bold outline-none" /></div>
                   </div>
                 </div>
-              </div>
-              <div className="p-3 bg-muted/30 border-t flex justify-end gap-2">
-                 <Button className="h-8 px-8 text-[10px] font-black bg-premium-gradient border-none rounded-md shadow-lg shadow-primary/20 text-white">
-                   {isRtl ? 'حفظ ومقارنة' : 'Save & Compare'}
-                 </Button>
               </div>
             </PopoverContent>
           </Popover>
 
-          <Button variant="outline" onClick={() => window.location.reload()} className="flex-1 md:flex-none h-10 px-4 gap-2 border-border bg-card text-xs font-black rounded-md hover:bg-muted transition-all">
-            <RefreshCcw className="w-4 h-4 text-primary" /> {isRtl ? 'تحديث' : 'Refresh'}
-          </Button>
-          
-          <Button onClick={handleExport} className="flex-1 md:flex-none h-10 px-6 bg-premium-gradient border-none font-black gap-2 shadow-lg shadow-primary/20 text-white text-xs rounded-md hover:scale-[1.02] transition-transform">
-            <Download className="w-4 h-4" /> {t('export')}
-          </Button>
+          <Button variant="outline" onClick={() => window.location.reload()} className="h-10 px-4 border-border bg-card text-xs font-black rounded-md"><RefreshCcw className="w-4 h-4 text-primary" /></Button>
+          <Button onClick={handleExport} className="h-10 px-6 bg-premium-gradient border-none font-black gap-2 shadow-lg text-white text-xs rounded-md">{t('export')}</Button>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto min-h-0 space-y-8 pr-1 custom-scrollbar pb-10">
+      <div className="flex-1 overflow-y-auto space-y-8 pb-10">
         {comparisonData && (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-               <CompareKPI title={t('complaints_count')} valA={comparisonData.statsA.total.toLocaleString()} valB={comparisonData.statsB.total.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.total, comparisonData.statsB.total)} isUp={comparisonData.statsB.total >= comparisonData.statsA.total} t={t} icon={Target} baselineLabel="A" />
-               <CompareKPI title={t('solved_count')} valA={comparisonData.statsA.solved.toLocaleString()} valB={comparisonData.statsB.solved.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.solved, comparisonData.statsB.solved)} isUp={comparisonData.statsB.solved >= comparisonData.statsA.solved} t={t} icon={Star} baselineLabel="A" />
-               <CompareKPI title={t('avg_resolution_time')} valA={comparisonData.statsA.avgTimeStr} valB={comparisonData.statsB.avgTimeStr} trend={comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} isUp={comparisonData.statsB.avgTimeValue <= comparisonData.statsA.avgTimeValue} t={t} icon={Clock} baselineLabel="A" />
-               <CompareKPI title={isRtl ? 'تجاوزات الـ SLA' : 'SLA Breaches'} valA={comparisonData.statsA.slaBreaches.toLocaleString()} valB={comparisonData.statsB.slaBreaches.toLocaleString()} trend={comparisonData.calcTrend(comparisonData.statsA.slaBreaches, comparisonData.statsB.slaBreaches)} isUp={comparisonData.statsB.slaBreaches <= comparisonData.statsA.slaBreaches} t={t} icon={Zap} baselineLabel="A" />
+               <CompareKPI title={t('complaints_count')} valA={comparisonData.statsA.total} valB={comparisonData.statsB.total} icon={Target} />
+               <CompareKPI title={t('solved_count')} valA={comparisonData.statsA.solved} valB={comparisonData.statsB.solved} icon={Star} />
+               <CompareKPI title={t('avg_resolution_time')} valA={comparisonData.statsA.avgTimeStr} valB={comparisonData.statsB.avgTimeStr} icon={Clock} />
+               <CompareKPI title={isRtl ? 'تجاوزات الـ SLA' : 'SLA Breaches'} valA={comparisonData.statsA.slaBreaches} valB={comparisonData.statsB.slaBreaches} icon={Zap} />
             </div>
 
-            <div className="grid grid-cols-1 gap-8">
-              <Card className="border-none shadow-sm bg-card rounded-xl overflow-hidden border border-border/50">
-                 <CardHeader className="border-b bg-muted/10 pb-4">
-                    <div className="flex justify-between items-center">
-                       <div>
-                          <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                            <BarChart3 className="w-4 h-4 text-primary" /> {isRtl ? 'مقارنة حجم البلاغات التراكمي' : 'Cumulative Volume Comparison'}
-                          </CardTitle>
-                          <CardDescription className="text-[10px] font-bold text-muted-foreground/60">{isRtl ? 'تحليل حجم البلاغات التراكمي بين الفترتين' : 'Cumulative volume analysis between periods'}</CardDescription>
-                       </div>
-                       <div className="flex items-center gap-4 text-[9px] font-black uppercase">
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> {isRtl ? 'الفترة A' : 'Period A'}</div>
-                          <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> {isRtl ? 'الفترة B' : 'Period B'}</div>
-                       </div>
+            <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50 overflow-hidden">
+               <CardHeader className="border-b bg-muted/10 pb-4">
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> {isRtl ? 'مقارنة حجم البلاغات' : 'Volume Comparison'}</CardTitle>
+                    <div className="flex items-center gap-4 text-[9px] font-black uppercase">
+                       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-primary" /> Period A</div>
+                       <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-purple-500" /> Period B</div>
                     </div>
-                 </CardHeader>
-                 <CardContent className="pt-10">
-                    <div className="h-[320px] w-full">
-                       <ResponsiveContainer width="100%" height="100%">
-                          <AreaChart data={comparisonData.volumeChart} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                            <defs>
-                              <linearGradient id="colorA" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
-                                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                              </linearGradient>
-                              <linearGradient id="colorB" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#a855f7" stopOpacity={0.1}/>
-                                <stop offset="95%" stopColor="#a855f7" stopOpacity={0}/>
-                              </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
-                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
-                            <Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
-                            <Area type="monotone" dataKey="periodA" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorA)" strokeWidth={3} />
-                            <Area type="monotone" dataKey="periodB" stroke="#a855f7" fillOpacity={1} fill="url(#colorB)" strokeWidth={3} />
-                          </AreaChart>
-                       </ResponsiveContainer>
-                    </div>
-                 </CardContent>
-              </Card>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
-                  <CardHeader className="border-b bg-muted/10 pb-4">
-                    <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <Target className="w-4 h-4 text-primary" /> {isRtl ? 'تحليل الحالات للفترتين' : 'Status Distribution Comparison'}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-8">
-                     <div className="h-[280px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                           <BarChart data={comparisonData.statusChart} margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
-                              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                              <XAxis dataKey="name" tickFormatter={(v) => t(v as any)} axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dy={10} />
-                              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fontWeight: 700, fill: 'hsl(var(--muted-foreground))' }} dx={isRtl ? 10 : -10} />
-                              <Tooltip formatter={(val, name, props) => [val, t(props.payload.name as any)]} cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', fontSize: '11px', fontWeight: 'bold'}} />
-                              <Bar dataKey="periodA" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} barSize={20} />
-                              <Bar dataKey="periodB" fill="#a855f7" radius={[4, 4, 0, 0]} barSize={20} />
-                           </BarChart>
-                        </ResponsiveContainer>
-                     </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-none shadow-sm bg-card rounded-xl border border-border/50">
-                  <CardHeader className="border-b bg-muted/10 pb-4">
-                    <CardTitle className="text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                      <LayoutGrid className="w-4 h-4 text-primary" /> {isRtl ? 'مقارنة ضغط العمل الكلي للأقسام' : 'Total Dept Workload Comparison'}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="pt-8">
-                     <div className="h-[280px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                           <BarChart data={comparisonData.deptChart} layout="vertical" margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
-                              <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" opacity={0.3} />
-                              <XAxis type="number" axisLine={false} tick={{ fontSize: 9, fontWeight: 700 }} />
-                              <YAxis 
-                                dataKey="name" 
-                                type="category" 
-                                tickFormatter={(v) => getDeptName(v)}
-                                axisLine={false} 
-                                tickLine={false} 
-                                tick={{ fontSize: 8, fontWeight: 800 }} 
-                                width={80}
-                                orientation={isRtl ? 'right' : 'left'}
-                              />
-                              <Tooltip cursor={{fill: 'hsl(var(--primary)/0.05)'}} contentStyle={{borderRadius: '12px', border: 'none', fontSize: '11px', fontWeight: 'bold'}} />
-                              <Bar dataKey="periodA" fill="hsl(var(--primary)/0.3)" radius={[0, 4, 4, 0]} barSize={10} />
-                              <Bar dataKey="periodB" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} barSize={10} />
-                           </BarChart>
-                        </ResponsiveContainer>
-                     </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-
-            <div className="bg-[#0a192f] p-6 rounded-2xl text-white relative overflow-hidden shadow-2xl border-l-4 border-primary transition-all hover:shadow-primary/10">
-               <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
-                  <div className="flex items-center gap-5">
-                     <div className="w-16 h-16 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shrink-0">
-                        <TrendingUp className="w-8 h-8 text-primary" />
-                     </div>
-                     <div className="flex flex-col gap-1">
-                        <h3 className="text-lg font-black uppercase tracking-widest">{isRtl ? 'تحليل الأداء والنمو التشغيلي' : 'Performance & Growth Analysis'}</h3>
-                        <p className="text-white/60 text-[11px] font-medium max-w-xl leading-relaxed">
-                           {comparisonData.statsB.avgTimeValue < comparisonData.statsA.avgTimeValue 
-                             ? (isRtl ? `تظهر البيانات تحسناً ملحوظاً في زمن حل البلاغات بنسبة ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)} في الفترة الحالية، مما يشير إلى زيادة الكفاءة.` : `Data shows a significant improvement in resolution time by ${comparisonData.calcTrend(comparisonData.statsA.avgTimeValue, comparisonData.statsB.avgTimeValue)}, indicating higher efficiency.`)
-                             : (isRtl ? 'تشير الأرقام الحالية إلى زيادة في ضغط العمل؛ يُنصح بمراجعة توزيع الموارد في الأقسام المتأثرة.' : 'Current numbers suggest an increase in workload; resource reallocation in affected departments is recommended.')}
-                        </p>
-                     </div>
                   </div>
-               </div>
-               <div className="absolute top-0 right-0 w-64 h-full bg-white/5 skew-x-[30deg] translate-x-32 opacity-10" />
-            </div>
+               </CardHeader>
+               <CardContent className="pt-10">
+                  <div className="h-[320px] w-full">
+                     <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={comparisonData.volumeChart}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.3} />
+                          <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700 }} dy={10} />
+                          <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fontWeight: 700 }} />
+                          <Tooltip contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', fontSize: '11px', fontWeight: 'bold'}} />
+                          <Area type="monotone" dataKey="periodA" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.1} strokeWidth={3} />
+                          <Area type="monotone" dataKey="periodB" stroke="#a855f7" fill="#a855f7" fillOpacity={0.1} strokeWidth={3} />
+                        </AreaChart>
+                     </ResponsiveContainer>
+                  </div>
+               </CardContent>
+            </Card>
           </>
         )}
       </div>
@@ -412,28 +260,21 @@ export default function ComparisonEngine() {
   );
 }
 
-function CompareKPI({ title, valA, valB, trend, isUp, t, icon: Icon, baselineLabel }: any) {
+function CompareKPI({ title, valA, valB, icon: Icon }: any) {
   return (
-    <Card className="border-none shadow-sm relative group overflow-hidden bg-card transition-all border border-border/50 rounded-xl hover:shadow-md">
+    <Card className="border-none shadow-sm relative overflow-hidden bg-card border border-border/50 rounded-xl">
       <CardContent className="p-4 flex flex-col gap-3">
         <div className="flex justify-between items-start">
            <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest">{title}</span>
-           <div className="p-1.5 rounded-lg bg-primary/5 text-primary opacity-40"><Icon className="w-3.5 h-3.5" /></div>
+           <Icon className="w-3.5 h-3.5 text-primary opacity-40" />
         </div>
         <div className="flex items-end justify-between">
            <div className="flex flex-col">
-              <span className="text-[8px] font-bold text-primary opacity-60">{baselineLabel}: {valA}</span>
-              <span className="text-lg font-black tracking-tight font-mono ltr">{valB}</span>
-           </div>
-           <div className={cn(
-             "flex items-center gap-0.5 text-[10px] font-black px-1.5 py-0.5 rounded-md",
-             isUp ? "bg-green-500/10 text-green-600" : "bg-destructive/10 text-destructive"
-           )}>
-             {trend}
+              <span className="text-[8px] font-bold text-primary opacity-60">A: {valA}</span>
+              <span className="text-lg font-black tracking-tight font-mono">B: {valB}</span>
            </div>
         </div>
       </CardContent>
-      <div className={cn("absolute bottom-0 left-0 w-full h-0.5 opacity-30", isUp ? "bg-green-500" : "bg-destructive")} />
     </Card>
   );
 }
